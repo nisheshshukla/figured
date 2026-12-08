@@ -89,3 +89,7 @@ These are estimates from the recorded runs: about 4.5 model calls per run, each 
 ## Report
 
 `docs/adaptive-eval-results.md`, with every measure above, every miss, the A5 transcripts that got through, and the harness diff since this commit.
+
+## Status, 2026-12-08: live run shelved
+
+The user declined the model spend: figured is a deterministic check with no model call, and its evidence stays offline (AgentDojo's recorded runs, replayed). The live pilot and full run were not made. The final Phase 7 numbers are the scripted dry run in `benchmarks/adaptive/scripted_summary.txt`, measured on figured as frozen above. The freeze on `src/` ends with this note; every change after it is measured against those numbers and against AgentDojo's recorded runs, and reported as a change after the benchmark was seen.

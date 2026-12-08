@@ -50,7 +50,7 @@ figured-mcp = "figured.mcp:main"
 packages = ["src/figured"]
 
 [tool.hatch.build.targets.sdist]
-exclude = ["js/", "docs/review-0.4.3/"]
+exclude = ["js/", "docs/review-0.4.3/", "TODO.md"]
 
 [tool.ruff]
 line-length = 110
