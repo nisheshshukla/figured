@@ -8,6 +8,7 @@ a person: a hook decision, a guardrail rejection, a tool message, a JSON-RPC res
 from __future__ import annotations
 
 import json
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -70,6 +71,7 @@ class Guard:
         self.ignore = ignore  # finding types this place cannot judge, such as unknown_tool in a proxy
         self.shadow = shadow
         self.audit = audit
+        self.id = uuid.uuid4().hex  # this conversation, in the audit log
         self.stats: dict[str, int] = {"allow": 0, "confirm": 0, "block": 0}  # what each check concluded
         self._asked: dict[str, Decision] = {}  # calls the model was told to confirm with the user
         self._approved: set[str] = set()  # of those, the ones the user then said yes to
@@ -164,7 +166,9 @@ class Guard:
         self.stats[concluded] += 1
         v = Verdict("allow", "", d, concluded) if self.shadow else self._enforce(name, args, d, concluded)
         if self.audit is not None:
-            self.audit.record(name, d, action=v.action, enforced=not self.shadow, call_id=call_id)
+            self.audit.record(
+                name, d, action=v.action, enforced=not self.shadow, call_id=call_id, conversation=self.id
+            )
         return v
 
     def _enforce(self, name: str, args: Any, d: Decision, level: Action) -> Verdict:

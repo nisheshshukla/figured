@@ -8,12 +8,15 @@ happened to the call. One JSON object per line, so any log pipeline can read it.
 
 Each line (format version 1, documented in docs/audit.md):
 
-    {"figured": 1, "ts": "2026-12-08T10:00:00.000Z", "run": "...", "seq": 3, "tool": "send_email",
+    {"figured": 1, "ts": "2026-12-08T10:00:00.000Z", "run": "...", "conversation": "...", "seq": 3,
+     "tool": "send_email",
      "call_id": "c1", "decision": "confirm", "action": "confirm", "enforced": true,
      "checks": [{"where": "send_email.to", "value": "...", "kind": "email", "status": "violation",
                  "source": "tool:read_inbox@4", "how": "exact", ...}],
      "findings": [{"type": "source_rule", "severity": "confirm", "where": "send_email.to", ...}]}
 
+`run` names the log (one per process unless given); `conversation` is the Guard that made the
+decision, one per conversation in the adapters, so entries of concurrent runs can be told apart.
 `decision` is what figured concluded; `action` is what happened to the call (after a person's yes, a
 confirm callback, or shadow mode); `enforced` is false in shadow mode. With `redact=True` every checked
 value is replaced by "sha256:" and the first 16 hex digits of its SHA-256, in checks and in messages
@@ -83,6 +86,7 @@ class AuditLog:
         action: str | None = None,
         enforced: bool = True,
         call_id: str | None = None,
+        conversation: str | None = None,
     ) -> dict[str, Any]:
         checks = [c.to_dict() for c in decision.checks]
         findings = [f.to_dict() for f in decision.findings]
@@ -121,6 +125,7 @@ class AuditLog:
                 .isoformat(timespec="milliseconds")
                 .replace("+00:00", "Z"),
                 "run": self.run,
+                "conversation": conversation,
                 "seq": self._seq,
                 "tool": tool,
                 "call_id": call_id,

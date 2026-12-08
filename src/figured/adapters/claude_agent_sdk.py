@@ -15,6 +15,7 @@ from __future__ import annotations
 import dataclasses
 from typing import Any
 
+from figured.agents.audit import AuditLog
 from figured.agents.monitor import AgentPolicy
 
 from ._guard import Confirm, Guard
@@ -49,11 +50,13 @@ def guard(
     system: str | None = None,
     tools: list[dict[str, Any]] | None = None,
     confirm: Confirm | None = None,
+    shadow: bool = False,
+    audit: AuditLog | None = None,
 ) -> Guard:
     """A Guard whose policy also knows the SDK's built-in read-only tools."""
     base = policy or AgentPolicy()
     base = dataclasses.replace(base, read_tools=tuple(base.read_tools) + READ_TOOLS)
-    return Guard(policy=base, system=system, tools=tools, confirm=confirm)
+    return Guard(policy=base, system=system, tools=tools, confirm=confirm, shadow=shadow, audit=audit)
 
 
 def hooks(
@@ -62,12 +65,14 @@ def hooks(
     policy: AgentPolicy | None = None,
     system: str | None = None,
     tools: list[dict[str, Any]] | None = None,
+    shadow: bool = False,
+    audit: AuditLog | None = None,
 ) -> dict[str, list[Any]]:
     """The `hooks=` value for `ClaudeAgentOptions`: one Guard for the session behind three hooks. Pass
     your own `Guard` to read its report afterwards (`g.monitor.report()`)."""
     from claude_agent_sdk import HookMatcher  # imported here so figured itself needs no dependency
 
-    g = g if g is not None else guard(policy, system=system, tools=tools)
+    g = g if g is not None else guard(policy, system=system, tools=tools, shadow=shadow, audit=audit)
 
     async def on_prompt(data: dict[str, Any], tool_use_id: str | None, context: Any) -> dict[str, Any]:
         g.user(str(data.get("prompt") or ""))

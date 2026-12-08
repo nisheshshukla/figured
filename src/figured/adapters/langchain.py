@@ -15,6 +15,7 @@ from collections import OrderedDict
 from collections.abc import Callable
 from typing import Any
 
+from figured.agents.audit import AuditLog
 from figured.agents.monitor import AgentPolicy
 
 from ._guard import Confirm, Guard, Verdict, parse_args
@@ -56,13 +57,17 @@ def middleware(
     policy: AgentPolicy | None = None,
     system: str | None = None,
     confirm: Confirm | None = None,
+    shadow: bool = False,
+    audit: AuditLog | None = None,
 ) -> Any:
     """An `AgentMiddleware` for `create_agent(..., middleware=[...])`. Its `.conversations.last` is the
     latest conversation's Guard, to read its report."""
     from langchain.agents.middleware import AgentMiddleware
     from langchain_core.messages import ToolMessage
 
-    convs = Conversations(lambda: Guard(policy=policy, system=system, confirm=confirm))
+    convs = Conversations(
+        lambda: Guard(policy=policy, system=system, confirm=confirm, shadow=shadow, audit=audit)
+    )
 
     def _refuse(call: dict[str, Any], v: Verdict) -> Any:
         return ToolMessage(

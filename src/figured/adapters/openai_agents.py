@@ -17,6 +17,7 @@ import weakref
 from collections.abc import Callable
 from typing import Any
 
+from figured.agents.audit import AuditLog
 from figured.agents.monitor import AgentPolicy
 
 from ._guard import Confirm, Guard, parse_args
@@ -78,13 +79,15 @@ def protect(
     policy: AgentPolicy | None = None,
     system: str | None = None,
     confirm: Confirm | None = None,
+    shadow: bool = False,
+    audit: AuditLog | None = None,
 ) -> Guards:
     """Add figured's guardrails to every function tool of `agent` and of the agents it can hand off to.
     The agent's instructions, when a string, count as the system prompt. Returns the per-run Guards;
     `.last.monitor.report()` is the latest run's report."""
     instructions = getattr(agent, "instructions", None)
     prompt = system if system is not None else instructions if isinstance(instructions, str) else None
-    guards = Guards(lambda: Guard(policy=policy, system=prompt, confirm=confirm))
+    guards = Guards(lambda: Guard(policy=policy, system=prompt, confirm=confirm, shadow=shadow, audit=audit))
     inp, out = guardrails(guards)
     seen: set[int] = set()
     todo = [agent]
