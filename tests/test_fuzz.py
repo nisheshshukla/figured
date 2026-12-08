@@ -6,6 +6,9 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import subprocess
+import sys
 from typing import Any
 
 from hypothesis import given, settings
@@ -130,3 +133,35 @@ def test_amount_that_overflows_when_divided_by_a_stated_rate() -> None:
     m.user("Add a 15% tip.")
     for v in (1e308, -1e308, 5e-324):
         assert m.before_call("pay", {"amount": v}).action in ("allow", "warn")
+
+
+def test_two_amounts_whose_sum_overflows() -> None:
+    # found by a differential fuzz against 0.4.3: a money group's pair sums are indexed at ingest, and
+    # 1e308 + 1e308 is inf, so math.floor(math.log(inf)) raised inside tool_result
+    m = RunMonitor()
+    m.user("Pay the order.")
+    m.tool_result("get_orders", [{"id": "A", "total": 1e308}, {"id": "B", "total": 1e308}])
+    for v in (5, 1e308, -1e308):
+        assert m.before_call("pay", {"order_id": "A", "amount": v}).action in ("allow", "warn")
+
+
+_PAIR_CASE = """
+from figured.agents import RunMonitor
+m = RunMonitor()
+m.user("Pay it.")
+m.tool_result("get_orders", [{"price": 121, "total": 176}, {"price": 470, "total": 415}])
+m.before_call("pay", {"amount": 591})
+print(m.report().checks[0].explanation)
+"""
+
+
+def test_same_input_same_explanation_in_every_process() -> None:
+    # found by the cross-language fuzz: 121 + 470 and 176 + 415 both make 591, and which one was cited
+    # followed the iteration order of a set of key names, which changes with PYTHONHASHSEED
+    seen = set()
+    for seed in ("0", "1", "2", "3", "4", "5"):
+        env = {**os.environ, "PYTHONHASHSEED": seed}
+        run = subprocess.run([sys.executable, "-c", _PAIR_CASE], env=env, capture_output=True, text=True)
+        assert run.returncode == 0, run.stderr
+        seen.add(run.stdout.strip())
+    assert seen == {"121 + 470 from the same source"}

@@ -3,6 +3,8 @@
 ## Unreleased (Python)
 
 - `before_call` raised `OverflowError` when the conversation stated a percentage ("a 15% tip") and an argument held an amount near the float limit (`1e308`): dividing it by the rate gave infinity. Such an amount is now skipped by the derived-amount check. Found by the TypeScript port's fuzz tests.
+- `tool_result` raised `OverflowError` when a tool result listed two amounts that add up past the float limit (two totals of `1e308`): their pair sum is infinite. Such a sum is no longer indexed. Found by a differential fuzz against 0.4.3.
+- The explanation of a same-source sum could change from one Python process to the next. When two pairs of money fields both make the amount (`121 + 470` and `176 + 415` for 591), the one cited depended on the iteration order of a set of key names, which follows `PYTHONHASHSEED`. Money fields are now taken in the order they first appear. Verdicts, sources, and every shared vector are unchanged. Found by running the same random inputs through both languages.
 
 ## TypeScript 0.1.0 (npm, unreleased)
 

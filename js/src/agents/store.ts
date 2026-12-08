@@ -243,7 +243,8 @@ export class SourceStore {
       for (let x = 0; x < group.length; x++) {
         for (let y = x + 1; y < group.length; y++) {
           const total = group[x]! + group[y]!;
-          if (total) {
+          // two amounts near the float limit can add to infinity; no lookup reaches it
+          if (total && Number.isFinite(total)) {
             this.sums.push([group[x]!, group[y]!]);
             pushTo(this.sumBuckets, Math.floor(Math.log(Math.abs(total)) / BUCKET), [i, this.sums.length - 1, total] as Entry);
           }
@@ -714,7 +715,8 @@ export class SourceStore {
     const a = Math.abs(value);
     if (a === 0) return null;
     const lo = a - tol;
-    const hi = a + tol;
+    // an amount near the float limit plus its tolerance overflows; every indexed sum is finite
+    const hi = Math.min(a + tol, Number.MAX_VALUE);
     if (lo <= 0) return null;
     const bLo = Math.floor(Math.log(lo) / BUCKET) - 1;
     const bHi = Math.floor(Math.log(hi) / BUCKET) + 1;

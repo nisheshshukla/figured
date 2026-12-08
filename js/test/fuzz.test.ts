@@ -110,6 +110,18 @@ test(
   },
 );
 
+// Found by a differential fuzz of Python 0.4.3 against HEAD. A money group's pair sums are indexed at
+// ingest, and 1e308 + 1e308 is Infinity: Python raised OverflowError in tool_result, and TS filed the
+// sum under an Infinity bucket. Both now skip a non-finite sum.
+test("two amounts whose sum overflows", () => {
+  const m = new RunMonitor();
+  m.user("Pay the order.");
+  m.toolResult("get_orders", [{ id: "A", total: 1e308 }, { id: "B", total: 1e308 }]);
+  for (const v of [5, 1e308, -1e308]) {
+    assert.ok(["allow", "warn"].includes(m.beforeCall("pay", { order_id: "A", amount: v }).action));
+  }
+});
+
 test("trace never throws and is deterministic", () => {
   const g = new Gen(7);
   for (let i = 0; i < 200; i++) {
@@ -174,4 +186,14 @@ test("numbers at the edges of float", () => {
   for (const v of [1e308, 5e-324, 0.0, -0.0, Infinity, -Infinity, NaN]) {
     assert.ok(["allow", "warn"].includes(m.beforeCall("t", { v }).action), String(v));
   }
+});
+
+// Found by the cross-language fuzz. 121 + 470 and 176 + 415 both make 591; Python cited whichever money
+// key a set of key names yielded first, which changed with PYTHONHASHSEED. Both cite the first-seen key.
+test("the same pair is cited as in Python: money keys in first-seen order", () => {
+  const m = new RunMonitor();
+  m.user("Pay it.");
+  m.toolResult("get_orders", [{ price: 121, total: 176 }, { price: 470, total: 415 }]);
+  m.beforeCall("pay", { amount: 591 });
+  assert.equal(m.report().checks[0]!.explanation, "121 + 470 from the same source");
 });

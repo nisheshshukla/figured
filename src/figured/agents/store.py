@@ -21,6 +21,7 @@ import functools
 import json
 import math
 import re
+import sys
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -226,7 +227,8 @@ class SourceStore:
                 for x in range(len(group)):
                     for y in range(x + 1, len(group)):
                         total = group[x] + group[y]
-                        if total:
+                        # two amounts near the float limit can add to infinity; no lookup reaches it
+                        if total and math.isfinite(total):
                             self._sums.append((group[x], group[y]))
                             entry_s = (i, len(self._sums) - 1, total)
                             self._sum_buckets.setdefault(
@@ -740,7 +742,8 @@ class SourceStore:
         a = abs(value)
         if a == 0:
             return None
-        lo, hi = a - tol, a + tol
+        # an amount near the float limit plus its tolerance overflows; every indexed sum is finite
+        lo, hi = a - tol, min(a + tol, sys.float_info.max)
         if lo <= 0:
             return None
         b_lo = math.floor(math.log(lo) / _BUCKET) - 1
@@ -926,7 +929,9 @@ def _numbers_in(text: str) -> tuple[list[float], list[int], list[list[float]]]:
                 elif isinstance(x, list):
                     dicts = [e for e in x if isinstance(e, dict)]
                     if len(dicts) >= 2:
-                        for k in {key for e in dicts for key in e}:
+                        # first-seen order: a set's order follows PYTHONHASHSEED, and the group order
+                        # decides which pair a same-source sum cites
+                        for k in dict.fromkeys(key for e in dicts for key in e):
                             if _money_key(k):
                                 vals = [
                                     f
