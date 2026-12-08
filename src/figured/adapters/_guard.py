@@ -12,6 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from figured.agents.audit import AuditLog
 from figured.agents.formats import events
 from figured.agents.monitor import _AFFIRM, _NEGATE, AgentPolicy, Decision, RunMonitor
 
@@ -22,6 +23,7 @@ Confirm = Callable[[Decision], "bool | None"]
 
 _RANK = {"allow": 0, "warn": 1, "confirm": 2, "block": 3}
 _ASKED = "needs the user's confirmation before it runs"
+_NOTHING = Decision("allow", (), ())  # a call asked about in an earlier run, whose checks are not known
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +31,7 @@ class Verdict:
     action: Action
     message: str  # what to tell the model; empty when the call may run
     decision: Decision
+    shadow: Action | None = None  # in shadow mode, what would have happened; the call runs anyway
 
     @property
     def allowed(self) -> bool:
@@ -40,7 +43,13 @@ class Guard:
     verifier); without it the model is told to ask the user, and a yes lets the same call through once.
 
     `blind=True` is for a place that never sees the user's messages, such as an MCP proxy: a value found
-    nowhere may be one the user typed, so only a value that came from a source a rule forbids counts."""
+    nowhere may be one the user typed, so only a value that came from a source a rule forbids counts.
+
+    A yes from the user, or from `confirm`, also approves the values that call was asked about for the
+    rest of the run (`RunMonitor.approve`), so the same recipient is not asked about twice; `trust()`
+    does the same for every value from a source. `shadow=True` checks every call and lets it run: what
+    would have happened is in `Verdict.shadow`, `stats`, and the audit log, for rolling a policy out
+    before it enforces. `audit` takes an `AuditLog` that records every decision."""
 
     def __init__(
         self,
@@ -52,12 +61,17 @@ class Guard:
         confirm: Confirm | None = None,
         blind: bool = False,
         ignore: tuple[str, ...] = (),
+        shadow: bool = False,
+        audit: AuditLog | None = None,
     ) -> None:
         self.monitor = monitor if monitor is not None else RunMonitor(policy, system=system, tools=tools)
         self.confirm = confirm
         self.blind = blind
         self.ignore = ignore  # finding types this place cannot judge, such as unknown_tool in a proxy
-        self._asked: set[str] = set()  # calls the model was told to confirm with the user
+        self.shadow = shadow
+        self.audit = audit
+        self.stats: dict[str, int] = {"allow": 0, "confirm": 0, "block": 0}  # what each check concluded
+        self._asked: dict[str, Decision] = {}  # calls the model was told to confirm with the user
         self._approved: set[str] = set()  # of those, the ones the user then said yes to
         self._synced: list[tuple[str, str]] = []  # (kind, text) of messages fed by sync()
         self._raw_n = 0
@@ -74,7 +88,9 @@ class Guard:
     def user(self, text: str) -> None:
         if self._asked:
             if _AFFIRM.search(text) and not _NEGATE.search(text):
-                self._approved |= self._asked
+                self._approved |= self._asked.keys()
+                for d in self._asked.values():
+                    self.monitor.approve(d)
             self._asked.clear()
         self.monitor.user(text)
 
@@ -107,7 +123,8 @@ class Guard:
                     # our own refusal, read back in a later run: a call the model was told to confirm
                     # stays one the user can say yes to
                     if _ASKED in out and cid in self._args:
-                        self._asked.add(_key(self._names[cid], self._args[cid]))
+                        key = _key(self._names[cid], self._args[cid])
+                        self._asked[key] = _NOTHING
                     continue
                 if cid is None or cid not in self._recorded:
                     name = self._names.get(cid or "", "") if ev.get("name") in (None, "tool") else ev["name"]
@@ -124,6 +141,11 @@ class Guard:
     def assistant(self, text: str) -> None:
         self.monitor.assistant(text)
 
+    def trust(self, *sources: str) -> None:
+        """Values from these sources ("tool:crm_lookup", "tool:*drive*") satisfy every rule for the rest
+        of the run, once the user says that source is theirs."""
+        self.monitor.trust(*sources)
+
     def tool_result(self, name: str, output: Any, call_id: str | None = None) -> None:
         if call_id is not None:
             self._recorded.add(call_id)
@@ -138,7 +160,15 @@ class Guard:
         level: str = d.action
         if (self.blind or self.ignore) and _RANK[level] >= _RANK["confirm"]:
             level = _level(d, self.blind, self.ignore)
-        if _RANK[level] < _RANK["confirm"]:
+        concluded: Action = "allow" if _RANK[level] < _RANK["confirm"] else level  # type: ignore[assignment]
+        self.stats[concluded] += 1
+        v = Verdict("allow", "", d, concluded) if self.shadow else self._enforce(name, args, d, concluded)
+        if self.audit is not None:
+            self.audit.record(name, d, action=v.action, enforced=not self.shadow, call_id=call_id)
+        return v
+
+    def _enforce(self, name: str, args: Any, d: Decision, level: Action) -> Verdict:
+        if level == "allow":
             return Verdict("allow", "", d)
         if level == "confirm":
             key = _key(name, args)
@@ -147,9 +177,10 @@ class Guard:
                 return Verdict("allow", "", d)
             answer = self.confirm(d) if self.confirm is not None else None
             if answer is True:
+                self.monitor.approve(d)
                 return Verdict("allow", "", d)
             if answer is None:
-                self._asked.add(key)
+                self._asked[key] = d
                 return Verdict(
                     "confirm",
                     f"figured: {name} {_ASKED}: {d.reason()}. "

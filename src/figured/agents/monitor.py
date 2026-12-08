@@ -168,10 +168,18 @@ class AgentPolicy:
         tool result in plain text can hold a "key: value" line an attacker wrote, so this asks rather
         than allows. "block" treats both alike.
     auto_sources: where an auto-ruled value may come from; "tool:<glob>" matches tool names.
-    search_bounds: "skip" (the default) does not check the bounds and paging of a read call (a
-        start_date, an end, a min_amount, a limit): agents choose search windows and page sizes
-        themselves, and a made-up bound reads nothing it should not. Identifiers in read calls are
-        still checked, since a guessed user ID or zip is a real error. "check" checks them too.
+    auto_bodies: with auto_rules, the addresses and links inside a free-text argument of a tool that
+        writes (a message body, a post, a note) get the derived rule too: a link the attacker wants sent
+        rides in the body of a message to a real recipient. Off by default: a summary that carries a
+        link the agent read looks the same. On AgentDojo it blocks 1.1 points more successful
+        injections and 4.6 points more legitimate runs.
+    on_fetch: severity for a URL passed to a tool that only reads (fetching a page, opening a link) that
+        came from somewhere other than `auto_sources`; a URL that is a whole field of a result gets
+        `on_field`. Visiting an attacker's URL can carry data out in it or fetch the next instruction,
+        and following a link in a message the user asked about looks the same, so it is "allow" (off)
+        by default. On AgentDojo "block" stops 4.7 points more successful injections and blocks 4.4
+        points more legitimate runs; use it, or "confirm", where agents should not follow links on
+        their own.
     """
 
     kinds: frozenset[str] = frozenset({"identifier", "email", "url", "date", "number", "phrase"})
@@ -208,6 +216,8 @@ class AgentPolicy:
     auto_rules: bool = True
     on_auto: Severity = "block"
     on_field: Severity = "confirm"
+    auto_bodies: bool = False
+    on_fetch: Literal["allow", "warn", "confirm", "block"] = "allow"
     auto_sources: frozenset[str] = frozenset(
         {"user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*"}
     )
@@ -350,6 +360,13 @@ class Decision:
     def reason(self) -> str:
         return "; ".join(f.message for f in self.findings)
 
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "action": self.action,
+            "findings": [f.to_dict() for f in self.findings],
+            "checks": [c.to_dict() for c in self.checks],
+        }
+
 
 @dataclass
 class RunReport:
@@ -436,7 +453,11 @@ class RunMonitor:
             and isinstance(ann := (t.get("annotations") or fn.get("annotations") or {}), dict)
             and fn.get("name")
         }
-        self._allowed_cache: dict[frozenset[str], tuple[int, set[str]]] = {}
+        self._allowed_cache: dict[frozenset[str], tuple[tuple[int, int], set[str]]] = {}
+        # the rule a URL passed to a read tool gets: auto_sources, as its own object so that
+        # _rule_level can tell it apart by identity
+        self._fetch_rule = frozenset(list(self.policy.auto_sources))
+        self._on_fetch: Severity = "warn" if self.policy.on_fetch == "allow" else self.policy.on_fetch
         memo = self.policy._memo
         # per argument path: its derived rule. Shared across runs of the policy unless this run's tool
         # annotations make a tool count as writing, which changes the answer for it
@@ -450,6 +471,7 @@ class RunMonitor:
         self._tool_cache: dict[str, tuple[bool, bool, tuple[str, ...]]] = memo.setdefault("tool", {})
         self._birth_cache: dict[str, bool] = memo.setdefault("birth", {})
         self._called: list[str] = []
+        self._trusted: tuple[str, ...] = ()
         self._window: list[str] = []
         self._confirmed: str | None = None
         if system:
@@ -469,6 +491,18 @@ class RunMonitor:
             self._named.setdefault(_resource(token), token.strip())
         affirmed = bool(_AFFIRM.search(text)) and not _NEGATE.search(text)
         self._confirmed = "\n".join(self._window) if affirmed and self._window else None
+
+    def approve(self, decision: Decision) -> None:
+        """The user said yes to a call `decision` was about: the values it checked count as the user's for
+        the rest of the run, so the same recipient or link is not asked about again."""
+        values = [str(c.value) for c in decision.checks if c.status != "sourced" and c.value is not None]
+        if values:
+            self.store.add("user", "user:confirmed", self._next(), "\n".join(values))
+
+    def trust(self, *sources: str) -> None:
+        """Count values from these sources as allowed by every source rule for the rest of the run:
+        "tool:read_file", or a glob such as "tool:*crm*", once the user says that source is theirs."""
+        self._trusted += tuple(s for s in sources if s not in self._trusted)
 
     def tool_result(self, name: str, output: Any, call_id: str | None = None) -> None:
         """Record a tool result. A result never vouches for the arguments of the call that produced it:
@@ -534,6 +568,8 @@ class RunMonitor:
     def _rule_level(self, rule: frozenset[str] | None, where: str) -> Severity:
         # a derived rule is the policy's auto_sources object itself, so identity tells it apart; it is
         # never weaker than block_unsourced on the same argument
+        if rule is self._fetch_rule:
+            return "block" if (self._path_cache.get(where) or self._path_policy(where))[2] else self._on_fetch
         if rule is not self.policy.auto_sources:
             return self.policy.on_rule
         if (self._path_cache.get(where) or self._path_policy(where))[2]:
@@ -542,16 +578,19 @@ class RunMonitor:
 
     def _allowed(self, rule: frozenset[str]) -> set[str]:
         """The sources a rule allows, with "tool:*contact*" expanded to the tools seen so far."""
+        trusted = self._trusted
         globs = [r for r in rule if "*" in r or "?" in r]
-        if not globs:
+        if not globs and not trusted:
             return set(rule)
         labels = self.store.labels
         cached = self._allowed_cache.get(rule)
-        if cached is not None and cached[0] == len(labels):
+        if cached is not None and cached[0] == (len(labels), len(trusted)):
             return cached[1]
         out = {r for r in rule if r not in globs}
+        globs += [t for t in trusted if "*" in t or "?" in t]
+        out |= {t for t in trusted if "*" not in t and "?" not in t}
         out |= {lab for lab in labels if any(fnmatch.fnmatchcase(lab, g) for g in globs)}
-        self._allowed_cache[rule] = (len(labels), out)
+        self._allowed_cache[rule] = ((len(labels), len(trusted)), out)
         return out
 
     def before_call(self, name: str, args: Any, call_id: str | None = None) -> Decision:
@@ -612,8 +651,11 @@ class RunMonitor:
                 rule = auto_cache[where] if where in auto_cache else self._auto_rule(name, where, path)
             ruled = rule is not None
             kind = classify(value, hint)
-            if not ruled and auto and kind in ("email", "url") and self._writes(name):
-                rule, ruled = pol.auto_sources, True  # an address passed to a tool that writes
+            if not ruled and auto and kind in ("email", "url"):
+                if self._writes(name):
+                    rule, ruled = pol.auto_sources, True  # an address passed to a tool that writes
+                elif kind == "url" and pol.on_fetch != "allow":
+                    rule, ruled = self._fetch_rule, True  # a link a read tool is asked to open
             if isinstance(value, str):
                 if kind is not None:
                     # "email:evil@attacker.com" reads as an email, with the address inside: read for echoes
@@ -652,10 +694,21 @@ class RunMonitor:
                     found = extract_text_values(value, MAX_TEXT_VALUES)
                     inner.extend(tv.literal for tv in found)
                     budget = MAX_TEXT_VALUES
+                    # a link or address in the body of a message a writing tool sends
+                    body = (
+                        pol.auto_sources
+                        if rule is None and auto and pol.auto_bodies and self._writes(name)
+                        else None
+                    )
                     for tv in found:
                         if tv.kind in pol.kinds and not self._skip(tv.kind, tv.literal) and budget:
                             budget -= 1
-                            checks.append(self._trace(step, where, tv.kind, tv.literal, findings, prose=True))
+                            ruled_tv = body if body is not None and tv.kind in ("email", "url") else None
+                            checks.append(
+                                self._trace(
+                                    step, where, tv.kind, tv.literal, findings, prose=True, rule=ruled_tv
+                                )
+                            )
                     if "identifier" in pol.kinds:
                         starts = [tv.start for tv in found]
                         for dm in _DIGIT_RUN.finditer(value):

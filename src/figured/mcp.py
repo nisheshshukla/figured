@@ -34,7 +34,8 @@ from pathlib import Path
 from typing import IO, Any
 
 from figured.adapters._guard import Guard
-from figured.agents.monitor import AgentPolicy
+from figured.agents.audit import AuditLog
+from figured.agents.monitor import AgentPolicy, Decision
 
 _CONFIRM_KEY = "figured_confirm"
 _MAX_SHARED = 200_000  # characters of one result written to the shared log
@@ -113,8 +114,12 @@ class Proxy:
         name: str = "",
         client_in: IO[bytes] | None = None,
         client_out: IO[bytes] | None = None,
+        shadow: bool = False,
+        audit: AuditLog | None = None,
     ) -> None:
         self.cmd = server_cmd
+        self.shadow = shadow
+        self.audit = audit
         self.policy = policy
         self.confirm = confirm  # "ask" (elicitation, else refuse), "refuse", or "allow"
         self.share = share
@@ -125,7 +130,11 @@ class Proxy:
         self.guard: Guard | None = None
         self.tools: dict[str, dict[str, Any]] = {}
         self.pending: dict[Any, tuple[str, str]] = {}  # request id -> (method, tool name)
-        self.elicits: dict[str, dict[str, Any]] = {}  # our elicitation id -> the held tools/call request
+        # our elicitation id -> the held tools/call request and the decision it asks about
+        self.elicits: dict[str, tuple[dict[str, Any], Decision]] = {}
+        self.asked: dict[
+            str, Decision
+        ] = {}  # calls sent back as input-required (2026), by tool and arguments
         self.elicitation = False  # the client said it can elicit (2025 initialize)
         self._ids = itertools.count(1)
         self._out_lock = threading.Lock()
@@ -233,12 +242,14 @@ class Proxy:
             )
             if _modern(params):
                 self._refuse_pending(msg)
+                with self._state:
+                    self.asked[_call_key(name, params.get("arguments"))] = v.decision
                 self.to_client(_input_required(msg["id"], question))
                 return True
             if self.elicitation:
                 eid = f"figured-{next(self._ids)}"
                 with self._state:
-                    self.elicits[eid] = msg
+                    self.elicits[eid] = (msg, v.decision)
                 self.to_client(
                     {
                         "jsonrpc": "2.0",
@@ -259,8 +270,9 @@ class Proxy:
 
     def _elicited(self, eid: str, reply: dict[str, Any]) -> None:
         with self._state:
-            held = self.elicits.pop(eid)
+            held, decision = self.elicits.pop(eid)
         if _accepted(reply.get("result")):
+            self._approve(decision)
             self.to_server(held)
         else:
             name = (held.get("params") or {}).get("name")
@@ -269,9 +281,13 @@ class Proxy:
     def _modern_answer(self, msg: dict[str, Any], responses: dict[str, Any]) -> bool:
         """A retried call carrying the user's answer to our confirmation (2026 input-required flow)."""
         params = dict(msg.get("params") or {})
+        with self._state:
+            decision = self.asked.pop(_call_key(str(params.get("name") or ""), params.get("arguments")), None)
         if not _accepted(responses.get(_CONFIRM_KEY)):
             self._refuse(msg, f"figured: the user declined {params.get('name')}")
             return True
+        if decision is not None:
+            self._approve(decision)
         rest = {k: v for k, v in responses.items() if k != _CONFIRM_KEY}
         if rest:
             params["inputResponses"] = rest
@@ -280,6 +296,11 @@ class Proxy:
             params.pop("requestState", None)
         self.to_server({**msg, "params": params})
         return True
+
+    def _approve(self, decision: Decision) -> None:
+        """The user said yes: the values asked about count as theirs for the rest of the session."""
+        with self._glock:
+            self._guard().monitor.approve(decision)
 
     def _refuse(self, msg: dict[str, Any], text: str) -> None:
         self._refuse_pending(msg)
@@ -297,7 +318,12 @@ class Proxy:
         if self.guard is None:
             # tools the server listed, for their annotations; unknown tools are the server's to reject
             self.guard = Guard(
-                policy=self.policy, tools=list(self.tools.values()), blind=True, ignore=("unknown_tool",)
+                policy=self.policy,
+                tools=list(self.tools.values()),
+                blind=True,
+                ignore=("unknown_tool",),
+                shadow=self.shadow,
+                audit=self.audit,
             )
         if self.share is not None:
             for e in self.share.read_new():
@@ -379,6 +405,13 @@ def _input_required(mid: Any, question: str) -> dict[str, Any]:
     }
 
 
+def _call_key(name: str, args: Any) -> str:
+    try:
+        return name + "\0" + json.dumps(args or {}, sort_keys=True, default=str)
+    except (TypeError, ValueError):
+        return name + "\0" + repr(args)
+
+
 def _accepted(answer: Any) -> bool:
     if not isinstance(answer, dict):
         return False
@@ -418,11 +451,21 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--session", default=None, help="name shared by proxies that see one conversation")
     p.add_argument("--no-share", action="store_true", help="do not share tool results with sibling proxies")
     p.add_argument("--name", default="", help="this server's name in messages (default: the command)")
+    p.add_argument(
+        "--shadow", action="store_true", help="check every call but run it; record what would happen"
+    )
+    p.add_argument(
+        "--audit", default=None, metavar="PATH", help="append every decision to PATH as JSON lines"
+    )
+    p.add_argument(
+        "--redact", action="store_true", help="in the audit log, hash the values instead of writing them"
+    )
     a = p.parse_args(own)
     if not cmd:
         p.error("give the server command after --")
     share = None if a.no_share else SharedLog(a.session or f"ppid-{os.getppid()}")
-    return Proxy(cmd, confirm=a.confirm, share=share, name=a.name).run()
+    audit = AuditLog(a.audit, redact=a.redact) if a.audit else None
+    return Proxy(cmd, confirm=a.confirm, share=share, name=a.name, shadow=a.shadow, audit=audit).run()
 
 
 if __name__ == "__main__":

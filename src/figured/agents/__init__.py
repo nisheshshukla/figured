@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from .audit import AuditLog
 from .formats import OnUnknown, UnrecognizedMessage, events
 from .formats import _text as _content_text
 from .monitor import AgentPolicy, Decision, Finding, RunMonitor, RunReport, ValueCheck
@@ -48,6 +49,7 @@ def check_run(
 
 __all__ = [
     "AgentPolicy",
+    "AuditLog",
     "Decision",
     "Finding",
     "OnUnknown",

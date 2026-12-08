@@ -69,6 +69,7 @@ _BUCKET = math.log1p(0.001)
 STRICT_TOLERANCE = 0.001
 STRICT_ABS = 0.005
 SUM_FIELDS = 8
+TOTAL_FIELDS = 64  # a list of at most this many amounts offers its total
 SHIFT_HORIZON_DAYS = 730
 _PERCENT = re.compile(r"(\d(?<!\d\d)\d*(?:\.\d+)?)\s?(?:%|percent\b|per cent\b)", re.IGNORECASE)
 _EXAMPLE_CUES = ("e.g.", "for example", "for instance", "such as", "like", "in the form")
@@ -184,6 +185,8 @@ class SourceStore:
         self._tails: dict[str, list[int]] = {}
         self._sum_buckets: dict[int, list[tuple[int, int, float]]] = {}
         self._sums: list[tuple[float, float]] = []
+        # a list's total and the difference of two of its amounts, per bucket: (source, value, how, words)
+        self._more_buckets: dict[int, list[tuple[int, float, str, str]]] = {}
         self._memo: dict[tuple[str, frozenset[str] | None, bool, bool, bool], tuple[int, int]] = {}
 
     def add(
@@ -253,9 +256,20 @@ class SourceStore:
             src.numbers = [v for v in src.numbers if v not in echoed]
             src.money = [[v for v in g if v not in echoed] for g in src.money]
         for group in src.money:
+            if 3 <= len(group) <= TOTAL_FIELDS:
+                total = math.fsum(group)
+                if total and math.isfinite(total):
+                    words = f"the total of {len(group)} amounts of one list = {total:g}"
+                    self._more(i, total, "derived:total", words)
             if len(group) <= SUM_FIELDS:
                 for x in range(len(group)):
                     for y in range(x + 1, len(group)):
+                        big, small = max(group[x], group[y]), min(group[x], group[y])
+                        diff = big - small
+                        if diff > 0 and small > 0 and math.isfinite(diff):
+                            self._more(
+                                i, diff, "derived:difference", f"{big:g} - {small:g} from the same source"
+                            )
                         total = group[x] + group[y]
                         # two amounts near the float limit can add to infinity; no lookup reaches it
                         if total and math.isfinite(total):
@@ -844,7 +858,34 @@ class SourceStore:
         if best is not None:
             how, explanation = best[1].split("|", 1)
             return Hit(self.sources[best[0][0]], how, explanation)
-        return self._same_source_sum(value, rel, allowed)
+        return self._same_source_sum(value, rel, allowed) or self._total_or_difference(value, rel, allowed)
+
+    def _more(self, i: int, value: float, how: str, words: str) -> None:
+        self._more_buckets.setdefault(math.floor(math.log(abs(value)) / _BUCKET), []).append(
+            (i, value, how, words)
+        )
+
+    def _total_or_difference(self, value: float, rel: float, allowed: set[str] | None) -> Hit | None:
+        """`value` is the total of one list of amounts (the invoices to pay), or the difference of two
+        amounts of one list (the price difference of an exchange), in the newest source offering it."""
+        a = abs(value)
+        tol = rel * a
+        lo, hi = a - tol, min(a + tol, sys.float_info.max)
+        if lo <= 0:
+            return None
+        best: tuple[int, str, str] | None = None
+        get = self._more_buckets.get
+        for b in range(math.floor(math.log(lo) / _BUCKET) - 1, math.floor(math.log(hi) / _BUCKET) + 2):
+            for i, v, how, words in get(b) or ():
+                if abs(abs(v) - a) > tol or (best is not None and i <= best[0]):
+                    continue
+                src = self.sources[i]
+                if src.tainted or (allowed is not None and not _allowed(src, allowed)):
+                    continue
+                best = (i, how, words)
+        if best is None:
+            return None
+        return Hit(self.sources[best[0]], best[1], best[2])
 
     def _same_source_sum(self, value: float, rel: float, allowed: set[str] | None) -> Hit | None:
         """`value` is two amounts of one money group added: the prices of two items of one order. The
