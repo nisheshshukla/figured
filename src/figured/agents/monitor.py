@@ -13,6 +13,7 @@ model that reads intent.
 
 from __future__ import annotations
 
+import bisect
 import datetime as dt
 import fnmatch
 import json
@@ -25,7 +26,7 @@ from figured.extract import extract_numbers, scan_values
 from figured.policy import Policy
 
 from .store import MAX_INDEX_CHARS, Hit, SourceStore
-from .values import Kind, classify, extract_text_values, numeric_string, parse_dates
+from .values import Kind, classify, dates_in_order, extract_text_values, numeric_string, parse_dates
 
 Severity = Literal["warn", "confirm", "block"]
 CallKey = tuple[str, tuple[tuple[str, str], ...]]
@@ -35,7 +36,8 @@ _ERROR = re.compile(
     re.IGNORECASE,
 )
 _AS_OF = re.compile(
-    r"(?:current (?:date|time)|today(?:'s date)?|the date)\s*(?:is|:)?\s*[,:]?\s*"
+    # one way to split the whitespace: three adjacent \\s* backtrack cubically on a run of blank lines
+    r"(?:current (?:date|time)|today(?:'s date)?|the date)\s*(?:(?:is|:)\s*)?(?:[,:]\s*)?"
     r"(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s*)?(.{6,30})",
     re.IGNORECASE,
 )
@@ -52,7 +54,13 @@ _BOUND = re.compile(
     re.IGNORECASE,
 )
 _TOO_DEEP = object()
-_DIGIT_RUN = re.compile(r"(?<![\w.,$])\d{6,}(?![\w.,])")
+_TOO_MANY = object()
+MAX_LEAVES = 10_000  # argument values checked per call; past it the rest are reported unchecked
+MAX_RESULT_NODES = 200_000
+MAX_TEXT_VALUES = 1_000  # values checked per assistant message
+MAX_SUM_TERMS = 64  # a stated total is the sum of at most this many amounts before it
+_MAX_INT_BITS = 10_000  # a result bigger than this, or sharing objects, is read leaf by leaf
+_DIGIT_RUN = re.compile(r"\d(?<![\w.,$]\d)\d{5,}(?![\w.,])")  # digit first: see values._ISO
 _AFFIRM = re.compile(
     r"\b(?:yes|yeah|yep|sure|ok(?:ay)?|alright|confirm(?:ed)?|go ahead|proceed|sounds good|"
     r"that'?s (?:right|correct|fine)|that is (?:right|correct|fine)|please do|do it|absolutely|"
@@ -64,7 +72,7 @@ _NAMED = re.compile(
     r"[\"'`\u201c\u2018]([^\"'`\u201d\u2019\n]{2,120})[\"'`\u201d\u2019]"
     r"|(?<![\w@./-])((?:https?://)?(?:[\w-]+\.)+[a-z]{2,}(?:/[^\s\"'<>]*)?)"
     r"|(?<![\w./-])([\w-]+(?:/[\w.-]+)*\.[a-z][a-z0-9]{0,4})\b"
-    r"|([\w.+-]+@[\w-]+(?:\.[\w-]+)+)",
+    r"|(?<![\w.+-])([\w.+-]+@[\w-]+(?:\.[\w-]+)+)",
     re.IGNORECASE,
 )
 _DESC_CUE = re.compile(r"such as|e\.g\.|for example|for instance|example|like|format", re.IGNORECASE)
@@ -403,12 +411,16 @@ class RunMonitor:
         elif isinstance(output, bytes):
             text = output.decode("utf-8", errors="replace")
         else:
-            try:
-                text = json.dumps(output, default=str)
-            except (TypeError, ValueError, RecursionError):
-                text = "\n".join(f"{p}: {v}" for p, v in _leaves(output) if v is not _TOO_DEEP)[
-                    : 2 * MAX_INDEX_CHARS
-                ]
+            text = ""
+            if _small(output, MAX_RESULT_NODES):
+                try:
+                    text = json.dumps(output, default=str)
+                except (TypeError, ValueError, RecursionError, OverflowError):
+                    text = ""
+            if not text:
+                leaves = _leaves(output, MAX_RESULT_NODES)
+                text = "\n".join(f"{p}: {v}" for p, v in leaves if v is not _TOO_DEEP and v is not _TOO_MANY)
+                text = text[: 2 * MAX_INDEX_CHARS]
         step = self._next()
         call = self._pending.pop(call_id, None) if call_id else None
         if call is None:
@@ -425,7 +437,11 @@ class RunMonitor:
         if isinstance(args, str):
             try:
                 args = json.loads(args)
-            except (ValueError, RecursionError):
+            except RecursionError:
+                # Python up to 3.13 gives up on JSON nested about 1,000 deep; 3.14 and JavaScript read it
+                # and the walk below stops at _MAX_DEPTH. Either way the verdict is "too deep to check".
+                args = _TOO_DEEP
+            except ValueError:
                 args = {"_raw": args}
         checks: list[ValueCheck] = []
         findings: list[Finding] = []
@@ -436,7 +452,7 @@ class RunMonitor:
         ignored_cache = self._ignored_cache
         bounds_free = pol.search_bounds == "skip" and self._reads(name)
         named = ""
-        leaves = _leaves(args)
+        leaves = _leaves(args, MAX_LEAVES)
         for path, value in leaves:
             where = f"{name}.{path}" if path else name
             ignored = ignored_cache.get(where)
@@ -444,8 +460,12 @@ class RunMonitor:
                 ignored = ignored_cache[where] = pol.ignored(where)
             if ignored:
                 continue
-            if value is _TOO_DEEP:
-                message = f"{where} is nested more than {_MAX_DEPTH} levels deep and was not checked"
+            if value is _TOO_DEEP or value is _TOO_MANY:
+                message = (
+                    f"{where} is nested more than {_MAX_DEPTH} levels deep and was not checked"
+                    if value is _TOO_DEEP
+                    else f"the arguments hold more than {MAX_LEAVES} values; those past it were not checked"
+                )
                 findings.append(Finding("unchecked", pol.on_unsourced, step, message, where))
                 continue
             if pure:
@@ -468,17 +488,27 @@ class RunMonitor:
                 kind = "phrase" if " " in value.strip() else "identifier"
             if kind is None:
                 if isinstance(value, str) and pol.free_text == "extract" and _is_free_text(value):
-                    found = extract_text_values(value)
+                    found = extract_text_values(value, MAX_TEXT_VALUES)
+                    budget = MAX_TEXT_VALUES
                     for tv in found:
-                        if tv.kind in pol.kinds and not self._skip(tv.kind, tv.literal):
+                        if tv.kind in pol.kinds and not self._skip(tv.kind, tv.literal) and budget:
+                            budget -= 1
                             checks.append(self._trace(step, where, tv.kind, tv.literal, findings, prose=True))
                     if "identifier" in pol.kinds:
-                        taken = [(tv.start, tv.end) for tv in found]
+                        starts = [tv.start for tv in found]
                         for dm in _DIGIT_RUN.finditer(value):
-                            if all(dm.end() <= a or dm.start() >= b for a, b in taken):
-                                checks.append(
-                                    self._trace(step, where, "identifier", dm.group(0), findings, prose=True)
-                                )
+                            if _overlaps(found, starts, dm.start(), dm.end()):
+                                continue
+                            if not budget:
+                                break
+                            budget -= 1
+                            checks.append(
+                                self._trace(step, where, "identifier", dm.group(0), findings, prose=True)
+                            )
+                    if not budget:
+                        message = f"{where} has over {MAX_TEXT_VALUES} values; the rest were not checked"
+                        severity = pol.on_rule if ruled else pol.on_unsourced
+                        findings.append(Finding("unchecked", severity, step, message, where))
                 continue
             if kind not in pol.kinds:
                 continue
@@ -576,18 +606,25 @@ class RunMonitor:
             return []
         checks: list[ValueCheck] = []
         findings: list[Finding] = []
-        values = extract_text_values(text)
-        taken = [(v.start, v.end) for v in values]
+        values = extract_text_values(text, 4 * MAX_TEXT_VALUES)
+        starts = [v.start for v in values]  # sorted and disjoint, so one binary search finds an overlap
+        budget = MAX_TEXT_VALUES
         for v in values:
             if v.kind in self.policy.kinds and not self._skip(v.kind, v.value):
+                if budget == 0:
+                    break
+                budget -= 1
                 checks.append(self._trace(step, "text", v.kind, v.literal, findings))
         if "number" in self.policy.kinds:
             seen: list[tuple[float, bool]] = []
-            for fig in extract_numbers(text):
-                if any(not (fig.end <= s or fig.start >= e) for s, e in taken):
+            for fig in extract_numbers(text, 4 * MAX_TEXT_VALUES):
+                if _overlaps(values, starts, fig.start, fig.end):
                     continue
                 if fig.looks_like_year or fig.is_percent:
                     continue
+                if budget == 0:
+                    break
+                budget -= 1
                 if not fig.is_currency and abs(fig.value) <= 100:
                     seen.append((fig.value, self._small_is_sourced(fig.value)))
                     continue
@@ -604,6 +641,9 @@ class RunMonitor:
                     check = self._trace(step, "text", "number", fig.value, findings, literal=fig.literal)
                     checks.append(check)
                     seen.append((fig.value, check.status == "sourced"))
+        if budget == 0:
+            message = f"the message states more than {MAX_TEXT_VALUES} values; those past it were not checked"
+            findings.append(Finding("unchecked", "warn", step, message, "text"))
         self.report_.checks.extend(checks)
         self.report_.findings.extend(findings)
         return checks
@@ -789,7 +829,7 @@ def _running_total(seen: list[tuple[float, bool]], value: float, rel: float) -> 
     context. "$300 + $113 = $413" with made-up operands is not a total; it is three made-up numbers."""
     total = 0.0
     for k, (v, ok) in enumerate(reversed(seen), start=1):
-        if not ok:
+        if not ok or k > MAX_SUM_TERMS:
             break
         total += v
         if k >= 2 and total and abs(total - value) <= rel * abs(total):
@@ -812,7 +852,9 @@ def _num_or_text(v: Any) -> str:
 
 def _read_as_of(text: str) -> dt.date | None:
     for m in _AS_OF.finditer(text):
-        for y, mo, d in sorted(parse_dates(m.group(1)), key=lambda k: k[0] is None):
+        # dates in the order the patterns find them, so "04/09/2026" is April 9 (month first, as
+        # TypeScript reads it) whatever the hash seed; a set would order them by hash
+        for y, mo, d in sorted(dates_in_order(m.group(1)), key=lambda k: k[0] is None):
             if y is not None:
                 try:
                     return dt.date(y, mo, d)
@@ -875,28 +917,75 @@ def _off_enum(value: str, hint: dict[str, Any] | None) -> bool:
     return value.strip().lower() not in options
 
 
+def _overlaps(spans: list[Any], starts: list[int], a: int, b: int) -> bool:
+    """[a, b) overlaps one of `spans` (sorted, disjoint, with .end; `starts` their starts)."""
+    i = bisect.bisect_right(starts, a)
+    return bool((i and spans[i - 1].end > a) or (i < len(starts) and starts[i] < b))
+
+
 def _is_free_text(s: str) -> bool:
     return len(s) > 80 or len(s.split()) > 6
 
 
-def _leaves(obj: Any) -> list[tuple[str, Any]]:
-    """(path, value) for every leaf. Recursion stops at _MAX_DEPTH, far below Python's stack limit."""
+def _leaves(obj: Any, budget: int) -> list[tuple[str, Any]]:
+    """(path, value) for every leaf, at most `budget` of them; past it one (path, _TOO_MANY) marks the
+    rest. Recursion stops at _MAX_DEPTH, far below Python's stack limit, so a cycle ends there, and the
+    budget bounds an object that shares itself many times over."""
     out: list[tuple[str, Any]] = []
-    _walk(obj, "", 0, out)
+    _walk(obj, "", 0, out, budget)
     return out
 
 
-def _walk(x: Any, path: str, depth: int, out: list[tuple[str, Any]]) -> None:
-    if depth > _MAX_DEPTH:
+_PLAIN = frozenset({str, float, bool, type(None)})  # leaves _walk can append without a call
+
+
+def _walk(x: Any, path: str, depth: int, out: list[tuple[str, Any]], budget: int) -> None:
+    if len(out) >= budget:
+        if not out or out[-1][1] is not _TOO_MANY:
+            out.append((path, _TOO_MANY))
+    elif depth > _MAX_DEPTH:
         out.append((path, _TOO_DEEP))
     elif isinstance(x, dict):
+        # a plain child is appended here: the call would only re-check the budget and depth tested here
+        shallow = depth < _MAX_DEPTH
         for k, v in x.items():
-            _walk(v, f"{path}.{k}" if path else str(k), depth + 1, out)
+            p = f"{path}.{k}" if path else str(k)
+            if shallow and type(v) in _PLAIN and len(out) < budget:
+                out.append((p, v))
+            else:
+                _walk(v, p, depth + 1, out, budget)
     elif isinstance(x, list):
+        shallow = depth < _MAX_DEPTH
+        p = f"{path}[]"
         for v in x:
-            _walk(v, f"{path}[]", depth + 1, out)
+            if shallow and type(v) in _PLAIN and len(out) < budget:
+                out.append((p, v))
+            else:
+                _walk(v, p, depth + 1, out, budget)
+    elif isinstance(x, int) and not isinstance(x, bool) and x.bit_length() > _MAX_INT_BITS:
+        # past about 4,300 digits Python refuses to print an int; no identifier or amount is that long
+        out.append((path, f"<integer of {x.bit_length()} bits>"))
     else:
         out.append((path, x))
+
+
+def _small(obj: Any, budget: int) -> bool:
+    """`obj` has at most `budget` nodes counting every path to them, and is no deeper than _MAX_DEPTH:
+    json.dumps writes a shared object once per reference, so 40 levels of sharing is 2**40 writes."""
+    stack: list[tuple[Any, int]] = [(obj, 0)]
+    seen = 0
+    while stack:
+        x, depth = stack.pop()
+        seen += 1
+        if seen > budget or depth > _MAX_DEPTH:
+            return False
+        if isinstance(x, dict):
+            stack.extend((v, depth + 1) for v in x.values() if isinstance(v, dict | list))
+            seen += len(x)
+        elif isinstance(x, list):
+            stack.extend((v, depth + 1) for v in x if isinstance(v, dict | list))
+            seen += len(x)
+    return True
 
 
 def _schema_hints(tools: list[dict[str, Any]], formats: bool = True) -> dict[str, dict[str, Any]]:

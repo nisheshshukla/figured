@@ -208,7 +208,8 @@ def test_deep_arguments_and_numeric_strings() -> None:
     m = RunMonitor()
     d = m.before_call("t", deep)
     assert d.action == "warn" and d.findings[0].type == "unchecked"
-    assert m.before_call("t", "[" * 50_000 + "]" * 50_000).action == "allow"
+    d = m.before_call("t", "[" * 50_000 + "]" * 50_000)  # too deep on every Python version
+    assert d.action == "warn" and d.findings[0].type == "unchecked"
     m.tool_result("price", {"price": 49.9})
     d = m.before_call("pay", {"amount": "$49.90", "qty": "7", "zip": "19122"})
     assert [c.kind for c in d.checks] == ["number", "identifier"]

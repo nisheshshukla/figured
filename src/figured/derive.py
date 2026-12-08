@@ -7,8 +7,10 @@ so the cost is O(cells · log cells) per figure instead of O(cells²) up front.
 
 from __future__ import annotations
 
+import functools
+import operator
 from bisect import bisect_left, bisect_right
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from figured.evidence import Cell, Evidence
@@ -26,6 +28,12 @@ RANK = {
     "percent": 4,
     "percent_change": 5,
 }
+
+
+def naive_sum(values: Iterable[float], start: float = 0) -> float:
+    """Left-to-right addition. Python 3.12 made sum() compensated, so the same floats could total
+    5,819.9 on 3.12 and 5,820.0 on 3.11 and in JavaScript; every version and both languages add this way."""
+    return functools.reduce(operator.add, values, start)
 
 
 @dataclass(frozen=True, slots=True)
@@ -216,7 +224,7 @@ class Index:
         _, rs_index, r, a, b = self._row_sums[i]
         rs = self.ev.results[rs_index]
         s = rs.row_start[r]
-        signed = sum(rs.values[s + a : s + b + 1])
+        signed = naive_sum(rs.values[s + a : s + b + 1])
         head, tail = rs.columns[rs.col_of[s + a]], rs.columns[rs.col_of[s + b]]
         return Candidate(signed, "row_sum", f"{head}..{tail}[{rs.labels[r]}] summed = {fmt(signed)}")
 

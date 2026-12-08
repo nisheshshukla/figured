@@ -25,12 +25,12 @@ import sys
 from dataclasses import dataclass, field
 from typing import Any
 
-from figured.derive import Index, fmt
+from figured.derive import Index, fmt, naive_sum
 from figured.evidence import build_evidence
 from figured.extract import scan_values
 from figured.policy import DERIVATIONS, Policy
 
-from .values import DateKey, date_periods, number_words, parse_dates
+from .values import DateKey, date_periods, fold, number_words, parse_dates
 
 _WS = re.compile(r"\s+")
 _NUM_WORDS = {
@@ -47,7 +47,10 @@ _SHIFT_PHRASES = (
     (re.compile(r"\bnext week\b", re.IGNORECASE), 7, 1),
     (re.compile(r"\b(?:last|previous) week\b", re.IGNORECASE), 7, -1),
 )
-_SHIFT_N = re.compile(_N + r" (day|week)s? (" + _LATER + "|" + _EARLIER + r"|back)\b", re.IGNORECASE)
+# (?<!\d): a number starts where its digits start, so a long digit run is scanned once, not per digit
+_SHIFT_N = re.compile(
+    r"(?<!\d)" + _N + r" (day|week)s? (" + _LATER + "|" + _EARLIER + r"|back)\b", re.IGNORECASE
+)
 _SHIFT_BY = re.compile(r"\b(?:by|in) " + _N + r" (day|week)s?\b", re.IGNORECASE)
 _COUNT_WORDS = re.compile(
     r"\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|both|pair|couple|dozen)\b", re.IGNORECASE
@@ -67,7 +70,7 @@ STRICT_TOLERANCE = 0.001
 STRICT_ABS = 0.005
 SUM_FIELDS = 8
 SHIFT_HORIZON_DAYS = 730
-_PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s?(?:%|percent\b|per cent\b)", re.IGNORECASE)
+_PERCENT = re.compile(r"(\d(?<!\d\d)\d*(?:\.\d+)?)\s?(?:%|percent\b|per cent\b)", re.IGNORECASE)
 _EXAMPLE_CUES = ("e.g.", "for example", "for instance", "such as", "like", "in the form")
 _EXAMPLE_VALUE = re.compile(r"[\s:,(\"'`]*(#?[\w@.+\-/]*\d[\w@.+\-/]*|[\w.+\-]+@[\w.\-]+)")
 _SEPARATORS = r"[\s\-._/()]{0,3}"
@@ -91,9 +94,13 @@ _CURRENCY = re.compile(r"[$€£¥]\s?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)
 PAIR_WINDOW = 60
 MAX_COUNT = 12
 MAX_INDEX_CHARS = 1_000_000
+SOURCE_CHARS_PER_INDEX_CHAR = 4  # raw text kept per source: 4 MB at the default
+MAX_TAIL_PARTS = 8
 _JOIN = "\n\x00\n"
 _TOKENS = re.compile(r"[a-z0-9_]+")
-_PLAIN_DIGITS = re.compile(r"(?<![\d.,$€£¥\w-])\d{5,}(?![\d,%\w]|\.\d)")
+# `\d(?<!X\d)` is `(?<!X)\d` with the digit first, so the engine jumps between digits (3x faster)
+_ALT_EMAIL = re.compile(r"[\w.+-](?<![\w.+-][\w.+-])[\w.+-]*@[\w-]+(?:\.[\w-]+)+")
+_PLAIN_DIGITS = re.compile(r"\d(?<![\d.,$€£¥\w-]\d)\d{4,}(?![\d,%\w]|\.\d)")
 
 
 def norm(text: str) -> str:
@@ -184,6 +191,9 @@ class SourceStore:
         nothing (the output of a calculator fed made-up operands). Both are kept for explanations."""
         if not text and not numbers:
             return
+        # numbers and dates are indexed from the first max_index_chars; identifiers are searched further,
+        # up to a hard ceiling past which nothing in the source is kept
+        text = text[: SOURCE_CHARS_PER_INDEX_CHAR * self.max_index_chars]
         i = len(self.sources)
         if kind == "system":
             echoes = (echoes or set()) | _examples(text)
@@ -198,7 +208,7 @@ class SourceStore:
             return
         if kind == "user":
             self.shifts |= _shifts(text)
-            self.counts |= {_NUM_WORDS[w.lower()] for w in _COUNT_WORDS.findall(text)}
+            self.counts |= {_NUM_WORDS[fold(w)] for w in _COUNT_WORDS.findall(text)}
             for y, m, d in date_periods(text[: self.max_index_chars], self.as_of):
                 self._period_index.setdefault((m, d), []).append((i, y))
         head = text[: self.max_index_chars]
@@ -234,15 +244,19 @@ class SourceStore:
                             self._sum_buckets.setdefault(
                                 math.floor(math.log(abs(total)) / _BUCKET), []
                             ).append(entry_s)
-        for pos, v in enumerate(src.numbers):
+        # one bucket entry per distinct value, at its last position: a lookup wants the newest source and
+        # the last place in it, and a result that repeats one price 100,000 times must not make every
+        # later lookup walk 100,000 entries
+        last = {v: pos for pos, v in enumerate(src.numbers)}
+        for v, pos in last.items():
             entry = (i, pos, v)
             a = abs(v)
             if a == 0:
                 self._zeros.append(entry)
             else:
                 self._buckets.setdefault(math.floor(math.log(a) / _BUCKET), []).append(entry)
-            self._total += v
-            self._count += 1
+        self._total = naive_sum(src.numbers, self._total)  # each value onto the total, as TypeScript adds
+        self._count += len(src.numbers)
         src.dates = parse_dates(head, self.as_of, intl=kind in ("user", "system")) if head else set()
         if echo:
             src.dates -= {k for e in echo for k in parse_dates(e, self.as_of)}
@@ -323,7 +337,7 @@ class SourceStore:
         digit runs keep their length. Three order IDs, two payment methods: a choice was made."""
         text = norm(value)
         if "@" in text:
-            rx = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+            rx = _ALT_EMAIL
         else:
             parts = re.findall(r"[a-z]+|\d+|[^a-z\d]+", text)
             if not any(p[0].isdigit() for p in parts):
@@ -389,7 +403,9 @@ class SourceStore:
             tokens.setdefault(tok, []).append(i)
             if "_" in tok:
                 parts = tok.split("_")
-                for j in range(1, len(parts)):
+                # the tails of the last MAX_TAIL_PARTS segments: a token of thousands of segments would
+                # otherwise store every suffix, quadratic in its length
+                for j in range(max(1, len(parts) - MAX_TAIL_PARTS), len(parts)):
                     tail = "_".join(parts[j:])
                     if tail:
                         tails.setdefault(tail, []).append(i)
@@ -697,7 +713,7 @@ class SourceStore:
             total, count = self._total, self._count
         else:
             vals = [v for s in self.sources if _allowed(s, allowed) for v in (s.numbers or ())]
-            total, count = sum(vals), len(vals)
+            total, count = naive_sum(vals), len(vals)
         if count >= 2 and pol.close(a, abs(total)):
             return Hit(newest, "derived:column_sum", f"sum of c0 over {count} rows = {fmt(total)}")
         index = self._pair_index(allowed)
@@ -827,7 +843,7 @@ def _shifts(text: str) -> set[int]:
             out.add(days * sign)
     for m in _SHIFT_N.finditer(text):
         k = _amount(m.group(1), m.group(2))
-        word = m.group(3).lower()
+        word = fold(m.group(3))
         if re.fullmatch(_LATER, word):
             out.add(k)
         elif re.fullmatch(_EARLIER, word):
@@ -841,8 +857,9 @@ def _shifts(text: str) -> set[int]:
 
 
 def _amount(n: str, unit: str) -> int:
-    k = int(n) if n.isdigit() else _NUM_WORDS.get(n.lower(), 0)
-    return k * (7 if unit.lower() == "week" else 1)
+    # past six digits it is no shift anyone asked for, and past 4,300 int() refuses it
+    k = (int(n) if len(n) <= 6 else 0) if n.isdigit() else _NUM_WORDS.get(fold(n), 0)
+    return k * (7 if fold(unit) == "week" else 1)
 
 
 def _allowed(src: Source, allowed: set[str]) -> bool:
@@ -853,7 +870,8 @@ def _variants(kind: str, text: str) -> list[str]:
     out = [text]
     if kind == "identifier" and text.startswith("#"):
         out.append(text[1:])
-    if kind == "identifier" and text.isdigit() and len(text) >= 4:
+    # isdecimal, not isdigit: "¹²³⁴" is digits to isdigit and not a number to int()
+    if kind == "identifier" and text.isdecimal() and 4 <= len(text) <= 30:
         out.append(f"{int(text):,}")  # the same literal with thousands separators ("15,000")
     if kind == "url":
         out.append(text.rstrip("/"))
@@ -929,19 +947,21 @@ def _numbers_in(text: str) -> tuple[list[float], list[int], list[list[float]]]:
                 elif isinstance(x, list):
                     dicts = [e for e in x if isinstance(e, dict)]
                     if len(dicts) >= 2:
-                        # first-seen order: a set's order follows PYTHONHASHSEED, and the group order
-                        # decides which pair a same-source sum cites
-                        for k in dict.fromkeys(key for e in dicts for key in e):
-                            if _money_key(k):
-                                vals = [
-                                    f
-                                    for e in dicts
-                                    if isinstance(e.get(k), int | float) and not isinstance(e.get(k), bool)
-                                    for f in [_float(e[k])]
-                                    if f is not None
-                                ]
-                                if len(vals) >= 2:
-                                    groups.append(vals)
+                        # one pass, keys in first-seen order: a set's order follows PYTHONHASHSEED, the
+                        # group order decides which pair a same-source sum cites, and a key-by-key scan
+                        # of every object is quadratic in a list of one-key objects
+                        by_key: dict[str, list[float] | None] = {}
+                        for e in dicts:
+                            for k, v in e.items():
+                                if k not in by_key:
+                                    by_key[k] = [] if _money_key(k) else None
+                                vals = by_key[k]
+                                if vals is None or isinstance(v, bool) or not isinstance(v, int | float):
+                                    continue
+                                f = _float(v)
+                                if f is not None:
+                                    vals.append(f)
+                        groups.extend(g for g in by_key.values() if g is not None and len(g) >= 2)
                     for e in x:
                         if isinstance(e, bool):
                             continue

@@ -97,13 +97,18 @@ def _to_table(obj: Any) -> tuple[list[str], list[Sequence[Any]]]:
         return [], []
     if isinstance(obj, Mapping) and "rows" in obj:
         cols = [str(c) for c in obj.get("columns") or []]
-        return cols, [_dict_row(r, cols) if isinstance(r, Mapping) else r for r in obj["rows"]]
+        return cols, [_dict_row(r, cols) if isinstance(r, Mapping) else _as_row(r) for r in obj["rows"]]
     if hasattr(obj, "to_dict") and hasattr(obj, "columns"):
         cols = [str(c) for c in obj.columns]
         return cols, [[rec.get(c) for c in cols] for rec in obj.to_dict("records")]
     if hasattr(obj, "fetchall") and hasattr(obj, "description"):
         return [str(d[0]) for d in obj.description or []], list(obj.fetchall())
-    rows = obj if isinstance(obj, list) else list(obj)
+    if isinstance(obj, list):
+        rows = obj
+    elif isinstance(obj, str | bytes) or not hasattr(obj, "__iter__"):
+        rows = [obj]  # one value is one row of one cell
+    else:
+        rows = list(obj)
     if not rows:
         return [], []
     first = rows[0]
@@ -111,15 +116,27 @@ def _to_table(obj: Any) -> tuple[list[str], list[Sequence[Any]]]:
         keys: list[Any] = list(first.keys())
         seen = set(keys)
         for r in rows:
+            if not isinstance(r, Mapping):
+                continue  # a stray None or list among dict rows is an empty row, not a crash
             if len(r) != len(keys) or r.keys() != seen:
                 for k in r:
                     if k not in seen:
                         seen.add(k)
                         keys.append(k)
-        return [str(k) for k in keys], [[r.get(c) for c in keys] for r in rows]
+        return [str(k) for k in keys], [
+            [r.get(c) for c in keys] if isinstance(r, Mapping) else [] for r in rows
+        ]
     if isinstance(first, str | bytes | int | float | Decimal):
         return [], [[r] for r in rows]
-    return [], rows
+    return [], [_as_row(r) for r in rows]
+
+
+def _as_row(r: Any) -> Sequence[Any]:
+    if isinstance(r, list | tuple):
+        return r
+    if isinstance(r, str | bytes | Mapping) or not hasattr(r, "__iter__"):
+        return []
+    return list(r)
 
 
 def _dict_row(r: Mapping[str, Any], cols: list[str]) -> list[Any]:
@@ -195,14 +212,17 @@ def to_number(v: Any, parse_strings: bool = True) -> float | None:
             return None
         return f if math.isfinite(f) else None
     if isinstance(v, Decimal):
-        return float(v) if v.is_finite() else None
+        try:
+            return float(v) if v.is_finite() else None
+        except OverflowError:  # pragma: no cover - Decimal converts out-of-range values to inf
+            return None
     if isinstance(v, str):
         s = v.strip()
         return _parse_numeric_string(s) if parse_strings and _NUMERIC_STRING.match(s) else None
     if hasattr(v, "__float__"):
         try:
             f = float(v)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             return None
         return f if math.isfinite(f) else None
     return None

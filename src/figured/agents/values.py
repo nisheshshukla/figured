@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import bisect
 import calendar
 import datetime as dt
 import functools
@@ -11,10 +12,9 @@ from typing import Any, Literal
 
 Kind = Literal["identifier", "email", "url", "date", "number", "phrase"]
 
-EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
-# anything shaped like an address, letters from any script: a lookalike with a Cyrillic letter in place
-# of a Latin one must be checked against the context like any other email, not skipped as non-ASCII
-_MAILBOX = re.compile(r"\S+@\S+\.\S+")
+# the lookbehind starts a match only where a local part starts, so a long run without "@" is one
+# linear scan instead of one per character
+EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 URL = re.compile(r"https?://[^\s<>\"'`)\]}]+", re.IGNORECASE)
 _TOKEN = re.compile(r"#?[A-Za-z0-9][A-Za-z0-9_\-]*[A-Za-z0-9]|#?[A-Za-z0-9]")
 _MEASURE = re.compile(r"^\d+(?:\.\d+)?-[A-Za-z]+$|^\d+(?:\.\d+)?[A-Za-z]*(?:-\d+(?:\.\d+)?[A-Za-z]*)+$")
@@ -47,8 +47,11 @@ _MONTH = (
     r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?"
     r"|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
 )
-_ISO = re.compile(r"(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)")
-_SHORT_ISO = re.compile(r"(?<![\w-])(\d{2})-(\d{2})-(\d{2})(?!\w)")
+# Date patterns begin with a digit and test the character before it with a lookbehind placed after that
+# digit: `\d(?<!X\d)` matches what `(?<!X)\d` matches, but a pattern that starts with a digit lets the
+# regex engine jump between digits instead of trying every position, which is 2-3x faster on prose.
+_ISO = re.compile(r"(\d(?<!\d\d)\d{3})-(\d{1,2})-(\d{1,2})(?!\d)")
+_SHORT_ISO = re.compile(r"(\d(?<![\w-]\d)\d)-(\d{2})-(\d{2})(?!\w)")
 _ISO_DATETIME = re.compile(
     r"^\d{4}-\d{1,2}-\d{1,2}[T ]\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:Z|[+-]\d{2}:?\d{2}|UTC)?$",
     re.IGNORECASE,
@@ -61,19 +64,24 @@ _PERIOD_RELATIVE = re.compile(r"\b(this|current|last|previous|past|next)\s+(mont
 _DAY_OF_MONTH = re.compile(
     r"\bthe\s+(\d{1,2})(?:st|nd|rd|th)?\s+of\s+(this|the|next|last)\s+month\b", re.IGNORECASE
 )
-_SLASH = re.compile(r"(?<![\d/])(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})(?![\d/])")
-_YMD_SLASH = re.compile(r"(?<![\d/])(\d{4})/(\d{1,2})/(\d{1,2})(?![\d/])")
-_DMY_DOT = re.compile(r"(?<![\d.])(\d{1,2})\.(\d{1,2})\.(\d{4})(?!\d|\.\d)")
-_MONTH_DAY = re.compile(_MONTH + r"\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?", re.IGNORECASE)
+_SLASH = re.compile(r"(\d(?<![\d/]\d)\d?)/(\d{1,2})/(\d{2}|\d{4})(?![\d/])")
+_YMD_SLASH = re.compile(r"(\d(?<![\d/]\d)\d{3})/(\d{1,2})/(\d{1,2})(?![\d/])")
+_DMY_DOT = re.compile(r"(\d(?<![\d.]\d)\d?)\.(\d{1,2})\.(\d{4})(?!\d|\.\d)")
+# the lookahead names every month's first letter, so the engine skips other positions without trying
+# all twelve alternatives; it matches exactly what the pattern without it matches
+_MONTH_DAY = re.compile(
+    r"(?=[adfjmnos])" + _MONTH + r"\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?", re.IGNORECASE
+)
 _DAY_MONTH = re.compile(
-    r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?" + _MONTH + r"\b\.?(?:,?\s+(\d{4}))?", re.IGNORECASE
+    r"(\d(?<!\w\w)\d?)(?:st|nd|rd|th)?\s+(?:of\s+)?" + _MONTH + r"\b\.?(?:,?\s+(\d{4}))?", re.IGNORECASE
 )
 _DAY_LIST = re.compile(
     r"(?:\s*(?:,|or|and|to|through|-|–))+\s*(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\b(?![/:\d]|\.\d)"
 )
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 _RELATIVE = re.compile(
-    r"\b(today|tonight|tomorrow|yesterday|day after tomorrow|" + "|".join(WEEKDAYS) + r")\b", re.IGNORECASE
+    r"(?=[dfmstwy])\b(today|tonight|tomorrow|yesterday|day after tomorrow|" + "|".join(WEEKDAYS) + r")\b",
+    re.IGNORECASE,
 )
 _MONTH_END = re.compile(r"\bend of (?:the |this )?(next )?month\b", re.IGNORECASE)
 _INTL_MONTHS = {
@@ -97,7 +105,7 @@ _INTL_MONTHS = {
     for name in names.split()
 }
 _INTL = re.compile(
-    r"\b(\d{1,2})(?:\.|º|ª|er)?\s+(?:de\s+|di\s+)?("
+    r"(\d(?<!\w\w)\d?)(?:\.|º|ª|er)?\s+(?:de\s+|di\s+)?("
     + "|".join(sorted(_INTL_MONTHS, key=len, reverse=True))
     + r")\b\.?(?:,?\s+(?:de\s+|del\s+)?(\d{4}))?",
     re.IGNORECASE,
@@ -105,6 +113,17 @@ _INTL = re.compile(
 _CJK = re.compile(r"(?:(\d{4})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]")
 
 DateKey = tuple[int | None, int, int]
+
+# A case-insensitive pattern matches four non-ASCII letters as ASCII ones (U+0130 and U+0131 as i,
+# U+017F as s, U+212A as k), which str.lower() leaves alone; fold() maps them first, so a word the pattern
+# matched is always a key of the table it is looked up in.
+_FOLD = str.maketrans({"\u0130": "i", "\u0131": "i", "\u017f": "s", "\u212a": "k"})
+
+
+def fold(word: str) -> str:
+    return word.translate(_FOLD).lower()
+
+
 _MONTH3 = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 _RELATIVE_HINTS = ("today", "tonight", "tomorrow", "yesterday", "day")
 _UNIT_NAMES = (
@@ -122,6 +141,7 @@ _NUMBER_WORDS = re.compile(
     r"\b(?:" + _NUMBER_WORD + r")(?:(?:[\s-]+(?:and[\s-]+)?)(?:" + _NUMBER_WORD + r"))*\b", re.IGNORECASE
 )
 _NUMBER_HINTS = ("teen", "hundred", "thousand", "illion", *_TENS)
+_MAX_WORD_VALUE = 10**15  # "hundred hundred hundred ..." multiplies past any float; no amount is that large
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,7 +173,7 @@ def classify(value: Any, hint: dict[str, Any] | None = None) -> Kind | None:
     if not s:
         return None
     fmt = (hint or {}).get("format")
-    if fmt == "email" or ("@" in s and (EMAIL.fullmatch(s) or _MAILBOX.fullmatch(s))):
+    if fmt == "email" or ("@" in s and (EMAIL.fullmatch(s) or _mailbox(s))):
         return "email"
     if fmt in ("uri", "url") or ("://" in s and URL.fullmatch(s)):
         return "url"
@@ -169,11 +189,23 @@ def _classify_plain(value: str) -> Kind | None:
     s = value.strip()
     if not s:
         return None
-    if "@" in s and (EMAIL.fullmatch(s) or _MAILBOX.fullmatch(s)):
+    if "@" in s and (EMAIL.fullmatch(s) or _mailbox(s)):
         return "email"
     if "://" in s and URL.fullmatch(s):
         return "url"
     return _classify_text(s)
+
+
+def _mailbox(s: str) -> bool:
+    """Anything shaped like an address, letters from any script (what `\\S+@\\S+\\.\\S+` would match whole):
+    a lookalike with a Cyrillic letter in place of a Latin one must be checked against the context like
+    any other email, not skipped as non-ASCII. A scan, not that regex, which backtracks cubically on a
+    run of "@"."""
+    at = s.find("@", 1)
+    if at < 0 or any(map(str.isspace, s)):
+        return False
+    dot = s.rfind(".", at + 2, len(s) - 1)
+    return dot >= 0
 
 
 def _classify_text(s: str) -> Kind | None:
@@ -235,28 +267,32 @@ def is_date_literal(s: str) -> bool:
 
 def looks_like_identifier(token: str) -> bool:
     core = token.lstrip("#")
-    if len(core) < 5 or not any(ch.isdigit() for ch in core):
+    if len(core) < 5 or not any(map(str.isdigit, core)):
         return False
     if _ORDINAL_OR_TIME.match(core) or _MEASURE.match(core):
         return False
-    digits = sum(ch.isdigit() for ch in core)
-    upper = sum(ch.isupper() for ch in core)
     if "_" in core or token.startswith("#"):
         return True
-    if not any(ch.isalpha() for ch in core):
+    if not any(map(str.isalpha, core)):
         return False
-    return digits >= 2 or upper >= 2
+    return sum(map(str.isdigit, core)) >= 2 or sum(map(str.isupper, core)) >= 2
 
 
 def parse_dates(text: str, as_of: dt.date | None = None, *, intl: bool = True) -> set[DateKey]:
     """Every calendar date mentioned in `text`, with relative words resolved against `as_of`. `intl`
     also reads day-month dates in Spanish, French, German, Portuguese, and Italian; it is off for tool
     results, which are almost always ISO, because it is the costliest pattern."""
-    out: set[DateKey] = set()
+    return set(dates_in_order(text, as_of, intl=intl))
+
+
+def dates_in_order(text: str, as_of: dt.date | None = None, *, intl: bool = True) -> dict[DateKey, None]:
+    """parse_dates, in the order the dates were found: ISO, then year-first and day-first, then a slash
+    date month-first before day-first, then dates with month names."""
+    out: dict[DateKey, None] = {}
     low = text.lower()
     has_digit_dash = "-" in text
     has_slash = "/" in text
-    has_month = any(mon in low for mon in _MONTH3)
+    has_month = any(map(low.__contains__, _MONTH3))
     for m in _ISO.finditer(text) if has_digit_dash else ():
         _add(out, int(m.group(1)), int(m.group(2)), int(m.group(3)))
     for m in _SHORT_ISO.finditer(text) if has_digit_dash else ():
@@ -272,7 +308,7 @@ def parse_dates(text: str, as_of: dt.date | None = None, *, intl: bool = True) -
         if a != b:
             _add(out, year, b, a)
     for m in _MONTH_DAY.finditer(text) if has_month else ():
-        month = MONTHS[m.group(1).lower()[:3]]
+        month = MONTHS[fold(m.group(1))[:3]]
         named_year = int(m.group(3)) if m.group(3) else None
         _add(out, named_year, month, int(m.group(2)))
         pos = m.end()
@@ -280,24 +316,24 @@ def parse_dates(text: str, as_of: dt.date | None = None, *, intl: bool = True) -
             _add(out, named_year, month, int(more.group(1)))
             pos = more.end()
     for m in _DAY_MONTH.finditer(text) if has_month else ():
-        _add(out, int(m.group(3)) if m.group(3) else None, MONTHS[m.group(2).lower()[:3]], int(m.group(1)))
+        _add(out, int(m.group(3)) if m.group(3) else None, MONTHS[fold(m.group(2))[:3]], int(m.group(1)))
     for m in _INTL.finditer(text) if intl else ():
-        _add(out, int(m.group(3)) if m.group(3) else None, _INTL_MONTHS[m.group(2).lower()], int(m.group(1)))
+        _add(out, int(m.group(3)) if m.group(3) else None, _INTL_MONTHS[fold(m.group(2))], int(m.group(1)))
     for m in _CJK.finditer(text) if "月" in text else ():
         _add(out, int(m.group(1)) if m.group(1) else None, int(m.group(2)), int(m.group(3)))
     if as_of is not None and "of" in low and "month" in low:
         for m in _DAY_OF_MONTH.finditer(text):
-            step = {"next": 1, "last": -1}.get(m.group(2).lower(), 0)
+            step = {"next": 1, "last": -1}.get(fold(m.group(2)), 0)
             y, mo = divmod(as_of.year * 12 + as_of.month - 1 + step, 12)
             _add(out, y, mo + 1, int(m.group(1)))
     if as_of is not None and "end of" in low:
         for m in _MONTH_END.finditer(text):
             first = (as_of.replace(day=1) + dt.timedelta(days=32 * (2 if m.group(1) else 1))).replace(day=1)
             last = first - dt.timedelta(days=1)
-            out.add((last.year, last.month, last.day))
-    if as_of is not None and any(w in low for w in _RELATIVE_HINTS):
+            out[last.year, last.month, last.day] = None
+    if as_of is not None and any(map(low.__contains__, _RELATIVE_HINTS)):
         for m in _RELATIVE.finditer(text):
-            word = m.group(1).lower()
+            word = fold(m.group(1))
             if word in ("today", "tonight"):
                 days = [0]
             elif word == "tomorrow":
@@ -311,7 +347,7 @@ def parse_dates(text: str, as_of: dt.date | None = None, *, intl: bool = True) -
                 days = [ahead, ahead + 7, ahead - 7]
             for d in days:
                 when = as_of + dt.timedelta(days=d)
-                out.add((when.year, when.month, when.day))
+                out[when.year, when.month, when.day] = None
     return out
 
 
@@ -335,7 +371,7 @@ def number_words(text: str) -> list[float]:
                 total += (current or 1) * _SCALES[w]
                 current = 0
         value = total + current
-        if value > 12:
+        if 12 < value <= _MAX_WORD_VALUE:
             out.append(float(value))
     return out
 
@@ -344,7 +380,7 @@ def date_periods(text: str, as_of: dt.date | None = None) -> set[DateKey]:
     """The first and last days of periods a user names, and the day after each, which search tools
     take as range bounds: "August" -> 08-01, 08-31, 09-01; "in 2024" -> 2024-01-01, 2024-12-31,
     2025-01-01; "last month" against the reference date. A month without a year has no year."""
-    out: set[DateKey] = set()
+    out: dict[DateKey, None] = {}
     low = text.lower()
 
     def month(y: int | None, mo: int) -> None:
@@ -361,60 +397,102 @@ def date_periods(text: str, as_of: dt.date | None = None) -> set[DateKey]:
         _add(out, y, 12, 31)
         _add(out, y + 1, 1, 1)
 
-    if any(mon in low for mon in _MONTH3):
+    if any(map(low.__contains__, _MONTH3)):
         for m in _PERIOD_MONTH.finditer(text):
-            name = m.group(1).lower()
-            if (
-                name == "may"
-                and not m.group(2)
-                and not re.search(r"\b(?:in|of|for|during|since|until|through)\s+$", low[: m.start()])
-            ):
+            name = fold(m.group(1))
+            if name == "may" and not m.group(2) and not _month_cue(low, m.start()):
                 continue
             month(int(m.group(2)) if m.group(2) else None, MONTHS[name[:3]])
     for m in _PERIOD_YEAR.finditer(text):
         year(int(m.group(1)))
     if as_of is not None and ("month" in low or "year" in low):
         for m in _PERIOD_RELATIVE.finditer(text):
-            step = {"last": -1, "previous": -1, "past": -1, "next": 1}.get(m.group(1).lower(), 0)
-            if m.group(2).lower() == "month":
+            step = {"last": -1, "previous": -1, "past": -1, "next": 1}.get(fold(m.group(1)), 0)
+            if fold(m.group(2)) == "month":
                 y, mo = divmod(as_of.year * 12 + as_of.month - 1 + step, 12)
                 month(y, mo + 1)
             else:
                 year(as_of.year + step)
-    return out
+    return set(out)
 
 
-def _add(out: set[DateKey], y: int | None, m: int, d: int) -> None:
+_MONTH_CUE = re.compile(r"\b(?:in|of|for|during|since|until|through)$")
+
+
+def _month_cue(low: str, at: int) -> bool:
+    """Whitespace, and before it one of the words that make "may" a month, end at `at`. Only a few
+    characters before the whitespace are read, so each match costs the same however long the text."""
+    j = len(low[:at].rstrip())
+    return j < at and _MONTH_CUE.search(low, max(0, j - 9), j) is not None
+
+
+def _add(out: dict[DateKey, None], y: int | None, m: int, d: int) -> None:
     if 1 <= m <= 12 and 1 <= d <= 31:
-        out.add((y, m, d))
+        out[y, m, d] = None
 
 
-def extract_text_values(text: str) -> list[TextValue]:
-    """Emails, URLs, dates, and identifier-like tokens in free text, in reading order, without overlaps."""
+def extract_text_values(text: str, limit: int | None = None) -> list[TextValue]:
+    """Emails, URLs, dates, and identifier-like tokens in free text, in reading order, without overlaps.
+    With a `limit`, each kind stops after that many: a cap on work for hostile text, not a ranking."""
+    cap = limit if limit is not None else len(text) + 1
     found: list[TextValue] = []
-    taken: list[tuple[int, int]] = []
+    taken: list[tuple[int, int]] = []  # disjoint spans, sorted by start once each pass ends
+    starts: list[int] = []
 
     def free(a: int, b: int) -> bool:
-        return all(b <= s or a >= e for s, e in taken)
+        # spans from earlier passes are sorted and disjoint (`starts` indexes them); a pass's own matches
+        # come from one finditer, so they never overlap each other and need no check
+        i = bisect.bisect_right(starts, a)
+        return not ((i and taken[i - 1][1] > a) or (i < len(starts) and taken[i][0] < b))
 
-    for m in URL.finditer(text):
+    def settle() -> None:
+        taken.sort()
+        starts[:] = [s for s, _ in taken]
+
+    # each pass is skipped when the text lacks a character its pattern needs (or, for month names, a
+    # three-letter stem that parse_dates would require of the match anyway), so plain prose costs one
+    # scan for tokens and a few substring checks
+    low = text.lower()
+    has_month = any(map(low.__contains__, _MONTH3))
+    date_passes = (
+        (_ISO, "-" in text),
+        (_SLASH, "/" in text),
+        (_MONTH_DAY, has_month),
+        (_DAY_MONTH, has_month),
+        (_INTL, True),
+        (_CJK, "月" in text),
+    )
+    for n, m in enumerate(URL.finditer(text) if "://" in text else ()):
+        if n >= cap:
+            break
         lit = m.group(0).rstrip(".,;:!?")
         found.append(TextValue("url", lit, lit, m.start(), m.start() + len(lit)))
         taken.append((m.start(), m.start() + len(lit)))
-    for m in EMAIL.finditer(text):
+    settle()
+    for n, m in enumerate(EMAIL.finditer(text) if "@" in text else ()):
+        if n >= cap:
+            break
         if free(m.start(), m.end()):
             found.append(TextValue("email", m.group(0), m.group(0), m.start(), m.end()))
             taken.append((m.start(), m.end()))
-    for rx in (_ISO, _SLASH, _MONTH_DAY, _DAY_MONTH, _INTL, _CJK):
-        for m in rx.finditer(text):
+    for rx, possible in date_passes:
+        if not possible:
+            continue
+        settle()
+        for n, m in enumerate(rx.finditer(text)):
+            if n >= cap:
+                break
             if free(m.start(), m.end()):
                 keys = parse_dates(m.group(0))
                 if keys:
                     found.append(TextValue("date", m.group(0), keys, m.start(), m.end()))
                     taken.append((m.start(), m.end()))
-    for m in _TOKEN.finditer(text):
+    settle()
+    for n, m in enumerate(_TOKEN.finditer(text)):
+        if n >= cap:
+            break
         tok = m.group(0)
-        if not looks_like_identifier(tok) or not free(m.start(), m.end()):
+        if len(tok) < 5 or tok.isalpha() or not looks_like_identifier(tok) or not free(m.start(), m.end()):
             continue
         if not _EXAMPLE.search(text[max(0, m.start() - 24) : m.start()]):
             found.append(TextValue("identifier", tok, tok, m.start(), m.end()))

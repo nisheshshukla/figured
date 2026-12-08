@@ -46,6 +46,9 @@ def events(
         yield "system", {"text": system}
     names: dict[str, str] = {}
     seen = 0
+    if isinstance(messages, str | bytes | dict) or not hasattr(messages, "__iter__"):
+        _unknown(-1, {}, on_unknown, f"the transcript is a {type(messages).__name__}, not a list of messages")
+        return
     for idx, raw in enumerate(messages):
         m = _unwrap(_as_dict(raw))
         produced = list(_one(m, names))

@@ -43,7 +43,10 @@ _NUMBER = re.compile(
     """,
     re.VERBOSE | re.IGNORECASE,
 )
-_START = re.compile(r"(?:[-−]\s?)?[$€£¥]?\d")
+# Where a number can start: a sign, a currency sign or a digit, then the rest of `(?:[-−]\s?)?[$€£¥]?\d`
+# (each branch checks which of the three it began with). Starting with a character class lets the regex
+# engine jump to the next candidate instead of trying every position, about twice as fast on prose.
+_START = re.compile(r"[-−$€£¥\d](?:(?<=[-−])\s?[$€£¥]?\d|(?<=[$€£¥])\d|(?<=\d))")
 _RANGE_JOIN = re.compile(r"^\s*(?:to|and|or|-|–|—)\s*$", re.IGNORECASE)
 _BETWEEN = re.compile(r"\bbetween\s*$", re.IGNORECASE)
 
@@ -86,8 +89,8 @@ class Figure:
         return body.isdigit() and len(body) == 4 and not self.is_percent and not self.has_scale
 
 
-def extract_numbers(text: str) -> list[Figure]:
-    """Return every number-like token in reading order.
+def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:
+    """Return every number-like token in reading order, or the first `limit` of them.
 
     Handles thousands separators, decimals, scientific notation, currency symbols, scale
     words (thousand, million, k, bn, ...), percent markers, and ranges such as
@@ -97,6 +100,8 @@ def extract_numbers(text: str) -> list[Figure]:
     pos = 0
     match, search = _NUMBER.match, _START.search
     while (start := search(text, pos)) is not None:
+        if limit is not None and len(out) >= limit:
+            break
         at = start.start()
         m = match(text, at) or (match(text, start.end() - 1) if start.end() - 1 > at else None)
         if m is None:

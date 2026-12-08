@@ -63,6 +63,7 @@ allowed-confusables = ["−", "–", "—", "÷", "±", "×"]
 [tool.ruff.lint.per-file-ignores]
 "src/figured/judge.py" = ["E501"]
 "tests/*" = ["RUF012"]
+"tests/test_hostile.py" = ["RUF001", "RUF012"]  # look-alike letters and digits are the point
 "benchmarks/*" = ["E501"]
 
 [tool.mypy]
