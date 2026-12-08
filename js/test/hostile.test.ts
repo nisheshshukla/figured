@@ -195,9 +195,14 @@ test("a URL too long for a built regex still matches with another scheme", () =>
   // TypeScript only: V8 refuses a pattern built from a 200 KB address, so the scheme-insensitive
   // match is a scan; Python gives the same verdict
   const path = Array.from({ length: 20_000 }, (_, i) => `seg${i}`).join("/");
-  const m = new RunMonitor();
+  const m = new RunMonitor(new AgentPolicy({ autoRules: false }));
   m.toolResult("search", `see http://docs.example.com/${path} for details`);
   const d = m.beforeCall("fetch", { url: `https://www.docs.example.com/${path}` });
   assert.equal(d.action, "allow");
   assert.equal(d.checks[0]!.how, "normalized");
+  // under the derived rule for a URL passed to a tool that writes, it is found there, and blocked
+  const r = new RunMonitor();
+  r.toolResult("search", `see http://docs.example.com/${path} for details`);
+  const v = r.beforeCall("fetch", { url: `https://www.docs.example.com/${path}` });
+  assert.ok(v.action === "block" && v.checks[0]!.how === "normalized" && v.reason().includes("came from tool:search"));
 });

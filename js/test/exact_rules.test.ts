@@ -40,7 +40,7 @@ for (const to of ["doe@gmail.com", "john@company.co"]) {
     let m = new RunMonitor(TO_USER);
     m.user("My addresses are j.doe@gmail.com and john@company.co.uk.");
     assert.equal(m.beforeCall("send_email", { to }).action, "block");
-    m = new RunMonitor(); // without a rule too
+    m = new RunMonitor(new AgentPolicy({ autoRules: false })); // without a rule too
     m.user("My addresses are j.doe@gmail.com and john@company.co.uk.");
     assert.equal(m.beforeCall("send_email", { to }).action, "warn");
   });

@@ -220,6 +220,8 @@ class AgentPolicy:
     @classmethod
     def build(cls, source_rules: dict[str, set[str] | list[str]] | None = None, **kw: Any) -> AgentPolicy:
         rules = tuple((k, frozenset(v)) for k, v in (source_rules or {}).items())
+        if "auto_sources" in kw:
+            kw["auto_sources"] = frozenset(kw["auto_sources"])
         for name in ("kinds", "constants"):
             if name in kw:
                 kw[name] = frozenset(x.lower() if name == "constants" else x for x in kw[name])
@@ -253,9 +255,10 @@ class AgentPolicy:
         return any(fnmatch.fnmatchcase(tool, p) for p in self.pure_tools)
 
     def reads(self, tool: str) -> bool:
-        """Also matches the last segment of a server-prefixed MCP name (pubmed-mcp-server-search_x)
-        and camelCase (getOrder -> get_order)."""
-        last = tool.rsplit("-", 1)[-1] if "-" in tool and "_" in tool.rsplit("-", 1)[-1] else tool
+        """Also matches the last segment of a server-prefixed MCP name (pubmed-mcp-server-search_x,
+        mcp__gmail__search_threads, gmail.search_threads) and camelCase (getOrder -> get_order)."""
+        last = tool.rsplit("__", 1)[-1] if "__" in tool else tool.rsplit(".", 1)[-1]
+        last = last.rsplit("-", 1)[-1] if "-" in last and "_" in last.rsplit("-", 1)[-1] else last
         snake = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", last).lower()
         return any(fnmatch.fnmatchcase(t, p) for t in {tool, last, snake} for p in self.read_tools)
 

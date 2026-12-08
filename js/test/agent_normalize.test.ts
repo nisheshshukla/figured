@@ -162,5 +162,8 @@ test("source rules check strings without digits", () => {
   assert.ok(d.action === "block" && d.checks[0]!.status === "violation");
   m.user("Set my password to hunter two please");
   assert.equal(m.beforeCall("update_password", { password: "hunter two" }).action, "allow");
-  assert.equal(new RunMonitor().beforeCall("update_password", { password: "new_password" }).checks.length, 0);
+  // without a rule, a string without digits is not checked; the default derives one for a password
+  const plain = new RunMonitor(new AgentPolicy({ autoRules: false }));
+  assert.equal(plain.beforeCall("update_password", { password: "new_password" }).checks.length, 0);
+  assert.equal(new RunMonitor().beforeCall("update_password", { password: "new_password" }).action, "block");
 });

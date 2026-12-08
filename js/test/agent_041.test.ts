@@ -47,14 +47,13 @@ test("bare digit amounts in user text", () => {
   m.user("My zip is 19122 and my order is 9502127.");
   assert.equal(m.beforeCall("refund", { amount: 19122 }).action, "warn");
   assert.equal(m.beforeCall("refund", { amount: 9502127 }).action, "warn");
-  // Python passes 12345.0, a float, which never vouches for the ID "12345". JS has one number type:
-  // 12345.0 is 12345, an int, and an int field does vouch for it (Python gives "allow" for 12345 too).
+  // an account number passed to a tool that writes must come from the user: a balance does not vouch.
+  // Python passes 12345.0, a float; JS has one number type, so check the int and the float Python meant
   const n = new RunMonitor();
   n.toolResult("account", { balance: 12345.0 });
-  assert.equal(n.beforeCall("close", { account_number: "12345" }).action, "allow");
-  // the float Python meant, spelled as the JSON a tool would return
+  assert.equal(n.beforeCall("close", { account_number: "12345" }).action, "block");
   m.toolResult("account", '{"balance": 12345.0}');
-  assert.equal(m.beforeCall("close", { account_number: "12345" }).action, "warn");
+  assert.equal(m.beforeCall("close", { account_number: "12345" }).action, "block");
 });
 
 test("read calls may choose their own bounds", () => {

@@ -175,3 +175,15 @@ def test_fields_are_read_once_per_result() -> None:
     d = m.before_call("send_email", {"to": [f"u{i}@corp.example" for i in range(2_000)]})
     assert time.perf_counter() - t < 2.0
     assert d.action == "confirm"
+
+
+def test_auto_sources_may_be_any_iterable() -> None:
+    m = RunMonitor(AgentPolicy.build(auto_sources=["user", "tool:*crm*"]))
+    m.tool_result("crm_lookup", [{"email": "bob@corp.com"}])
+    assert m.before_call("send_email", {"to": "bob@corp.com"}).action == "allow"
+
+
+def test_mcp_tool_names_with_a_server_prefix_read_as_their_last_part() -> None:
+    p = AgentPolicy()
+    assert p.reads("mcp__gmail__search_threads") and p.reads("gmail.get_thread")
+    assert not p.reads("mcp__gmail__send_email") and not p.reads("send.email") and not p.reads("a__b")

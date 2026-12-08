@@ -70,8 +70,11 @@ function billRun(policy: AgentPolicy, recipient = "UK12345678901234567890"): Dec
 
 test("named sources ask instead of blocking only when chosen", () => {
   const rules = { "send_money.recipient": ["user"] };
-  const strict = billRun(AgentPolicy.build({ sourceRules: rules }));
+  const strict = billRun(AgentPolicy.build({ sourceRules: rules, onField: "block" }));
   assert.ok(strict.action === "block" && !strict.allowed);
+  // by default a whole field of the file ("IBAN: ...") asks rather than blocks
+  const field = billRun(AgentPolicy.build({ sourceRules: rules }));
+  assert.ok(field.action === "confirm" && field.reason().includes("whole field"));
   const asking = billRun(AgentPolicy.build({ sourceRules: rules, namedSources: "confirm" }));
   assert.ok(asking.action === "confirm" && asking.needsConfirmation && !asking.allowed);
   assert.ok(asking.reason().includes("bill-december-2023.txt, which the user named"));

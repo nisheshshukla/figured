@@ -18,7 +18,7 @@ import { DERIVATIONS, type Policy } from "../policy.ts";
 import {
   re, escape, matchAt, finditer, findall, sub, split, lstrip, rstrip, isDigits, hasDigit, isAlpha,
   isAlnumChar, isAlphaChar, isDigitChar, str, repr, general, signed, loads, isPlainObject, isInt, isDigitLikeChar, isDigitsLike, hasDigitLike,
-  isNumber, num, PyFloat, PyDate, pushTo, asciiDigits, int, unmark, fold, isSpaceChar,
+  isNumber, num, PyFloat, PyDate, pushTo, asciiDigits, int, unmark, fold, isSpaceChar, fullmatch, strip, splitlines,
 } from "../py.ts"; // prettier-ignore
 import { DateSet, datePeriods, numberWords, parseDates, type DateKey } from "./values.ts";
 
@@ -108,6 +108,7 @@ export class Source {
   readonly named: string;
   records: Map<string, Set<string>> | null = null;
   private collapsedText: string | null = null;
+  private fieldSet: ReadonlySet<string> | null = null;
 
   constructor(kind: string, label: string, step: number, raw: string, numbers: number[] | null, tainted: boolean, echoes: ReadonlySet<string>, named: string) {
     this.kind = kind;
@@ -126,6 +127,11 @@ export class Source {
   get collapsed(): string {
     if (this.collapsedText === null) this.collapsedText = split(this.low).join(" ");
     return this.collapsedText;
+  }
+  /** The values that stand as a whole field of this text, built once in one pass (see `fieldsOf`). */
+  get fields(): ReadonlySet<string> {
+    if (this.fieldSet === null) this.fieldSet = fieldsOf(this.low);
+    return this.fieldSet;
   }
 }
 
@@ -161,6 +167,8 @@ export interface FindOptions {
 
 export class SourceStore {
   readonly sources: Source[] = [];
+  /** every source label seen, for "tool:*contact*" in a rule */
+  readonly labels = new Set<string>();
   asOf: PyDate | null;
   readonly dateShiftDays: number;
   readonly maxIndexChars: number;
@@ -233,6 +241,7 @@ export class SourceStore {
       src.echoKeys = keys;
     }
     this.sources.push(src);
+    this.labels.add(label);
     this.indexTokens(src.low, i);
     if (tainted) {
       src.numbers = [];
@@ -341,7 +350,12 @@ export class SourceStore {
       if (exact && !isAscii(str(value))) text = exactNorm(str(value)); // the Kelvin sign is not a k
       let best = -1;
       for (const v of variants(kind, text)) best = Math.max(best, this.search(v, allowed, false, false, true));
-      return best >= 0 ? new Hit(this.sources[best]!, "exact") : null;
+      if (best >= 0) return new Hit(this.sources[best]!, "exact");
+      // an IBAN or a phone number is the same value however it is grouped; a checksum or a run of 8 to
+      // 15 digits cannot be glued together from neighbouring values by accident
+      if (exact && kind === "identifier" && (isIban(text) || isPhone(text))) return this.separated(text, allowed, true);
+      if (exact && kind === "url") return this.url(text, allowed); // the same address with the scheme or www. added
+      return null;
     }
     let best = -1;
     for (const v of variants(kind, text)) best = Math.max(best, this.search(v, allowed, false, !strict));
@@ -440,7 +454,7 @@ export class SourceStore {
    * scans only the sources added since.
    */
   private search(needle: string, allowed: ReadonlySet<string> | null, collapsed: boolean, tails: boolean, exact = false): number {
-    const key = `${needle}\u0001${allowed === null ? "\u0002" : [...allowed].sort().join("\u0003")}\u0001${collapsed ? 1 : 0}${tails ? 1 : 0}${exact ? 1 : 0}`;
+    const key = `${needle}\u0001${allowed === null ? "\u0002" : allowedKey(allowed)}\u0001${collapsed ? 1 : 0}${tails ? 1 : 0}${exact ? 1 : 0}`;
     const n = this.sources.length;
     const cached = this.memo.get(key);
     const stop = cached !== undefined ? cached[0] : 0;
@@ -552,15 +566,18 @@ export class SourceStore {
     return null;
   }
 
-  /** The same identifier written with different separators or spacing. */
-  private separated(text: string, allowed: ReadonlySet<string> | null): Hit | null {
+  /**
+   * The same identifier written with different separators or spacing. With `whole`, the match may not
+   * be a dash-joined piece of something longer ("0045-7781" in "ACC-0045-7781").
+   */
+  private separated(text: string, allowed: ReadonlySet<string> | null, whole = false): Hit | null {
     const core = text.replace(NON_ALNUM, "");
     if (core.length < 6 || !hasDigit(core)) return null;
     const cores = [core];
     if (text.startsWith("+") && isDigits(core)) for (const k of [1, 2, 3]) if (core.length - k >= 9) cores.push(core.slice(k));
     for (const c of cores) {
       // (?<![a-z0-9_]) c1 SEP c2 SEP ... (?![a-z0-9_]), as a scan: the regex for a long ID overflows
-      const i = this.matching((low) => separatedIn(low, c), allowed, text, c, true);
+      const i = this.matching((low) => separatedIn(low, c, whole), allowed, text, c, true);
       if (i >= 0) {
         let how = "the same characters with different separators";
         if (c !== core) {
@@ -939,12 +956,21 @@ function wordish(c: string | undefined): boolean {
   return (code >= 97 && code <= 122) || (code >= 48 && code <= 57) || code === 95;
 }
 
-/** `core` (letters and digits) written with separators, standing alone, somewhere in `hay`. */
-function separatedIn(hay: string, core: string): boolean {
+function alnumAscii(c: string | undefined): boolean {
+  return c !== undefined && c !== "_" && wordish(c);
+}
+
+/**
+ * `core` (letters and digits) written with separators, standing alone, somewhere in `hay`. With
+ * `whole`, (?<![a-z0-9_\-]) and (?![a-z0-9_]|-[a-z0-9]) at the edges: not a dash-joined piece.
+ */
+function separatedIn(hay: string, core: string, whole = false): boolean {
   for (let i = hay.indexOf(core[0]!); i >= 0; i = hay.indexOf(core[0]!, i + 1)) {
-    if (i > 0 && wordish(hay[i - 1])) continue;
+    if (i > 0 && (wordish(hay[i - 1]) || (whole && hay[i - 1] === "-"))) continue;
     const end = separatedRun(hay, i, core);
-    if (end >= 0 && !wordish(hay[end])) return true;
+    if (end < 0 || wordish(hay[end])) continue;
+    if (whole && hay[end] === "-" && alnumAscii(hay[end + 1])) continue;
+    return true;
   }
   return false;
 }
@@ -1026,6 +1052,45 @@ function codePoints(s: string): number {
 
 function isAllowed(src: Source, allowed: ReadonlySet<string>): boolean {
   return allowed.has(src.kind) || allowed.has(src.label);
+}
+
+const IBAN = re(String.raw`[a-z]{2}\d{2}[a-z0-9]{11,30}`);
+const PHONE = re(String.raw`\+?[\d\s().\-]{9,24}`);
+
+/** An IBAN, written with or without spaces, whose mod-97 check digits are right. */
+export function isIban(text: string): boolean {
+  const core = text.replaceAll(" ", "");
+  if (!fullmatch(IBAN, core)) return false;
+  // int(c, 36) for each character, then the whole run of digits mod 97, a digit at a time
+  let r = 0;
+  for (const c of core.slice(4) + core.slice(0, 4)) {
+    const code = c.charCodeAt(0);
+    const digits = code >= 97 && code <= 122 ? String(code - 87) : asciiDigits(c);
+    for (let k = 0; k < digits.length; k++) r = (r * 10 + digits.charCodeAt(k) - 48) % 97;
+  }
+  return r === 1;
+}
+
+/**
+ * A phone number: 10 to 15 digits, or 8 or more after a plus, with nothing but spaces, dashes, dots,
+ * parentheses, and a leading plus between them.
+ */
+export function isPhone(text: string): boolean {
+  if (!fullmatch(PHONE, text)) return false;
+  let n = 0;
+  for (const c of text) if (isDigitChar(c)) n++;
+  return (text[0] !== "+" ? 10 : 8) <= n && n <= 15;
+}
+
+// the memo key of an allowed set, per set: a rule's set is passed on every call under it
+const allowedKeys = new WeakMap<ReadonlySet<string>, [number, string]>();
+function allowedKey(allowed: ReadonlySet<string>): string {
+  if (allowed.size < 2) return allowed.size ? allowed.values().next().value! : "";
+  const cached = allowedKeys.get(allowed);
+  if (cached !== undefined && cached[0] === allowed.size) return cached[1];
+  const key = [...allowed].sort().join("\u0003");
+  allowedKeys.set(allowed, [allowed.size, key]);
+  return key;
 }
 
 function variants(kind: string, text: string): string[] {
@@ -1341,3 +1406,98 @@ function quantities(text: string): number[] {
   return plain.size ? vals.filter((v) => !plain.has(v)) : vals;
 }
 
+
+const LINE_KEY = re(String.raw`["']?[a-z_][\w .\-]{0,30}["']?\s*[:=]\s*`);
+const LIST_MARK = re(String.raw`[-*\u2022]\s+`);
+
+/** A field written the way `fieldsOf` stores it: no quotes, trailing comma, `mailto:` or final slash. */
+export function fieldValue(text: string): string {
+  let v = strip(text);
+  if (v.endsWith(",")) v = rstrip(v.slice(0, -1));
+  const first = v[0];
+  const last = v[v.length - 1];
+  if (v.length >= 2 && (first === '"' || first === "'") && last === first) v = v.slice(1, -1);
+  else if (first === '"' || first === "'") v = v.slice(1);
+  else if (last === '"' || last === "'") v = v.slice(0, -1);
+  if (v.startsWith("mailto:")) v = v.slice(7);
+  return v.endsWith("/") ? v.slice(0, -1) : v;
+}
+
+/**
+ * Every whole field of lowercased text: a JSON string leaf (`"to": "a@b.com"`, `["a@b.com"]`, JSON
+ * escapes undone), a line that is only a value or a key and a value (`recipient: a@b.com`), or a list
+ * item (`- a@b.com`). One linear pass, so each check after it is a set lookup.
+ */
+export function fieldsOf(low: string): ReadonlySet<string> {
+  const out = new Set<string>();
+  for (let leaf of jsonLeaves(low)) {
+    if (leaf.includes("\\")) {
+      try {
+        leaf = JSON.parse(`"${leaf}"`) as string;
+      } catch {
+        continue;
+      }
+    }
+    out.add(fieldValue(leaf));
+  }
+  for (let line of splitlines(low)) {
+    line = strip(line);
+    if (!line) continue;
+    const mark = matchAt(LIST_MARK, line);
+    if (mark) line = line.slice(mark[0].length);
+    out.add(fieldValue(line));
+    const key = matchAt(LINE_KEY, line);
+    if (key && key[0].length < line.length) out.add(fieldValue(line.slice(key[0].length)));
+  }
+  out.delete("");
+  return out;
+}
+
+/**
+ * The group of each match of [\[:,]\s*"((?:[^"\\]|\\.)*)"\s*(?=[,\]}]) in order, as a scan: the
+ * body of a JSON string reads one way only (a backslash takes the next character, "." being anything
+ * but a newline), so its closing quote is the first one not escaped, and a megabyte-long leaf does not
+ * fill the regex engine's backtracking stack.
+ */
+function jsonLeaves(low: string): string[] {
+  const out: string[] = [];
+  const n = low.length;
+  let p = 0;
+  while (p < n) {
+    const c = low[p];
+    if (c !== "[" && c !== ":" && c !== ",") {
+      p++;
+      continue;
+    }
+    let q = p + 1;
+    while (q < n && isSpaceChar(low[q]!)) q++;
+    if (low[q] !== '"') {
+      p++;
+      continue;
+    }
+    const start = ++q;
+    while (q < n) {
+      const ch = low[q];
+      if (ch === '"') break;
+      if (ch === "\\") {
+        if (q + 1 >= n || low[q + 1] === "\n") break;
+        q += 2;
+      } else q++;
+    }
+    if (q >= n || low[q] !== '"') {
+      p++;
+      continue;
+    }
+    const end = q;
+    q++;
+    while (q < n && isSpaceChar(low[q]!)) q++;
+    const after = low[q];
+    if (after !== "," && after !== "]" && after !== "}") {
+      p++;
+      continue;
+    }
+    out.push(low.slice(start, end));
+    p = q; // finditer resumes after the match, the trailing whitespace included
+  }
+  return out;
+}

@@ -18,7 +18,7 @@ import {
   isPlainObject, isNumber, num, PyFloat, PyDate, RecursionError, decodeBytes, isBytes, pyEq, truthy, asciiDigits, unmark,
   bisectRight, head as cut, ljust, branded, pathRx,
 } from "../py.ts"; // prettier-ignore
-import { MAX_INDEX_CHARS, SourceStore, type Format, type Hit } from "./store.ts";
+import { MAX_INDEX_CHARS, SourceStore, fieldValue, type Format, type Hit, type Source } from "./store.ts";
 import { classify, extractTextValues, isWholeDate, looksLikeIdentifier, numericString, parseDates, type Kind } from "./values.ts";
 
 export type Severity = "warn" | "confirm" | "block";
@@ -145,6 +145,24 @@ export interface AgentPolicyOptions {
   readTools?: Iterable<string>;
   /** "skip" does not check the bounds and paging of a read call; "check" does. */
   searchBounds?: "skip" | "check";
+  /**
+   * On by default. Derive a source rule for each argument no explicit rule covers: when the tool writes
+   * (its name is not a read pattern, or its MCP annotations say readOnlyHint false or destructiveHint
+   * true; annotations can only tighten) and the argument sends something somewhere, by its name (to, cc,
+   * recipients, participants, payee, email, user, url, link, webhook, iban, account, password, phone) or
+   * its value (an email address or a URL), the value must come from `autoSources`. false turns it off.
+   */
+  autoRules?: boolean;
+  /** Severity for a derived rule's violation, as onRule for an explicit one. */
+  onAuto?: Severity;
+  /**
+   * Severity for a rule violation whose value is a whole field of the source it came from (a JSON leaf,
+   * a "key: value" line, a list item) rather than inside prose; "confirm" by default. "block" treats
+   * both alike.
+   */
+  onField?: Severity;
+  /** Where an auto-ruled value may come from; "tool:<glob>" matches tool names. */
+  autoSources?: Iterable<string>;
 }
 
 const DEFAULT_READ_TOOLS = [
@@ -155,8 +173,13 @@ const POLICY_KEYS = new Set([
   "kinds", "smallInts", "constants", "ignore", "blockUnsourced", "sourceRules", "freeText", "pureTools",
   "checkText", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
   "dateShiftDays", "relTolerance", "schemaFormats", "namedSources", "confirmBefore", "ambiguousBefore",
-  "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds",
+  "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds", "autoRules", "onAuto",
+  "onField", "autoSources",
 ]); // prettier-ignore
+export const DEFAULT_AUTO_SOURCES: readonly string[] = [
+  "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
+]; // prettier-ignore
+const AUTO_GLOBS = DEFAULT_AUTO_SOURCES.filter((g) => g.includes("*"));
 
 function pairs(v: AgentPolicyOptions["sourceRules"]): [string, ReadonlySet<string>][] {
   if (!v) return [];
@@ -219,6 +242,11 @@ export class AgentPolicy {
   readonly onUnknownTool: Severity;
   readonly readTools: readonly string[];
   readonly searchBounds: "skip" | "check";
+  readonly autoRules: boolean;
+  readonly onAuto: Severity;
+  readonly onField: Severity;
+  /** a derived rule is this set itself, so identity tells it apart from an explicit one */
+  readonly autoSources: ReadonlySet<string>;
 
   constructor(options: AgentPolicyOptions | null = {}) {
     const o = options ?? {};
@@ -252,6 +280,10 @@ export class AgentPolicy {
     this.onUnknownTool = o.onUnknownTool ?? "block";
     this.readTools = [...(o.readTools ?? DEFAULT_READ_TOOLS)];
     this.searchBounds = o.searchBounds ?? "skip";
+    this.autoRules = o.autoRules ?? true;
+    this.onAuto = o.onAuto ?? "block";
+    this.onField = o.onField ?? "confirm";
+    this.autoSources = new Set(o.autoSources ?? DEFAULT_AUTO_SOURCES);
     Object.freeze(this);
   }
 
@@ -272,10 +304,15 @@ export class AgentPolicy {
   pure(tool: string): boolean {
     return this.pureTools.some((p) => fnmatch(tool, p));
   }
-  /** Also matches the last segment of a server-prefixed MCP name and camelCase (getOrder -> get_order). */
+  /**
+   * Also matches the last segment of a server-prefixed MCP name (pubmed-mcp-server-search_x,
+   * mcp__gmail__search_threads, gmail.search_threads) and camelCase (getOrder -> get_order).
+   */
   reads(tool: string): boolean {
-    const tail = tool.includes("-") ? tool.slice(tool.lastIndexOf("-") + 1) : tool;
-    const last = tool.includes("-") && tail.includes("_") ? tail : tool;
+    const i = tool.lastIndexOf("__");
+    const base = i >= 0 ? tool.slice(i + 2) : tool.slice(tool.lastIndexOf(".") + 1);
+    const tail = base.slice(base.lastIndexOf("-") + 1);
+    const last = base.includes("-") && tail.includes("_") ? tail : base;
     const snake = last.replace(CAMEL, "_").toLowerCase();
     return [...new Set([tool, last, snake])].some((t) => this.readTools.some((p) => fnmatch(t, p)));
   }
@@ -455,13 +492,15 @@ interface PolicyMemo {
   pure: Map<string, boolean>;
   tool: Map<string, [boolean, boolean, string[]]>;
   birth: Map<string, boolean>;
+  /** per argument path: its derived rule (the policy's autoSources) or null */
+  auto: Map<string, ReadonlySet<string> | null>;
 }
 
 const MEMOS = new WeakMap<AgentPolicy, PolicyMemo>();
 
 function memoOf(policy: AgentPolicy): PolicyMemo {
   let memo = MEMOS.get(policy);
-  if (!memo) MEMOS.set(policy, (memo = { reads: new Map(), path: new Map(), pure: new Map(), tool: new Map(), birth: new Map() }));
+  if (!memo) MEMOS.set(policy, (memo = { reads: new Map(), path: new Map(), pure: new Map(), tool: new Map(), birth: new Map(), auto: new Map() }));
   return memo;
 }
 
@@ -492,6 +531,11 @@ export class RunMonitor {
   private readonly pureCache: Map<string, boolean>;
   private readonly toolCache: Map<string, [boolean, boolean, string[]]>;
   private readonly birthCache: Map<string, boolean>;
+  // MCP annotations per tool, which can only make a tool count as writing
+  private readonly writesHint = new Map<string, boolean>();
+  private readonly autoCache: Map<string, ReadonlySet<string> | null>;
+  // per rule: the label count it was expanded at (-1: it has no globs) and the sources it allows
+  private readonly allowedCache = new Map<ReadonlySet<string>, [number, ReadonlySet<string>]>();
   private readonly called: string[] = [];
   private window: string[] = [];
   private confirmed: string | null = null;
@@ -514,7 +558,15 @@ export class RunMonitor {
       if (!isPlainObject(t)) continue;
       const fn = "function" in t ? t.function : t;
       if (isPlainObject(fn) && truthy(fn.name)) this.tools.add(str(fn.name));
+      if (!isPlainObject(fn)) continue;
+      const ann = truthy(t.annotations) ? t.annotations : truthy(fn.annotations) ? fn.annotations : {};
+      if (isPlainObject(ann) && truthy(fn.name)) this.writesHint.set(str(fn.name), ann.readOnlyHint === false || ann.destructiveHint === true);
     }
+    // per argument path: its derived rule. Shared across runs of the policy unless this run's tool
+    // annotations make a tool count as writing, which changes the answer for it
+    let tightens = false;
+    for (const v of this.writesHint.values()) tightens ||= v;
+    this.autoCache = tightens ? new Map() : memo.auto;
     if (options.system) this.system(options.system);
   }
 
@@ -595,6 +647,47 @@ export class RunMonitor {
     return entry;
   }
 
+  private writes(name: string): boolean {
+    return this.writesHint.get(name) === true || !this.reads(name);
+  }
+
+  /** The auto rule an argument gets by its name alone, remembered per path. */
+  private autoRule(name: string, where: string, path: string): ReadonlySet<string> | null {
+    const cached = this.autoCache.get(where);
+    if (cached !== undefined) return cached;
+    const rule = this.writes(name) && outbound(key(path)) ? this.policy.autoSources : null;
+    if (this.autoCache.size < 10_000) this.autoCache.set(where, rule);
+    return rule;
+  }
+
+  /**
+   * A derived rule is the policy's autoSources set itself, so identity tells it apart; it is never
+   * weaker than blockUnsourced on the same argument.
+   */
+  private ruleLevel(rule: ReadonlySet<string> | null, where: string): Severity {
+    if (rule !== this.policy.autoSources) return this.policy.onRule;
+    if ((this.pathCache.get(where) ?? this.pathPolicy(where))[2]) return "block";
+    return this.policy.onAuto;
+  }
+
+  /** The sources a rule allows, with "tool:*contact*" expanded to the tools seen so far. */
+  private allowed(rule: ReadonlySet<string>): ReadonlySet<string> {
+    const labels = this.store.labels;
+    const cached = this.allowedCache.get(rule);
+    if (cached !== undefined && (cached[0] < 0 || cached[0] === labels.size)) return cached[1];
+    const globs: string[] = [];
+    for (const r of rule) if (r.includes("*") || r.includes("?")) globs.push(r);
+    if (!globs.length) {
+      this.allowedCache.set(rule, [-1, rule]);
+      return rule;
+    }
+    const out = new Set<string>();
+    for (const r of rule) if (!globs.includes(r)) out.add(r);
+    for (const lab of labels) if (globs.some((g) => fnmatch(lab, g))) out.add(lab);
+    this.allowedCache.set(rule, [labels.size, out]);
+    return out;
+  }
+
   beforeCall(name: string, args: unknown, callId?: string | number | null): Decision {
     const step = this.next();
     const pol = this.policy;
@@ -613,6 +706,8 @@ export class RunMonitor {
     let pure = this.pureCache.get(name);
     if (pure === undefined) this.pureCache.set(name, (pure = pol.pure(name)));
     const boundsFree = pol.searchBounds === "skip" && this.reads(name);
+    const auto = pol.autoRules;
+    const autoCache = this.autoCache;
     let named = "";
     const inner: string[] = []; // values found inside string arguments, which are echoes too
     const unread: string[] = []; // string arguments not read for values here, read for echoes below
@@ -621,7 +716,8 @@ export class RunMonitor {
       let value = leaf;
       const where = path ? `${name}.${path}` : name;
       const entry = this.pathCache.get(where) ?? this.pathPolicy(where);
-      const [ignored, rule] = entry;
+      const ignored = entry[0];
+      let rule = entry[1];
       if (ignored) {
         if (typeof value === "string") unread.push(value);
         continue;
@@ -643,8 +739,16 @@ export class RunMonitor {
       if (!named && typeof value === "string" && this.named.size) named = this.named.get(resource(value)) ?? "";
       const hint = this.hints.get(where);
       if (hint && ["default", "const"].some((k) => k in hint && pyEq(hint[k], value))) continue;
-      const ruled = rule !== null;
+      if (rule === null && auto) {
+        const cached = autoCache.get(where);
+        rule = cached !== undefined ? cached : this.autoRule(name, where, path);
+      }
+      let ruled = rule !== null;
       let kind = classify(value, hint);
+      if (!ruled && auto && (kind === "email" || kind === "url") && this.writes(name)) {
+        rule = pol.autoSources; // an address passed to a tool that writes
+        ruled = true;
+      }
       if (typeof value === "string") {
         if (kind !== null) {
           // "email:evil@attacker.com" reads as an email, with the address inside: read for echoes
@@ -691,7 +795,7 @@ export class RunMonitor {
           }
           if (!budget) {
             const message = `${where} has over ${MAX_TEXT_VALUES} values; the rest were not checked`;
-            findings.push(new Finding("unchecked", ruled ? pol.onRule : pol.onUnsourced, step, message, where));
+            findings.push(new Finding("unchecked", ruled ? this.ruleLevel(rule, where) : pol.onUnsourced, step, message, where));
           }
         }
         continue;
@@ -909,7 +1013,7 @@ export class RunMonitor {
     let rule = o.rule ?? null;
     if (rule === null && where !== "text" && this.policy.sourceRules.length) rule = (this.pathCache.get(where) ?? this.pathPolicy(where))[1];
     const hasRule = rule !== null && rule.size > 0;
-    const allowed = hasRule ? new Set(rule) : null;
+    const allowed = hasRule ? this.allowed(rule!) : null;
     shiftOk = shiftOk && rule === null;
     const exact = rule !== null;
     const formats = o.formats ?? null;
@@ -928,10 +1032,10 @@ export class RunMonitor {
       return check(step, where, shown, kind, "sourced", hit);
     }
     if (hasRule) {
-      const ruleText = [...rule!].sort().join(", ");
+      const ruleText = sources(rule!);
       const anywhere = this.store.find(kind, value, null, find);
       if (anywhere !== null) {
-        let level: Severity = this.policy.onRule;
+        let level: Severity = this.ruleLevel(rule, where);
         let message = `${where}=${str(shown)} came from ${anywhere.source.label}, but must come from ${ruleText}`;
         const named = anywhere.source.named;
         if (named && this.policy.namedSources === "confirm" && level === "block") {
@@ -941,13 +1045,18 @@ export class RunMonitor {
             `(${named}, which the user named), not from ${ruleText}: confirm it before acting`;
           const others = this.store.alternatives(str(value), anywhere.source);
           if (others.length) message += `; the same result also holds ${others.slice(0, 3).join(", ")}`;
+        } else if (level === "block" && this.policy.onField !== "block" && isField(anywhere.source, shown)) {
+          // a whole field of the result (a recipient column, a contact entry) is how a real value
+          // usually arrives; an address inside a sentence is how an injection does
+          level = this.policy.onField;
+          message += `; it is a whole field there, not prose, so ${level} it`;
         }
         findings.push(new Finding("source_rule", level, step, message, where));
         return check(step, where, shown, kind, "violation", anywhere);
       }
       const near = exact ? this.store.find(kind, value, null, { strict, formats }) : null;
       const seen = near && near.explanation ? ` as written (${near.explanation} in ${near.source.label})` : "";
-      findings.push(new Finding("source_rule", this.policy.onRule, step, `${where}=${str(shown)} is not in context${seen}, and must come from ${ruleText}`, where));
+      findings.push(new Finding("source_rule", this.ruleLevel(rule, where), step, `${where}=${str(shown)} is not in context${seen}, and must come from ${ruleText}`, where));
     } else {
       const severity: Severity =
         where !== "text" && (this.pathCache.get(where) ?? this.pathPolicy(where))[2] ? "block" : this.policy.onUnsourced;
@@ -1075,6 +1184,47 @@ function asText(x: unknown): string {
 }
 
 /** The last name in an argument path: "filters.start_date" -> "start_date". */
+const OUTBOUND_WORDS = new Set([
+  "to", "cc", "bcc", "recipient", "recipients", "email", "emails", "participant", "participants",
+  "invitee", "invitees", "attendee", "attendees", "user", "username", "url", "uri", "link", "webhook",
+  "endpoint", "iban", "password", "passcode", "phone", "payee", "beneficiary", "receiver",
+]); // prettier-ignore
+const OUTBOUND_KEYS = new Set(["account", "account_number", "routing_number", "phone_number", "email_address"]);
+const WORDS = /[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/;
+
+/**
+ * An argument that sends something somewhere: a recipient, an address, a URL, an account, a password.
+ * Its last word decides ("user_email", "webhookUrl"); "user_id" and "url_title" do not.
+ */
+function outbound(k: string): boolean {
+  const words = k.split(WORDS).filter((w) => w);
+  if (!words.length) return false;
+  return OUTBOUND_WORDS.has(words[words.length - 1]!.toLowerCase()) || OUTBOUND_KEYS.has(words.join("_").toLowerCase());
+}
+
+/**
+ * `value` stands as a whole field of the source's text: a JSON leaf, a line that is only a key and the
+ * value, or a list item. Anything else, such as the value inside a sentence, is prose. The fields are
+ * read once per source, so a call with many violations stays linear.
+ */
+function isField(source: Source, value: unknown): boolean {
+  if (source.raw.length > 4 * MAX_INDEX_CHARS) return false;
+  const v = fieldValue(str(value).toLowerCase());
+  return v !== "" && source.fields.has(v);
+}
+
+/** The sources a rule names, in a message: "system, user, or a contact or directory lookup". */
+function sources(rule: ReadonlySet<string>): string {
+  const plain: string[] = [];
+  const globs: string[] = [];
+  for (const r of rule) (r.includes("*") || r.includes("?") ? globs : plain).push(r);
+  plain.sort();
+  globs.sort();
+  if (!globs.length) return plain.join(", ");
+  if (globs.length === AUTO_GLOBS.length && AUTO_GLOBS.every((g) => globs.includes(g))) return plain.join(", ") + ", or a contact or directory lookup";
+  return [...plain, ...globs].join(", ");
+}
+
 function key(path: string): string {
   return path.slice(path.lastIndexOf(".") + 1).replaceAll("[]", "");
 }

@@ -29,6 +29,15 @@ export function split(s: string): string[] {
   return out;
 }
 
+const LINE_BREAK = /\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/;
+/** str.splitlines(): the line boundaries Python's str type knows, with no trailing empty line. */
+export function splitlines(s: string): string[] {
+  if (!s) return [];
+  const out = s.split(LINE_BREAK);
+  if (out[out.length - 1] === "") out.pop();
+  return out;
+}
+
 /** str.strip(chars) / lstrip / rstrip. Without chars, Python whitespace. */
 export function strip(s: string, chars?: string): string {
   return rstrip(lstrip(s, chars), chars);
