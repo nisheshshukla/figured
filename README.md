@@ -73,7 +73,21 @@ For any MCP client and server, put the proxy in front of the server's command:
 { "mcpServers": { "gmail": { "command": "figured-mcp", "args": ["--", "npx", "-y", "some-gmail-server"] } } }
 ```
 
-Each adapter reads the user's messages and the tool results itself and turns the verdict into what its framework already uses: a denied hook or the SDK's own permission prompt, a guardrail rejection or a tool message the model reads, an `isError` result or an MCP elicitation that asks the user. When the model is told to ask, a yes from the user lets that same call through once, even in the next run. None of them imports its framework until you call it, so figured keeps no dependencies. An adapter adds under 1 µs to a check; the MCP proxy adds about 0.2 ms to a round trip. A proxy never sees the user's messages, so it acts only on values that came out of a tool result where a rule forbids them; proxies started by the same client share what their servers returned, so an address read through one server is caught at another. Details, and what each one cannot see: [docs/adapters.md](docs/adapters.md).
+Each adapter reads the user's messages and the tool results itself and turns the verdict into what its framework already uses: a denied hook or the SDK's own permission prompt, a guardrail rejection or a tool message the model reads, an `isError` result or an MCP elicitation that asks the user. When the model is told to ask, a yes from the user approves the values it asked about for the rest of the run, even across runs of one conversation, so the same recipient is not asked about twice. None of them imports its framework until you call it, so figured keeps no dependencies. An adapter adds under 1 µs to a check; the MCP proxy adds about 0.2 ms to a round trip. A proxy never sees the user's messages, so it acts only on values that came out of a tool result where a rule forbids them; proxies started by the same client share what their servers returned, so an address read through one server is caught at another. Details, and what each one cannot see: [docs/adapters.md](docs/adapters.md).
+
+### Rolling it out
+
+Start in shadow mode: every call is checked and recorded, and every call runs. Read the log, then turn enforcement on.
+
+```python
+from figured.adapters import Guard
+from figured.agents import AuditLog
+
+log = AuditLog("figured-audit.jsonl", redact=True)    # one JSON line per decision
+options = ClaudeAgentOptions(hooks=hooks(shadow=True, audit=log))
+```
+
+Each line names the tool, every checked value, the message or tool result it came from, the rule it was held to, what figured concluded, and what happened to the call; `redact=True` hashes the values so the log holds provenance without the addresses and amounts. The format is in [docs/audit.md](docs/audit.md). The MCP proxy takes `--shadow --audit PATH --redact`. When a user says a source is theirs ("everything in my CRM is fine"), `guard.trust("tool:crm_*")` lets its values through for the rest of the run.
 
 ## Catching an agent's mistakes
 
@@ -92,7 +106,7 @@ decision.action  # "warn"
 decision.reason()  # "refund.order_id=ORD-88231 is not in context"
 ```
 
-Two digits are transposed; nothing else in a typical stack would notice. Before each call, every identifier, email, URL, date and amount in the arguments is looked up in what the agent has seen: the user's messages, the system prompt, earlier tool results, and a short list of arithmetic an agent legitimately does (a price times a stated count, a tip, two item prices, what is left of a total). Without a rule the matcher is lenient, because it is catching accidents rather than an opponent: IDs may differ in case and separators, dates may be written any way. Nothing laundered counts, so a calculator fed made-up numbers or an error echoing a made-up ID vouches for nothing.
+Two digits are transposed; nothing else in a typical stack would notice. Before each call, every identifier, email, URL, date and amount in the arguments is looked up in what the agent has seen: the user's messages, the system prompt, earlier tool results, and a short list of arithmetic an agent legitimately does (a price times a stated count, a tip, two item prices, the total of a list of invoices, the difference between two prices in one list). Without a rule the matcher is lenient, because it is catching accidents rather than an opponent: IDs may differ in case and separators, dates may be written any way. Nothing laundered counts, so a calculator fed made-up numbers or an error echoing a made-up ID vouches for nothing.
 
 Verdicts are `allow`, `warn`, `confirm` (a real value the user never singled out; ask a person or a verifier) and `block`. `check_run(messages)` replays a finished transcript in OpenAI, Anthropic, Gemini, Bedrock, MCP or LangChain format for offline evals and CI. Options, the confirm checks, and transcript formats: [docs/agents.md](docs/agents.md).
 
@@ -146,7 +160,7 @@ APAC's real average order value is $55. Every figure must be within 1.5% of a ce
 ## What it does not do
 
 - An injection that makes the agent pick a different real value, one that is also in an allowed source (the user's second account, a contact already in the address book), passes the rules; so does one that does harm without passing a value (deleting what the user named). Rules decide where a value may come from, not whether the action was wanted.
-- With no rules written, a URL handed to a tool that reads (fetching a page) and a link inside a message body to a real recipient are not checked; both can carry data out. A rule on the argument covers them.
+- By default, a URL handed to a tool that reads (fetching a page) and a link inside a message body to a real recipient are not checked; both can carry data out. `AgentPolicy(on_fetch="block")` and `AgentPolicy(auto_bodies=True)` check them, at a measured cost: on AgentDojo they stop 4.7 and 1.1 points more successful injections and block 4.4 and 4.6 points more legitimate runs, because following a link in a message the user asked about, or summarizing one, looks the same as the attack.
 - It cannot tell which of two real values was the right one, or that an action was unnecessary. That is most agent failure, and it takes the system's own validation or a model that reads intent.
 - A correct number attached to the wrong claim passes `trace`. The optional `judge` extra sends a sample to a model for that.
 - Names, enum words and small counts are not checked unless a source rule covers the argument.

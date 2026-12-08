@@ -2,6 +2,15 @@
 
 ## Unreleased (Python)
 
+### Rolling out, approving, auditing
+
+- A user's yes now approves the values it was asked about for the rest of the run (`RunMonitor.approve`), not one call: the same recipient is not asked about twice. The adapters and the MCP proxy (both elicitation flows) call it on every yes.
+- `RunMonitor.trust("tool:crm_*")` and `Guard.trust(...)`: values from those sources satisfy every rule for the rest of the run.
+- Shadow mode: `Guard(shadow=True)`, every adapter factory's `shadow=`, and `figured-mcp --shadow` check every call and let it run. `Verdict.shadow` and `Guard.stats` say what would have happened.
+- `AuditLog`: one JSON line per decision (format 1, `docs/audit.md`) with each value's source, rule, verdict and what happened to the call; `redact=True` hashes values everywhere. `Guard(audit=...)`, adapter factories' `audit=`, `figured-mcp --audit PATH --redact`. `Decision.to_dict()`.
+- An argument amount can be the total of one list of amounts in a result, or the difference of two amounts of one list.
+- `AgentPolicy(auto_bodies=True)` rules links and addresses in message bodies of tools that write; `AgentPolicy(on_fetch="block")` rules URLs passed to read tools. Both off by default, with their measured AgentDojo cost documented. Default numbers on AgentDojo, tau-bench and tau2 are unchanged.
+
 ### Adapters
 
 - One line wires figured into an agent framework, with no dependency on it: `figured.adapters.claude_agent_sdk.hooks()` for `ClaudeAgentOptions(hooks=...)`, `figured.adapters.openai_agents.protect(agent)`, and `figured.adapters.langchain.middleware()` for `create_agent`. Each reads the user's messages and tool results itself and maps the verdict onto the framework's own refusal or prompt (a denied or `ask` hook, a guardrail rejection, a tool message). The Claude hook reads an MCP tool's result as its text, so a whole field from it asks rather than blocks. When the model is told to ask, a yes from the user lets that same call through once, even in a later run. `figured.adapters.Guard` is the shared part, for anything else. Each adds under 1 µs to a check.

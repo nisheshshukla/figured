@@ -117,6 +117,8 @@ policy = AgentPolicy.build(
 | `source_rules` | none | argument pattern to allowed sources: `user`, `system`, `tool`, `tool:<name>` (a glob such as `tool:*contact*` matches tool names), `derived` |
 | `auto_rules`, `on_auto`, `auto_sources` | True, block, user, system, contact lookups | rules derived from tool and argument names, their severity, and the sources they allow |
 | `on_field` | confirm | severity of a rule violation whose value is a whole field of its source rather than prose |
+| `auto_bodies` | False | also rule links and addresses inside free-text arguments (a message body) of tools that write; on AgentDojo +1.1 points of successful injections blocked, +4.6 points of legitimate runs blocked |
+| `on_fetch` | "allow" | severity for a URL passed to a read tool that came from outside `auto_sources` ("warn", "confirm", "block"); on AgentDojo "block" gives +4.7 and +4.4 points |
 | `pure_tools` | none | tools whose output is computed from their arguments; if those were made up, the output vouches for nothing |
 | `schema_formats` | True | read ID formats from the `tools` schemas: `pattern`, `examples`, and examples in descriptions |
 | `named_sources` | "rule" | "confirm" asks instead of blocking when a rule-violating value came from a resource the user named |
@@ -134,6 +136,14 @@ policy = AgentPolicy.build(
 | `as_of` | "auto" | date for "tomorrow", weekdays, and dates without a year, read from the system prompt by default |
 | `date_shift_days` | 31 | the largest date move a user can ask for; 0 turns shifts off |
 | `check_text` | True | also check values the agent states in its messages |
+
+## Approvals, trusted sources, and the audit trail
+
+`monitor.approve(decision)` records that the user said yes to a call: the values that decision checked count as the user's for the rest of the run, so the same recipient or link is not asked about again. The adapters and the MCP proxy call it on every yes. `monitor.trust("tool:crm_*")` makes every value from matching sources satisfy every rule for the rest of the run, for when the user says a source is theirs.
+
+`Decision.to_dict()` gives the action, findings, and checks. `AuditLog(path_or_stream_or_callable, redact=False)` writes one JSON line per decision with `log.record(tool, decision)`; the format is in [audit.md](audit.md).
+
+An argument amount can also be the total of one list of amounts in a result (the invoices to pay; 3 to 64 amounts) or the difference of two amounts of one list of up to 8 (the price difference of an exchange). Under a rule, the list must come from an allowed source. On tau-bench and tau2 this changed no measured number.
 
 ## Latency
 
