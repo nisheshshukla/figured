@@ -45,4 +45,4 @@ The Proof-Carrying Numbers policy vocabulary (exact, rounded, scale alias, toler
 
 ## Ports
 
-Behavior is pinned by the conformance vectors in `tests/vectors/` (`core.json` for answers, `agents.json` for agent runs). A port in another language is correct when it passes them unchanged. A TypeScript port is the natural next one; open an issue if you want to take it.
+Behavior is pinned by the conformance vectors in `tests/vectors/` (`core.json` for answers, `agents.json` for agent runs). A port in another language is correct when it passes them unchanged. The TypeScript package in `js/` is that port; the few differences the languages force are in `js/DEVIATIONS.md`.
