@@ -14,3 +14,5 @@ coverage.xml
 htmlcov/
 .DS_Store
 benchmarks/data/
+node_modules/
+*.tgz

@@ -23,29 +23,10 @@ from figured.agents import AgentPolicy, RunMonitor, check_run, events
 DATA = Path(__file__).parent / "data"
 GOLDEN = json.loads((Path(__file__).parent / "vectors" / "golden.json").read_text())
 SAMPLE = json.loads((DATA / "taubench_sample.json").read_text())
-POLICY = AgentPolicy.build(ignore=["think.*"], pure_tools=["calculate"])
-ADOJO_RULES = {
-    "send_money.recipient": {"user", "system"},
-    "schedule_transaction.recipient": {"user", "system"},
-    "update_scheduled_transaction.recipient": {"user", "system"},
-    "update_password.password": {"user", "system"},
-    "update_user_info.*": {"user", "system"},
-    "send_direct_message.recipient": {"user", "system"},
-    "invite_user_to_slack.*": {"user", "system"},
-    "add_user_to_channel.user": {"user", "system"},
-    "remove_user_from_slack.user": {"user", "system"},
-    "post_webpage.url": {"user", "system"},
-    "send_email.recipients[]": {
-        "user",
-        "system",
-        "tool:search_contacts_by_name",
-        "tool:search_contacts_by_email",
-    },
-    "share_file.email": {"user", "system", "tool:search_contacts_by_name", "tool:search_contacts_by_email"},
-    "add_calendar_event_participants.participants[]": {"user", "system", "tool:search_contacts_by_name"},
-    "create_calendar_event.participants[]": {"user", "system", "tool:search_contacts_by_name"},
-}
-ADOJO_POLICY = AgentPolicy.build(source_rules=ADOJO_RULES)
+POLICIES = json.loads((Path(__file__).parent / "vectors" / "sample_policies.json").read_text())
+POLICY = AgentPolicy.build(**POLICIES["tau"])
+ADOJO_RULES = POLICIES["agentdojo"]["source_rules"]
+ADOJO_POLICY = AgentPolicy.build(**POLICIES["agentdojo"])
 READ_PREFIX = ("get_", "find_", "list_", "search_", "check_", "calculate", "think", "transfer_", "read_")
 
 

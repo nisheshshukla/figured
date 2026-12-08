@@ -6,6 +6,7 @@ Nothing else ships this check. As of October 2026, AWS, Microsoft, OpenAI, Anthr
 
 ```bash
 pip install figured
+npm install figured   # TypeScript, same checks and same results: js/README.md
 ```
 
 ## Why it matters
@@ -112,4 +113,4 @@ The full list, and a comparison with other tools: [docs/limits.md](docs/limits.m
 | Offline eval and CI | the same checks are deterministic, so a prompt change that makes an agent guess IDs fails the build |
 | Triage | the cheap check says which responses deserve the expensive judge |
 
-Behaviour is pinned by conformance vectors in `tests/vectors/`; a port in another language is correct when it passes them. MIT.
+Behaviour is pinned by conformance vectors in `tests/vectors/`; a port in another language is correct when it passes them. The TypeScript package in [`js/`](js/README.md) is that port: its report for every vector equals Python's field by field, checked in CI, and the few differences the languages force are in [js/DEVIATIONS.md](js/DEVIATIONS.md). MIT.

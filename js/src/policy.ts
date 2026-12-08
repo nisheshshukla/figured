@@ -1,0 +1,83 @@
+/** Tunable rules for what counts as grounded. */
+
+export const DERIVATIONS = [
+  "cell", "column_sum", "column_mean", "share", "row_sum",
+  "difference", "sum", "ratio", "percent", "percent_change",
+] as const; // prettier-ignore
+export type Derivation = (typeof DERIVATIONS)[number];
+export const DEFAULT_DERIVATIONS: readonly Derivation[] = ["cell", "column_sum", "column_mean", "share", "row_sum"];
+export const PAIRWISE: readonly Derivation[] = ["difference", "sum", "ratio", "percent", "percent_change"];
+
+export interface PolicyOptions {
+  /** Relative error allowed between a figure and a candidate (0.015 is 1.5%). */
+  relTolerance?: number;
+  /** Absolute error allowed in addition to the relative one. */
+  absTolerance?: number;
+  /** Plain figures at or below this are not checked; currency and percent figures always are. */
+  ignoreBelow?: number;
+  /** Treat bare four-digit integers within yearRange as years and skip them. */
+  ignoreYears?: boolean;
+  yearRange?: readonly [number, number];
+  /** "flag" treats a percentage that matches nothing like any other figure; "pass" lets it through. */
+  unmatchedPercent?: "pass" | "flag";
+  /** How many rows and flat cells feed the pairwise derivations. */
+  maxRows?: number;
+  maxCells?: number;
+  /** Which candidate kinds are generated. "all" adds the pairwise arithmetic; read coincidence() first. */
+  derivations?: Iterable<string> | "all";
+  /** Coerce numeric strings in the rows ("39,346,023", "$1,200", "12%"). */
+  parseStrings?: boolean;
+  /** With no rows at all, figures above this are flagged. */
+  flagWithoutEvidenceAbove?: number;
+}
+
+const FIELDS = [
+  "relTolerance", "absTolerance", "ignoreBelow", "ignoreYears", "yearRange", "unmatchedPercent",
+  "maxRows", "maxCells", "derivations", "parseStrings", "flagWithoutEvidenceAbove",
+] as const; // prettier-ignore
+
+/** How strictly to match, what to ignore, and which derivations to allow. Immutable. */
+export class Policy {
+  readonly relTolerance: number = 0.015;
+  readonly absTolerance: number = 0;
+  readonly ignoreBelow: number = 100;
+  readonly ignoreYears: boolean = true;
+  readonly yearRange: readonly [number, number] = [1900, 2100];
+  readonly unmatchedPercent: "pass" | "flag" = "flag";
+  readonly maxRows: number = 12;
+  readonly maxCells: number = 40;
+  readonly derivations: ReadonlySet<string> = new Set(DEFAULT_DERIVATIONS);
+  readonly parseStrings: boolean = true;
+  readonly flagWithoutEvidenceAbove: number = 1000;
+
+  constructor(options: PolicyOptions = {}) {
+    const unknown = Object.keys(options).filter((k) => !(FIELDS as readonly string[]).includes(k));
+    if (unknown.length) throw new TypeError(`unknown policy option(s): ${unknown.sort().join(", ")}`);
+    for (const [k, v] of Object.entries(options)) {
+      if (v === undefined) continue;
+      if (k === "derivations") {
+        (this as { derivations: ReadonlySet<string> }).derivations = new Set(
+          v === "all" ? DERIVATIONS : (v as Iterable<string>),
+        );
+      } else (this as Record<string, unknown>)[k] = v;
+    }
+    Object.freeze(this);
+  }
+
+  withOverrides(overrides: PolicyOptions = {}): Policy {
+    if (!Object.keys(overrides).length) return this;
+    const current: Record<string, unknown> = {};
+    for (const k of FIELDS) current[k] = this[k];
+    return new Policy({ ...(current as PolicyOptions), ...overrides });
+  }
+
+  close(a: number, b: number): boolean {
+    if (a === b) return true;
+    if (Math.abs(a - b) <= this.absTolerance) return true;
+    if (b === 0) return Math.abs(a) <= this.absTolerance;
+    return Math.abs(a - b) / Math.abs(b) <= this.relTolerance;
+  }
+}
+
+export const STRICT = new Policy({ relTolerance: 0.005, unmatchedPercent: "flag", ignoreBelow: 10 });
+export const LENIENT = new Policy({ relTolerance: 0.05, unmatchedPercent: "pass" });

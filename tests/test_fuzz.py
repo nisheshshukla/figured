@@ -122,3 +122,11 @@ def test_numbers_at_the_edges_of_float() -> None:
     m.tool_result("t", {"a": 1e308, "b": 5e-324, "c": -0.0, "d": 0})
     for v in (1e308, 5e-324, 0.0, -0.0, 1e309, -1e309, math.nan):
         assert m.before_call("t", {"v": v}).action in ("allow", "warn")
+
+
+def test_amount_that_overflows_when_divided_by_a_stated_rate() -> None:
+    # found by the TypeScript port's fuzz loop: 1e308 / 0.15 is inf, and math.floor(math.log(inf)) raised
+    m = RunMonitor()
+    m.user("Add a 15% tip.")
+    for v in (1e308, -1e308, 5e-324):
+        assert m.before_call("pay", {"amount": v}).action in ("allow", "warn")

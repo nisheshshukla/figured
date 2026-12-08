@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased (Python)
+
+- `before_call` raised `OverflowError` when the conversation stated a percentage ("a 15% tip") and an argument held an amount near the float limit (`1e308`): dividing it by the rate gave infinity. Such an amount is now skipped by the derived-amount check. Found by the TypeScript port's fuzz tests.
+
+## TypeScript 0.1.0 (npm, unreleased)
+
+A TypeScript port in `js/`, published to npm as `figured`, with its own version number. `trace` and the agent monitor (`RunMonitor`, `AgentPolicy`, `checkRun`) are ported in full; the `judge` extra and the CLI are not.
+
+- The shared vectors are the contract. `tests/export_reports.py` writes `tests/vectors/reports.json`, the full report Python produces for all 255 vectors, probes, and sample runs; the TypeScript tests require an identical report for each, explanations included. `tests/test_reports.py` fails when Python's output drifts from the file, so a behaviour change has to update both languages. Both packages report `vectors_version` 1.
+- The sample policies the golden tests use moved to `tests/vectors/sample_policies.json` so both languages read the same ones.
+- Zero dependencies and no Node APIs; ESM and CommonJS builds with types. `beforeCall` takes 12 to 21 µs median and `trace` 33 µs on the perf benchmark (Python: 25 to 44 µs and 67 µs).
+- Differences the languages force (`161.0` printed as `161`, integers above 2^53, integer-like key order in objects, UTF-16 offsets) are listed in `js/DEVIATIONS.md`.
+
 ## 0.4.3
 
 Speed, with identical results: a fingerprint of every report over all 1,980 tau-bench runs is unchanged.

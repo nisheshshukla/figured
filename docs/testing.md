@@ -14,5 +14,6 @@
 | Performance | `test_perf` (`perf` marker) | a lookup must not grow with session length (the token index); loose absolute budgets |
 | Smoke | `test_smoke`, CI `smoke` job | the CLI as a subprocess, the examples, the public API names, version in one place, the README's examples, and a clean-environment install of the built wheel |
 | Formats | `test_agent_formats` | every transcript adapter and the refusal to read unknown shapes |
+| Cross-language | `test_reports` with `vectors/reports.json`; `js/test/*.test.ts` | Python's full report for every vector, probe, and sample run (255 cases) is written to `reports.json` by `python -m tests.export_reports`; `test_reports` fails when Python drifts from it, and the TypeScript suite requires an identical report for each case, field by field. Intended differences go in `js/test/failures.txt`, a list that may only shrink. CI job `js` runs it on Node 22 and 24 and installs the packed tarball on 20 to 24 |
 
 The benchmarks in `benchmarks/` are not tests: they run on 1.7 GB of public agent runs (gitignored) and produce the numbers in the docs. The clean-evaluation protocols in `docs/clean-eval-*.md` are the process for measuring on data figured has never seen.

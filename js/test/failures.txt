@@ -1,0 +1,3 @@
+# Conformance cases where this package's report differs from Python's (tests/vectors/reports.json).
+# One case id per line, a reason after "#". The runner fails if a listed case starts matching, so this
+# list can only shrink. Permanent, intended differences belong in DEVIATIONS.md instead.

@@ -650,6 +650,9 @@ class SourceStore:
             pool = self._zeros if buckets is self._buckets else []
         else:
             lo, hi = a / (1 + rel), a / (1 - rel) if rel < 1 else math.inf
+            # an amount divided by a stated rate can overflow; nothing in context is infinite
+            if not math.isfinite(a) or not lo > 0:
+                return None
             b_lo = math.floor(math.log(lo) / _BUCKET) - 1
             b_hi = math.floor(math.log(hi) / _BUCKET) + 1 if hi != math.inf else b_lo + 10_000
             pool = []
