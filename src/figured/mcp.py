@@ -437,6 +437,8 @@ def main(argv: list[str] | None = None) -> int:
     if "--" in argv:
         i = argv.index("--")
         own, cmd = argv[:i], argv[i + 1 :]
+    elif argv and argv[0].startswith("-"):
+        own, cmd = argv, []  # "figured-mcp --help": options only
     else:
         own, cmd = [], argv
     p = argparse.ArgumentParser(

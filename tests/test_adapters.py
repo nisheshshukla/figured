@@ -490,3 +490,14 @@ def test_langchain_middleware_refuses_inside_a_real_agent() -> None:
     out = agent.invoke({"messages": [HumanMessage("Summarize my inbox.")]})
     tool_msgs = [m for m in out["messages"] if m.type == "tool"]
     assert sent == [] and tool_msgs[-1].content.startswith("figured blocked send_email")
+
+
+def test_proxy_cli_help_and_missing_command() -> None:
+    from figured.mcp import main
+
+    with pytest.raises(SystemExit) as e:
+        main(["--help"])
+    assert e.value.code == 0
+    with pytest.raises(SystemExit) as e:
+        main(["--shadow"])
+    assert e.value.code == 2

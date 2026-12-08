@@ -578,6 +578,9 @@ test("command line: the proxy's options before --, the server after", () => {
   const a = cliArgs(["--shadow", "--audit", "/tmp/a.jsonl", "--redact", "--", "x"]);
   assert.ok(a.shadow && a.audit === "/tmp/a.jsonl" && a.redact);
   assert.equal(cliArgs(["--audit=/tmp/b.jsonl", "--", "x"]).audit, "/tmp/b.jsonl");
+  assert.equal(cliArgs(["--help"]).help, true); // options only: not a server named --help
+  assert.throws(() => cliArgs(["--shadow"]), /give the server command after --/);
+  assert.deepEqual(cliArgs(["python", "x.py"]).command, ["python", "x.py"]);
   assert.throws(() => cliArgs(["--audit", "--", "x"]), /expected one argument/);
   assert.deepEqual(cliArgs(["node", "server.js"]).command, ["node", "server.js"]);
   assert.throws(() => cliArgs(["--confirm", "maybe", "--", "x"]), /invalid choice/);

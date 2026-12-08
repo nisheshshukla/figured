@@ -579,11 +579,15 @@ export interface Args {
   help: boolean;
 }
 
-/** The proxy's own options before "--", and the server command after it (all of argv without "--"). */
+/**
+ * The proxy's own options before "--", and the server command after it. Without "--", argv is the
+ * command, unless it starts with an option ("figured-mcp --help"), when it is all options.
+ */
 export function parseArgs(argv: readonly string[]): Args {
   const i = argv.indexOf("--");
-  const own = i === -1 ? [] : argv.slice(0, i);
-  const command = i === -1 ? [...argv] : argv.slice(i + 1);
+  const optionsOnly = i === -1 && (argv[0] ?? "").startsWith("-");
+  const own = i === -1 ? (optionsOnly ? [...argv] : []) : argv.slice(0, i);
+  const command = i === -1 ? (optionsOnly ? [] : [...argv]) : argv.slice(i + 1);
   const a: Args = { confirm: "ask", session: null, noShare: false, name: "", shadow: false, audit: null, redact: false, command, help: false };
   const unknown: string[] = [];
   for (let j = 0; j < own.length; j++) {
