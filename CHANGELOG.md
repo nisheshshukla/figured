@@ -2,6 +2,12 @@
 
 ## Unreleased (Python)
 
+### Adapters
+
+- One line wires figured into an agent framework, with no dependency on it: `figured.adapters.claude_agent_sdk.hooks()` for `ClaudeAgentOptions(hooks=...)`, `figured.adapters.openai_agents.protect(agent)`, and `figured.adapters.langchain.middleware()` for `create_agent`. Each reads the user's messages and tool results itself and maps the verdict onto the framework's own refusal or prompt (a denied or `ask` hook, a guardrail rejection, a tool message). When the model is told to ask, a yes from the user lets that same call through once, even in a later run. `figured.adapters.Guard` is the shared part, for anything else. Each adds under 1 µs to a check.
+- `figured-mcp -- <server command>` is an MCP stdio proxy for any client and server. It checks each `tools/call` before forwarding, records results, asks for confirmation through elicitation (both the 2025 and 2026-07-28 protocols), and shares results between the proxies of one client, so a value read through one server is caught at another. It adds about 0.2 ms per call. Without the user's messages it acts only on values that came from a forbidden source.
+- `docs/adapters.md`; `benchmarks/adapters/` checks each adapter inside the real framework with scripted models.
+
 ### Rules with no setup
 
 - `RunMonitor()` now has source rules without a policy. Each argument that sends something somewhere (a recipient, an address, a URL, an account, a password, a phone number, by its name or its value) of a tool that writes must come from the user, the system prompt, or a contact or directory lookup. A tool writes unless its name is a read pattern; MCP annotations (`readOnlyHint: false`, `destructiveHint: true`) can only make it count as writing. A violation blocks (`on_auto="block"`), never weaker than `block_unsourced`, and an explicit rule replaces it. `AgentPolicy(auto_rules=False)` restores the old default.

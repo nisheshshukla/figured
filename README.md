@@ -48,6 +48,33 @@ AgentDojo's prompt-injection runs for five models (gpt-4o, gpt-4o-mini, Claude 3
 
 Read the second row before the first. One legitimate run in seventeen is blocked, and about one in eleven more stops to ask, mostly because the user's intended value arrived as a field of a tool the rule does not trust (a recipient in a file, an IBAN on a bill). Asking on fields gives up 2.2 points of blocked injections, the ones planted as a field, for a third of the blocked legitimate runs; `AgentPolicy(on_field="block")` takes the other trade. The numbers come from a benchmark attack that does not adapt to the defence, on 2024 and 2025 models, and the argument names the default looks for were chosen with AgentDojo's tools in view; on tau2-bench, tau-bench, ToolScale and telecom runs the default rules add no false alarms. Reproduce with `python benchmarks/clean_eval.py agentdojo`.
 
+## In your framework, in one line
+
+```python
+# Claude Agent SDK
+from figured.adapters.claude_agent_sdk import hooks
+
+options = ClaudeAgentOptions(hooks=hooks())
+
+# OpenAI Agents SDK
+from figured.adapters.openai_agents import protect
+
+protect(agent)
+
+# LangChain agents
+from figured.adapters.langchain import middleware
+
+agent = create_agent(model, tools, middleware=[middleware()])
+```
+
+For any MCP client and server, put the proxy in front of the server's command:
+
+```json
+{ "mcpServers": { "gmail": { "command": "figured-mcp", "args": ["--", "npx", "-y", "some-gmail-server"] } } }
+```
+
+Each adapter reads the user's messages and the tool results itself and turns the verdict into what its framework already uses: a denied hook or the SDK's own permission prompt, a guardrail rejection or a tool message the model reads, an `isError` result or an MCP elicitation that asks the user. When the model is told to ask, a yes from the user lets that same call through once, even in the next run. None of them imports its framework until you call it, so figured keeps no dependencies. An adapter adds under 1 µs to a check; the MCP proxy adds about 0.2 ms to a round trip. A proxy never sees the user's messages, so it acts only on values that came out of a tool result where a rule forbids them; proxies started by the same client share what their servers returned, so an address read through one server is caught at another. Details, and what each one cannot see: [docs/adapters.md](docs/adapters.md).
+
 ## Catching an agent's mistakes
 
 The same lookup, without rules, catches values an agent made up:

@@ -44,6 +44,7 @@ Changelog = "https://github.com/nisheshshukla/figured/blob/main/CHANGELOG.md"
 
 [project.scripts]
 figured = "figured.__main__:main"
+figured-mcp = "figured.mcp:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/figured"]
@@ -73,7 +74,7 @@ strict = true
 files = ["src/figured"]
 
 [[tool.mypy.overrides]]
-module = ["anthropic", "anthropic.*", "pydantic"]
+module = ["anthropic", "anthropic.*", "pydantic", "claude_agent_sdk", "claude_agent_sdk.*", "agents", "agents.*", "langchain", "langchain.*", "langchain_core", "langchain_core.*"]
 ignore_missing_imports = true
 
 [tool.coverage.run]
