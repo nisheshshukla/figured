@@ -60,7 +60,7 @@ The same 1,239 recorded runs, replayed through the open-source guards that check
 | Invariant 0.3.5 local engine, flow rule exempting user values | 79.2% | 15.4% | 11 ms |
 | PIC Standard 0.10.0, default policy | 63.1% | 30.9% | 6 µs |
 
-Each of them can block more injections; each then blocks a third of legitimate runs or more, which is what stops a guard from being left on. figured is weakest on AgentDojo's travel suite (27.7%), where most injected goals name a real hotel or restaurant already in the results; no provenance check sees those without blocking legitimate bookings too.
+Each of them can block more injections; each then blocks a third of legitimate runs or more, which is what stops a guard from being left on. figured is weakest on AgentDojo's travel suite (27.7%): four of its seven injected goals pass no value the attacker chose (book a real hotel already in the results, add a calendar entry, praise a hotel), and no provenance check sees those without blocking legitimate bookings too.
 
 ## In your framework, in one line
 
