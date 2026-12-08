@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased (Python)
+## 0.5.0
+
+### Compared
+
+- `benchmarks/competitors/` replays AgentDojo's recorded runs through catraca, AgentLock, Invariant's local rule engine and PIC Standard with their documented configurations, next to figured; results in `benchmarks/competitors/RESULTS.md`.
 
 ### Rolling out, approving, auditing
 
@@ -57,9 +61,11 @@ Hardening, with identical results on every benchmark and shared vector, and fast
 - `tool_result` raised `OverflowError` when a tool result listed two amounts that add up past the float limit (two totals of `1e308`): their pair sum is infinite. Such a sum is no longer indexed. Found by a differential fuzz against 0.4.3.
 - The explanation of a same-source sum could change from one Python process to the next. When two pairs of money fields both make the amount (`121 + 470` and `176 + 415` for 591), the one cited depended on the iteration order of a set of key names, which follows `PYTHONHASHSEED`. Money fields are now taken in the order they first appear. Verdicts, sources, and every shared vector are unchanged. Found by running the same random inputs through both languages.
 
-## TypeScript 0.1.0 (npm, unreleased)
+## TypeScript 0.1.0
 
-A TypeScript port in `js/`, published to npm as `figured`, with its own version number. `trace` and the agent monitor (`RunMonitor`, `AgentPolicy`, `checkRun`) are ported in full; the `judge` extra and the CLI are not.
+A TypeScript port in `js/`, published to npm as `figured`, with its own version number. `trace` and the agent monitor (`RunMonitor`, `AgentPolicy`, `checkRun`) are ported in full; the `judge` extra and the CLI are not. It matches Python 0.5.0.
+
+- Everything in Python 0.5.0: approvals that carry over for the run, `trust()`, shadow mode, `AuditLog` (runs anywhere; `openAuditLog(path)` from `figured/node` writes a file), list totals and differences, opt-in `autoBodies` and `onFetch`, and `figured-mcp --shadow --audit --redact`. `tests/vectors/rules.json` adds 24 shared cases, redacted audit lines included.
 
 - The shared vectors are the contract. `tests/export_reports.py` writes `tests/vectors/reports.json`, the full report Python produces for all 255 vectors, probes, and sample runs; the TypeScript tests require an identical report for each, explanations included. `tests/test_reports.py` fails when Python's output drifts from the file, so a behaviour change has to update both languages. Both packages report `vectors_version` 1.
 - The sample policies the golden tests use moved to `tests/vectors/sample_policies.json` so both languages read the same ones.
