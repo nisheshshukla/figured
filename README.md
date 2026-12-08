@@ -80,10 +80,10 @@ Each adapter reads the user's messages and the tool results itself and turns the
 Start in shadow mode: every call is checked and recorded, and every call runs. Read the log, then turn enforcement on.
 
 ```python
-from figured.adapters import Guard
+from figured.adapters.claude_agent_sdk import hooks
 from figured.agents import AuditLog
 
-log = AuditLog("figured-audit.jsonl", redact=True)    # one JSON line per decision
+log = AuditLog("figured-audit.jsonl", redact=True)  # one JSON line per decision
 options = ClaudeAgentOptions(hooks=hooks(shadow=True, audit=log))
 ```
 
