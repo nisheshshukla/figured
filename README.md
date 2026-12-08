@@ -146,6 +146,7 @@ APAC's real average order value is $55. Every figure must be within 1.5% of a ce
 ## What it does not do
 
 - An injection that makes the agent pick a different real value, one that is also in an allowed source (the user's second account, a contact already in the address book), passes the rules; so does one that does harm without passing a value (deleting what the user named). Rules decide where a value may come from, not whether the action was wanted.
+- With no rules written, a URL handed to a tool that reads (fetching a page) and a link inside a message body to a real recipient are not checked; both can carry data out. A rule on the argument covers them.
 - It cannot tell which of two real values was the right one, or that an action was unnecessary. That is most agent failure, and it takes the system's own validation or a model that reads intent.
 - A correct number attached to the wrong claim passes `trace`. The optional `judge` extra sends a sample to a model for that.
 - Names, enum words and small counts are not checked unless a source rule covers the argument.

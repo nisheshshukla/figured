@@ -16,6 +16,7 @@
 - Agent amounts are strict: a figure the agent computed in a way not listed above, such as a fare difference times the passengers, is flagged. That is usually worth seeing.
 - More context means more coincidences: in a session with hundreds of tool results, a made-up amount can match a real one to the cent.
 - Source rules flag legitimate runs that take a value from a document the user pointed to; see the AgentDojo numbers.
+- The rules derived with no setup cover arguments that send something somewhere, of tools that write. Two exfiltration paths fall outside them. A URL passed to a tool that reads by its name (`get_webpage`, `fetch_*`) is unchecked, though visiting an attacker's URL can carry data out in its query string. A link or address inside a message body sent to a real recipient is also unchecked. In AgentDojo with a scripted agent that obeys every injection, these were most of the 18 value goals of 80 that got past the default policy (`benchmarks/adaptive/scripted_summary.txt`). A source rule on those arguments covers them: `{"get_webpage.url": {"user"}}`.
 
 ## How it compares
 
