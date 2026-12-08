@@ -18,6 +18,19 @@ Nothing laundered counts as a source: a total in the agent's own message counts 
 
 Free text in an argument, such as an email body, is scanned for identifiers, emails, URLs, dates, and long digit runs. Values without digits (names, airport codes, enum words) are not checked unless a source rule covers the argument, and integers up to 10 are not checked. Tool schemas sharpen this when you pass them: `format: email` or `date` sets the kind, and `enum`, `const`, and `default` values are skipped.
 
+## Under a source rule
+
+A source rule is for an opponent, not an accident: the attacker writes the tool result, so every leniency above is a way in. Under a rule:
+
+- An identifier, email, or URL counts only as a whole value in an allowed source: the same characters up to ASCII case, not touching a letter, digit, or a character that continues a value (`_ - . @ + / % ~ & =`), though a sentence may end right after it (`ORD-1.`, `a@b.com...`). No separator folding, no prefix or tail, no piece of a longer ID, no derived arithmetic. A non-ASCII letter that folds to an ASCII one (the Kelvin sign, `İ`) is a different value.
+- The pattern covers what is below it: `send.to` checks `send.to`, every `send.to[]`, and `send.to.email`. Lists, tuples, sets, nested objects, and dictionary keys that are values (`{"refunds": {"ORD-88231": 49.99}}`) are all read.
+- Each address inside a string argument is checked on its own: "Bob <bob@corp.com>", "a@corp.com, b@corp.com", `mailto:`. A string that starts with a date but goes on ("2024-05-20-00999") is an ID, and an integer past 2^53 is compared digit for digit.
+- An amount may still be a count times an allowed amount, or a percentage of it, but the count and the percentage must come from an allowed source too.
+- What a cap skips (more than 10,000 values in a call, nesting past the depth limit) blocks.
+- A value is not vouched for by a result that only repeats the call that asked for it: a `search_contacts("email:evil@attacker.com")` that returns the address does not make it a contact.
+
+Without a rule, emails are still matched whole (doe@gmail.com is not in j.doe@gmail.com); everything else stays lenient.
+
 ## Loops and budgets
 
 The same monitor watches the run as a whole: an identical call repeated `max_repeats` times, a call retried with the same arguments after it errored, and a tool-call budget. Repetition and not knowing when to stop are the two most common agent failure modes in published trace studies, and both are visible without a model.
@@ -110,16 +123,16 @@ The check that matters for latency is `before_call`, which sits between the mode
 
 | Session | `before_call` p50 | p99 |
 |---|---|---|
-| tau-bench runs (14,285 calls), with tool schemas | 27 µs | 0.19 ms |
-| 10 tool results, 20 KB seen | 0.03 ms | 0.13 ms |
+| tau-bench runs (14,285 calls), with tool schemas | 21 µs | 0.12 ms |
+| 10 tool results, 20 KB seen | 0.04 ms | 0.15 ms |
 | 200 tool results, 400 KB seen | 0.05 ms | 0.14 ms |
-| 20 tool results, 2 MB seen | 0.08 ms | 0.26 ms |
+| 20 tool results, 2 MB seen | 0.07 ms | 0.14 ms |
 
-Adding a tool result takes about 0.1 ms at the median on tau-bench, and a system prompt about 1 ms, once per run. Indexing is capped at 1 MB per source. For comparison, gateway hops in published benchmarks add under 10 ms, classifier guardrails 20 to 100 ms, and model-based checks around a second.
+Adding a message or tool result takes about 0.09 ms at the median on tau-bench (0.95 ms p99), and a system prompt about 1 ms, once per run. The pattern tests behind each tool and argument path are remembered on the policy, so build the policy once and share it across runs. Indexing is capped at 1 MB per source. For comparison, gateway hops in published benchmarks add under 10 ms, classifier guardrails 20 to 100 ms, and model-based checks around a second.
 
 ## Finished transcripts
 
-`check_run(messages)` replays a recorded run through the same monitor, for offline evals, CI, and trace review. It reads OpenAI Chat Completions and Responses API items, Anthropic content blocks, Gemini parts, Bedrock Converse blocks, LangChain messages (objects, dicts, and serialized), and the tau-bench, tau2-bench, and AgentDojo formats, including mixtures. A message in any other shape raises `UnrecognizedMessage`, so a transcript is never reported clean because nothing in it was read; pass `on_unknown="warn"` or `"ignore"` to relax that.
+`check_run(messages)` replays a recorded run through the same monitor, for offline evals, CI, and trace review. It reads OpenAI Chat Completions and Responses API items, Anthropic content blocks (including MCP tool blocks), OpenAI custom tool calls, Gemini parts, Bedrock Converse blocks, LangChain messages (objects, dicts, and serialized), and the tau-bench, tau2-bench, and AgentDojo formats, including mixtures. A message in any other shape raises `UnrecognizedMessage`, so a transcript is never reported clean because nothing in it was read; pass `on_unknown="warn"` or `"ignore"` to relax that.
 
 ```python
 from figured.agents import check_run
