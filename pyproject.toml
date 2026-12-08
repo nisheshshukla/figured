@@ -49,10 +49,11 @@ figured = "figured.__main__:main"
 packages = ["src/figured"]
 
 [tool.hatch.build.targets.sdist]
-exclude = ["js/"]
+exclude = ["js/", "docs/review-0.4.3/"]
 
 [tool.ruff]
 line-length = 110
+extend-exclude = ["docs/review-0.4.3"]
 target-version = "py310"
 
 [tool.ruff.lint]
