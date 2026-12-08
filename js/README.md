@@ -6,7 +6,7 @@
 npm install figured
 ```
 
-ESM and CommonJS, with types. Works in Node 20+ and should run anywhere modern JavaScript does (browsers, edge workers): it uses no Node APIs. Tests run on Node.
+ESM and CommonJS, with types. Works in Node 22+ and should run anywhere modern JavaScript does (browsers, edge workers): it uses no Node APIs. Tests run on Node.
 
 It gives the same answers as the Python package. Both are held to one set of shared vectors (`tests/vectors/` at the repository root): for each of 255 cases, the TypeScript report must equal the one Python produced, field by field, explanations and all. The few places the languages can't agree are listed in [DEVIATIONS.md](DEVIATIONS.md).
 

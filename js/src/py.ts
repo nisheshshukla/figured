@@ -79,6 +79,36 @@ export function hasDigit(s: string): boolean {
   }
   return NON_ASCII_DIGIT.test(s) && DIGIT.test(s);
 }
+// str.isdigit() also accepts the 128 characters whose Numeric_Type is Digit but which are not decimal
+// digits (superscripts, subscripts, circled digits: "²", "₃", "①"); int() and the re module's \d do not
+const DIGIT_LIKE =
+  /[\p{Nd}²³¹፩-፱᧚⁰⁴-⁹₀-₉①-⑨⑴-⑼⒈-⒐⓪⓵-⓽⓿❶-❾➀-➈➊-➒\u{10a40}-\u{10a43}\u{10e60}-\u{10e68}\u{11052}-\u{1105a}\u{1f100}-\u{1f10a}]/u;
+const DIGITS_LIKE = new RegExp(`^(?:${DIGIT_LIKE.source})+$`, "u");
+
+/** One character (code point): Python's str.isdigit(). */
+export function isDigitLikeChar(c: string): boolean {
+  const code = c.charCodeAt(0);
+  if (code < 128) return code >= 48 && code <= 57;
+  return DIGIT_LIKE.test(c);
+}
+/** Python's str.isdigit(): non-empty and every character a digit in its wider sense. */
+export function isDigitsLike(s: string): boolean {
+  if (!s) return false;
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i);
+    if (code < 48 || code > 57) return DIGITS_LIKE.test(s);
+  }
+  return true;
+}
+/** any(map(str.isdigit, s)) */
+export function hasDigitLike(s: string): boolean {
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i);
+    if (code >= 48 && code <= 57) return true;
+  }
+  return NON_ASCII_DIGIT.test(s) && DIGIT_LIKE.test(s);
+}
+
 export function isAlpha(s: string): boolean {
   return ALPHAS.test(s);
 }
@@ -128,13 +158,19 @@ const BOUNDARY = `(?:(?<=[${WORD}])(?![${WORD}])|(?<![${WORD}])(?=[${WORD}]))`;
  * kept in Python syntax in the source so the two implementations can be compared line by line.
  */
 export function re(source: string, flags = ""): RegExp {
-  return new RegExp(translate(source, flags.includes("s")), "u" + flags.replace(/u/g, ""));
+  return new RegExp(translate(source, flags.includes("s"), flags.includes("i")), "u" + flags.replace(/u/g, ""));
 }
 
-export function translate(src: string, dotall = false): string {
+// Python's case-insensitive patterns match U+0130 (İ) and U+0131 (ı) as "i"; JavaScript's /iu folds
+// case without them (it does match U+017F as "s" and U+212A as "k", as Python does), so a translated
+// case-insensitive pattern adds the two wherever an "i" would match.
+const DOTTED_I = "\\u0130\\u0131";
+
+export function translate(src: string, dotall = false, ignorecase = false): string {
   let out = "";
   let inClass = false;
   let classStart = false;
+  let classBody = 0; // where the current class's members start in `out`
   for (let i = 0; i < src.length; i++) {
     const c = src[i]!;
     if (c === "\\") {
@@ -167,6 +203,11 @@ export function translate(src: string, dotall = false): string {
       if (c === "]") {
         if (classStart) out += "\\]";
         else {
+          if (ignorecase && new RegExp(`[${out.slice(classBody)}]`, "iu").test("i")) {
+            // a final "-" is literal; escape it so the added letters do not make it a range
+            if (out.endsWith("-") && !/(?:^|[^\\])(?:\\\\)*\\-$/.test(out)) out = out.slice(0, -1) + "\\-";
+            out += DOTTED_I;
+          }
           out += "]";
           inClass = false;
         }
@@ -182,11 +223,17 @@ export function translate(src: string, dotall = false): string {
         out += "^";
         i++;
       }
+      classBody = out.length;
       continue;
     }
     if (c === "(" && src.startsWith("(?P<", i)) {
-      out += "(?<";
-      i += 3;
+      const end = src.indexOf(">", i);
+      out += "(?<" + src.slice(i + 4, end + 1);
+      i = end;
+      continue;
+    }
+    if (ignorecase && (c === "i" || c === "I")) {
+      out += `[iI${DOTTED_I}]`;
       continue;
     }
     if (c === "(" && src.startsWith("(?P=", i)) {
@@ -223,6 +270,47 @@ export function translate(src: string, dotall = false): string {
 /** re.escape for a literal spliced into a pattern compiled with `re`. */
 export function escape(s: string): string {
   return s.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
+}
+
+const FOLD = /[İıſK]/g;
+const FOLDED: Readonly<Record<string, string>> = { "İ": "i", "ı": "i", "ſ": "s", "K": "k" };
+
+/**
+ * A word a case-insensitive pattern matched, lowercased as a table key: the four letters such a pattern
+ * reads as ASCII (U+0130 and U+0131 as i, U+017F as s, U+212A as k) are mapped first, because
+ * toLowerCase() leaves them alone or turns them into two characters.
+ */
+export function fold(word: string): string {
+  return word.replace(FOLD, (ch) => FOLDED[ch]!).toLowerCase();
+}
+
+/** s[:n] counted in code points, as Python slices. */
+export function head(s: string, n: number): string {
+  if (s.length <= n) return s;
+  let units = 0;
+  let points = 0;
+  while (units < s.length && points < n) {
+    const c = s.charCodeAt(units);
+    units += c >= 0xd800 && c <= 0xdbff && units + 1 < s.length && (s.charCodeAt(units + 1) & 0xfc00) === 0xdc00 ? 2 : 1;
+    points++;
+  }
+  return s.slice(0, units);
+}
+
+/** s.ljust(n): padded with spaces to n code points. */
+export function ljust(s: string, n: number): string {
+  let points = 0;
+  for (const _ of s) if (++points >= n) return s;
+  return s + " ".repeat(n - points);
+}
+
+/**
+ * instanceof for a class whose instances may come from the other build: the ESM and CJS files are
+ * separate copies of each class, so an instance carries `key` (a Symbol.for, shared by both) instead.
+ */
+export function branded(self: Function, cls: Function, v: unknown, key: symbol): boolean {
+  if (self !== cls) return Function.prototype[Symbol.hasInstance].call(self, v);
+  return typeof v === "object" && v !== null && key in v;
 }
 
 /** pattern.match(text, pos): anchored at pos, lookbehind sees the text before it. */
@@ -496,8 +584,12 @@ function write(v: unknown, out: string[], depth: number): void {
   else if (typeof v === "string") out.push(quote(v));
   else if (v instanceof PyFloat) out.push(floatJson(v.value));
   else if (typeof v === "number") out.push(Number.isInteger(v) ? str(v) : floatJson(v));
-  else if (typeof v === "bigint") out.push(v.toString());
-  else if (Array.isArray(v)) {
+  else if (typeof v === "bigint") {
+    const s = v.toString();
+    // Python refuses to print an int of more than 4,300 digits (sys.int_info.default_max_str_digits)
+    if (s.length - (v < 0n ? 1 : 0) > MAX_INT_DIGITS) throw new RangeError("Exceeds the limit for integer string conversion");
+    out.push(s);
+  } else if (Array.isArray(v)) {
     out.push("[");
     v.forEach((x, i) => {
       if (i) out.push(", ");
@@ -553,8 +645,11 @@ function quote(s: string): string {
 
 const FLOAT_INT = /[0-9]\.0+(?![0-9])|[0-9][eE][+-]?[0-9]/;
 type Ctx = { source?: string } | undefined;
+/** The most digits Python's int() and json.loads read in an integer (sys.int_info.default_max_str_digits). */
+export const MAX_INT_DIGITS = 4300;
 
 function reviveFloats(_k: string, v: unknown, ctx?: Ctx): unknown {
+  // ctx is undefined on runtimes without the reviver's source text (Node 20): 23.0 then reads as 23
   if (typeof v === "number" && Number.isInteger(v) && ctx?.source && /[.eE]/.test(ctx.source)) return new PyFloat(v);
   if (typeof v === "string" && v.startsWith("\u0000\u0001")) {
     const t = v.slice(2);
@@ -569,14 +664,70 @@ function reviveFloats(_k: string, v: unknown, ctx?: Ctx): unknown {
  * json.loads: NaN and Infinity are accepted, and an integer-valued float literal (120.0) comes back
  * as a PyFloat so it prints as Python prints it. Throws SyntaxError like JSON.parse otherwise.
  */
-export function loads(text: string, options: { keyOrder?: boolean } = {}): unknown {
+export function loads(text: string, options: { keyOrder?: boolean; bigInts?: boolean } = {}): unknown {
   if (options.keyOrder && INT_KEY.test(text)) text = markIntKeys(text);
+  const big = options.bigInts === true && BIG_INT.test(text);
+  if (text.length > MAX_INT_DIGITS && longDigitRun(text)) {
+    const data = parseSpecials(text, big ? rejectLongIntsBig : rejectLongInts);
+    if (data === NOT_JSON) throw new SyntaxError("not JSON");
+    return data;
+  }
+  const reviver = big ? reviveBigInts : reviveFloats;
   try {
-    return FLOAT_INT.test(text) ? JSON.parse(text, reviveFloats as never) : JSON.parse(text);
+    return big || FLOAT_INT.test(text) ? JSON.parse(text, reviver as never) : JSON.parse(text);
   } catch (err) {
     if (!/NaN|Infinity/.test(text)) throw err;
-    return JSON.parse(markSpecials(text), reviveFloats as never);
+    const data = parseSpecials(text, reviver);
+    if (data === NOT_JSON) throw err;
+    return data;
   }
+}
+
+const NOT_JSON = Symbol("not JSON");
+
+/** JSON with NaN and Infinity as values (not as keys, which Python's parser also rejects). */
+function parseSpecials(text: string, reviver: (k: string, v: unknown, ctx?: Ctx) => unknown): unknown {
+  const marked = /NaN|Infinity/.test(text) ? markSpecials(text) : text;
+  if (marked === null) return NOT_JSON;
+  try {
+    return JSON.parse(marked, reviver as never);
+  } catch (err) {
+    if (err instanceof SyntaxError) return NOT_JSON;
+    throw err;
+  }
+}
+
+/** A run of more than MAX_INT_DIGITS digits somewhere in `text`. */
+function longDigitRun(text: string): boolean {
+  let run = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c >= 48 && c <= 57) {
+      if (++run > MAX_INT_DIGITS) return true;
+    } else run = 0;
+  }
+  return false;
+}
+
+/** Python's json.loads reads an integer literal with int(), which refuses more than 4,300 digits. */
+function rejectLongInts(k: string, v: unknown, ctx?: Ctx): unknown {
+  const source = ctx?.source;
+  if (typeof v === "number" && source && !/[.eE]/.test(source) && source.length - (source[0] === "-" ? 1 : 0) > MAX_INT_DIGITS)
+    throw new SyntaxError("Exceeds the limit for integer string conversion");
+  return reviveFloats(k, v, ctx);
+}
+
+function rejectLongIntsBig(k: string, v: unknown, ctx?: Ctx): unknown {
+  return reviveBigInts(k, rejectLongInts(k, v, ctx), ctx);
+}
+
+const BIG_INT = /\d{16}/;
+const INT_SOURCE = /^-?\d+$/;
+
+/** An integer literal past 2**53 as the exact BigInt Python's int() reads (needs the reviver's source text). */
+function reviveBigInts(k: string, v: unknown, ctx?: Ctx): unknown {
+  if (typeof v === "number" && !Number.isSafeInteger(v) && ctx?.source && INT_SOURCE.test(ctx.source)) return BigInt(ctx.source);
+  return reviveFloats(k, v, ctx);
 }
 
 /**
@@ -611,9 +762,15 @@ function markIntKeys(text: string): string {
   return out;
 }
 
-function markSpecials(text: string): string {
+/**
+ * NaN, Infinity and -Infinity outside strings as marked strings, which reviveFloats turns back into
+ * numbers; null when one stands where an object key goes ({NaN: 1}), which Python rejects as well.
+ */
+function markSpecials(text: string): string | null {
   let out = "";
   let inStr = false;
+  const objects: boolean[] = []; // per open container: is it an object
+  let keyNext = false; // the next token in the innermost object is a key
   for (let i = 0; i < text.length; i++) {
     const c = text[i]!;
     if (inStr) {
@@ -624,11 +781,21 @@ function markSpecials(text: string): string {
     }
     if (c === '"') {
       inStr = true;
+      keyNext = false;
       out += c;
       continue;
     }
-    const tok = SPECIALS.find((t) => text.startsWith(t, i));
+    if (c === "{" || c === "[") {
+      objects.push(c === "{");
+      keyNext = c === "{";
+    } else if (c === "}" || c === "]") {
+      objects.pop();
+      keyNext = false;
+    } else if (c === ",") keyNext = objects.length > 0 && objects[objects.length - 1]!;
+    else if (c === ":") keyNext = false;
+    const tok = c === "N" || c === "I" || c === "-" ? SPECIALS.find((t) => text.startsWith(t, i)) : undefined;
     if (tok) {
+      if (keyNext) return null;
       out += `"\\u0000\\u0001${tok}"`;
       i += tok.length - 1;
     } else out += c;
@@ -723,40 +890,150 @@ const globCache = new Map<string, RegExp>();
 export function fnmatch(name: string, pattern: string): boolean {
   let rx = globCache.get(pattern);
   if (!rx) {
-    rx = new RegExp(`^(?:${globToRegex(pattern)})$`, "su");
+    if (globCache.size >= 4096) globCache.clear();
+    try {
+      rx = new RegExp(globToRegex(pattern), "u");
+    } catch {
+      rx = /(?!)/; // unreachable for any pattern Python compiles; never a match rather than a throw
+    }
     globCache.set(pattern, rx);
   }
   return rx.test(name);
 }
 
-function globToRegex(pat: string): string {
-  let out = "";
-  for (let i = 0; i < pat.length; i++) {
-    const c = pat[i]!;
-    if (c === "*") out += "[\\s\\S]*";
-    else if (c === "?") out += "[\\s\\S]";
-    else if (c === "[") {
-      let j = i + 1;
-      if (pat[j] === "!") j++;
-      if (pat[j] === "]") j++;
-      while (j < pat.length && pat[j] !== "]") j++;
-      if (j >= pat.length) out += "\\[";
-      else {
-        let body = pat.slice(i + 1, j).replace(/\\/g, "\\\\");
-        i = j;
-        if (body.startsWith("!")) body = "^" + body.slice(1);
-        else if (body.startsWith("^")) body = "\\" + body;
-        out += `[${body.replace(/\[/g, "\\[")}]`;
-      }
-    } else out += escape(c);
+const STAR = "\u0000*";
+const ANY = "[\\s\\S]";
+const lit = (ch: string): string => `\\u{${ch.codePointAt(0)!.toString(16)}}`;
+
+/**
+ * fnmatch.translate, step for step and over code points as Python reads the pattern: `[...]` sets with
+ * `!` for negation, a `]` first in a set taken literally, reversed ranges dropped (an empty set never
+ * matches, a negated empty one matches anything), an unclosed `[` taken literally. Never throws.
+ */
+export function globToRegex(pattern: string): string {
+  return "^" + globBody(pattern, 0)[0] + "$";
+}
+
+/**
+ * An argument-path pattern ("send_email.to", "refund.*", "transfer.batches[].to") as a regex. It also
+ * matches every path below the one it names, so a rule on `send_email.to` still applies when the model
+ * passes the recipient as a list (`send_email.to[]`) or an object (`send_email.to.email`). `[]` is the
+ * list marker, not an empty character class; the rest is fnmatch syntax.
+ */
+export function pathRx(pattern: string): RegExp {
+  let rx = pathCache.get(pattern);
+  if (!rx) {
+    if (pathCache.size >= 4096) pathCache.clear();
+    const parts: string[] = [];
+    let groups = 0;
+    for (const piece of pattern.split("[]")) {
+      const [body, n] = globBody(piece, groups);
+      parts.push(body);
+      groups += n;
+    }
+    try {
+      rx = new RegExp("^" + parts.join("\\[\\]") + "(?:[.\\[][\\s\\S]*)?$", "u");
+    } catch {
+      rx = /(?!)/;
+    }
+    pathCache.set(pattern, rx);
   }
-  return out;
+  return rx;
+}
+
+const pathCache = new Map<string, RegExp>();
+
+/** fnmatch.translate without its anchors, and how many capture groups it used (numbered after `group0`). */
+function globBody(pattern: string, group0: number): [string, number] {
+  const pat = [...pattern];
+  const n = pat.length;
+  const parts: string[] = [];
+  let i = 0;
+  while (i < n) {
+    const c = pat[i++]!;
+    if (c === "*") {
+      if (!parts.length || parts[parts.length - 1] !== STAR) parts.push(STAR);
+    } else if (c === "?") parts.push(ANY);
+    else if (c === "[") {
+      let j = i;
+      if (j < n && pat[j] === "!") j++;
+      if (j < n && pat[j] === "]") j++;
+      while (j < n && pat[j] !== "]") j++;
+      if (j >= n) {
+        parts.push(lit("["));
+        continue;
+      }
+      // chunks of literal characters; consecutive chunks are joined by a range from the last character
+      // of one to the first of the next
+      let chunks: string[][];
+      const stuff = pat.slice(i, j);
+      if (!stuff.includes("-")) chunks = [stuff];
+      else {
+        chunks = [];
+        let k = pat[i] === "!" ? i + 2 : i + 1;
+        for (;;) {
+          while (k < j && pat[k] !== "-") k++;
+          if (k >= j) break;
+          chunks.push(pat.slice(i, k));
+          i = k + 1;
+          k = k + 3;
+        }
+        const chunk = pat.slice(i, j);
+        if (chunk.length) chunks.push(chunk);
+        else chunks[chunks.length - 1]!.push("-");
+        for (let k2 = chunks.length - 1; k2 > 0; k2--) {
+          const prev = chunks[k2 - 1]!;
+          const next = chunks[k2]!;
+          if (prev[prev.length - 1]!.codePointAt(0)! > next[0]!.codePointAt(0)!) {
+            chunks[k2 - 1] = [...prev.slice(0, -1), ...next.slice(1)];
+            chunks.splice(k2, 1);
+          }
+        }
+      }
+      i = j + 1;
+      const flat = chunks.flat();
+      if (!flat.length) parts.push("(?!)");
+      else if (flat.length === 1 && flat[0] === "!") parts.push(ANY);
+      else {
+        let body = "";
+        chunks.forEach((chunk, k) => {
+          chunk.forEach((ch, m) => {
+            if (k === 0 && m === 0 && ch === "!") body += "^";
+            else body += (k > 0 && m === 0 ? "-" : "") + lit(ch);
+          });
+        });
+        parts.push(`[${body}]`);
+      }
+    } else parts.push(lit(c));
+  }
+  // STAR fixed STAR fixed ...: an interior star takes the shortest run before its fixed part and never
+  // gives it back (Python's atomic group, here a lookahead and a backreference), so no pattern backtracks
+  let out = "";
+  let k = 0;
+  while (k < parts.length && parts[k] !== STAR) out += parts[k++];
+  let group = group0;
+  while (k < parts.length) {
+    k++; // the star
+    let fixed = "";
+    while (k < parts.length && parts[k] !== STAR) fixed += parts[k++];
+    if (k >= parts.length) out += `${ANY}*` + fixed;
+    else out += `(?=(${ANY}*?${fixed}))\\${++group}`;
+  }
+  return [out, group - group0];
 }
 
 // ---------------------------------------------------------------- dates
 
+const DATE_BRAND: unique symbol = Symbol.for("figured.PyDate");
+
 /** A calendar date as Python's datetime.date holds it. Months are 1-12. */
 export class PyDate {
+  static [Symbol.hasInstance](v: unknown): boolean {
+    return branded(this, PyDate, v, DATE_BRAND);
+  }
+  get [DATE_BRAND](): true {
+    return true;
+  }
   readonly year: number;
   readonly month: number;
   readonly day: number;

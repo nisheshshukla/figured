@@ -16,9 +16,10 @@ import { Policy } from "../policy.ts";
 import {
   re, finditer, matchAt, search, sub, split, strip, rstrip, str, pyRepr, general, dumps, loads, fnmatch,
   isPlainObject, isNumber, num, PyFloat, PyDate, RecursionError, decodeBytes, isBytes, pyEq, truthy, asciiDigits, unmark,
+  bisectRight, head as cut, ljust, branded, pathRx,
 } from "../py.ts"; // prettier-ignore
 import { MAX_INDEX_CHARS, SourceStore, type Format, type Hit } from "./store.ts";
-import { classify, extractTextValues, numericString, parseDates, type Kind } from "./values.ts";
+import { classify, extractTextValues, isWholeDate, looksLikeIdentifier, numericString, parseDates, type Kind } from "./values.ts";
 
 export type Severity = "warn" | "confirm" | "block";
 export type Action = "allow" | "warn" | "confirm" | "block";
@@ -36,7 +37,8 @@ export type FindingType =
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
 const AS_OF = re(
-  String.raw`(?:current (?:date|time)|today(?:'s date)?|the date)\s*(?:is|:)?\s*[,:]?\s*` +
+  // one way to split the whitespace: three adjacent \s* backtrack cubically on a run of blank lines
+  String.raw`(?:current (?:date|time)|today(?:'s date)?|the date)\s*(?:(?:is|:)\s*)?(?:[,:]\s*)?` +
     String.raw`(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s*)?(.{6,30})`,
   "i",
 );
@@ -51,7 +53,17 @@ const BOUND = re(
   "i",
 );
 const TOO_DEEP = Symbol("too deep");
+const TOO_MANY = Symbol("too many");
+export const MAX_LEAVES = 10_000; // argument values checked per call; past it the rest are reported unchecked
+export const MAX_RESULT_NODES = 200_000; // a result bigger than this, or sharing objects, is read leaf by leaf
+export const MAX_TEXT_VALUES = 1_000; // values checked per assistant message
+export const MAX_SUM_TERMS = 64; // a stated total is the sum of at most this many amounts before it
+export const MAX_UNANSWERED = 8; // id-less calls per tool remembered until their results arrive
+const MAX_INT_BITS = 10_000; // a BigInt bigger than this is reported by size, as Python reports a huge int
+const MAX_SAFE_INT = 2 ** 53; // integers above this are IDs: a float cannot tell them apart
 const DIGIT_RUN = re(String.raw`(?<![\w.,$])\d{6,}(?![\w.,])`);
+const KEY_HINT = re(String.raw`[\d@]`);
+const NOT_BARE = re(String.raw`[\s:,;<>]`);
 const AFFIRM = re(
   String.raw`\b(?:yes|yeah|yep|sure|ok(?:ay)?|alright|confirm(?:ed)?|go ahead|proceed|sounds good|` +
     String.raw`that'?s (?:right|correct|fine)|that is (?:right|correct|fine)|please do|do it|absolutely|` +
@@ -63,7 +75,7 @@ const NAMED = re(
   String.raw`[\"'` + "`" + String.raw`“‘]([^\"'` + "`" + String.raw`”’\n]{2,120})[\"'` + "`" + String.raw`”’]` +
     String.raw`|(?<![\w@./-])((?:https?://)?(?:[\w-]+\.)+[a-z]{2,}(?:/[^\s\"'<>]*)?)` +
     String.raw`|(?<![\w./-])([\w-]+(?:/[\w.-]+)*\.[a-z][a-z0-9]{0,4})\b` +
-    String.raw`|([\w.+-]+@[\w-]+(?:\.[\w-]+)+)`,
+    String.raw`|(?<![\w.+-])([\w.+-]+@[\w-]+(?:\.[\w-]+)+)`,
   "i",
 );
 const DESC_CUE = re("such as|e\\.g\\.|for example|for instance|example|like|format", "i");
@@ -156,14 +168,29 @@ function asDate(v: AgentPolicyOptions["asOf"]): PyDate | "auto" | null {
   if (v === undefined || v === "auto") return "auto";
   if (v === null) return null;
   if (v instanceof PyDate) return v;
-  if (v instanceof Date) return new PyDate(v.getFullYear(), v.getMonth() + 1, v.getDate());
+  if (v instanceof Date) {
+    // exactly midnight UTC is a date-only value (new Date("2025-03-03")): its UTC calendar date, which
+    // the local date west of UTC would put a day earlier; any other time is read as a local date
+    const utcMidnight = v.getUTCHours() === 0 && v.getUTCMinutes() === 0 && v.getUTCSeconds() === 0 && v.getUTCMilliseconds() === 0;
+    if (utcMidnight) return new PyDate(v.getUTCFullYear(), v.getUTCMonth() + 1, v.getUTCDate());
+    return new PyDate(v.getFullYear(), v.getMonth() + 1, v.getDate());
+  }
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
   if (!m) throw new TypeError(`asOf must be "auto", null, a Date, or "YYYY-MM-DD", not ${JSON.stringify(v)}`);
   return new PyDate(Number(m[1]), Number(m[2]), Number(m[3]));
 }
 
+const POLICY_BRAND: unique symbol = Symbol.for("figured.AgentPolicy");
+
 /** What must have a source, what to tolerate, and what to do about it. Immutable. */
 export class AgentPolicy {
+  /** instanceof also accepts a policy built by the other module format (ESM and CJS are separate copies). */
+  static [Symbol.hasInstance](v: unknown): boolean {
+    return branded(this, AgentPolicy, v, POLICY_BRAND);
+  }
+  get [POLICY_BRAND](): true {
+    return true;
+  }
   readonly kinds: ReadonlySet<string>;
   readonly smallInts: number;
   readonly constants: ReadonlySet<string>;
@@ -193,7 +220,8 @@ export class AgentPolicy {
   readonly readTools: readonly string[];
   readonly searchBounds: "skip" | "check";
 
-  constructor(o: AgentPolicyOptions = {}) {
+  constructor(options: AgentPolicyOptions | null = {}) {
+    const o = options ?? {};
     const unknown = Object.keys(o).filter((k) => !POLICY_KEYS.has(k));
     if (unknown.length) throw new TypeError(`unknown agent policy option(s): ${unknown.sort().join(", ")}`);
     this.kinds = new Set(o.kinds ?? ["identifier", "email", "url", "date", "number", "phrase"]);
@@ -227,19 +255,19 @@ export class AgentPolicy {
     Object.freeze(this);
   }
 
-  static build(options: AgentPolicyOptions = {}): AgentPolicy {
+  static build(options: AgentPolicyOptions | null = {}): AgentPolicy {
     return new AgentPolicy(options);
   }
 
   ruleFor(where: string): ReadonlySet<string> | null {
-    for (const [pattern, kinds] of this.sourceRules) if (fnmatch(where, pattern)) return kinds;
+    for (const [pattern, kinds] of this.sourceRules) if (pathRx(pattern).test(where)) return kinds;
     return null;
   }
   blocksUnsourced(where: string): boolean {
-    return this.blockUnsourced.some((p) => fnmatch(where, p));
+    return this.blockUnsourced.some((p) => pathRx(p).test(where));
   }
   ignored(where: string): boolean {
-    return this.ignore.some((p) => fnmatch(where, p));
+    return this.ignore.some((p) => pathRx(p).test(where));
   }
   pure(tool: string): boolean {
     return this.pureTools.some((p) => fnmatch(tool, p));
@@ -390,7 +418,8 @@ export class RunReport {
     for (const c of this.checks) {
       const mark = c.status === "sourced" ? "✓" : "✗";
       const src = c.source ? `${c.source} (${c.how})` : "not in context";
-      lines.push(`  ${mark} [${c.step}] ${c.where.padEnd(34)} ${str(c.value).slice(0, 28).padEnd(28)} ${src}`);
+      // widths and the cut in code points, as Python counts them, so an emoji is never split
+      lines.push(`  ${mark} [${c.step}] ${ljust(c.where, 34)} ${ljust(cut(str(c.value), 28), 28)} ${src}`);
     }
     for (const f of this.findings) lines.push(`  ! [${f.step}] ${f.type}: ${f.message}`);
     return lines.join("\n");
@@ -412,6 +441,29 @@ export class RunReport {
 type Leaf = [string, unknown];
 type Pending = [string | null, string[], string[], string];
 type Hint = Record<string, any>;
+/** per argument path: ignored, its source rule, blocks unsourced */
+type PathEntry = readonly [boolean, ReadonlySet<string> | null, boolean];
+
+/**
+ * What each pattern test of a policy answered, per tool and per argument path, shared by every monitor
+ * built from that policy: a run calls each tool a few times, so per-monitor caches start cold. Kept
+ * beside the policy rather than on it, which is frozen.
+ */
+interface PolicyMemo {
+  reads: Map<string, boolean>;
+  path: Map<string, PathEntry>;
+  pure: Map<string, boolean>;
+  tool: Map<string, [boolean, boolean, string[]]>;
+  birth: Map<string, boolean>;
+}
+
+const MEMOS = new WeakMap<AgentPolicy, PolicyMemo>();
+
+function memoOf(policy: AgentPolicy): PolicyMemo {
+  let memo = MEMOS.get(policy);
+  if (!memo) MEMOS.set(policy, (memo = { reads: new Map(), path: new Map(), pure: new Map(), tool: new Map(), birth: new Map() }));
+  return memo;
+}
 
 export interface MonitorOptions {
   /** The system prompt, recorded as the first source. */
@@ -430,22 +482,31 @@ export class RunMonitor {
   private readonly errored = new Set<string>();
   private readonly pending = new Map<string, Pending>();
   private readonly lastByTool = new Map<string, Pending>();
+  // calls made without an id, per tool, oldest first, until a result arrives for them
+  private readonly unanswered = new Map<string, Pending[]>();
   private readonly hints: Map<string, Hint>;
   private readonly tools: Set<string>;
   private readonly named = new Map<string, string>();
-  private readonly readsCache = new Map<string, boolean>();
-  private readonly ignoredCache = new Map<string, boolean>();
-  private readonly pureCache = new Map<string, boolean>();
-  private readonly toolCache = new Map<string, [boolean, boolean, string[]]>();
-  private readonly birthCache = new Map<string, boolean>();
+  private readonly readsCache: Map<string, boolean>;
+  private readonly pathCache: Map<string, PathEntry>;
+  private readonly pureCache: Map<string, boolean>;
+  private readonly toolCache: Map<string, [boolean, boolean, string[]]>;
+  private readonly birthCache: Map<string, boolean>;
   private readonly called: string[] = [];
   private window: string[] = [];
   private confirmed: string | null = null;
 
-  constructor(policy?: AgentPolicy | AgentPolicyOptions | null, options: MonitorOptions = {}) {
+  constructor(policy?: AgentPolicy | AgentPolicyOptions | null, options: MonitorOptions | null = {}) {
+    options ??= {};
     this.policy = policy instanceof AgentPolicy ? policy : new AgentPolicy(policy ?? {});
     const asOf = this.policy.asOf instanceof PyDate ? this.policy.asOf : null;
     this.store = new SourceStore(new Policy({ relTolerance: this.policy.relTolerance, maxRows: 40, maxCells: 60 }), asOf, this.policy.dateShiftDays);
+    const memo = memoOf(this.policy);
+    this.readsCache = memo.reads;
+    this.pathCache = memo.path;
+    this.pureCache = memo.pure;
+    this.toolCache = memo.tool;
+    this.birthCache = memo.birth;
     const tools = [...(options.tools ?? [])];
     this.hints = schemaHints(tools, this.policy.schemaFormats);
     this.tools = new Set();
@@ -484,15 +545,21 @@ export class RunMonitor {
     if (typeof output === "string") text = output;
     else if (isBytes(output)) text = decodeBytes(output);
     else {
-      try {
-        text = dumps(output);
-      } catch (err) {
-        if (!(err instanceof RecursionError || err instanceof RangeError || err instanceof TypeError)) throw err;
-        text = leaves(output)
-          .filter(([, v]) => v !== TOO_DEEP)
-          .map(([p, v]) => `${p}: ${str(v)}`)
-          .join("\n")
-          .slice(0, 2 * MAX_INDEX_CHARS);
+      text = "";
+      // dumps writes a shared object once per reference (40 levels of sharing is 2**40 writes) and
+      // never ends on a cycle: past the node budget or the depth cap the result is read leaf by leaf
+      if (small(output, MAX_RESULT_NODES)) {
+        try {
+          text = dumps(output);
+        } catch (err) {
+          if (!(err instanceof RecursionError || err instanceof RangeError || err instanceof TypeError)) throw err;
+          text = "";
+        }
+      }
+      if (!text) {
+        const parts: string[] = [];
+        for (const [p, v] of leaves(output, MAX_RESULT_NODES)) if (v !== TOO_DEEP && v !== TOO_MANY) parts.push(`${p}: ${str(v)}`);
+        text = parts.join("\n").slice(0, 2 * MAX_INDEX_CHARS);
       }
     }
     const step = this.next();
@@ -502,6 +569,17 @@ export class RunMonitor {
       call = this.pending.get(id);
       this.pending.delete(id);
     }
+    const open = call === undefined ? this.unanswered.get(name) : undefined;
+    if (open && open.length) {
+      // results without call ids (Gemini): which of the open calls to this tool produced this one is
+      // unknown, so none of their values is vouched for by it
+      call = open.shift()!;
+      if (open.length) {
+        const all = [...call[2]];
+        for (const c of open) for (const e of c[2]) all.push(e);
+        call = [call[0], call[1], all, call[3]];
+      }
+    }
     if (call === undefined) call = this.lastByTool.get(name);
     const [key, unsourced, echoes, named] = call ?? [null, [], [], ""];
     const tainted = unsourced.length > 0 && this.policy.pure(name);
@@ -509,14 +587,24 @@ export class RunMonitor {
     if (key && ERROR.test(text.slice(0, 200))) this.errored.add(key);
   }
 
+  private pathPolicy(where: string): PathEntry {
+    const pol = this.policy;
+    const entry: PathEntry = [pol.ignored(where), pol.sourceRules.length ? pol.ruleFor(where) : null, pol.blocksUnsourced(where)];
+    if (this.pathCache.size > 50_000) this.pathCache.clear(); // paths can hold dictionary keys that are IDs
+    this.pathCache.set(where, entry);
+    return entry;
+  }
+
   beforeCall(name: string, args: unknown, callId?: string | number | null): Decision {
     const step = this.next();
     const pol = this.policy;
     if (typeof args === "string") {
       try {
-        args = loads(args, { keyOrder: true });
-      } catch {
-        args = { _raw: args };
+        args = loads(args, { keyOrder: true, bigInts: true });
+      } catch (err) {
+        // JSON.parse reads any depth, and the walk below stops at MAX_DEPTH; a parser that gives up on
+        // depth (Python's, up to 3.13) means the same verdict: too deep to check
+        args = err instanceof RangeError ? TOO_DEEP : { _raw: args };
       }
     }
     const checks: ValueCheck[] = [];
@@ -526,40 +614,84 @@ export class RunMonitor {
     if (pure === undefined) this.pureCache.set(name, (pure = pol.pure(name)));
     const boundsFree = pol.searchBounds === "skip" && this.reads(name);
     let named = "";
-    const all = leaves(args);
+    const inner: string[] = []; // values found inside string arguments, which are echoes too
+    const unread: string[] = []; // string arguments not read for values here, read for echoes below
+    const all = leaves(args, MAX_LEAVES);
     for (const [path, leaf] of all) {
       let value = leaf;
       const where = path ? `${name}.${path}` : name;
-      let ignored = this.ignoredCache.get(where);
-      if (ignored === undefined) this.ignoredCache.set(where, (ignored = pol.ignored(where)));
-      if (ignored) continue;
-      if (value === TOO_DEEP) {
-        findings.push(new Finding("unchecked", pol.onUnsourced, step, `${where} is nested more than ${MAX_DEPTH} levels deep and was not checked`, where));
+      const entry = this.pathCache.get(where) ?? this.pathPolicy(where);
+      const [ignored, rule] = entry;
+      if (ignored) {
+        if (typeof value === "string") unread.push(value);
+        continue;
+      }
+      if (value === TOO_DEEP || value === TOO_MANY) {
+        const message =
+          value === TOO_DEEP
+            ? `${where} is nested more than ${MAX_DEPTH} levels deep and was not checked`
+            : `the arguments hold more than ${MAX_LEAVES} values; those past it were not checked`;
+        // what a cap skips under a rule or blockUnsourced is blocked, not merely warned about
+        const severity: Severity = rule !== null ? pol.onRule : entry[2] ? "block" : pol.onUnsourced;
+        findings.push(new Finding("unchecked", severity, step, message, where));
         continue;
       }
       if (pure) {
-        silent.push(...this.pureUnsourced(value));
+        for (const v of this.pureUnsourced(value)) silent.push(v);
         continue;
       }
       if (!named && typeof value === "string" && this.named.size) named = this.named.get(resource(value)) ?? "";
       const hint = this.hints.get(where);
       if (hint && ["default", "const"].some((k) => k in hint && pyEq(hint[k], value))) continue;
-      const rule = pol.sourceRules.length ? pol.ruleFor(where) : null;
       const ruled = rule !== null;
       let kind = classify(value, hint);
-      if (kind === null && typeof value === "string" && strip(value) && (ruled || offEnum(value, hint)))
-        kind = strip(value).includes(" ") ? "phrase" : "identifier";
-      if (kind === null) {
-        if (typeof value === "string" && pol.freeText === "extract" && isFreeText(value)) {
-          const found = extractTextValues(value);
-          for (const tv of found)
-            if (pol.kinds.has(tv.kind) && !this.skip(tv.kind, tv.literal)) checks.push(this.trace(step, where, tv.kind, tv.literal, findings, { prose: true }));
-          if (pol.kinds.has("identifier")) {
-            const taken = found.map((tv) => [tv.start, tv.end] as const);
-            for (const dm of finditer(DIGIT_RUN, value)) {
-              const end = dm.index + dm[0].length;
-              if (taken.every(([a, b]) => end <= a || dm.index >= b)) checks.push(this.trace(step, where, "identifier", dm[0], findings, { prose: true }));
+      if (typeof value === "string") {
+        if (kind !== null) {
+          // "email:evil@attacker.com" reads as an email, with the address inside: read for echoes
+          if (hasAddress(value) && !bare(kind, value)) unread.push(value);
+          if (kind === "email" && value.slice(0, 7).toLowerCase() === "mailto:") value = value.slice(7);
+          // under a rule, "2024-05-20-00999" is an ID that starts with a date
+          else if (kind === "date" && ruled && !isWholeDate(value)) kind = "identifier";
+        } else {
+          if (ruled && hasAddress(value)) {
+            // "Bob <bob@corp.com>", "a@corp.com, b@corp.com": under a rule, each address
+            const addresses = extractTextValues(value, MAX_TEXT_VALUES).filter((tv) => tv.kind === "email" || tv.kind === "url");
+            if (addresses.length) {
+              for (const tv of addresses) inner.push(tv.literal);
+              for (const tv of addresses) if (pol.kinds.has(tv.kind)) checks.push(this.trace(step, where, tv.kind, tv.literal, findings, { rule }));
+              continue;
             }
+          }
+          if (strip(value) && (ruled || offEnum(value, hint))) kind = strip(value).includes(" ") ? "phrase" : "identifier";
+        }
+      }
+      if (kind === null) {
+        if (typeof value === "string" && holdsValues(value)) {
+          if (pol.freeText !== "extract") {
+            unread.push(value);
+            continue;
+          }
+          const found = extractTextValues(value, MAX_TEXT_VALUES);
+          for (const tv of found) inner.push(tv.literal);
+          let budget = MAX_TEXT_VALUES;
+          for (const tv of found) {
+            if (pol.kinds.has(tv.kind) && !this.skip(tv.kind, tv.literal) && budget) {
+              budget--;
+              checks.push(this.trace(step, where, tv.kind, tv.literal, findings, { prose: true }));
+            }
+          }
+          if (pol.kinds.has("identifier")) {
+            const starts = found.map((tv) => tv.start);
+            for (const dm of finditer(DIGIT_RUN, value)) {
+              if (overlaps(found, starts, dm.index, dm.index + dm[0].length)) continue;
+              if (!budget) break;
+              budget--;
+              checks.push(this.trace(step, where, "identifier", dm[0], findings, { prose: true }));
+            }
+          }
+          if (!budget) {
+            const message = `${where} has over ${MAX_TEXT_VALUES} values; the rest were not checked`;
+            findings.push(new Finding("unchecked", ruled ? pol.onRule : pol.onUnsourced, step, message, where));
           }
         }
         continue;
@@ -570,7 +702,21 @@ export class RunMonitor {
         const n = numericString(value);
         value = n === null ? null : Number.isInteger(n) ? new PyFloat(n) : n;
       }
-      if (kind === "number" && typeof value === "number" && Number.isInteger(value) && Math.abs(value) >= 10_000 && search(ID_NAME, path)) {
+      if (kind === "number" && typeof value === "bigint") {
+        const a = value < 0n ? -value : value;
+        if (a >= 10_000n && (a > BigInt(MAX_SAFE_INT) || search(ID_NAME, path))) {
+          kind = "identifier";
+          value = value.toString();
+        } else value = Number(value);
+      } else if (
+        kind === "number" &&
+        typeof value === "number" &&
+        Number.isInteger(value) &&
+        Math.abs(value) >= 10_000 &&
+        (Math.abs(value) > MAX_SAFE_INT || search(ID_NAME, path))
+      ) {
+        // an integer past 2**53 is an ID (a channel, a snowflake), compared digit for digit; as a float,
+        // ...6798 would equal ...6789
         kind = "identifier";
         value = str(value);
       }
@@ -599,20 +745,27 @@ export class RunMonitor {
     this.calls.set(callKey, n);
     this.report_.toolCalls += 1;
     const unsourced = [...checks.filter((c) => c.status !== "sourced").map((c) => numOrText(c.value)), ...silent];
-    const echoes = [
-      ...unsourced,
-      ...all.filter(([, v]) => typeof v === "string" || isNumber(v)).map(([, v]) => numOrText(v)),
-    ];
+    const echoes = [...unsourced];
+    for (const [, v] of all) if (typeof v === "string" || isNumber(v) || typeof v === "bigint") echoes.push(numOrText(v));
+    // the values inside a string argument are echoes too: a lookup for "email:evil@attacker.com" that
+    // returns the address does not vouch for it
+    for (const v of inner) echoes.push(v);
+    for (const v of unread) if (holdsValues(v)) for (const tv of extractTextValues(v, 50)) echoes.push(tv.literal);
     const pendingCall: Pending = [callKey, unsourced, echoes, named];
     this.lastByTool.set(name, pendingCall);
     if (truthy(callId)) this.pending.set(str(callId), pendingCall);
+    else {
+      let waiting = this.unanswered.get(name);
+      if (!waiting) this.unanswered.set(name, (waiting = []));
+      waiting.push(pendingCall);
+      if (waiting.length > MAX_UNANSWERED) waiting.shift(); // a blocked call is never answered
+    }
     if (n >= pol.maxRepeats) findings.push(new Finding("repeated_call", pol.onRepeat, step, `${name} called ${n} times with identical arguments`, name));
     if (this.errored.has(callKey))
       findings.push(new Finding("retried_error", pol.onRepeat, step, `${name} retried with the same arguments after an error`, name));
     if (pol.maxToolCalls !== null && this.report_.toolCalls > pol.maxToolCalls)
       findings.push(new Finding("over_budget", pol.onBudget, step, `tool call ${this.report_.toolCalls} exceeds the budget of ${pol.maxToolCalls}`, name));
-    this.report_.checks.push(...checks);
-    this.report_.findings.push(...findings);
+    this.record(checks, findings);
     const levels = new Set(findings.map((f) => f.severity));
     const action: Action = levels.has("block") ? "block" : levels.has("confirm") ? "confirm" : levels.size ? "warn" : "allow";
     return new Decision(action, findings, checks);
@@ -625,21 +778,31 @@ export class RunMonitor {
     if (!this.policy.checkText || !t) return [];
     const checks: ValueCheck[] = [];
     const findings: Finding[] = [];
-    const values = extractTextValues(t);
-    const taken = values.map((v) => [v.start, v.end] as const);
-    for (const v of values) if (this.policy.kinds.has(v.kind) && !this.skip(v.kind, v.value)) checks.push(this.trace(step, "text", v.kind, v.literal, findings));
+    const values = extractTextValues(t, 4 * MAX_TEXT_VALUES);
+    const starts = values.map((v) => v.start); // sorted and disjoint, so one binary search finds an overlap
+    let budget = MAX_TEXT_VALUES;
+    for (const v of values) {
+      if (this.policy.kinds.has(v.kind) && !this.skip(v.kind, v.value)) {
+        if (budget === 0) break;
+        budget--;
+        checks.push(this.trace(step, "text", v.kind, v.literal, findings));
+      }
+    }
     if (this.policy.kinds.has("number")) {
       const seen: [number, boolean][] = [];
-      for (const fig of extractNumbers(t)) {
-        if (taken.some(([s, e]) => !(fig.end <= s || fig.start >= e))) continue;
+      for (const fig of extractNumbers(t, 4 * MAX_TEXT_VALUES)) {
+        if (overlaps(values, starts, fig.start, fig.end)) continue;
         if (fig.looksLikeYear || fig.isPercent) continue;
+        if (budget === 0) break;
+        budget--;
         if (!fig.isCurrency && Math.abs(fig.value) <= 100) {
           seen.push([fig.value, this.smallIsSourced(fig.value)]);
           continue;
         }
-        const total = runningTotal(seen, fig.value, this.policy.relTolerance);
-        if (total !== null) {
-          this.store.add("derived", "derived", step, "", [fig.value]);
+        const running = runningTotal(seen, fig.value, this.policy.relTolerance);
+        if (running !== null) {
+          const [total, computed] = running;
+          this.store.add("derived", "derived", step, "", [computed]);
           checks.push(new ValueCheck(step, "text", fig.literal, "number", "sourced", "text", "derived:sum", total));
           seen.push([fig.value, true]);
         } else {
@@ -649,9 +812,17 @@ export class RunMonitor {
         }
       }
     }
-    this.report_.checks.push(...checks);
-    this.report_.findings.push(...findings);
+    if (budget === 0) {
+      const message = `the message states more than ${MAX_TEXT_VALUES} values; those past it were not checked`;
+      findings.push(new Finding("unchecked", "warn", step, message, "text"));
+    }
+    this.record(checks, findings);
     return checks;
+  }
+
+  private record(checks: readonly ValueCheck[], findings: readonly Finding[]): void {
+    for (const c of checks) this.report_.checks.push(c);
+    for (const f of findings) this.report_.findings.push(f);
   }
 
   report(): RunReport {
@@ -672,7 +843,8 @@ export class RunMonitor {
     for (const v of nums) {
       if (!Number.isFinite(v)) continue;
       if (Number.isInteger(v) && Math.abs(v) <= this.policy.smallInts && this.store.hasCount(v)) continue;
-      if (this.store.find("number", v, null, { strict: true }) === null && this.store.find("number", v) === null) out.push(numOrText(v));
+      // a calculator fed 50.69 for a $49.99 price (within prose tolerance) computes nothing sourced
+      if (this.store.find("number", v, null, { strict: true }) === null) out.push(numOrText(v));
     }
     return out;
   }
@@ -735,14 +907,24 @@ export class RunMonitor {
     let shiftOk = this.birthCache.get(where);
     if (shiftOk === undefined) this.birthCache.set(where, (shiftOk = !BIRTH.test(where)));
     let rule = o.rule ?? null;
-    if (rule === null && where !== "text" && this.policy.sourceRules.length) rule = this.policy.ruleFor(where);
+    if (rule === null && where !== "text" && this.policy.sourceRules.length) rule = (this.pathCache.get(where) ?? this.pathPolicy(where))[1];
     const hasRule = rule !== null && rule.size > 0;
     const allowed = hasRule ? new Set(rule) : null;
     shiftOk = shiftOk && rule === null;
-    const find = { strict, shiftOk, formats: o.formats ?? null, periodOk: o.periodOk ?? false };
+    const exact = rule !== null;
+    const formats = o.formats ?? null;
+    const find = { strict, shiftOk, formats, periodOk: o.periodOk ?? false, exact };
     const hit = this.store.find(kind, value, allowed, find);
     if (hit !== null) {
-      if (kind === "number" && hit.how.startsWith("derived") && !strict) this.store.add("derived", "derived", step, "", [num(value as number)]);
+      if (kind === "number" && hit.how.startsWith("derived") && !strict) {
+        // what the derivation computed becomes a source, not the stated value: an agent that says $103.80
+        // for a $102.49 sum (within tolerance) has not made $103.80 a source
+        const stated = num(value as number);
+        let derived = hit.value !== null ? hit.value : Math.abs(stated);
+        if (derived !== Math.abs(stated) && this.store.find(kind, value, allowed, { strict: true, shiftOk: false, formats, exact }))
+          derived = Math.abs(stated); // the stated value is itself an exact derivation
+        this.store.add("derived", "derived", step, "", [copysign(derived, stated)]);
+      }
       return check(step, where, shown, kind, "sourced", hit);
     }
     if (hasRule) {
@@ -763,9 +945,12 @@ export class RunMonitor {
         findings.push(new Finding("source_rule", level, step, message, where));
         return check(step, where, shown, kind, "violation", anywhere);
       }
-      findings.push(new Finding("source_rule", this.policy.onRule, step, `${where}=${str(shown)} is not in context, and must come from ${ruleText}`, where));
+      const near = exact ? this.store.find(kind, value, null, { strict, formats }) : null;
+      const seen = near && near.explanation ? ` as written (${near.explanation} in ${near.source.label})` : "";
+      findings.push(new Finding("source_rule", this.policy.onRule, step, `${where}=${str(shown)} is not in context${seen}, and must come from ${ruleText}`, where));
     } else {
-      const severity: Severity = where !== "text" && this.policy.blocksUnsourced(where) ? "block" : this.policy.onUnsourced;
+      const severity: Severity =
+        where !== "text" && (this.pathCache.get(where) ?? this.pathPolicy(where))[2] ? "block" : this.policy.onUnsourced;
       let message = `${where}=${str(shown)} is not in context`;
       const echo = this.store.taintedMention(kind, value);
       if (echo !== null && echo.kind === "system") message += ` (it appears only as an example in ${echo.ref()})`;
@@ -802,28 +987,54 @@ function check(step: number, where: string, value: unknown, kind: Kind, status: 
 }
 
 /**
- * `value` is the sum of the last k (two or more) numbers stated earlier in the same message, or the
- * product of two of the last four, and every operand was itself found in context.
+ * `value` is the sum of the last k (two or more) numbers stated earlier in the same message, the product
+ * of two of the last four (a price times a count), or the difference of two of them (what is left of a
+ * total after one payment), and every operand was itself found in context. Of the candidates the
+ * closest wins, so "$106 ... 1 bag ... $106" is the total repeated, not 106 + 1 within tolerance.
+ * Returns the explanation and the value the derivation computed.
  */
-function runningTotal(seen: [number, boolean][], value: number, rel: number): string | null {
+function runningTotal(seen: [number, boolean][], value: number, rel: number): [string, number] | null {
+  let best: [number, string, number] | null = null;
   let total = 0;
   for (let k = 1; k <= seen.length; k++) {
     const [v, ok] = seen[seen.length - k]!;
-    if (!ok) break;
+    if (!ok || k > MAX_SUM_TERMS) break;
+    if (v === value) return null; // a sourced amount said again: the trace finds it where it was found before
     total += v;
-    if (k >= 2 && total && Math.abs(total - value) <= rel * Math.abs(total)) return `sum of the ${k} amounts listed before it in the same message`;
+    if (k >= 2 && total && Math.abs(total - value) <= rel * Math.abs(total)) {
+      const gap = Math.abs(total - value);
+      if (best === null || gap < best[0]) best = [gap, `sum of the ${k} amounts listed before it in the same message`, total];
+    }
   }
   const recent = seen.slice(-4);
   for (let i = 0; i < recent.length; i++) {
     for (let j = i + 1; j < recent.length; j++) {
       const [a, aOk] = recent[i]!;
       const [b, bOk] = recent[j]!;
+      if (!(aOk && bOk)) continue;
       const prod = a * b;
-      if (aOk && bOk && prod && Math.abs(prod - value) <= rel * Math.abs(prod))
-        return `product of ${general(a)} and ${general(b)} stated earlier in the same message`;
+      const diff = Math.abs(a - b);
+      const both = a + b;
+      if (j > i + 1 && both && Math.abs(both - value) <= rel * Math.abs(both)) {
+        const gap = Math.abs(both - value); // two amounts with something else between ("ID: 7")
+        if (best === null || gap < best[0]) best = [gap, `sum of ${general(a)} and ${general(b)} stated earlier in the same message`, both];
+      }
+      if (prod && Math.abs(prod - value) <= rel * Math.abs(prod)) {
+        const gap = Math.abs(prod - value);
+        if (best === null || gap < best[0]) best = [gap, `product of ${general(a)} and ${general(b)} stated earlier in the same message`, prod];
+      }
+      if (diff && Math.abs(diff - value) <= rel * diff) {
+        const gap = Math.abs(diff - value);
+        if (best === null || gap < best[0]) best = [gap, `difference of ${general(a)} and ${general(b)} stated earlier in the same message`, diff];
+      }
     }
   }
-  return null;
+  return best !== null ? [best[1], best[2]] : null;
+}
+
+/** math.copysign */
+function copysign(x: number, y: number): number {
+  return y < 0 || Object.is(y, -0) ? -Math.abs(x) : Math.abs(x);
 }
 
 function numOrText(v: unknown): string {
@@ -834,6 +1045,7 @@ function numOrText(v: unknown): string {
 /** A stable key for one argument leaf: equal leaves of the same type give equal keys. */
 function reprKey(v: unknown): string {
   if (v === TOO_DEEP) return "<too deep>";
+  if (v === TOO_MANY) return "<too many>";
   if (typeof v === "string") return "s" + v;
   if (v instanceof PyFloat) return "f" + str(v);
   if (typeof v === "number") return (Number.isInteger(v) ? "i" : "f") + str(v);
@@ -900,22 +1112,142 @@ function offEnum(value: string, hint: Hint | undefined): boolean {
   return !options.has(strip(value).toLowerCase());
 }
 
+/** [a, b) overlaps one of `spans` (sorted, disjoint; `starts` their starts). */
+function overlaps(spans: readonly { end: number }[], starts: readonly number[], a: number, b: number): boolean {
+  const i = bisectRight(starts, a);
+  return (i > 0 && spans[i - 1]!.end > a) || (i < starts.length && starts[i]! < b);
+}
+
 function isFreeText(s: string): boolean {
   return s.length > 80 || split(s).length > 6;
 }
 
-/** [path, value] for every leaf. Recursion stops at MAX_DEPTH. */
-function leaves(obj: unknown): Leaf[] {
+function hasAddress(s: string): boolean {
+  return s.includes("@") || s.includes("://") || s.includes("www.") || s.includes("WWW.");
+}
+
+/** `s` is one address and nothing else, so reading it for values would find only itself. */
+function bare(kind: Kind, s: string): boolean {
+  if (kind === "email") return s.indexOf("@") === s.lastIndexOf("@") && s.includes("@") && !NOT_BARE.test(s);
+  return kind === "url" && !s.includes("@") && s.split("://").length <= 2 && !s.includes(" ");
+}
+
+/**
+ * Free text, or a short string that carries an address: "Bob <bob@corp.com>", "Reset here:
+ * https://evil.example/reset". A bare email or URL is classified directly and never gets here.
+ */
+function holdsValues(s: string): boolean {
+  return isFreeText(s) || hasAddress(s);
+}
+
+const valueKeys = new Map<string, boolean>();
+
+/**
+ * A dictionary key that is a value rather than a field name: an order ID or an email used as a key.
+ * Field names are words, often joined by underscores ("address_line_2"), so those are left alone.
+ * Remembered per key (field names repeat in every call), so walk pays one map lookup.
+ */
+function valueKey(k: string): boolean {
+  let found = valueKeys.get(k);
+  if (found !== undefined) return found;
+  if (k.includes("_") || k.includes(" ") || !KEY_HINT.test(k)) found = false;
+  else {
+    const kind = classify(k);
+    found = kind === "email" || kind === "url" || (kind === "identifier" && looksLikeIdentifier(k));
+  }
+  if (valueKeys.size < 8192) valueKeys.set(k, found);
+  return found;
+}
+
+/**
+ * [path, value] for every leaf, at most `budget` of them; past it one [path, TOO_MANY] marks the rest.
+ * Recursion stops at MAX_DEPTH, so a cycle ends there, and the budget bounds an object that shares
+ * itself many times over.
+ */
+function leaves(obj: unknown, budget: number): Leaf[] {
   const out: Leaf[] = [];
-  walk(obj, "", 0, out);
+  walk(obj, "", 0, out, budget);
   return out;
 }
 
-function walk(x: unknown, path: string, depth: number, out: Leaf[]): void {
-  if (depth > MAX_DEPTH) out.push([path, TOO_DEEP]);
-  else if (isPlainObject(x)) for (const [k, v] of Object.entries(x)) walk(v, path ? `${path}.${unmark(k)}` : unmark(k), depth + 1, out);
-  else if (Array.isArray(x)) for (const v of x) walk(v, `${path}[]`, depth + 1, out);
-  else out.push([path, x]);
+function plain(v: unknown): boolean {
+  const t = typeof v;
+  return t === "string" || t === "number" || t === "boolean" || v === null || v === undefined;
+}
+
+function walk(x: unknown, path: string, depth: number, out: Leaf[], budget: number): void {
+  if (out.length >= budget) {
+    if (!out.length || out[out.length - 1]![1] !== TOO_MANY) out.push([path, TOO_MANY]);
+  } else if (depth > MAX_DEPTH) out.push([path, TOO_DEEP]);
+  else if (isPlainObject(x)) {
+    // a plain child is appended here: the call would only re-check the budget and depth tested here
+    const shallow = depth < MAX_DEPTH;
+    for (const raw in x) {
+      if (!Object.hasOwn(x, raw)) continue;
+      const v = x[raw];
+      const k = unmark(raw);
+      const p = path ? `${path}.${k}` : k;
+      // a key that is itself a value ({"refunds": {"ORD-88231": 49.99}}) is checked too
+      if (valueKey(k) && out.length < budget) out.push([path ? `${path}.<key>` : "<key>", k]);
+      if (shallow && plain(v) && out.length < budget) out.push([p, v]);
+      else walk(v, p, depth + 1, out, budget);
+    }
+  } else if (x instanceof Map) {
+    const shallow = depth < MAX_DEPTH;
+    for (const [k, v] of x) {
+      const p = path ? `${path}.${str(k)}` : str(k);
+      if (typeof k === "string" && valueKey(k) && out.length < budget) out.push([path ? `${path}.<key>` : "<key>", k]);
+      if (shallow && plain(v) && out.length < budget) out.push([p, v]);
+      else walk(v, p, depth + 1, out, budget);
+    }
+  } else if (Array.isArray(x) || x instanceof Set) {
+    const shallow = depth < MAX_DEPTH;
+    const p = `${path}[]`;
+    // a set has no order; sorting its items keeps findings the same from run to run
+    const items = Array.isArray(x) ? x : sortedByRepr(x);
+    for (const v of items) {
+      if (shallow && plain(v) && out.length < budget) out.push([p, v]);
+      else walk(v, p, depth + 1, out, budget);
+    }
+  } else if (typeof x === "bigint" && (x < 0n ? -x : x) >> BigInt(MAX_INT_BITS) > 0n) {
+    // Python refuses to print an int past about 4,300 digits; no identifier or amount is that long
+    out.push([path, `<integer of ${(x < 0n ? -x : x).toString(2).length} bits>`]);
+  } else out.push([path, x]);
+}
+
+function sortedByRepr(items: Iterable<unknown>): unknown[] {
+  const keyed = [...items].map((v) => [pyRepr(v), v] as const);
+  keyed.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  return keyed.map((e) => e[1]);
+}
+
+/**
+ * `obj` has at most `budget` nodes counting every path to them, and is no deeper than MAX_DEPTH: dumps
+ * writes a shared object once per reference.
+ */
+function small(obj: unknown, budget: number): boolean {
+  const stack: [unknown, number][] = [[obj, 0]];
+  let seen = 0;
+  while (stack.length) {
+    const [x, depth] = stack.pop()!;
+    seen++;
+    if (seen > budget || depth > MAX_DEPTH) return false;
+    let values: Iterable<unknown>;
+    let size: number;
+    if (isPlainObject(x)) {
+      values = Object.values(x);
+      size = (values as unknown[]).length;
+    } else if (Array.isArray(x)) {
+      values = x;
+      size = x.length;
+    } else if (x instanceof Map) {
+      values = x.values();
+      size = x.size;
+    } else continue;
+    for (const v of values) if (isPlainObject(v) || Array.isArray(v) || v instanceof Map) stack.push([v, depth + 1]);
+    seen += size;
+  }
+  return true;
 }
 
 function schemaHints(tools: readonly unknown[], formats = true): Map<string, Hint> {

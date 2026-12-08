@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: ["20", "22", "24"]
+        node: ["22", "24"]
     defaults:
       run:
         working-directory: js
@@ -59,9 +59,8 @@ jobs:
           cache-dependency-path: js/package-lock.json
       - run: npm ci
       - run: npm run typecheck
-      # the tests are .ts files run by Node's type stripping (22.18+); on 20 only the built package is checked
-      - if: matrix.node != '20'
-        run: npm test
+      # the tests are .ts files run by Node's type stripping (22.18+)
+      - run: npm test
       - run: npm run build
       - name: Install the packed tarball into a clean project and use it as a user would
         run: |

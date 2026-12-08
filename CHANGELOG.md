@@ -39,8 +39,13 @@ A TypeScript port in `js/`, published to npm as `figured`, with its own version 
 
 - The shared vectors are the contract. `tests/export_reports.py` writes `tests/vectors/reports.json`, the full report Python produces for all 255 vectors, probes, and sample runs; the TypeScript tests require an identical report for each, explanations included. `tests/test_reports.py` fails when Python's output drifts from the file, so a behaviour change has to update both languages. Both packages report `vectors_version` 1.
 - The sample policies the golden tests use moved to `tests/vectors/sample_policies.json` so both languages read the same ones.
-- Zero dependencies and no Node APIs; ESM and CommonJS builds with types. `beforeCall` takes 12 to 21 µs median and `trace` 33 µs on the perf benchmark (Python: 25 to 44 µs and 67 µs).
-- Differences the languages force (`161.0` printed as `161`, integers above 2^53, integer-like key order in objects, UTF-16 offsets) are listed in `js/DEVIATIONS.md`.
+- Zero dependencies and no Node APIs; ESM and CommonJS builds with types. Requires Node 22 or later (it imports on Node 20, without exact integers in JSON text). `beforeCall` takes 10 to 19 µs median and `trace` 33 µs on the perf benchmark (Python: 25 to 44 µs and 67 µs).
+- Ports both Python releases above. Hardening: every entry point is linear on hostile text, inputs that raised do not, and the same caps apply, with what they skip reported as `unchecked`. Exact matching under source rules: whole values only, every argument shape (arrays, `Set`, `Map`, nested objects, keys that are values), `[]` in rule paths, each address inside a string, counts and rates restricted to allowed sources, the computed value as the source of a derived amount, tighter echoes and calls without IDs matched in order, URLs with any scheme, and the MCP, OpenAI `custom`, and LangChain `additional_kwargs` transcript shapes. `test/hostile.test.ts` and `test/exact_rules.test.ts` port the Python tests.
+- JSON text is read with exact integers: an argument string or transcript holding an integer past 2^53 is compared digit for digit, as in Python (Node 22 and later).
+- Matches Python's `str.isdigit` (superscript and circled digits count) and its case-insensitive `İ` and `ı`, so these inputs give the same report in both languages.
+- Faster: the pattern tests for tools and argument paths are remembered on the policy, as in Python, and the dates an agent passes are parsed once per value.
+- Checked against the unreleased Python above with a differential fuzz of about 59,000 random runs, transcripts, `trace` calls, and helper inputs, with no unexplained difference.
+- Differences the languages force (`161.0` printed as `161`, integers above 2^53 in objects, integer-like key order in objects, UTF-16 offsets, a JSON string nested past Python's parser limit, V8's limit on pattern size) are listed in `js/DEVIATIONS.md`.
 
 ## 0.4.3
 

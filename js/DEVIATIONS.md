@@ -6,7 +6,7 @@ Both packages are held to the shared vectors in `tests/vectors/`, and on every o
 
 **`150.0` and `150` are the same number.** Python keeps a float written with `.0` as a float and prints it that way: `refund.amount=161.0 is not in context`. A JavaScript object `{ amount: 161.0 }` holds the number 161, so the message says `refund.amount=161`. Whether a value is found or flagged is unaffected; only how it is printed differs. JSON *strings* (tool-call arguments as a model returns them, tool results passed as text) are parsed the way Python parses them, so `"161.0"` there still prints as `161.0`.
 
-**Integers above 2^53 lose precision.** A JSON number such as `12345678901234567890` becomes `12345678901234567168` in JavaScript before figured sees it. Python keeps the exact integer. IDs that long are almost always strings in practice; if yours are numbers, pass the raw JSON text rather than a parsed object.
+**Integers above 2^53 in objects lose precision.** A JavaScript number such as `12345678901234567890` is already `12345678901234567168` before figured sees it; Python keeps the exact integer. JSON *text* is read exactly: tool-call arguments passed as a string, tool results passed as text, and transcripts given to `checkRun` keep every digit (on Node 22 and later, which give `JSON.parse` the source text), and like Python the monitor checks such an integer as an identifier. In an object you build yourself, pass a `BigInt` or a string.
 
 **Integer-like object keys come first.** A JavaScript object lists keys such as `"20"` and `"10"` before other keys, in numeric order, whatever order they were written in. When figured parses JSON text itself it keeps the written order, as Python does. When it is given an object you already parsed (a tool result passed as an object, a transcript whose arguments are objects), the order is JavaScript's. Order only matters where two candidate sources tie: an explanation may then cite a different, equally valid pair of rows.
 
@@ -20,7 +20,11 @@ Both packages are held to the shared vectors in `tests/vectors/`, and on every o
 
 ## Limits of the host language
 
-**Very deeply nested argument strings.** Python's JSON parser gives up on a string nested about 1,000 levels deep, so the argument is kept as raw text and nothing in it is checked (`allow`). `JSON.parse` reads it, and the monitor then reports the part below 64 levels as `unchecked` (`warn`). The TypeScript verdict is the more cautious one.
+**Very deeply nested argument strings.** Python up to 3.13 cannot parse a JSON string nested about 1,000 levels deep, so it reports the whole argument as too deep to check (`where` is the tool name). `JSON.parse` reads it, and the walk stops at 64 levels, so the same `unchecked` finding (`warn`) names the path where it stopped.
+
+**IDs of thousands of parts.** To say which other IDs of the same shape a source holds (the note on a `confirm` finding, and confirmation binding), figured builds a pattern from the ID. V8 refuses a pattern built from an ID of about 5,000 letter and digit runs; TypeScript then finds no alternatives where Python could find some.
+
+**Node 20.** The package declares Node 22 or later. On Node 20 it imports and runs, but `JSON.parse` there has no access to the source text, so integers above 2^53 in JSON text lose precision as they do in objects.
 
 ## Naming
 

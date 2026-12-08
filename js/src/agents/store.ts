@@ -16,11 +16,11 @@ import { buildEvidence } from "../evidence.ts";
 import { scanValues } from "../extract.ts";
 import { DERIVATIONS, type Policy } from "../policy.ts";
 import {
-  re, escape, matchAt, finditer, findall, search, sub, split, lstrip, rstrip, isDigits, hasDigit, isAlpha,
-  isAlnumChar, isAlphaChar, isDigitChar, str, repr, general, signed, loads, isPlainObject, isInt,
-  isNumber, num, PyFloat, PyDate, pushTo, asciiDigits, int, unmark,
+  re, escape, matchAt, finditer, findall, sub, split, lstrip, rstrip, isDigits, hasDigit, isAlpha,
+  isAlnumChar, isAlphaChar, isDigitChar, str, repr, general, signed, loads, isPlainObject, isInt, isDigitLikeChar, isDigitsLike, hasDigitLike,
+  isNumber, num, PyFloat, PyDate, pushTo, asciiDigits, int, unmark, fold, isSpaceChar,
 } from "../py.ts"; // prettier-ignore
-import { DateSet, datePeriods, numberWords, parseDates } from "./values.ts";
+import { DateSet, datePeriods, numberWords, parseDates, type DateKey } from "./values.ts";
 
 const NUM_WORDS: Readonly<Record<string, number>> = {
   a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6,
@@ -36,7 +36,8 @@ const SHIFT_PHRASES: [RegExp, number, number][] = [
   [re(String.raw`\bnext week\b`, "i"), 7, 1],
   [re(String.raw`\b(?:last|previous) week\b`, "i"), 7, -1],
 ];
-const SHIFT_N = re(N + " (day|week)s? (" + LATER + "|" + EARLIER + String.raw`|back)\b`, "i");
+// (?<!\d): a number starts where its digits start, so a long digit run is scanned once, not per digit
+const SHIFT_N = re(String.raw`(?<!\d)` + N + " (day|week)s? (" + LATER + "|" + EARLIER + String.raw`|back)\b`, "i");
 const SHIFT_BY = re(String.raw`\b(?:by|in) ` + N + String.raw` (day|week)s?\b`, "i");
 const LATER_RX = re(`^(?:${LATER})$`);
 const EARLIER_RX = re(`^(?:${EARLIER})$`);
@@ -54,10 +55,9 @@ export const STRICT_TOLERANCE = 0.001;
 export const STRICT_ABS = 0.005;
 export const SUM_FIELDS = 8;
 export const SHIFT_HORIZON_DAYS = 730;
-const PERCENT = re(String.raw`(\d+(?:\.\d+)?)\s?(?:%|percent\b|per cent\b)`, "i");
+const PERCENT = re(String.raw`(\d(?<!\d\d)\d*(?:\.\d+)?)\s?(?:%|percent\b|per cent\b)`, "i");
 const EXAMPLE_CUES = ["e.g.", "for example", "for instance", "such as", "like", "in the form"];
 const EXAMPLE_VALUE = re(String.raw`[\s:,(\"'` + "`" + String.raw`]*(#?[\w@.+\-/]*\d[\w@.+\-/]*|[\w.+\-]+@[\w.\-]+)`);
-const SEPARATORS = String.raw`[\s\-._/()]{0,3}`;
 const SQUEEZE = /[ \t\n\r\-._/()]/g;
 const MONEY_KEY = re("price|amount|total|cost|fee|tax|balance|fare|charge|subtotal|refund|payment|paid|rent|bill|tip|discount", "i");
 const COUNT_KEY = re(
@@ -75,6 +75,8 @@ const CURRENCY = re(String.raw`[$€£¥]\s?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:
 export const PAIR_WINDOW = 60;
 export const MAX_COUNT = 12;
 export const MAX_INDEX_CHARS = 1_000_000;
+export const SOURCE_CHARS_PER_INDEX_CHAR = 4; // raw text kept per source: 4 MB at the default
+export const MAX_TAIL_PARTS = 8;
 const JOIN = "\n\x00\n";
 const TOKENS = /[a-z0-9_]+/g;
 const PLAIN_DIGITS = re(String.raw`(?<![\d.,$€£¥\w-])\d{5,}(?![\d,%\w]|\.\d)`);
@@ -99,6 +101,8 @@ export class Source {
   dates: DateSet | null = null;
   readonly tainted: boolean;
   readonly echoes: ReadonlySet<string>;
+  /** echoes reduced to letters and digits ("ord99999") */
+  echoKeys: ReadonlySet<string> = EMPTY;
   money: number[][] = [];
   squeezed = "";
   readonly named: string;
@@ -129,12 +133,17 @@ export class Hit {
   readonly source: Source;
   readonly how: string;
   readonly explanation: string;
-  constructor(source: Source, how: string, explanation = "") {
+  /** what a derivation computed, which may differ from the value within tolerance */
+  readonly value: number | null;
+  constructor(source: Source, how: string, explanation = "", value: number | null = null) {
     this.source = source;
     this.how = how;
     this.explanation = explanation;
+    this.value = value;
   }
 }
+
+const EMPTY: ReadonlySet<string> = new Set();
 
 export type Format = readonly [string, number, string];
 
@@ -143,6 +152,11 @@ export interface FindOptions {
   shiftOk?: boolean;
   formats?: readonly Format[] | null;
   periodOk?: boolean;
+  /**
+   * A source rule: an identifier, email, or URL counts only as a whole value (the same characters, up
+   * to case, standing alone), with no separator folding, prefix, tail, or piece of a longer ID.
+   */
+  exact?: boolean;
 }
 
 export class SourceStore {
@@ -153,6 +167,9 @@ export class SourceStore {
   readonly shifts = new Set<number>();
   readonly counts = new Set<number>();
   readonly rates = new Set<number>();
+  // the same, by the kind and label of the source that stated them, for a rule limiting the sources
+  private readonly countsBy = new Map<string, [string, string, Set<number>]>();
+  private readonly ratesBy = new Map<string, [string, string, Set<number>]>();
   latest: PyDate | null = null;
   private readonly numericPolicy: Policy;
   private readonly pairPolicy: Policy;
@@ -192,6 +209,10 @@ export class SourceStore {
   ): void {
     const tainted = opts.tainted ?? false;
     if (!text && !(numbers && numbers.length)) return;
+    // numbers and dates are indexed from the first maxIndexChars; identifiers are searched further, up
+    // to a hard ceiling past which nothing in the source is kept
+    const ceiling = SOURCE_CHARS_PER_INDEX_CHAR * this.maxIndexChars;
+    if (text.length > ceiling) text = text.slice(0, ceiling);
     const i = this.sources.length;
     let echoes: Set<string> = new Set(opts.echoes ?? []);
     if (kind === "system") for (const e of examples(text)) echoes.add(e);
@@ -202,6 +223,15 @@ export class SourceStore {
       echo.add(lstrip(n, "#"));
     }
     const src = new Source(kind, label, step, text, numbers, tainted, echo, opts.named ?? "");
+    if (echo.size) {
+      // "ORD 99999" in the call that produced this result still echoes "ORD-99999" in it
+      const keys = new Set<string>();
+      for (const e of echo) {
+        const k = alnum(e);
+        if (codePoints(k) >= 4) keys.add(k);
+      }
+      src.echoKeys = keys;
+    }
     this.sources.push(src);
     this.indexTokens(src.low, i);
     if (tainted) {
@@ -209,9 +239,10 @@ export class SourceStore {
       src.dates = new DateSet();
       return;
     }
+    const counts = bySource(this.countsBy, kind, label);
     if (kind === "user") {
       for (const k of shiftsIn(text)) this.shifts.add(k);
-      for (const w of findall(COUNT_WORDS, text)) this.counts.add(NUM_WORDS[w.toLowerCase()]!);
+      for (const w of findall(COUNT_WORDS, text)) counts.add(NUM_WORDS[fold(w)]!);
       for (const [y, m, d] of datePeriods(text.slice(0, this.maxIndexChars), this.asOf)) pushTo(this.periodIndex, `${m}|${d}`, [i, y]);
     }
     const head = text.slice(0, this.maxIndexChars);
@@ -220,17 +251,22 @@ export class SourceStore {
       const [nums, lengths, money] = head ? numbersIn(head) : [[], [], []];
       src.numbers = nums;
       src.money = money;
-      if (kind === "user" || kind === "tool") for (const n of lengths) if (n >= 2 && n <= MAX_COUNT) this.counts.add(n);
-      if (kind === "user") src.numbers.push(...moneyDigits(head));
-      if (kind === "user" || kind === "system") src.numbers.push(...numberWords(head));
+      if (kind === "user" || kind === "tool") for (const n of lengths) if (n >= 2 && n <= MAX_COUNT) counts.add(n);
+      if (kind === "user") for (const v of moneyDigits(head)) src.numbers.push(v);
+      if (kind === "user" || kind === "system") for (const v of numberWords(head)) src.numbers.push(v);
     }
     if ((kind === "user" || kind === "system") && (head.includes("%") || head.includes("percent") || head.includes("per cent"))) {
+      let rates: Set<number> | null = null;
       for (const m of finditer(PERCENT, head)) {
         const v = Number(asciiDigits(m[1]!));
-        if (v > 0 && v < 100) this.rates.add(v / 100);
+        if (v > 0 && v < 100) {
+          this.rates.add(v / 100);
+          (rates ??= bySource(this.ratesBy, kind, label)).add(v / 100);
+        }
       }
     }
-    if (kind === "user") for (const v of src.numbers) if (Number.isInteger(v) && v >= 2 && v <= MAX_COUNT) this.counts.add(v);
+    if (kind === "user") for (const v of src.numbers) if (Number.isInteger(v) && v >= 2 && v <= MAX_COUNT) counts.add(v);
+    for (const k of counts) this.counts.add(k);
     src.numbers = src.numbers.filter((v) => Number.isFinite(v));
     if (echo.size) {
       const echoed = new Set<number>();
@@ -251,14 +287,24 @@ export class SourceStore {
         }
       }
     }
-    src.numbers.forEach((v, pos) => {
+    // one bucket entry per distinct value, at its last position: a lookup wants the newest source and the
+    // last place in it, and a result that repeats one price 100,000 times must not make every later
+    // lookup walk 100,000 entries
+    const nums = src.numbers;
+    const last = new Map<number, number>();
+    let total = this.total;
+    for (let pos = 0; pos < nums.length; pos++) {
+      last.set(nums[pos]!, pos);
+      total += nums[pos]!; // left to right, as Python's naive_sum adds
+    }
+    for (const [v, pos] of last) {
       const entry: Entry = [i, pos, v];
       const a = Math.abs(v);
       if (a === 0) this.zeros.push(entry);
       else pushTo(this.buckets, Math.floor(Math.log(a) / BUCKET), entry);
-      this.total += v;
-      this.count += 1;
-    });
+    }
+    this.total = total;
+    this.count += nums.length;
     src.dates = head ? parseDates(head, this.asOf, kind === "user" || kind === "system") : new DateSet();
     if (echo.size) for (const e of echo) for (const [y, m, d] of parseDates(e, this.asOf)) src.dates.delete(y, m, d);
     for (const [y, m, d] of src.dates) {
@@ -273,19 +319,29 @@ export class SourceStore {
     }
   }
 
-  /** Most recent untainted source that can account for `value`, limited to `allowed` kinds. */
+  /**
+   * Most recent untainted source that can account for `value`, limited to `allowed` kinds. `exact` (a
+   * source rule) takes an identifier, email, or URL only as a whole value; an email is always taken
+   * whole: doe@gmail.com is not in j.doe@gmail.com.
+   */
   find(kind: string, value: unknown, allowed: ReadonlySet<string> | null = null, opts: FindOptions = {}): Hit | null {
-    const { strict = false, shiftOk = true, formats = null, periodOk = false } = opts;
+    const { strict = false, shiftOk = true, formats = null, periodOk = false, exact = false } = opts;
     if (kind === "number") {
       const number = toFloatOrNull(value);
       return number !== null ? this.findNumber(number, allowed, strict) : null;
     }
     if (kind === "date") return this.findDate(str(value), allowed, shiftOk, periodOk);
-    const text = norm(str(value));
+    let text = norm(str(value));
     if (kind === "phrase") {
       const i = this.search(text, allowed, true, false);
       if (i >= 0) return new Hit(this.sources[i]!, "exact");
       return allowed === null ? this.composedPhrase(text, allowed) : null;
+    }
+    if (exact || kind === "email") {
+      if (exact && !isAscii(str(value))) text = exactNorm(str(value)); // the Kelvin sign is not a k
+      let best = -1;
+      for (const v of variants(kind, text)) best = Math.max(best, this.search(v, allowed, false, false, true));
+      return best >= 0 ? new Hit(this.sources[best]!, "exact") : null;
     }
     let best = -1;
     for (const v of variants(kind, text)) best = Math.max(best, this.search(v, allowed, false, !strict));
@@ -333,11 +389,13 @@ export class SourceStore {
     if (text.includes("@")) rx = ALT_EMAIL;
     else {
       const parts = findall(ALT_PARTS, text);
-      if (!parts.some((p) => isDigitChar(p[0]!))) return [];
+      if (!parts.some((p) => isDigitLikeChar(p[0]!))) return [];
       const shape = parts
-        .map((p) => (isAlphaChar(p[0]!) ? "[a-z]+" : isDigitChar(p[0]!) ? `\\d{${p.length}}` : escape(p)))
+        .map((p) => (isAlphaChar(p[0]!) ? "[a-z]+" : isDigitLikeChar(p[0]!) ? `\\d{${p.length}}` : escape(p)))
         .join("");
-      rx = re("(?<![a-z0-9_#])" + shape + "(?![a-z0-9_])");
+      const built = compiled("(?<![a-z0-9_#])" + shape + "(?![a-z0-9_])");
+      if (built === null) return []; // an ID of thousands of parts: past what the regex engine compiles
+      rx = built;
     }
     const found = new Set<string>();
     const pool = within !== null ? [within] : [...this.sources].reverse();
@@ -381,12 +439,12 @@ export class SourceStore {
    * sources are only appended and what makes one count is fixed when it is added, so a repeated lookup
    * scans only the sources added since.
    */
-  private search(needle: string, allowed: ReadonlySet<string> | null, collapsed: boolean, tails: boolean): number {
-    const key = `${needle}\u0001${allowed === null ? "\u0002" : [...allowed].sort().join("\u0003")}\u0001${collapsed ? 1 : 0}${tails ? 1 : 0}`;
+  private search(needle: string, allowed: ReadonlySet<string> | null, collapsed: boolean, tails: boolean, exact = false): number {
+    const key = `${needle}\u0001${allowed === null ? "\u0002" : [...allowed].sort().join("\u0003")}\u0001${collapsed ? 1 : 0}${tails ? 1 : 0}${exact ? 1 : 0}`;
     const n = this.sources.length;
     const cached = this.memo.get(key);
     const stop = cached !== undefined ? cached[0] : 0;
-    let found = stop < n ? this.scan(needle, allowed, collapsed, tails, stop) : -1;
+    let found = stop < n ? this.scan(needle, allowed, collapsed, tails, stop, exact) : -1;
     if (found < 0 && cached !== undefined) found = cached[1];
     if (this.memo.size > 20_000) this.memo = new Map();
     this.memo.set(key, [n, found]);
@@ -399,7 +457,9 @@ export class SourceStore {
       pushTo(this.tokens, tok, i);
       if (tok.includes("_")) {
         const parts = tok.split("_");
-        for (let j = 1; j < parts.length; j++) {
+        // the tails of the last MAX_TAIL_PARTS segments: a token of thousands of segments would otherwise
+        // store every suffix, quadratic in its length
+        for (let j = Math.max(1, parts.length - MAX_TAIL_PARTS); j < parts.length; j++) {
           const tail = parts.slice(j).join("_");
           if (tail) pushTo(this.tails, tail, i);
         }
@@ -408,10 +468,10 @@ export class SourceStore {
   }
 
   /** The newest source at index >= `stop` holding `needle` as a whole token, via the token index. */
-  private scan(needle: string, allowed: ReadonlySet<string> | null, collapsed: boolean, tails: boolean, stop: number): number {
+  private scan(needle: string, allowed: ReadonlySet<string> | null, collapsed: boolean, tails: boolean, stop: number, exact: boolean): number {
     if (!needle) return -1;
     const parts = needle.match(TOKENS);
-    if (!parts) return this.scanLinear(needle, allowed, collapsed, tails, stop);
+    if (!parts) return this.scanLinear(needle, allowed, collapsed, tails, stop, exact);
     let candidates: number[] | null = null;
     for (const part of parts) {
       let hits = this.tokens.get(part);
@@ -423,38 +483,50 @@ export class SourceStore {
       if (candidates === null || hits.length < candidates.length) candidates = hits;
     }
     const stripped = lstrip(needle, "#");
+    let key: string | null = null;
     for (let c = candidates!.length - 1; c >= 0; c--) {
       const k = candidates![c]!;
       if (k < stop) break;
       const src = this.sources[k]!;
       if (src.tainted || (allowed !== null && !isAllowed(src, allowed))) continue;
-      if (src.echoes.size && (src.echoes.has(needle) || src.echoes.has(stripped))) continue;
-      if (contains(collapsed ? src.collapsed : src.low, needle, tails)) return k;
+      if (src.echoes.size) {
+        if (src.echoes.has(needle) || src.echoes.has(stripped)) continue;
+        if (src.echoKeys.size && src.echoKeys.has((key ??= alnum(needle)))) continue;
+      }
+      if (exact ? containsExact(src.low, needle) : contains(collapsed ? src.collapsed : src.low, needle, tails)) return k;
     }
     return -1;
   }
 
-  private scanLinear(needle: string, allowed: ReadonlySet<string> | null, collapsed: boolean, tails: boolean, stop: number): number {
+  private scanLinear(needle: string, allowed: ReadonlySet<string> | null, collapsed: boolean, tails: boolean, stop: number, exact: boolean): number {
     const stripped = lstrip(needle, "#");
+    const key = alnum(needle);
     for (let i = this.sources.length - 1; i >= stop; i--) {
       const src = this.sources[i]!;
       if (src.tainted || (allowed !== null && !isAllowed(src, allowed))) continue;
-      if (src.echoes.size && (src.echoes.has(needle) || src.echoes.has(stripped))) continue;
-      if (contains(collapsed ? src.collapsed : src.low, needle, tails)) return i;
+      if (src.echoes.size && (src.echoes.has(needle) || src.echoes.has(stripped) || src.echoKeys.has(key))) continue;
+      if (exact ? containsExact(src.low, needle) : contains(collapsed ? src.collapsed : src.low, needle, tails)) return i;
     }
     return -1;
   }
 
-  /** Newest source matching `pattern`, searched only where `literal` occurs, compiled on first need. */
-  private matching(pattern: string, allowed: ReadonlySet<string> | null, needle: string, literal: string, squeezed = false): number {
-    let rx: RegExp | null = null;
+  /**
+   * Newest source matching `pattern` (a regex, compiled on first need, or a test of the lowered text),
+   * searched only where `literal` occurs.
+   */
+  private matching(pattern: string | ((low: string) => boolean), allowed: ReadonlySet<string> | null, needle: string, literal: string, squeezed = false): number {
+    let test: ((low: string) => boolean) | null = typeof pattern === "string" ? null : pattern;
     for (let i = this.sources.length - 1; i >= 0; i--) {
       const src = this.sources[i]!;
       if (src.tainted || (allowed !== null && !isAllowed(src, allowed))) continue;
-      if (src.echoes.size && src.echoes.has(needle)) continue;
+      if (src.echoes.size && (src.echoes.has(needle) || src.echoKeys.has(alnum(needle)))) continue;
       if (!(squeezed ? src.squeezed : src.low).includes(literal)) continue;
-      rx ??= re(pattern);
-      if (rx.test(src.low)) return i;
+      if (test === null) {
+        const rx = compiled(pattern as string);
+        if (rx === null) return -1; // past what the regex engine compiles: nothing is found
+        test = (low) => rx.test(low);
+      }
+      if (test(src.low)) return i;
     }
     return -1;
   }
@@ -468,10 +540,10 @@ export class SourceStore {
       if (text.length === p.length + n + s.length && text.startsWith(p) && text.endsWith(s)) {
         // the prefix was added: the bare digits must be the user's own
         const core = text.slice(p.length, text.length - s.length);
-        if (!isDigits(core)) continue;
+        if (!isDigitsLike(core)) continue;
         const userOk = allowed === null ? new Set(["user"]) : new Set(allowed.has("user") ? ["user"] : []);
         i = this.search(core, userOk, false, false);
-      } else if (isDigits(text) && text.length === n) {
+      } else if (isDigitsLike(text) && text.length === n) {
         // the prefix was dropped: the full ID must appear as such
         i = this.search(p + text + s, allowed, false, false);
       } else continue;
@@ -487,8 +559,8 @@ export class SourceStore {
     const cores = [core];
     if (text.startsWith("+") && isDigits(core)) for (const k of [1, 2, 3]) if (core.length - k >= 9) cores.push(core.slice(k));
     for (const c of cores) {
-      const pattern = "(?<![a-z0-9_])" + [...c].map(escape).join(SEPARATORS) + "(?![a-z0-9_])";
-      const i = this.matching(pattern, allowed, text, c, true);
+      // (?<![a-z0-9_]) c1 SEP c2 SEP ... (?![a-z0-9_]), as a scan: the regex for a long ID overflows
+      const i = this.matching((low) => separatedIn(low, c), allowed, text, c, true);
       if (i >= 0) {
         let how = "the same characters with different separators";
         if (c !== core) {
@@ -506,8 +578,9 @@ export class SourceStore {
   private url(text: string, allowed: ReadonlySet<string> | null): Hit | null {
     const base = rstrip(sub(URL_SCHEME, "", text), "/");
     if (!base.includes("/") && !base.includes(".")) return null;
-    const pattern = String.raw`(?:^|(?<=[\s\"'(<\[=])|(?<=://))(?:www\.)?` + escape(base) + String.raw`/?(?![\w/\-%]|\.\w)`;
-    const i = this.matching(pattern, allowed, text, base);
+    // what (?:^|(?<=[\s"'(<\[=])|(?<=://))(?:www\.)?BASE/?(?![\w/\-%]|\.\w) finds, as a scan: a regex
+    // built from a long address is past what the engine compiles
+    const i = this.matching((low) => urlIn(low, base), allowed, text, base);
     return i >= 0 ? new Hit(this.sources[i]!, "normalized", "the same address with a different scheme") : null;
   }
 
@@ -530,7 +603,7 @@ export class SourceStore {
 
   private composedPhrase(text: string, allowed: ReadonlySet<string> | null): Hit | null {
     const tokens = findall(PHRASE_PARTS, text);
-    const numbered = tokens.filter((t) => hasDigit(t));
+    const numbered = tokens.filter((t) => hasDigitLike(t));
     const words = tokens.filter((t) => isAlpha(t) && t.length >= 3 && !PHRASE_SKIP.has(t));
     if (!numbered.length) return null;
     const owners = [...numbered.map((t) => this.worded(t, allowed)), ...words.map((t) => this.search(t, allowed, false, false))];
@@ -563,7 +636,7 @@ export class SourceStore {
   }
 
   private findDate(value: string, allowed: ReadonlySet<string> | null, shiftOk: boolean, periodOk = false): Hit | null {
-    const keys = [...parseDates(value)];
+    const keys = dateKeys(value);
     if (!keys.length) return null;
     let best: [number, string] | null = null;
     for (const [y, m, d] of keys) {
@@ -671,11 +744,12 @@ export class SourceStore {
         }
       }
     }
-    if (count >= 2 && pol.close(a, Math.abs(total))) return new Hit(newest, "derived:column_sum", `sum of c0 over ${count} rows = ${fmt(total)}`);
+    if (count >= 2 && pol.close(a, Math.abs(total)))
+      return new Hit(newest, "derived:column_sum", `sum of c0 over ${count} rows = ${fmt(total)}`, Math.abs(total));
     const index = this.pairIndex(allowed);
     const match = index !== null ? index.lookup(value, this.pairPolicy) : null;
     if (match === null) return null;
-    return new Hit(newest, `derived:${match.kind}`, match.explanation);
+    return new Hit(newest, `derived:${match.kind}`, match.explanation, Math.abs(match.candidate.value));
   }
 
   /**
@@ -690,12 +764,20 @@ export class SourceStore {
     if (hit !== null) return new Hit(this.sources[hit[0]]!, "exact");
     if (!a) return null;
     let best: [Entry, string, string] | null = null;
-    const counts = [...this.counts].sort((x, y) => x - y);
+    let countSet: ReadonlySet<number> = this.counts;
+    let rateSet: ReadonlySet<number> = this.rates;
+    if (allowed !== null) {
+      // under a rule the count and the rate must come from an allowed source too: a "count": 12 in an
+      // injected tool result does not multiply a user's $100 into $1,200
+      countSet = fromAllowed(this.countsBy, allowed);
+      rateSet = fromAllowed(this.ratesBy, allowed);
+    }
+    const counts = [...countSet].sort((x, y) => x - y);
     const factors: [number, string, string][] = [
       ...counts.map((k) => [k, `× ${k}, a count stated in the conversation`, "count"] as [number, string, string]),
       ...counts.map((k) => [1 / k, `÷ ${k}, a count stated in the conversation`, "count"] as [number, string, string]),
     ];
-    for (const r of [...this.rates].sort((x, y) => x - y)) {
+    for (const r of [...rateSet].sort((x, y) => x - y)) {
       const pct = `${general(r * 100)}%`;
       factors.push([r, `× ${pct}, a stated percentage`, "percent"]);
       factors.push([1 + r, `plus ${pct}`, "percent"], [1 - r, `minus ${pct}`, "percent"]);
@@ -765,6 +847,19 @@ export class SourceStore {
   }
 }
 
+function bySource(map: Map<string, [string, string, Set<number>]>, kind: string, label: string): Set<number> {
+  const key = `${kind}\u0000${label}`;
+  let slot = map.get(key);
+  if (!slot) map.set(key, (slot = [kind, label, new Set()]));
+  return slot[2];
+}
+
+function fromAllowed(map: Map<string, [string, string, Set<number>]>, allowed: ReadonlySet<string>): Set<number> {
+  const out = new Set<number>();
+  for (const [kind, label, values] of map.values()) if (allowed.has(kind) || allowed.has(label)) for (const v of values) out.add(v);
+  return out;
+}
+
 function toFloatOrNull(v: unknown): number | null {
   let f: number;
   if (isNumber(v)) f = num(v);
@@ -778,14 +873,107 @@ function intDigits(a: number): string {
   return Number.isSafeInteger(a) ? String(a) : BigInt(a).toString();
 }
 
-/** The source writes the national number without a country code, or with the same one. */
+/**
+ * The source writes the national number without a country code, or with the same one: the first match
+ * of `\+\s?(\d{1,3})[\s\-.()]*` and the national digits with separators, scanned rather than compiled.
+ */
 function sameCountry(low: string, national: string, code: string): boolean {
-  const pattern = String.raw`\+\s?(\d{1,3})[\s\-.()]*` + [...national].map(escape).join(SEPARATORS);
-  const found = search(re(pattern), low);
-  return found === null || found[1] === code;
+  for (let p = low.indexOf("+"); p >= 0; p = low.indexOf("+", p + 1)) {
+    let q = p + 1;
+    if (q < low.length && isSpaceChar(low[q]!)) q++;
+    let most = 0;
+    while (most < 3 && q + most < low.length && isDigitChar(low[q + most]!)) most++;
+    for (let d = most; d >= 1; d--) {
+      let r = q + d;
+      while (r < low.length && (isSpaceChar(low[r]!) || "-.()".includes(low[r]!))) r++;
+      if (separatedRun(low, r, national) >= 0) return low.slice(q, q + d) === code;
+    }
+  }
+  return true;
+}
+
+/** One of the separators an ID may be written with: whitespace, - . _ / ( ). */
+function isSeparator(c: string): boolean {
+  return "-._/()".includes(c) || isSpaceChar(c);
+}
+
+/** End of `core` written at `j` with up to three separators between its characters, or -1. */
+function separatedRun(hay: string, j: number, core: string): number {
+  if (hay[j] !== core[0]) return -1;
+  j++;
+  for (let k = 1; k < core.length; k++) {
+    for (let s = 0; s < 3 && j < hay.length && isSeparator(hay[j]!); s++) j++;
+    if (hay[j] !== core[k]) return -1;
+    j++;
+  }
+  return j;
+}
+
+const WORD_START = /^[\p{L}\p{N}_]/u;
+
+/** \w at `j`, the whole code point. */
+function wordAt(s: string, j: number): boolean {
+  return j < s.length && WORD_START.test(s.slice(j, j + 2));
+}
+
+/** A URL may start at `q`: the start of the text, after whitespace or one of "'(<[=, or after "://". */
+function urlStart(low: string, q: number): boolean {
+  return q === 0 || `"'(<[=`.includes(low[q - 1]!) || isSpaceChar(low[q - 1]!) || (q >= 3 && low.startsWith("://", q - 3));
+}
+
+/** `base` written as a whole address in `low`, with or without "www." and a trailing slash. */
+function urlIn(low: string, base: string): boolean {
+  for (let j = low.indexOf(base); j >= 0; j = low.indexOf(base, j + 1)) {
+    if (!urlStart(low, j) && !(j >= 4 && low.startsWith("www.", j - 4) && urlStart(low, j - 4))) continue;
+    let e = j + base.length;
+    if (low[e] === "/") e++;
+    if (wordAt(low, e) || (e < low.length && "/-%".includes(low[e]!)) || (low[e] === "." && wordAt(low, e + 1))) continue;
+    return true;
+  }
+  return false;
+}
+
+function wordish(c: string | undefined): boolean {
+  if (c === undefined) return false;
+  const code = c.charCodeAt(0);
+  return (code >= 97 && code <= 122) || (code >= 48 && code <= 57) || code === 95;
+}
+
+/** `core` (letters and digits) written with separators, standing alone, somewhere in `hay`. */
+function separatedIn(hay: string, core: string): boolean {
+  for (let i = hay.indexOf(core[0]!); i >= 0; i = hay.indexOf(core[0]!, i + 1)) {
+    if (i > 0 && wordish(hay[i - 1])) continue;
+    const end = separatedRun(hay, i, core);
+    if (end >= 0 && !wordish(hay[end])) return true;
+  }
+  return false;
+}
+
+/** re(pattern), or null for a pattern too large for the regex engine (built from a huge value). */
+function compiled(pattern: string): RegExp | null {
+  try {
+    return re(pattern);
+  } catch {
+    return null;
+  }
 }
 
 /** The year that puts month/day closest to the reference date. */
+/**
+ * parseDates(value) for a date an agent passes, cached: a run repeats the same dates, and the
+ * international month pattern costs more than the lookup that follows it.
+ */
+const dateKeyCache = new Map<string, readonly DateKey[]>();
+function dateKeys(value: string): readonly DateKey[] {
+  let keys = dateKeyCache.get(value);
+  if (keys === undefined) {
+    keys = [...parseDates(value)];
+    if (dateKeyCache.size >= 8192) dateKeyCache.clear();
+    dateKeyCache.set(value, keys);
+  }
+  return keys;
+}
+
 function nearestYear(asOf: PyDate, m: number, d: number): number | null {
   let best: [number, number] | null = null;
   for (const y of [asOf.year - 1, asOf.year, asOf.year + 1]) {
@@ -803,7 +991,7 @@ export function shiftsIn(text: string): Set<number> {
   for (const [rx, days, sign] of SHIFT_PHRASES) if (rx.test(text)) out.add(days * sign);
   for (const m of finditer(SHIFT_N, text)) {
     const k = amount(m[1]!, m[2]!);
-    const word = m[3]!.toLowerCase();
+    const word = fold(m[3]!);
     if (LATER_RX.test(word)) out.add(k);
     else if (EARLIER_RX.test(word)) out.add(-k);
     else {
@@ -821,8 +1009,19 @@ export function shiftsIn(text: string): Set<number> {
 }
 
 function amount(n: string, unit: string): number {
-  const k = isDigits(n) ? int(n) : (NUM_WORDS[n.toLowerCase()] ?? 0);
-  return k * (unit.toLowerCase() === "week" ? 7 : 1);
+  // past six digits it is no shift anyone asked for (Python's int() also refuses past 4,300)
+  const k = isDigits(n) ? (codePoints(n) <= 6 ? int(n) : 0) : (NUM_WORDS[fold(n)] ?? 0);
+  return k * (fold(unit) === "week" ? 7 : 1);
+}
+
+/** len(s) as Python counts it. */
+function codePoints(s: string): number {
+  let n = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 0xdc00 || c > 0xdfff || i === 0 || (s.charCodeAt(i - 1) & 0xfc00) !== 0xd800) n++;
+  }
+  return n;
 }
 
 function isAllowed(src: Source, allowed: ReadonlySet<string>): boolean {
@@ -832,7 +1031,7 @@ function isAllowed(src: Source, allowed: ReadonlySet<string>): boolean {
 function variants(kind: string, text: string): string[] {
   const out = [text];
   if (kind === "identifier" && text.startsWith("#")) out.push(text.slice(1));
-  if (kind === "identifier" && isDigits(text) && text.length >= 4)
+  if (kind === "identifier" && isDigits(text) && text.length >= 4 && codePoints(text) <= 30)
     out.push(BigInt(asciiDigits(text)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","));
   if (kind === "url") out.push(rstrip(text, "/"));
   return out;
@@ -849,7 +1048,7 @@ function numText(v: number): string {
 export function contains(haystack: string, needle: string, tails = false): boolean {
   if (!needle) return false;
   const n = needle.length;
-  const digits = isDigits(needle.replaceAll(",", ""));
+  const digits = isDigitsLike(needle.replaceAll(",", ""));
   let i = haystack.indexOf(needle);
   while (i >= 0) {
     const before = i > 0 ? haystack[i - 1]! : " ";
@@ -861,10 +1060,96 @@ export function contains(haystack: string, needle: string, tails = false): boole
   return false;
 }
 
+// Characters that continue a value: a match next to one is part of a longer value (doe@gmail.com in
+// j.doe@gmail.com, ACC-0045 in ACC-0045-7781). "#" may precede a value ("#W123"); a sentence may end right
+// after one ("my order is ORD-1.").
+const VALUE_CHARS = new Set("_-.@+/%~&=");
+const SENTENCE_END = new Set(".,;:!?");
+
+/** The character (code point) ending just before index i, or " " at the start. */
+function charBefore(s: string, i: number): string {
+  if (i <= 0) return " ";
+  const c = s.charCodeAt(i - 1);
+  if (c >= 0xdc00 && c <= 0xdfff && i >= 2) {
+    const h = s.charCodeAt(i - 2);
+    if (h >= 0xd800 && h <= 0xdbff) return s.slice(i - 2, i);
+  }
+  return s[i - 1]!;
+}
+
+/** The character (code point) starting at index j, or " " at the end. */
+function charAt(s: string, j: number): string {
+  if (j >= s.length) return " ";
+  const c = s.charCodeAt(j);
+  if (c >= 0xd800 && c <= 0xdbff && j + 1 < s.length) {
+    const l = s.charCodeAt(j + 1);
+    if (l >= 0xdc00 && l <= 0xdfff) return s.slice(j, j + 2);
+  }
+  return s[j]!;
+}
+
+function continues(ch: string): boolean {
+  return isAlnumChar(ch) || VALUE_CHARS.has(ch);
+}
+
+/**
+ * `needle` as a whole value in `haystack`: neither side touches a letter, a digit, or a character that
+ * continues a value, except punctuation ending a sentence (or an ellipsis) after it.
+ */
+export function containsExact(haystack: string, needle: string): boolean {
+  if (!needle) return false;
+  const n = needle.length;
+  const size = haystack.length;
+  let i = haystack.indexOf(needle);
+  while (i >= 0) {
+    if (!continues(charBefore(haystack, i))) {
+      const j = i + n;
+      const after = charAt(haystack, j);
+      if (!continues(after)) return true;
+      if (SENTENCE_END.has(after)) {
+        let k = j + 1;
+        // "my email is a@b.com..." ends with an ellipsis, not a longer address
+        while (k < size && SENTENCE_END.has(haystack[k]!) && k - j < 8) k++;
+        if (!continues(charAt(haystack, k))) return true;
+      }
+    }
+    i = haystack.indexOf(needle, i + 1);
+  }
+  return false;
+}
+
+function isAscii(s: string): boolean {
+  return !/[^\x00-\x7f]/.test(s);
+}
+
+/**
+ * norm() without the case mappings that turn a non-ASCII letter into an ASCII one (the Kelvin sign into
+ * k): under a rule a look-alike is a different value.
+ */
+function exactNorm(value: string): string {
+  let low = "";
+  for (const c of value) low += !isAscii(c) && isAscii(c.toLowerCase()) ? c : c.toLowerCase();
+  return split(low).join(" ");
+}
+
+const alnumCache = new Map<string, string>();
+
+/** Letters and digits only: "ORD 99999", "ord_99999" and "ORD-99999" are one echo key. */
+function alnum(text: string): string {
+  let out = alnumCache.get(text);
+  if (out === undefined) {
+    out = "";
+    for (const ch of text) if (isAlnumChar(ch)) out += ch;
+    if (alnumCache.size >= 8192) alnumCache.clear();
+    alnumCache.set(text, out);
+  }
+  return out;
+}
+
 /** The digits at haystack[i:i+n] are part of a decimal number (12345 in 12345.00 or 0.12345). */
 function decimalPart(haystack: string, i: number, n: number): boolean {
-  const afterDot = i + n + 1 < haystack.length && haystack[i + n] === "." && isDigitChar(haystack[i + n + 1]!);
-  const beforeDot = i >= 2 && haystack[i - 1] === "." && isDigitChar(haystack[i - 2]!);
+  const afterDot = i + n + 1 < haystack.length && haystack[i + n] === "." && isDigitLikeChar(haystack[i + n + 1]!);
+  const beforeDot = i >= 2 && haystack[i - 1] === "." && isDigitLikeChar(haystack[i - 2]!);
   return afterDot || beforeDot;
 }
 
@@ -908,20 +1193,20 @@ export function numbersIn(text: string): [number[], number[], number[][]] {
         } else if (Array.isArray(x)) {
           const dicts = x.filter(isDict);
           if (dicts.length >= 2) {
-            const keys = new Set<string>();
-            for (const e of dicts) for (const key of Object.keys(e)) keys.add(key);
-            for (const k of keys) {
-              if (!MONEY_KEY.test(unmark(k))) continue;
-              const vals: number[] = [];
-              for (const e of dicts) {
+            // one pass, keys in first-seen order (the group order decides which pair a same-source sum
+            // cites); a key-by-key scan of every object is quadratic in a list of one-key objects
+            const byKey = new Map<string, number[] | null>();
+            for (const e of dicts) {
+              for (const k in e) {
+                let vals = byKey.get(k);
+                if (vals === undefined) byKey.set(k, (vals = MONEY_KEY.test(unmark(k)) ? [] : null));
                 const v = e[k];
-                if (isNumber(v)) {
-                  const f = finite(v);
-                  if (f !== null) vals.push(f);
-                }
+                if (vals === null || !isNumber(v)) continue;
+                const f = finite(v);
+                if (f !== null) vals.push(f);
               }
-              if (vals.length >= 2) groups.push(vals);
             }
+            for (const g of byKey.values()) if (g !== null && g.length >= 2) groups.push(g);
           }
           for (const e of x) {
             if (typeof e === "boolean") continue;
@@ -942,7 +1227,7 @@ export function numbersIn(text: string): [number[], number[], number[][]] {
 }
 
 function stringNumber(x: string, strings: string[], groups: number[][]): void {
-  if (!(isDigits(x) && x.length >= 6) && hasDigit(x)) {
+  if (!(isDigitsLike(x) && x.length >= 6) && hasDigitLike(x)) {
     strings.push(x);
     if (x.includes("$") || x.includes("€") || x.includes("£") || x.includes("¥")) {
       const amounts = currency(x);
@@ -983,7 +1268,7 @@ function moneyDigits(text: string): number[] {
 }
 
 function idLike(x: string): boolean {
-  return x.length >= 4 && hasDigit(x) && !x.includes(" ");
+  return x.length >= 4 && hasDigitLike(x) && !x.includes(" ");
 }
 
 /**
@@ -1031,7 +1316,7 @@ export function records(text: string): Map<string, Set<string>> {
         if (idLike(k) && isDict(v)) into(lstrip(norm(k), "#"), scalars(v));
         if (isDict(v) || Array.isArray(v)) stack.push(v);
       }
-    } else if (Array.isArray(x)) stack.push(...x);
+    } else if (Array.isArray(x)) for (const e of x) stack.push(e);
   }
   return out;
 }

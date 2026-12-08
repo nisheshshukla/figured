@@ -1,8 +1,9 @@
 /** What kind of value an argument or a claim is, and how to pull values out of free text. */
 
 import {
-  re, matchAt, fullmatch, finditer, search, strip, rstrip, lstrip, split, hasDigit, hasSpace, isDigits,
-  isDigitChar, isUpperChar, isAlphaChar, toFloat, int, str, PyDate, monthDays, divmod, isNumber, truthy,
+  re, matchAt, fullmatch, finditer, search, strip, rstrip, lstrip, split, hasSpace, isDigits,
+  isUpperChar, isAlphaChar, isAlpha, isSpaceChar, toFloat, int, str, fold, PyDate, monthDays, hasDigitLike, isDigitLikeChar,
+  divmod, isNumber, truthy, bisectRight,
 } from "../py.ts"; // prettier-ignore
 
 export type Kind = "identifier" | "email" | "url" | "date" | "number" | "phrase";
@@ -31,11 +32,12 @@ export class DateSet implements Iterable<DateKey> {
   }
 }
 
-export const EMAIL = re(String.raw`[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}`);
-// anything shaped like an address, letters from any script: a lookalike with a Cyrillic letter in place
-// of a Latin one must be checked against the context like any other email, not skipped as non-ASCII
-const MAILBOX = re(String.raw`\S+@\S+\.\S+`);
-export const URL_PATTERN = re(String.raw`https?://[^\s<>\"'` + "`" + String.raw`)\]}]+`, "i");
+// the lookbehind starts a match only where a local part starts, so a long run without "@" is one
+// linear scan instead of one per character
+export const EMAIL = re(String.raw`(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}`);
+// any scheme (https, ftp, file, s3) or a bare www.; the lookbehind starts a match only where a run of
+// scheme characters starts, so a long word is read once, not once per letter
+export const URL_PATTERN = re(String.raw`(?<![a-z0-9+.-])(?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>\"'` + "`" + String.raw`)\]}\\]+`, "i");
 const TOKEN = re(String.raw`#?[A-Za-z0-9][A-Za-z0-9_\-]*[A-Za-z0-9]|#?[A-Za-z0-9]`);
 const MEASURE = re(String.raw`^\d+(?:\.\d+)?-[A-Za-z]+$|^\d+(?:\.\d+)?[A-Za-z]*(?:-\d+(?:\.\d+)?[A-Za-z]*)+$`);
 const EXAMPLE = re(String.raw`(?:e\.g\.|for example|for instance|such as|like)[\s:,(\"']*$`, "i");
@@ -71,7 +73,9 @@ const DAY_OF_MONTH = re(String.raw`\bthe\s+(\d{1,2})(?:st|nd|rd|th)?\s+of\s+(thi
 const SLASH = re(String.raw`(?<![\d/])(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})(?![\d/])`);
 const YMD_SLASH = re(String.raw`(?<![\d/])(\d{4})/(\d{1,2})/(\d{1,2})(?![\d/])`);
 const DMY_DOT = re(String.raw`(?<![\d.])(\d{1,2})\.(\d{1,2})\.(\d{4})(?!\d|\.\d)`);
-const MONTH_DAY = re(MONTH + String.raw`\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?`, "i");
+// the lookahead names every month's first letter; the lookbehind keeps a month from starting inside a
+// word ("Kumar 12")
+const MONTH_DAY = re(String.raw`(?=[adfjmnos])(?<![a-z])` + MONTH + String.raw`\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?`, "i");
 const DAY_MONTH = re(String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?` + MONTH + String.raw`\b\.?(?:,?\s+(\d{4}))?`, "i");
 const DAY_LIST = re(String.raw`(?:\s*(?:,|or|and|to|through|-|–))+\s*(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\b(?![/:\d]|\.\d)`);
 export const WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
@@ -136,13 +140,13 @@ export function classify(value: unknown, hint?: Record<string, unknown> | null):
     const options = new Set(hint.enum.map((e) => str(e).toLowerCase()));
     if (options.has(strip(str(value)).toLowerCase())) return null;
   }
-  if (isNumber(value)) return "number";
+  if (isNumber(value) || typeof value === "bigint") return "number";
   if (typeof value !== "string") return null;
   const s = strip(value);
   if (!s) return null;
   const fmt = hint?.format;
-  if (fmt === "email" || (s.includes("@") && (fullmatch(EMAIL, s) || fullmatch(MAILBOX, s)))) return "email";
-  if (fmt === "uri" || fmt === "url" || (s.includes("://") && fullmatch(URL_PATTERN, s))) return "url";
+  if (fmt === "email" || (s.includes("@") && (fullmatch(EMAIL, s) || mailbox(s)))) return "email";
+  if (fmt === "uri" || fmt === "url" || ((s.includes("://") || hasWww(s)) && fullmatch(URL_PATTERN, s))) return "url";
   if (fmt === "date" || fmt === "date-time") return "date";
   return classifyText(s);
 }
@@ -156,18 +160,34 @@ function classifyPlain(value: string): Kind | null {
   const s = strip(value);
   let kind: Kind | null;
   if (!s) kind = null;
-  else if (s.includes("@") && (fullmatch(EMAIL, s) || fullmatch(MAILBOX, s))) kind = "email";
-  else if (s.includes("://") && fullmatch(URL_PATTERN, s)) kind = "url";
+  else if (s.includes("@") && (fullmatch(EMAIL, s) || mailbox(s))) kind = "email";
+  else if ((s.includes("://") || hasWww(s)) && fullmatch(URL_PATTERN, s)) kind = "url";
   else kind = classifyText(s);
   if (plainCache.size >= 8192) plainCache.clear();
   plainCache.set(value, kind);
   return kind;
 }
 
+/**
+ * Anything shaped like an address, letters from any script (what `\S+@\S+\.\S+` would match whole): a
+ * lookalike with a Cyrillic letter in place of a Latin one must be checked against the context like any
+ * other email, not skipped as non-ASCII. A scan, not that regex, which backtracks cubically on a run of "@".
+ */
+function mailbox(s: string): boolean {
+  const at = s.indexOf("@", 1);
+  if (at < 0 || hasSpace(s)) return false;
+  return s.lastIndexOf(".", s.length - 2) >= at + 2;
+}
+
+/** "www." in s.lower(), without lowering the string. */
+function hasWww(s: string): boolean {
+  return /www\./i.test(s);
+}
+
 const NUMERIC_START = new Set("0123456789+-$€£¥");
 
 function classifyText(s: string): Kind | null {
-  if (!hasDigit(s)) return null;
+  if (!hasDigitLike(s)) return null;
   if (s.length <= 40 && isDateLiteral(s)) return "date";
   if (NUMERIC_START.has(s[0]!) && numericString(s) !== null) return "number";
   if (s.length > 80 || split(s).length > 6) return null;
@@ -201,15 +221,29 @@ export function isDateLiteral(s: string): boolean {
   return false;
 }
 
+/**
+ * `s` is a date (with an optional time) and nothing else: "2024-05-20", "May 5, 2024",
+ * "2024-05-20T14:00:00Z", but not "2024-05-20-00999", which is an ID that starts with a date.
+ */
+export function isWholeDate(s: string): boolean {
+  s = rstrip(strip(s), ".");
+  if (ISO_DATETIME.test(s)) return true;
+  for (const rx of [ISO, SLASH, YMD_SLASH, DMY_DOT, MONTH_DAY, DAY_MONTH]) {
+    const m = matchAt(rx, s, 0);
+    if (m && m.index + m[0].length === s.length) return true;
+  }
+  return false;
+}
+
 export function looksLikeIdentifier(token: string): boolean {
   const core = lstrip(token, "#");
-  if (core.length < 5 || !hasDigit(core)) return false;
+  if (core.length < 5 || !hasDigitLike(core)) return false;
   if (matchAt(ORDINAL_OR_TIME, core, 0) || matchAt(MEASURE, core, 0)) return false;
   let digits = 0;
   let upper = 0;
   let alpha = false;
   for (const ch of core) {
-    if (isDigitChar(ch)) digits++;
+    if (isDigitLikeChar(ch)) digits++;
     if (isUpperChar(ch)) upper++;
     if (isAlphaChar(ch)) alpha = true;
   }
@@ -248,7 +282,7 @@ export function parseDates(text: string, asOf: PyDate | null = null, intl = true
   }
   if (hasMonth) {
     for (const m of finditer(MONTH_DAY, text)) {
-      const month = MONTHS[m[1]!.toLowerCase().slice(0, 3)]!;
+      const month = MONTHS[fold(m[1]!).slice(0, 3)]!;
       const namedYear = m[3] ? int(m[3]) : null;
       add(out, namedYear, month, int(m[2]!));
       let pos = m.index + m[0].length;
@@ -259,13 +293,13 @@ export function parseDates(text: string, asOf: PyDate | null = null, intl = true
       }
     }
     for (const m of finditer(DAY_MONTH, text))
-      add(out, m[3] ? int(m[3]) : null, MONTHS[m[2]!.toLowerCase().slice(0, 3)]!, int(m[1]!));
+      add(out, m[3] ? int(m[3]) : null, MONTHS[fold(m[2]!).slice(0, 3)]!, int(m[1]!));
   }
-  if (intl) for (const m of finditer(INTL, text)) add(out, m[3] ? int(m[3]) : null, INTL_MONTHS[m[2]!.toLowerCase()]!, int(m[1]!));
+  if (intl) for (const m of finditer(INTL, text)) add(out, m[3] ? int(m[3]) : null, INTL_MONTHS[fold(m[2]!)]!, int(m[1]!));
   if (text.includes("月")) for (const m of finditer(CJK, text)) add(out, m[1] ? int(m[1]) : null, int(m[2]!), int(m[3]!));
   if (asOf !== null && low.includes("of") && low.includes("month")) {
     for (const m of finditer(DAY_OF_MONTH, text)) {
-      const w = m[2]!.toLowerCase();
+      const w = fold(m[2]!);
       const step = w === "next" ? 1 : w === "last" ? -1 : 0;
       const [y, mo] = divmod(asOf.year * 12 + asOf.month - 1 + step, 12);
       add(out, y, mo + 1, int(m[1]!));
@@ -280,7 +314,7 @@ export function parseDates(text: string, asOf: PyDate | null = null, intl = true
   }
   if (asOf !== null && RELATIVE_HINTS.some((w) => low.includes(w))) {
     for (const m of finditer(RELATIVE, text)) {
-      const word = m[1]!.toLowerCase();
+      const word = fold(m[1]!);
       let days: number[];
       if (word === "today" || word === "tonight") days = [0];
       else if (word === "tomorrow") days = [1];
@@ -317,12 +351,24 @@ export function numberWords(text: string): number[] {
       }
     }
     const value = total + current;
-    if (value > 12) out.push(value);
+    if (value > 12 && value <= MAX_WORD_VALUE) out.push(value);
   }
   return out;
 }
 
-const MAY_CONTEXT = re(String.raw`\b(?:in|of|for|during|since|until|through)\s+$`);
+const MAX_WORD_VALUE = 1e15; // "hundred hundred hundred ..." multiplies past any float; no amount is that large
+const MONTH_CUE = re(String.raw`\b(?:in|of|for|during|since|until|through)$`);
+
+/**
+ * Whitespace, and before it one of the words that make "may" a month, end at `at`. Only a few characters
+ * before the whitespace are read, so each match costs the same however long the text.
+ */
+function monthCue(low: string, at: number): boolean {
+  let j = Math.min(at, low.length);
+  while (j > 0 && isSpaceChar(low[j - 1]!)) j--;
+  // the longest cue is seven letters; the window holds it and the character before it, for \b
+  return j < at && MONTH_CUE.test(low.slice(Math.max(0, j - 10), j));
+}
 
 /**
  * The first and last days of periods a user names, and the day after each, which search tools take
@@ -346,17 +392,17 @@ export function datePeriods(text: string, asOf: PyDate | null = null): DateSet {
   };
   if (MONTH3.some((mon) => low.includes(mon))) {
     for (const m of finditer(PERIOD_MONTH, text)) {
-      const name = m[1]!.toLowerCase();
-      if (name === "may" && !m[2] && !MAY_CONTEXT.test(low.slice(0, m.index))) continue;
+      const name = fold(m[1]!);
+      if (name === "may" && !m[2] && !monthCue(low, m.index)) continue;
       month(m[2] ? int(m[2]) : null, MONTHS[name.slice(0, 3)]!);
     }
   }
   for (const m of finditer(PERIOD_YEAR, text)) year(int(m[1]!));
   if (asOf !== null && (low.includes("month") || low.includes("year"))) {
     for (const m of finditer(PERIOD_RELATIVE, text)) {
-      const w = m[1]!.toLowerCase();
+      const w = fold(m[1]!);
       const step = w === "last" || w === "previous" || w === "past" ? -1 : w === "next" ? 1 : 0;
-      if (m[2]!.toLowerCase() === "month") {
+      if (fold(m[2]!) === "month") {
         const [y, mo] = divmod(asOf.year * 12 + asOf.month - 1 + step, 12);
         month(y, mo + 1);
       } else year(asOf.year + step);
@@ -365,27 +411,67 @@ export function datePeriods(text: string, asOf: PyDate | null = null): DateSet {
   return out;
 }
 
-const DATE_PATTERNS = [ISO, SLASH, MONTH_DAY, DAY_MONTH, INTL, CJK];
-
-/** Emails, URLs, dates, and identifier-like tokens in free text, in reading order, without overlaps. */
-export function extractTextValues(text: string): TextValue[] {
+/**
+ * Emails, URLs, dates, and identifier-like tokens in free text, in reading order, without overlaps.
+ * With a `limit`, each kind stops after that many matches: a cap on work for hostile text, not a ranking.
+ */
+export function extractTextValues(text: string, limit: number | null = null): TextValue[] {
+  const cap = limit ?? text.length + 1;
   const found: TextValue[] = [];
   const taken: [number, number][] = [];
-  const free = (a: number, b: number): boolean => taken.every(([s, e]) => b <= s || a >= e);
-  for (const m of finditer(URL_PATTERN, text)) {
-    const lit = rstrip(m[0], ".,;:!?");
-    found.push({ kind: "url", literal: lit, value: lit, start: m.index, end: m.index + lit.length });
-    taken.push([m.index, m.index + lit.length]);
-  }
-  for (const m of finditer(EMAIL, text)) {
-    const end = m.index + m[0].length;
-    if (free(m.index, end)) {
-      found.push({ kind: "email", literal: m[0], value: m[0], start: m.index, end });
-      taken.push([m.index, end]);
+  // spans from earlier passes, sorted and disjoint; a pass's own matches come from one regex scan, so
+  // they never overlap each other and need no check
+  let starts: number[] = [];
+  let ends: number[] = [];
+  const free = (a: number, b: number): boolean => {
+    const i = bisectRight(starts, a);
+    return !((i > 0 && ends[i - 1]! > a) || (i < starts.length && starts[i]! < b));
+  };
+  const settle = (): void => {
+    taken.sort((x, y) => x[0] - y[0]);
+    starts = taken.map((t) => t[0]);
+    ends = taken.map((t) => t[1]);
+  };
+  // each pass is skipped when the text lacks a character its pattern needs (or, for month names, a
+  // three-letter stem that parseDates would require of the match anyway), so plain prose costs one scan
+  // for tokens and a few substring checks
+  const low = text.toLowerCase();
+  const hasMonth = MONTH3.some((mon) => low.includes(mon));
+  const datePasses: [RegExp, boolean][] = [
+    [ISO, text.includes("-")],
+    [SLASH, text.includes("/")],
+    [MONTH_DAY, hasMonth],
+    [DAY_MONTH, hasMonth],
+    [INTL, true],
+    [CJK, text.includes("月")],
+  ];
+  let n = 0;
+  if (text.includes("://") || low.includes("www.")) {
+    for (const m of finditer(URL_PATTERN, text)) {
+      if (n++ >= cap) break;
+      const lit = rstrip(m[0], ".,;:!?*");
+      found.push({ kind: "url", literal: lit, value: lit, start: m.index, end: m.index + lit.length });
+      taken.push([m.index, m.index + lit.length]);
     }
   }
-  for (const rx of DATE_PATTERNS) {
+  settle();
+  if (text.includes("@")) {
+    n = 0;
+    for (const m of finditer(EMAIL, text)) {
+      if (n++ >= cap) break;
+      const end = m.index + m[0].length;
+      if (free(m.index, end)) {
+        found.push({ kind: "email", literal: m[0], value: m[0], start: m.index, end });
+        taken.push([m.index, end]);
+      }
+    }
+  }
+  for (const [rx, possible] of datePasses) {
+    if (!possible) continue;
+    settle();
+    n = 0;
     for (const m of finditer(rx, text)) {
+      if (n++ >= cap) break;
       const end = m.index + m[0].length;
       if (free(m.index, end)) {
         const keys = parseDates(m[0]);
@@ -396,8 +482,12 @@ export function extractTextValues(text: string): TextValue[] {
       }
     }
   }
+  settle();
+  n = 0;
   for (const m of finditer(TOKEN, text)) {
+    if (n++ >= cap) break;
     const tok = m[0];
+    if (tok.length < 5 || isAlpha(tok)) continue;
     const end = m.index + tok.length;
     if (!looksLikeIdentifier(tok) || !free(m.index, end)) continue;
     if (!search(EXAMPLE, text.slice(Math.max(0, m.index - 24), m.index))) {

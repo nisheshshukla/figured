@@ -11,7 +11,7 @@
  * because nothing in it was read.
  */
 
-import { re, sub, strip, str, dumps, loads, truthy, isPlainObject, pyRepr, HOST } from "../py.ts";
+import { re, sub, strip, str, dumps, loads, truthy, isPlainObject, pyRepr, HOST, branded } from "../py.ts";
 
 const INLINE_CALLS = re("<function_calls>.*?</function_calls>", "s");
 export type OnUnknown = "raise" | "warn" | "ignore";
@@ -34,8 +34,17 @@ function role(key: string): string | undefined {
   return Object.hasOwn(ROLES, key) ? ROLES[key] : undefined;
 }
 
+const UNRECOGNIZED_BRAND: unique symbol = Symbol.for("figured.UnrecognizedMessage");
+
 /** A message whose shape figured does not know how to read. */
 export class UnrecognizedMessage extends Error {
+  /** instanceof also accepts the error thrown by the other module format (ESM and CJS are separate copies). */
+  static override [Symbol.hasInstance](v: unknown): boolean {
+    return branded(this, UnrecognizedMessage, v, UNRECOGNIZED_BRAND);
+  }
+  get [UNRECOGNIZED_BRAND](): true {
+    return true;
+  }
   constructor(message: string) {
     super(message);
     this.name = "UnrecognizedMessage";
@@ -44,23 +53,52 @@ export class UnrecognizedMessage extends Error {
 
 /** [kind, payload] pairs in order: "system", "user", "assistant" ({text}), "call" ({name, args,
  * id}), "result" ({name, output, id}). */
-export function events(messages: readonly unknown[], system?: string | null, onUnknown: OnUnknown = "raise"): Event[] {
+export function events(messages: Iterable<unknown>, system?: string | null, onUnknown: OnUnknown = "raise"): Event[] {
+  return readEvents(messages, system, onUnknown, false);
+}
+
+/**
+ * events(), and with `keyOrder` argument strings parsed with integer-like keys kept in their written
+ * order (marked; the monitor's walk unmarks them), as Python's json.loads keeps them.
+ */
+export function readEvents(messages: Iterable<unknown>, system: string | null | undefined, onUnknown: OnUnknown, keyOrder: boolean): Event[] {
   const out: Event[] = [];
   if (system) out.push(["system", { text: system }]);
   const names = new Map<string, string>();
   let seen = 0;
-  messages.forEach((raw, idx) => {
+  if (typeof messages === "string" || !isIterable(messages) || isPlainObject(messages)) {
+    unknown(-1, {}, onUnknown, `the transcript is a ${pyType(messages)}, not a list of messages`);
+    return out;
+  }
+  let idx = 0;
+  for (const raw of messages) {
     const m = unwrap(asDict(raw));
     const produced: [string, Dict][] = [];
-    one(m, names, produced);
+    one(m, names, produced, keyOrder);
     const known = produced.length > 0 || isEmpty(m);
     if (!known) unknown(idx, m, onUnknown);
     if (known) seen++;
     for (const e of produced) if (e[0] !== "skip") out.push(e as Event);
-  });
-  if (messages.length && !seen)
-    unknown(-1, { messages: messages.length }, onUnknown, "no message in the transcript was recognized");
+    idx++;
+  }
+  if (idx && !seen) unknown(-1, { messages: idx }, onUnknown, "no message in the transcript was recognized");
   return out;
+}
+
+function isIterable(v: unknown): v is Iterable<unknown> {
+  return v !== null && v !== undefined && typeof (v as { [Symbol.iterator]?: unknown })[Symbol.iterator] === "function";
+}
+
+/** The name Python would give the type of a value that is not a list of messages. */
+function pyType(v: unknown): string {
+  if (v === null || v === undefined) return "NoneType";
+  if (typeof v === "string") return "str";
+  if (typeof v === "boolean") return "bool";
+  if (typeof v === "bigint") return "int";
+  if (typeof v === "number") return Number.isInteger(v) ? "int" : "float";
+  if (isPlainObject(v)) return "dict";
+  if (typeof v === "object") return (v as object).constructor?.name ?? "object";
+  return typeof v;
 }
 
 const LC_CLASSES: Readonly<Record<string, string>> = {
@@ -88,12 +126,12 @@ function get(m: Dict, key: string): any {
   return m[key] ?? null;
 }
 
-function one(m: Dict, names: Map<string, string>, out: [string, Dict][]): void {
+function one(m: Dict, names: Map<string, string>, out: [string, Dict][], keyOrder: boolean): void {
   const mtype = get(m, "type");
   if (mtype === "function_call" && !("role" in m)) {
     const cid = str(get(m, "call_id") || get(m, "id") || "");
     names.set(cid, str(get(m, "name") || ""));
-    out.push(["call", { name: get(m, "name"), args: args(get(m, "arguments")), id: cid || null }]);
+    out.push(["call", { name: get(m, "name"), args: args(get(m, "arguments"), keyOrder), id: cid || null }]);
     return;
   }
   if (mtype === "function_call_output" && !("role" in m)) {
@@ -141,14 +179,17 @@ function one(m: Dict, names: Map<string, string>, out: [string, Dict][]): void {
     if (blocks !== null) {
       t = text(blocks.filter((b) => blockCall(b) === null && blockResult(b, new Map()) === null));
       for (const b of blocks) {
-        const call = blockCall(b);
+        const call = blockCall(b, keyOrder);
         if (call !== null) calls.push(call);
       }
     } else t = text(content);
-    const toolCalls = get(m, "tool_calls");
-    if (Array.isArray(toolCalls)) for (const tc of toolCalls) calls.push(toolCall(tc));
-    const fc = get(m, "function_call");
-    if (isPlainObject(fc)) calls.push({ name: get(fc, "name"), args: args(get(fc, "arguments")), id: null });
+    const extra = get(m, "additional_kwargs");
+    const raw: Dict = isPlainObject(extra) && !truthy(get(m, "tool_calls")) && !calls.length ? extra : {};
+    // LangChain keeps the provider's raw calls in additional_kwargs; read them when tool_calls is empty
+    const toolCalls = or(get(m, "tool_calls"), get(raw, "tool_calls"));
+    if (Array.isArray(toolCalls)) for (const tc of toolCalls) calls.push(toolCall(tc, keyOrder));
+    const fc = or(get(m, "function_call"), get(raw, "function_call"));
+    if (isPlainObject(fc)) calls.push({ name: get(fc, "name"), args: args(get(fc, "arguments"), keyOrder), id: null });
     t = strip(sub(INLINE_CALLS, "", t));
     if (t) out.push(["assistant", { text: t }]);
     for (const c of calls) {
@@ -160,28 +201,43 @@ function one(m: Dict, names: Map<string, string>, out: [string, Dict][]): void {
   }
 }
 
+/** Python's `a or b`. */
+function or(a: unknown, b: unknown): any {
+  return truthy(a) ? a : b;
+}
+
 function pick(d: Dict, keys: string[], fallback: unknown): any {
   for (const k of keys) if (k in d) return d[k];
   return fallback;
 }
 
-function toolCall(raw: unknown): Dict {
+function toolCall(raw: unknown, keyOrder: boolean): Dict {
   const tc = asDict(raw);
+  const custom = get(tc, "custom");
+  // OpenAI custom tools: free-form input instead of JSON arguments
+  if (isPlainObject(custom)) return { name: get(custom, "name"), args: args(get(custom, "input"), keyOrder), id: get(tc, "id") };
   const fn = get(tc, "function");
-  if (typeof fn === "string") return { name: fn, args: args(pick(tc, ["args", "arguments"], null)), id: get(tc, "id") };
+  if (typeof fn === "string") return { name: fn, args: args(pick(tc, ["args", "arguments"], null), keyOrder), id: get(tc, "id") };
   if (fn !== null && !isPlainObject(fn)) {
-    return { name: (fn as Dict).name ?? null, args: args((fn as Dict).arguments ?? null), id: get(tc, "id") };
+    return { name: (fn as Dict).name ?? null, args: args((fn as Dict).arguments ?? null, keyOrder), id: get(tc, "id") };
   }
   const f: Dict = isPlainObject(fn) ? fn : tc;
   const a = "arguments" in f ? f.arguments : "args" in f ? f.args : "input" in f ? f.input : {};
-  return { name: get(f, "name"), args: args(a), id: get(tc, "id") };
+  return { name: get(f, "name"), args: args(a, keyOrder), id: get(tc, "id") };
 }
 
-function blockCall(b: unknown): Dict | null {
+// Anthropic blocks that call a tool: a client tool, a remote MCP server's tool, a server tool (web search)
+const CALL_BLOCKS = new Set(["tool_use", "mcp_tool_use", "server_tool_use"]);
+const RESULT_BLOCKS = new Set(["tool_result", "mcp_tool_result"]);
+
+function blockCall(b: unknown, keyOrder = false): Dict | null {
   if (!isPlainObject(b)) return null;
-  if (b.type === "tool_use") return { name: get(b, "name"), args: truthy(b.input) ? b.input : {}, id: get(b, "id") };
+  if (typeof b.type === "string" && CALL_BLOCKS.has(b.type)) {
+    const a = args(get(b, "input"), keyOrder);
+    return { name: get(b, "name"), args: truthy(a) ? a : {}, id: get(b, "id") };
+  }
   const fc = get(b, "functionCall") || get(b, "function_call");
-  if (isPlainObject(fc)) return { name: get(fc, "name"), args: args(get(fc, "args")), id: get(fc, "id") };
+  if (isPlainObject(fc)) return { name: get(fc, "name"), args: args(get(fc, "args"), keyOrder), id: get(fc, "id") };
   const tu = get(b, "toolUse");
   if (isPlainObject(tu)) return { name: get(tu, "name"), args: truthy(tu.input) ? tu.input : {}, id: get(tu, "toolUseId") };
   return null;
@@ -189,7 +245,7 @@ function blockCall(b: unknown): Dict | null {
 
 function blockResult(b: unknown, names: Map<string, string>): Dict | null {
   if (!isPlainObject(b)) return null;
-  if (b.type === "tool_result") {
+  if (typeof b.type === "string" && RESULT_BLOCKS.has(b.type)) {
     const cid = get(b, "tool_use_id");
     return { name: names.get(str(cid || "")) ?? "tool", output: text(get(b, "content")), id: cid };
   }
@@ -203,11 +259,12 @@ function blockResult(b: unknown, names: Map<string, string>): Dict | null {
   return null;
 }
 
-function args(a: unknown): unknown {
+function args(a: unknown, keyOrder: boolean): unknown {
   if (typeof a === "string") {
     if (!strip(a)) return {};
     try {
-      return loads(a);
+      // checkRun (keyOrder) reads arguments as beforeCall does: written key order, exact large integers
+      return loads(a, { keyOrder, bigInts: keyOrder });
     } catch {
       return { _raw: a };
     }

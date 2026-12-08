@@ -156,15 +156,15 @@ test("deep arguments and numeric strings", () => {
   assert.ok(d.checks[0]!.status === "sourced" && d.checks[1]!.status === "unsourced");
 });
 
-test(
-  "a 50,000-deep JSON string argument",
-  { skip: "differs from Python: json.loads raises RecursionError so the arg becomes _raw (allow); JSON.parse parses it and the 64-level cap flags it unchecked (warn)" },
-  () => {
-    const m = new RunMonitor();
-    m.beforeCall("t", { x: 1 });
-    assert.equal(m.beforeCall("t", "[".repeat(50_000) + "]".repeat(50_000)).action, "allow");
-  },
-);
+test("a 50,000-deep JSON string argument is too deep to check", () => {
+  // Python up to 3.13 cannot parse it and reports the whole argument (where "t"); JSON.parse reads it
+  // and the walk stops at 64 levels, so `where` names the path there. The verdict is the same.
+  const m = new RunMonitor();
+  m.beforeCall("t", { x: 1 });
+  const d = m.beforeCall("t", "[".repeat(50_000) + "]".repeat(50_000));
+  assert.equal(d.action, "warn");
+  assert.equal(d.findings[0]!.type, "unchecked");
+});
 
 test("integer ids match quoted ids but not amounts", () => {
   const m = new RunMonitor();

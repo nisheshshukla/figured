@@ -13,7 +13,7 @@
   "keywords": ["llm", "agents", "guardrails", "tool-calling", "provenance", "prompt-injection", "hallucination", "grounding", "evaluation", "online-eval"],
   "type": "module",
   "sideEffects": false,
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=22" },
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
   "types": "./dist/esm/index.d.ts",

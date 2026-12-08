@@ -7,7 +7,7 @@
  * `checkRun` replays a finished transcript (an offline or trace-level eval).
  */
 
-import { events, type OnUnknown } from "./formats.ts";
+import { readEvents, type OnUnknown } from "./formats.ts";
 import { AgentPolicy, RunMonitor, RunReport, type AgentPolicyOptions } from "./monitor.ts";
 import { str } from "../py.ts";
 
@@ -26,13 +26,15 @@ export interface CheckRunOptions {
  * "ignore", so an unreadable transcript is never reported as clean.
  */
 export function checkRun(
-  messages: readonly unknown[],
+  messages: Iterable<unknown>,
   policy?: AgentPolicy | AgentPolicyOptions | null,
-  options: CheckRunOptions = {},
+  options: CheckRunOptions | null = {},
 ): RunReport {
+  options ??= {};
   const monitor = new RunMonitor(policy, { tools: options.tools ?? null });
   if (options.system) monitor.system(options.system);
-  for (const [kind, ev] of events(messages, null, options.onUnknown ?? "raise")) {
+  // argument strings keep integer-like keys in their written order, as beforeCall reads a string
+  for (const [kind, ev] of readEvents(messages, null, options.onUnknown ?? "raise", true)) {
     if (kind === "system") monitor.system(ev.text);
     else if (kind === "user") monitor.user(ev.text);
     else if (kind === "assistant") monitor.assistant(ev.text);

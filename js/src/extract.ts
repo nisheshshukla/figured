@@ -98,13 +98,15 @@ function matchNumber(text: string, start: RegExpExecArray): RegExpExecArray | nu
 
 /**
  * Every number-like token in reading order: thousands separators, decimals, scientific notation,
- * currency symbols, scale words, percent markers, and ranges such as "40 to 50 million".
+ * currency symbols, scale words, percent markers, and ranges such as "40 to 50 million". With a
+ * `limit`, only the first `limit` of them.
  */
-export function extractNumbers(text: string): Figure[] {
+export function extractNumbers(text: string, limit: number | null = null): Figure[] {
   const out: Figure[] = [];
   let pos = 0;
   let start: RegExpExecArray | null;
   while ((start = search(START, text, pos)) !== null) {
+    if (limit !== null && out.length >= limit) break;
     const m = matchNumber(text, start);
     if (m === null) {
       pos = start.index + start[0].length;
