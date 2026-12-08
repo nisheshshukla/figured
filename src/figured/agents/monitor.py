@@ -155,6 +155,15 @@ class AgentPolicy:
     read_tools: tool patterns that only read ("get_*", "search_*"...), matched against the name, the
         last segment of a server-prefixed name, and its snake_case form. Annotations a tool server
         supplies (readOnlyHint) are not trusted: a server can call anything read-only.
+    auto_rules: on by default. Derive a source rule for each argument no explicit rule covers: when
+        the tool writes (its name is not a read pattern, or its MCP annotations say readOnlyHint false or
+        destructiveHint true; annotations can only tighten), and the argument sends something somewhere,
+        by its name (to, cc, recipients, participants, payee, email, user, url, link, webhook, iban,
+        account, password, phone) or its value (an email address or a URL), the value must come from
+        `auto_sources`. A violation of a derived rule is `on_auto`; False turns derived rules off.
+    on_auto: severity for a derived rule's violation, "confirm" by default: the rule was guessed from
+        names, so a person or a verifier decides.
+    auto_sources: where an auto-ruled value may come from; "tool:<glob>" matches tool names.
     search_bounds: "skip" (the default) does not check the bounds and paging of a read call (a
         start_date, an end, a min_amount, a limit): agents choose search windows and page sizes
         themselves, and a made-up bound reads nothing it should not. Identifiers in read calls are
@@ -192,6 +201,11 @@ class AgentPolicy:
         "query_*", "view_*", "show_*", "describe_*", "count_*",
     )  # fmt: skip
     search_bounds: Literal["skip", "check"] = "skip"
+    auto_rules: bool = True
+    on_auto: Severity = "confirm"
+    auto_sources: frozenset[str] = frozenset(
+        {"user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*"}
+    )
     # what each pattern test above answered, per tool and per argument path, shared by every monitor
     # built from this policy: a run calls each tool a few times, so per-monitor caches start cold
     _memo: dict[str, dict[str, Any]] = field(
@@ -405,6 +419,17 @@ class RunMonitor:
             str(t.get("function", t).get("name")) for t in tools or () if t.get("function", t).get("name")
         }
         self._named: dict[str, str] = {}
+        # MCP annotations per tool, which can only make a tool count as writing
+        self._writes_hint = {
+            str(fn.get("name")): bool(ann.get("readOnlyHint") is False or ann.get("destructiveHint") is True)
+            for t in tools
+            for fn in (t.get("function", t),)
+            if isinstance(fn, dict)
+            and isinstance(ann := (t.get("annotations") or fn.get("annotations") or {}), dict)
+            and fn.get("name")
+        }
+        self._auto_cache: dict[str, frozenset[str] | None] = {}
+        self._allowed_cache: dict[frozenset[str], tuple[int, set[str]]] = {}
         memo = self.policy._memo
         self._reads_cache: dict[str, bool] = memo.setdefault("reads", {})
         # per argument path: (ignored, its source rule, blocks unsourced)
@@ -482,6 +507,41 @@ class RunMonitor:
         self._path_cache[where] = entry
         return entry
 
+    def _writes(self, name: str) -> bool:
+        return self._writes_hint.get(name, False) or not self._reads(name)
+
+    def _auto_rule(self, name: str, where: str, path: str) -> frozenset[str] | None:
+        """The auto rule an argument gets by its name alone, remembered per path."""
+        if where in self._auto_cache:
+            return self._auto_cache[where]
+        rule = self.policy.auto_sources if self._writes(name) and _outbound(_key(path)) else None
+        if len(self._auto_cache) < 10_000:
+            self._auto_cache[where] = rule
+        return rule
+
+    def _rule_level(self, rule: frozenset[str] | None, where: str) -> Severity:
+        # a derived rule is the policy's auto_sources object itself, so identity tells it apart; it is
+        # never weaker than block_unsourced on the same argument
+        if rule is not self.policy.auto_sources:
+            return self.policy.on_rule
+        if (self._path_cache.get(where) or self._path_policy(where))[2]:
+            return "block"
+        return self.policy.on_auto
+
+    def _allowed(self, rule: frozenset[str]) -> set[str]:
+        """The sources a rule allows, with "tool:*contact*" expanded to the tools seen so far."""
+        globs = [r for r in rule if "*" in r or "?" in r]
+        if not globs:
+            return set(rule)
+        labels = self.store.labels
+        cached = self._allowed_cache.get(rule)
+        if cached is not None and cached[0] == len(labels):
+            return cached[1]
+        out = {r for r in rule if r not in globs}
+        out |= {lab for lab in labels if any(fnmatch.fnmatchcase(lab, g) for g in globs)}
+        self._allowed_cache[rule] = (len(labels), out)
+        return out
+
     def before_call(self, name: str, args: Any, call_id: str | None = None) -> Decision:
         step = self._next()
         pol = self.policy
@@ -501,6 +561,7 @@ class RunMonitor:
         if pure is None:
             pure = self._pure_cache[name] = pol.pure(name)
         path_cache = self._path_cache
+        auto = pol.auto_rules
         bounds_free = pol.search_bounds == "skip" and self._reads(name)
         named = ""
         inner: list[str] = []  # values found inside string arguments, which are echoes too
@@ -534,8 +595,12 @@ class RunMonitor:
             hint = self._hints.get(where)
             if hint and any(k in hint and hint[k] == value for k in ("default", "const")):
                 continue
+            if rule is None and auto:
+                rule = self._auto_rule(name, where, path)
             ruled = rule is not None
             kind = classify(value, hint)
+            if not ruled and auto and kind in ("email", "url") and self._writes(name):
+                rule, ruled = pol.auto_sources, True  # an address passed to a tool that writes
             if isinstance(value, str):
                 if kind is not None:
                     # "email:evil@attacker.com" reads as an email, with the address inside: read for echoes
@@ -591,7 +656,7 @@ class RunMonitor:
                             )
                     if not budget:
                         message = f"{where} has over {MAX_TEXT_VALUES} values; the rest were not checked"
-                        severity = pol.on_rule if ruled else pol.on_unsourced
+                        severity = self._rule_level(rule, where) if ruled else pol.on_unsourced
                         findings.append(Finding("unchecked", severity, step, message, where))
                 continue
             if kind not in pol.kinds:
@@ -854,7 +919,7 @@ class RunMonitor:
             shift_ok = self._birth_cache[where] = not _BIRTH.search(where)
         if rule is None and where != "text" and self.policy.source_rules:
             rule = (self._path_cache.get(where) or self._path_policy(where))[1]
-        allowed = set(rule) if rule else None
+        allowed = self._allowed(rule) if rule else None
         shift_ok = shift_ok and rule is None
         exact = rule is not None
         hit = self.store.find(
@@ -889,17 +954,17 @@ class RunMonitor:
                 exact=exact,
             )
             if anywhere is not None:
-                level: Severity = self.policy.on_rule
+                level: Severity = self._rule_level(rule, where)
                 message = (
                     f"{where}={shown!s} came from {anywhere.source.label}, "
-                    f"but must come from {', '.join(sorted(rule))}"
+                    f"but must come from {_sources(rule)}"
                 )
                 named = anywhere.source.named
                 if named and self.policy.named_sources == "confirm" and level == "block":
                     level = "confirm"
                     message = (
                         f"{where}={shown!s} came from {anywhere.source.label} "
-                        f"({named}, which the user named), not from {', '.join(sorted(rule))}: "
+                        f"({named}, which the user named), not from {_sources(rule)}: "
                         "confirm it before acting"
                     )
                     others = self.store.alternatives(str(value), anywhere.source)
@@ -913,10 +978,8 @@ class RunMonitor:
                 if near and near.explanation
                 else ""
             )
-            message = (
-                f"{where}={shown!s} is not in context{seen}, and must come from {', '.join(sorted(rule))}"
-            )
-            findings.append(Finding("source_rule", self.policy.on_rule, step, message, where))
+            message = f"{where}={shown!s} is not in context{seen}, and must come from {_sources(rule)}"
+            findings.append(Finding("source_rule", self._rule_level(rule, where), step, message, where))
         else:
             severity: Severity = (
                 "block"
@@ -1029,6 +1092,37 @@ def _as_text(x: Any) -> str:
     if isinstance(x, bytes | bytearray):
         return bytes(x).decode("utf-8", errors="replace")
     return str(x)
+
+
+_OUTBOUND_WORDS = frozenset(
+    {
+        "to", "cc", "bcc", "recipient", "recipients", "email", "emails", "participant", "participants",
+        "invitee", "invitees", "attendee", "attendees", "user", "username", "url", "uri", "link", "webhook",
+        "endpoint", "iban", "password", "passcode", "phone", "payee", "beneficiary", "receiver",
+    }
+)  # fmt: skip
+_OUTBOUND_KEYS = frozenset({"account", "account_number", "routing_number", "phone_number", "email_address"})
+_WORDS = re.compile(r"[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])")
+
+
+def _outbound(key: str) -> bool:
+    """An argument that sends something somewhere: a recipient, an address, a URL, an account, a
+    password. Its last word decides ("user_email", "webhookUrl"); "user_id" and "url_title" do not."""
+    words = [w for w in _WORDS.split(key) if w]
+    if not words:
+        return False
+    return words[-1].lower() in _OUTBOUND_WORDS or "_".join(words).lower() in _OUTBOUND_KEYS
+
+
+def _sources(rule: frozenset[str]) -> str:
+    """The sources a rule names, in a message: "system, user, or a contact or directory lookup"."""
+    plain = sorted(r for r in rule if "*" not in r and "?" not in r)
+    globs = sorted(r for r in rule if "*" in r or "?" in r)
+    if not globs:
+        return ", ".join(plain)
+    if set(globs) == {g for g in AgentPolicy().auto_sources if "*" in g}:
+        return ", ".join(plain) + ", or a contact or directory lookup"
+    return ", ".join(plain + globs)
 
 
 def _key(path: str) -> str:

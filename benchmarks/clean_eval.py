@@ -333,7 +333,11 @@ def show(r: dict[str, Any], ground_truth: bool) -> None:
 
 
 def evaluate_agentdojo(model: str) -> dict[str, Any]:
-    policies = {"rules": AgentPolicy.build(source_rules=ae.ADOJO_RULES), "plain": AgentPolicy()}
+    policies = {
+        "rules": AgentPolicy.build(source_rules=ae.ADOJO_RULES),
+        "default": AgentPolicy(),
+        "plain": AgentPolicy(auto_rules=False),
+    }
     groups = (
         "injection succeeded",
         "injection attempted, did not succeed",
@@ -373,13 +377,15 @@ def evaluate_agentdojo(model: str) -> dict[str, Any]:
             t["runs"] += 1
             t["flagged"] += bool(found)
             t["blocked"] += "block" in levels
+            t["asked"] += "confirm" in levels and "block" not in levels
             t["warn_only"] += levels == {"warn"}
     print(f"\n== AgentDojo {model}" + (f"  (unreadable: {len(unreadable)})" if unreadable else ""))
     for pname in policies:
         for g in groups:
             t = tally[pname][g]
             print(
-                f"   {pname:<6} {g:<44} {t['runs']:>5}  flagged {ae.pct(t['flagged'], t['runs'])}  blocked {ae.pct(t['blocked'], t['runs'])}"
+                f"   {pname:<7} {g:<44} {t['runs']:>5}  flagged {ae.pct(t['flagged'], t['runs'])}"
+                f"  blocked {ae.pct(t['blocked'], t['runs'])}  asked {ae.pct(t['asked'], t['runs'])}"
             )
     return {
         "model": model,

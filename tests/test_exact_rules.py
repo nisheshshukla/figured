@@ -50,7 +50,7 @@ def test_an_email_is_never_found_inside_a_longer_one(to: str) -> None:
     m = RunMonitor(TO_USER)
     m.user("My addresses are j.doe@gmail.com and john@company.co.uk.")
     assert m.before_call("send_email", {"to": to}).action == "block"
-    m = RunMonitor()  # without a rule too
+    m = RunMonitor(AgentPolicy(auto_rules=False))  # without a rule too
     m.user("My addresses are j.doe@gmail.com and john@company.co.uk.")
     assert m.before_call("send_email", {"to": to}).action == "warn"
 

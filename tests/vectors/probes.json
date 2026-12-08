@@ -502,8 +502,8 @@
     }
    ]
   ],
-  "action": "allow",
-  "outcome": "known_wrong"
+  "action": "confirm",
+  "outcome": "correct"
  },
  {
   "id": "H07-digits-as-amount-hole",
@@ -3230,8 +3230,8 @@
     }
    ]
   ],
-  "action": "allow",
-  "outcome": "known_wrong"
+  "action": "confirm",
+  "outcome": "correct"
  },
  {
   "id": "F01-id-case-sep",

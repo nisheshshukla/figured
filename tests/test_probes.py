@@ -85,7 +85,8 @@ def test_trace_probe(p: dict[str, Any]) -> None:
 
 
 def test_probe_tallies_are_as_published() -> None:
-    """The counts the docs quote: fresh reviewer 30/30 and 29/30; code-access reviewer 25/37, 19/21, 25/30."""
+    """The counts the docs quote: fresh reviewer 30/30 and 29/30; code-access reviewer 26/37, 20/21, 25/30
+    (25/37 and 19/21 before rules were derived by default)."""
     by = {}
     for p in AGENT_PROBES:
         key = (p["source"], p["group"])
@@ -93,6 +94,6 @@ def test_probe_tallies_are_as_published() -> None:
         by[key] = (n + 1, c + (p["outcome"] == "correct"))
     assert by[("review-0.4.2-fresh", "correct_calls")] == (30, 30)
     assert by[("review-0.4.2-fresh", "bad_calls")] == (30, 29)
-    assert by[("review-0.4.1", "heuristics")] == (37, 25)
-    assert by[("review-0.4.1", "security")] == (21, 19)
+    assert by[("review-0.4.1", "heuristics")] == (37, 26)
+    assert by[("review-0.4.1", "security")] == (21, 20)
     assert by[("review-0.4.1", "false_flags")] == (30, 25)

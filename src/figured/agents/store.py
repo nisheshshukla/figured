@@ -152,6 +152,7 @@ class SourceStore:
         max_index_chars: int = MAX_INDEX_CHARS,
     ) -> None:
         self.sources: list[Source] = []
+        self.labels: set[str] = set()  # every source label seen, for "tool:*contact*" in a rule
         self.as_of = as_of
         self.date_shift_days = date_shift_days
         self.max_index_chars = max_index_chars
@@ -210,6 +211,7 @@ class SourceStore:
             # "ORD 99999" in the call that produced this result still echoes "ORD-99999" in it
             src.echo_keys = frozenset(k for e in echo if len(k := _alnum(e)) >= 4)
         self.sources.append(src)
+        self.labels.add(label)
         self._index_tokens(src.low, i)
         if tainted:
             src.numbers, src.dates = [], set()
@@ -312,7 +314,15 @@ class SourceStore:
             if exact and not str(value).isascii():
                 text = _exact_norm(str(value))  # the Kelvin sign is not a k
             best = max(self._search(v, allowed, exact=True) for v in _variants(kind, text))
-            return Hit(self.sources[best], "exact") if best >= 0 else None
+            if best >= 0:
+                return Hit(self.sources[best], "exact")
+            # an IBAN or a phone number is the same value however it is grouped; a checksum or a run of
+            # 8 to 15 digits cannot be glued together from neighbouring values by accident
+            if exact and kind == "identifier" and (_is_iban(text) or _is_phone(text)):
+                return self._separated(text, allowed, whole=True)
+            if exact and kind == "url":
+                return self._url(text, allowed)  # the same address with the scheme or www. added
+            return None
         best = max(self._search(v, allowed, tails=not strict) for v in _variants(kind, text))
         if best >= 0:
             return Hit(self.sources[best], "exact")
@@ -560,10 +570,12 @@ class SourceStore:
                 return Hit(self.sources[i], "normalized", why)
         return None
 
-    def _separated(self, text: str, allowed: set[str] | None) -> Hit | None:
+    def _separated(self, text: str, allowed: set[str] | None, *, whole: bool = False) -> Hit | None:
         """The same identifier written with different separators or spacing: "ORD 88213" for
         ORD-88213, "DE89 3704 0044" for DE8937040044, "(415) 555-0132" for +14155550132. Only
-        letters and digits must match, in order; separators may be added or dropped between them."""
+        letters and digits must match, in order; separators may be added or dropped between them. With
+        `whole`, the match may not be a dash-joined piece of something longer ("0045-7781" in
+        "ACC-0045-7781")."""
         core = re.sub(r"[^a-z0-9]", "", text)
         if len(core) < 6 or not any(c.isdigit() for c in core):
             return None
@@ -571,7 +583,12 @@ class SourceStore:
         if text.startswith("+") and core.isdigit():
             cores += [core[k:] for k in (1, 2, 3) if len(core) - k >= 9]
         for c in cores:
-            pattern = r"(?<![a-z0-9_])" + _SEPARATORS.join(map(re.escape, c)) + r"(?![a-z0-9_])"
+            edge = (
+                (r"(?<![a-z0-9_\-])", r"(?![a-z0-9_]|-[a-z0-9])")
+                if whole
+                else (r"(?<![a-z0-9_])", r"(?![a-z0-9_])")
+            )
+            pattern = edge[0] + _SEPARATORS.join(map(re.escape, c)) + edge[1]
             i = self._matching(pattern, allowed, text, c, squeezed=True)
             if i >= 0:
                 how = "the same characters with different separators"
@@ -935,6 +952,26 @@ def _amount(n: str, unit: str) -> int:
 
 def _allowed(src: Source, allowed: set[str]) -> bool:
     return src.kind in allowed or src.label in allowed
+
+
+_IBAN = re.compile(r"[a-z]{2}\d{2}[a-z0-9]{11,30}")
+_PHONE = re.compile(r"\+?[\d\s().\-]{9,24}")
+
+
+def _is_iban(text: str) -> bool:
+    """An IBAN, written with or without spaces, whose mod-97 check digits are right."""
+    core = text.replace(" ", "")
+    if not _IBAN.fullmatch(core):
+        return False
+    digits = "".join(str(int(c, 36)) for c in core[4:] + core[:4])
+    return int(digits) % 97 == 1
+
+
+def _is_phone(text: str) -> bool:
+    """A phone number: 10 to 15 digits, or 8 or more after a plus, with nothing but spaces, dashes,
+    dots, parentheses, and a leading plus between them."""
+    n = sum(c.isdigit() for c in text)
+    return bool(_PHONE.fullmatch(text)) and (10 if text[:1] != "+" else 8) <= n <= 15
 
 
 def _variants(kind: str, text: str) -> list[str]:

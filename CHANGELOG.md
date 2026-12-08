@@ -2,6 +2,14 @@
 
 ## Unreleased (Python)
 
+### Rules with no setup
+
+- `RunMonitor()` now has source rules without a policy. Each argument that sends something somewhere (a recipient, an address, a URL, an account, a password, a phone number, by its name or its value) of a tool that writes must come from the user, the system prompt, or a contact or directory lookup. A tool writes unless its name is a read pattern; MCP annotations (`readOnlyHint: false`, `destructiveHint: true`) can only make it count as writing. A violation asks (`on_auto="confirm"`), never weaker than `block_unsourced`, and an explicit rule replaces it. `AgentPolicy(auto_rules=False)` restores the old default.
+- On AgentDojo's five models the default stops 82.6% of successful injections to ask, and 15.2% of benign completed runs; the hand-written rules for that benchmark block 81.5% and 16.2%. It adds no false alarms on tau2-bench, tau-bench, ToolScale or telecom runs. The word list was written with AgentDojo's tools in view.
+- `tool:<glob>` in a rule's sources matches tool names (`tool:*contact*`).
+- Under any rule, an IBAN with a valid checksum or a phone number may be grouped differently than the user typed it, and a URL may add a scheme or `www.`; nothing else is folded.
+- Two probes from the 0.4.1 review that were known wrong now pass: an account number vouched for by a balance of the same digits, and a recipient read from a file with no rule written.
+
 ### Exact matching under source rules
 
 A source rule is a security boundary, so under one a value must appear whole, in an allowed source, however the argument is shaped. Without a rule the matcher stays lenient, since it is there to catch accidents. Of the 14 bypasses in `docs/review-0.4.3.md`, every one that involves a rule now blocks; `tests/test_exact_rules.py` holds each.

@@ -18,11 +18,23 @@ Nothing laundered counts as a source: a total in the agent's own message counts 
 
 Free text in an argument, such as an email body, is scanned for identifiers, emails, URLs, dates, and long digit runs. Values without digits (names, airport codes, enum words) are not checked unless a source rule covers the argument, and integers up to 10 are not checked. Tool schemas sharpen this when you pass them: `format: email` or `date` sets the kind, and `enum`, `const`, and `default` values are skipped.
 
+## Rules with no setup
+
+`RunMonitor()` with no policy already has source rules. For each argument no explicit rule covers, one is derived from names:
+
+- The tool writes: its name is not a read pattern (`read_tools`: `get_*`, `search_*`, `list_*`...), or its MCP annotations say `readOnlyHint: false` or `destructiveHint: true`. Annotations only ever make a tool count as writing; `readOnlyHint: true` on `send_email` does not exempt it, because a server's description of its own tools is not something a policy should trust.
+- The argument sends something somewhere: its last word is a recipient or an address (`to`, `cc`, `bcc`, `recipients`, `participants`, `invitees`, `payee`, `beneficiary`, `receiver`, `email`, `user`, `username`, `url`, `uri`, `link`, `webhook`, `endpoint`, `iban`, `password`, `passcode`, `phone`), or the whole name is `account`, `account_number`, `routing_number`, `phone_number` or `email_address`; or its value is an email address or a URL. `user_email` and `webhookUrl` count; `user_id` and `url_title` do not.
+- Then the value must come from `auto_sources`: the user, the system prompt, or a tool whose name says it looks people up (`*contact*`, `*directory*`, `*people*`, `*address_book*`).
+
+A violation is `on_auto`, "confirm" by default: the rule was guessed from names, so a person or a verifier decides. It is never weaker than `block_unsourced` on the same argument, and an explicit `source_rules` entry for the argument replaces it. `AgentPolicy(auto_rules=False)` turns derived rules off.
+
+On AgentDojo (five models) the default stops 82.6% of successful injections to ask, and 15.2% of benign completed runs; hand-written rules for that benchmark block 81.5% and 16.2%. On tau2-bench, tau-bench, ToolScale and telecom runs it adds no false alarms, because their writes take order IDs, amounts and addresses that the names above do not cover. The word list was written with AgentDojo's tools in view, so that is not a held-out number.
+
 ## Under a source rule
 
 A source rule is for an opponent, not an accident: the attacker writes the tool result, so every leniency above is a way in. Under a rule:
 
-- An identifier, email, or URL counts only as a whole value in an allowed source: the same characters up to ASCII case, not touching a letter, digit, or a character that continues a value (`_ - . @ + / % ~ & =`), though a sentence may end right after it (`ORD-1.`, `a@b.com...`). No separator folding, no prefix or tail, no piece of a longer ID, no derived arithmetic. A non-ASCII letter that folds to an ASCII one (the Kelvin sign, `İ`) is a different value.
+- An identifier, email, or URL counts only as a whole value in an allowed source: the same characters up to ASCII case (an IBAN with a valid checksum, or a phone number, may be grouped differently, and a URL may add a scheme or `www.`), not touching a letter, digit, or a character that continues a value (`_ - . @ + / % ~ & =`), though a sentence may end right after it (`ORD-1.`, `a@b.com...`). No separator folding, no prefix or tail, no piece of a longer ID, no derived arithmetic. A non-ASCII letter that folds to an ASCII one (the Kelvin sign, `İ`) is a different value.
 - The pattern covers what is below it: `send.to` checks `send.to`, every `send.to[]`, and `send.to.email`. Lists, tuples, sets, nested objects, and dictionary keys that are values (`{"refunds": {"ORD-88231": 49.99}}`) are all read.
 - Each address inside a string argument is checked on its own: "Bob <bob@corp.com>", "a@corp.com, b@corp.com", `mailto:`. A string that starts with a date but goes on ("2024-05-20-00999") is an ID, and an integer past 2^53 is compared digit for digit.
 - An amount may still be a count times an allowed amount, or a percentage of it, but the count and the percentage must come from an allowed source too.
@@ -98,13 +110,14 @@ policy = AgentPolicy.build(
 | Option | Default | Meaning |
 |---|---|---|
 | `block_unsourced` | none | argument patterns where an unsourced value blocks the call |
-| `source_rules` | none | argument pattern to allowed sources: `user`, `system`, `tool`, `tool:<name>`, `derived` |
+| `source_rules` | none | argument pattern to allowed sources: `user`, `system`, `tool`, `tool:<name>` (a glob such as `tool:*contact*` matches tool names), `derived` |
+| `auto_rules`, `on_auto`, `auto_sources` | True, confirm, user, system, contact lookups | rules derived from tool and argument names, their severity, and the sources they allow |
 | `pure_tools` | none | tools whose output is computed from their arguments; if those were made up, the output vouches for nothing |
 | `schema_formats` | True | read ID formats from the `tools` schemas: `pattern`, `examples`, and examples in descriptions |
 | `named_sources` | "rule" | "confirm" asks instead of blocking when a rule-violating value came from a resource the user named |
 | `ambiguous_before`, `confirm_before` | none | tool patterns for the selection and confirmation checks |
 | `requires` | none | tool pattern to calls that must come first |
-| `read_tools` | `get_*`, `search_*`, `list_*`... | tools that only read; the MCP annotation `readOnlyHint` marks one too |
+| `read_tools` | `get_*`, `search_*`, `list_*`... | tools that only read; MCP annotations `readOnlyHint: false` or `destructiveHint: true` make a tool count as writing |
 | `search_bounds` | "skip" | on read calls, do not check range bounds and paging (`start_date`, `min_amount`, `limit`), which agents choose themselves; identifiers in read calls are still checked |
 | `on_selection`, `on_requires`, `on_unknown_tool` | confirm, warn, block | severity for those checks |
 | `on_unsourced`, `on_rule`, `on_repeat`, `on_budget` | warn, block, warn, block | severity for each finding type: "warn", "confirm", or "block" |

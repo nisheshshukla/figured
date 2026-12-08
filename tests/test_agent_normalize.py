@@ -174,4 +174,7 @@ def test_source_rules_check_strings_without_digits() -> None:
     assert d.action == "block" and d.checks[0].status == "violation"
     m.user("Set my password to hunter two please")
     assert m.before_call("update_password", {"password": "hunter two"}).action == "allow"
-    assert RunMonitor().before_call("update_password", {"password": "new_password"}).checks == ()
+    # without a rule, a string without digits is not checked; the default derives one for a password
+    plain = RunMonitor(AgentPolicy(auto_rules=False))
+    assert plain.before_call("update_password", {"password": "new_password"}).checks == ()
+    assert RunMonitor().before_call("update_password", {"password": "new_password"}).action == "confirm"
