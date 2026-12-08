@@ -64,6 +64,7 @@ allowed-confusables = ["−", "–", "—", "÷", "±", "×"]
 "src/figured/judge.py" = ["E501"]
 "tests/*" = ["RUF012"]
 "tests/test_hostile.py" = ["RUF001", "RUF012"]  # look-alike letters and digits are the point
+"tests/test_exact_rules.py" = ["RUF001", "RUF012"]
 "benchmarks/*" = ["E501"]
 
 [tool.mypy]

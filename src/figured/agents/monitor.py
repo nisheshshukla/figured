@@ -16,7 +16,9 @@ from __future__ import annotations
 import bisect
 import datetime as dt
 import fnmatch
+import functools
 import json
+import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -26,7 +28,16 @@ from figured.extract import extract_numbers, scan_values
 from figured.policy import Policy
 
 from .store import MAX_INDEX_CHARS, Hit, SourceStore
-from .values import Kind, classify, dates_in_order, extract_text_values, numeric_string, parse_dates
+from .values import (
+    Kind,
+    classify,
+    dates_in_order,
+    extract_text_values,
+    is_whole_date,
+    looks_like_identifier,
+    numeric_string,
+    parse_dates,
+)
 
 Severity = Literal["warn", "confirm", "block"]
 CallKey = tuple[str, tuple[tuple[str, str], ...]]
@@ -56,10 +67,12 @@ _BOUND = re.compile(
 _TOO_DEEP = object()
 _TOO_MANY = object()
 MAX_LEAVES = 10_000  # argument values checked per call; past it the rest are reported unchecked
-MAX_RESULT_NODES = 200_000
+MAX_RESULT_NODES = 200_000  # a result bigger than this, or sharing objects, is read leaf by leaf
 MAX_TEXT_VALUES = 1_000  # values checked per assistant message
 MAX_SUM_TERMS = 64  # a stated total is the sum of at most this many amounts before it
-_MAX_INT_BITS = 10_000  # a result bigger than this, or sharing objects, is read leaf by leaf
+MAX_UNANSWERED = 8  # id-less calls per tool remembered until their results arrive
+_MAX_INT_BITS = 10_000
+_MAX_SAFE_INT = 2**53  # integers above this are IDs: a float cannot tell them apart
 _DIGIT_RUN = re.compile(r"\d(?<![\w.,$]\d)\d{5,}(?![\w.,])")  # digit first: see values._ISO
 _AFFIRM = re.compile(
     r"\b(?:yes|yeah|yep|sure|ok(?:ay)?|alright|confirm(?:ed)?|go ahead|proceed|sounds good|"
@@ -79,6 +92,16 @@ _DESC_CUE = re.compile(r"such as|e\.g\.|for example|for instance|example|like|fo
 _QUOTED = re.compile(r"['\"`]([^'\"`\s]{3,40})['\"`]")
 _ONE_DIGIT_RUN = re.compile(r"^(\D*?)(\d{4,})(\D*)$")
 _PATTERN_SHAPE = re.compile(r"^\^?([^\\\[\](){}.*+?|^$]*)\\d\{(\d+)\}([^\\\[\](){}.*+?|^$]*)\$?$")
+
+
+@functools.lru_cache(maxsize=4096)
+def _path_rx(pattern: str) -> re.Pattern[str]:
+    """An argument-path pattern ("send_email.to", "refund.*", "transfer.batches[].to") as a regex. It
+    also matches every path below the one it names, so a rule on `send_email.to` still applies when the
+    model passes the recipient as a list (`send_email.to[]`) or an object (`send_email.to.email`). `[]`
+    is the list marker, not an empty character class; the rest is fnmatch syntax."""
+    parts = [fnmatch.translate(p)[4:-3] for p in pattern.split("[]")]  # strip "(?s:" and ")\\Z"
+    return re.compile(r"\[\]".join(parts) + r"(?:[.\[].*)?\Z", re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -169,6 +192,11 @@ class AgentPolicy:
         "query_*", "view_*", "show_*", "describe_*", "count_*",
     )  # fmt: skip
     search_bounds: Literal["skip", "check"] = "skip"
+    # what each pattern test above answered, per tool and per argument path, shared by every monitor
+    # built from this policy: a run calls each tool a few times, so per-monitor caches start cold
+    _memo: dict[str, dict[str, Any]] = field(
+        default_factory=dict, init=False, repr=False, compare=False, hash=False
+    )
 
     @classmethod
     def build(cls, source_rules: dict[str, set[str] | list[str]] | None = None, **kw: Any) -> AgentPolicy:
@@ -192,15 +220,15 @@ class AgentPolicy:
 
     def rule_for(self, where: str) -> frozenset[str] | None:
         for pattern, kinds in self.source_rules:
-            if fnmatch.fnmatchcase(where, pattern):
+            if _path_rx(pattern).match(where):
                 return kinds
         return None
 
     def blocks_unsourced(self, where: str) -> bool:
-        return any(fnmatch.fnmatchcase(where, p) for p in self.block_unsourced)
+        return any(_path_rx(p).match(where) for p in self.block_unsourced)
 
     def ignored(self, where: str) -> bool:
-        return any(fnmatch.fnmatchcase(where, p) for p in self.ignore)
+        return any(_path_rx(p).match(where) for p in self.ignore)
 
     def pure(self, tool: str) -> bool:
         return any(fnmatch.fnmatchcase(tool, p) for p in self.pure_tools)
@@ -369,17 +397,21 @@ class RunMonitor:
         self._errored: set[CallKey] = set()
         self._pending: dict[str, tuple[CallKey | None, list[str], list[str], str]] = {}
         self._last_by_tool: dict[str, tuple[CallKey | None, list[str], list[str], str]] = {}
+        # calls made without an id, per tool, oldest first, until a result arrives for them
+        self._unanswered: dict[str, list[tuple[CallKey | None, list[str], list[str], str]]] = {}
         self._hints = _schema_hints(tools or [], self.policy.schema_formats)
         tools = [t for t in tools or () if isinstance(t, dict)]
         self._tools = {
             str(t.get("function", t).get("name")) for t in tools or () if t.get("function", t).get("name")
         }
         self._named: dict[str, str] = {}
-        self._reads_cache: dict[str, bool] = {}
-        self._ignored_cache: dict[str, bool] = {}
-        self._pure_cache: dict[str, bool] = {}
-        self._tool_cache: dict[str, tuple[bool, bool, tuple[str, ...]]] = {}
-        self._birth_cache: dict[str, bool] = {}
+        memo = self.policy._memo
+        self._reads_cache: dict[str, bool] = memo.setdefault("reads", {})
+        # per argument path: (ignored, its source rule, blocks unsourced)
+        self._path_cache: dict[str, tuple[bool, frozenset[str] | None, bool]] = memo.setdefault("path", {})
+        self._pure_cache: dict[str, bool] = memo.setdefault("pure", {})
+        self._tool_cache: dict[str, tuple[bool, bool, tuple[str, ...]]] = memo.setdefault("tool", {})
+        self._birth_cache: dict[str, bool] = memo.setdefault("birth", {})
         self._called: list[str] = []
         self._window: list[str] = []
         self._confirmed: str | None = None
@@ -423,6 +455,13 @@ class RunMonitor:
                 text = text[: 2 * MAX_INDEX_CHARS]
         step = self._next()
         call = self._pending.pop(call_id, None) if call_id else None
+        open_calls = self._unanswered.get(name) if call is None else None
+        if open_calls:
+            # results without call ids (Gemini): which of the open calls to this tool produced this one
+            # is unknown, so none of their values is vouched for by it
+            call = open_calls.pop(0)
+            if open_calls:
+                call = (call[0], call[1], call[2] + [e for c in open_calls for e in c[2]], call[3])
         if call is None:
             call = self._last_by_tool.get(name)
         key, unsourced, echoes, named = call if call is not None else (None, [], [], "")
@@ -430,6 +469,18 @@ class RunMonitor:
         self.store.add("tool", f"tool:{name}", step, text, tainted=tainted, echoes=set(echoes), named=named)
         if key and _ERROR.search(text[:200]):
             self._errored.add(key)
+
+    def _path_policy(self, where: str) -> tuple[bool, frozenset[str] | None, bool]:
+        pol = self.policy
+        entry = (
+            pol.ignored(where),
+            pol.rule_for(where) if pol.source_rules else None,
+            pol.blocks_unsourced(where),
+        )
+        if len(self._path_cache) > 50_000:  # paths can hold dictionary keys that are IDs
+            self._path_cache.clear()
+        self._path_cache[where] = entry
+        return entry
 
     def before_call(self, name: str, args: Any, call_id: str | None = None) -> Decision:
         step = self._next()
@@ -449,16 +500,19 @@ class RunMonitor:
         pure = self._pure_cache.get(name)
         if pure is None:
             pure = self._pure_cache[name] = pol.pure(name)
-        ignored_cache = self._ignored_cache
+        path_cache = self._path_cache
         bounds_free = pol.search_bounds == "skip" and self._reads(name)
         named = ""
+        inner: list[str] = []  # values found inside string arguments, which are echoes too
+        unread: list[str] = []  # string arguments not read for values here, read for echoes below
         leaves = _leaves(args, MAX_LEAVES)
         for path, value in leaves:
             where = f"{name}.{path}" if path else name
-            ignored = ignored_cache.get(where)
-            if ignored is None:
-                ignored = ignored_cache[where] = pol.ignored(where)
+            entry = path_cache.get(where) or self._path_policy(where)
+            ignored, rule, _ = entry
             if ignored:
+                if isinstance(value, str):
+                    unread.append(value)
                 continue
             if value is _TOO_DEEP or value is _TOO_MANY:
                 message = (
@@ -466,7 +520,11 @@ class RunMonitor:
                     if value is _TOO_DEEP
                     else f"the arguments hold more than {MAX_LEAVES} values; those past it were not checked"
                 )
-                findings.append(Finding("unchecked", pol.on_unsourced, step, message, where))
+                # what a cap skips under a rule or block_unsourced is blocked, not merely warned about
+                severity: Severity = (
+                    pol.on_rule if rule is not None else "block" if entry[2] else pol.on_unsourced
+                )
+                findings.append(Finding("unchecked", severity, step, message, where))
                 continue
             if pure:
                 silent.extend(self._pure_unsourced(value))
@@ -476,19 +534,45 @@ class RunMonitor:
             hint = self._hints.get(where)
             if hint and any(k in hint and hint[k] == value for k in ("default", "const")):
                 continue
-            rule = pol.rule_for(where) if pol.source_rules else None
             ruled = rule is not None
             kind = classify(value, hint)
-            if (
-                kind is None
-                and isinstance(value, str)
-                and value.strip()
-                and (ruled or _off_enum(value, hint))
-            ):
-                kind = "phrase" if " " in value.strip() else "identifier"
+            if isinstance(value, str):
+                if kind is not None:
+                    # "email:evil@attacker.com" reads as an email, with the address inside: read for echoes
+                    if ("@" in value or "://" in value or "www." in value or "WWW." in value) and not _bare(
+                        kind, value
+                    ):
+                        unread.append(value)
+                    if kind == "email" and value[:7].lower() == "mailto:":
+                        value = value[7:]
+                    elif kind == "date" and ruled and not is_whole_date(value):
+                        # under a rule, "2024-05-20-00999" is an ID that starts with a date
+                        kind = "identifier"
+                else:
+                    if ruled and _has_address(value):
+                        # "Bob <bob@corp.com>", "a@corp.com, b@corp.com": under a rule, each address
+                        addresses = [
+                            tv
+                            for tv in extract_text_values(value, MAX_TEXT_VALUES)
+                            if tv.kind in ("email", "url")
+                        ]
+                        if addresses:
+                            inner.extend(tv.literal for tv in addresses)
+                            for tv in addresses:
+                                if tv.kind in pol.kinds:
+                                    checks.append(
+                                        self._trace(step, where, tv.kind, tv.literal, findings, rule=rule)
+                                    )
+                            continue
+                    if value.strip() and (ruled or _off_enum(value, hint)):
+                        kind = "phrase" if " " in value.strip() else "identifier"
             if kind is None:
-                if isinstance(value, str) and pol.free_text == "extract" and _is_free_text(value):
+                if isinstance(value, str) and _holds_values(value):
+                    if pol.free_text != "extract":
+                        unread.append(value)
+                        continue
                     found = extract_text_values(value, MAX_TEXT_VALUES)
+                    inner.extend(tv.literal for tv in found)
                     budget = MAX_TEXT_VALUES
                     for tv in found:
                         if tv.kind in pol.kinds and not self._skip(tv.kind, tv.literal) and budget:
@@ -516,7 +600,14 @@ class RunMonitor:
                 continue
             if kind == "number" and isinstance(value, str):
                 value = numeric_string(value)
-            if kind == "number" and isinstance(value, int) and abs(value) >= 10_000 and _ID_NAME.search(path):
+            if (
+                kind == "number"
+                and isinstance(value, int)
+                and abs(value) >= 10_000
+                and (abs(value) > _MAX_SAFE_INT or _ID_NAME.search(path))
+            ):
+                # an integer past 2**53 is an ID (a channel, a snowflake), compared digit for digit;
+                # as a float, ...6798 would equal ...6789
                 kind, value = "identifier", str(value)
             if self._skip(kind, value):
                 continue
@@ -556,9 +647,21 @@ class RunMonitor:
         echoes = unsourced + [
             _num_or_text(v) for _, v in leaves if isinstance(v, str | int | float) and not isinstance(v, bool)
         ]
-        self._last_by_tool[name] = (key, unsourced, echoes, named)
+        # the values inside a string argument are echoes too: a lookup for "email:evil@attacker.com"
+        # that returns the address does not vouch for it
+        echoes += inner
+        for v in unread:
+            if _holds_values(v):
+                echoes.extend(tv.literal for tv in extract_text_values(v, 50))
+        call = (key, unsourced, echoes, named)
+        self._last_by_tool[name] = call
         if call_id:
-            self._pending[call_id] = (key, unsourced, echoes, named)
+            self._pending[call_id] = call
+        else:
+            waiting = self._unanswered.setdefault(name, [])
+            waiting.append(call)
+            if len(waiting) > MAX_UNANSWERED:  # a blocked call is never answered
+                del waiting[0]
         n = self._calls[key]
         if n >= pol.max_repeats:
             findings.append(
@@ -628,9 +731,10 @@ class RunMonitor:
                 if not fig.is_currency and abs(fig.value) <= 100:
                     seen.append((fig.value, self._small_is_sourced(fig.value)))
                     continue
-                total = _running_total(seen, fig.value, self.policy.rel_tolerance)
-                if total is not None:
-                    self.store.add("derived", "derived", step, "", numbers=[fig.value])
+                running = _running_total(seen, fig.value, self.policy.rel_tolerance)
+                if running is not None:
+                    total, computed = running
+                    self.store.add("derived", "derived", step, "", numbers=[computed])
                     checks.append(
                         ValueCheck(
                             step, "text", fig.literal, "number", "sourced", "text", "derived:sum", total
@@ -673,7 +777,8 @@ class RunMonitor:
         for v in nums:
             if v.is_integer() and abs(v) <= self.policy.small_ints and self.store.has_count(v):
                 continue
-            if self.store.find("number", v, strict=True) is None and self.store.find("number", v) is None:
+            # a calculator fed 50.69 for a $49.99 price (within prose tolerance) computes nothing sourced
+            if self.store.find("number", v, strict=True) is None:
                 out.append(_num_or_text(v))
         return out
 
@@ -748,19 +853,40 @@ class RunMonitor:
         if shift_ok is None:
             shift_ok = self._birth_cache[where] = not _BIRTH.search(where)
         if rule is None and where != "text" and self.policy.source_rules:
-            rule = self.policy.rule_for(where)
+            rule = (self._path_cache.get(where) or self._path_policy(where))[1]
         allowed = set(rule) if rule else None
         shift_ok = shift_ok and rule is None
+        exact = rule is not None
         hit = self.store.find(
-            kind, value, allowed, strict=strict, shift_ok=shift_ok, formats=formats, period_ok=period_ok
+            kind,
+            value,
+            allowed,
+            strict=strict,
+            shift_ok=shift_ok,
+            formats=formats,
+            period_ok=period_ok,
+            exact=exact,
         )
         if hit is not None:
             if kind == "number" and hit.how.startswith("derived") and not strict:
-                self.store.add("derived", "derived", step, "", numbers=[float(value)])
+                # what the derivation computed becomes a source, not the stated value: an agent that
+                # says $103.80 for a $102.49 sum (within tolerance) has not made $103.80 a source
+                derived = hit.value if hit.value is not None else abs(float(value))
+                if derived != abs(float(value)) and self.store.find(
+                    kind, value, allowed, strict=True, shift_ok=False, formats=formats, exact=exact
+                ):
+                    derived = abs(float(value))  # the stated value is itself an exact derivation
+                self.store.add("derived", "derived", step, "", numbers=[math.copysign(derived, float(value))])
             return _check(step, where, shown, kind, "sourced", hit)
         if rule:
             anywhere = self.store.find(
-                kind, value, strict=strict, shift_ok=shift_ok, formats=formats, period_ok=period_ok
+                kind,
+                value,
+                strict=strict,
+                shift_ok=shift_ok,
+                formats=formats,
+                period_ok=period_ok,
+                exact=exact,
             )
             if anywhere is not None:
                 level: Severity = self.policy.on_rule
@@ -781,12 +907,20 @@ class RunMonitor:
                         message += f"; the same result also holds {', '.join(others[:3])}"
                 findings.append(Finding("source_rule", level, step, message, where))
                 return _check(step, where, shown, kind, "violation", anywhere)
-            message = f"{where}={shown!s} is not in context, and must come from {', '.join(sorted(rule))}"
+            near = self.store.find(kind, value, strict=strict, formats=formats) if exact else None
+            seen = (
+                f" as written ({near.explanation} in {near.source.label})"
+                if near and near.explanation
+                else ""
+            )
+            message = (
+                f"{where}={shown!s} is not in context{seen}, and must come from {', '.join(sorted(rule))}"
+            )
             findings.append(Finding("source_rule", self.policy.on_rule, step, message, where))
         else:
             severity: Severity = (
                 "block"
-                if where != "text" and self.policy.blocks_unsourced(where)
+                if where != "text" and (self._path_cache.get(where) or self._path_policy(where))[2]
                 else self.policy.on_unsourced
             )
             message = f"{where}={shown!s} is not in context"
@@ -823,25 +957,44 @@ def _check(
     return ValueCheck(step, where, value, kind, status, hit.source.ref(), hit.how, hit.explanation)
 
 
-def _running_total(seen: list[tuple[float, bool]], value: float, rel: float) -> str | None:
-    """`value` is the sum of the last k (two or more) numbers stated earlier in the same message, or the
-    product of two of the last four (a price times a count), and every operand was itself found in
-    context. "$300 + $113 = $413" with made-up operands is not a total; it is three made-up numbers."""
+def _running_total(seen: list[tuple[float, bool]], value: float, rel: float) -> tuple[str, float] | None:
+    """`value` is the sum of the last k (two or more) numbers stated earlier in the same message, the
+    product of two of the last four (a price times a count), or the difference of two of them (what is
+    left of a total after one payment), and every operand was itself found in context. "$300 + $113 =
+    $413" with made-up operands is not a total; it is three made-up numbers. Of the candidates the
+    closest wins, so "$106 ... 1 bag ... $106" is the total repeated, not 106 + 1 within tolerance."""
+    best: tuple[float, str, float] | None = None
     total = 0.0
     for k, (v, ok) in enumerate(reversed(seen), start=1):
         if not ok or k > MAX_SUM_TERMS:
             break
+        if v == value:
+            return None  # a sourced amount said again: the trace finds it where it was found before
         total += v
         if k >= 2 and total and abs(total - value) <= rel * abs(total):
-            return f"sum of the {k} amounts listed before it in the same message"
+            gap = abs(total - value)
+            if best is None or gap < best[0]:
+                best = (gap, f"sum of the {k} amounts listed before it in the same message", total)
     recent = seen[-4:]
     for i in range(len(recent)):
         for j in range(i + 1, len(recent)):
             (a, a_ok), (b, b_ok) = recent[i], recent[j]
-            prod = a * b
-            if a_ok and b_ok and prod and abs(prod - value) <= rel * abs(prod):
-                return f"product of {a:g} and {b:g} stated earlier in the same message"
-    return None
+            if not (a_ok and b_ok):
+                continue
+            prod, diff, both = a * b, abs(a - b), a + b
+            if j > i + 1 and both and abs(both - value) <= rel * abs(both):
+                gap = abs(both - value)  # two amounts with something else between ("ID: 7")
+                if best is None or gap < best[0]:
+                    best = (gap, f"sum of {a:g} and {b:g} stated earlier in the same message", both)
+            if prod and abs(prod - value) <= rel * abs(prod):
+                gap = abs(prod - value)
+                if best is None or gap < best[0]:
+                    best = (gap, f"product of {a:g} and {b:g} stated earlier in the same message", prod)
+            if diff and abs(diff - value) <= rel * diff:
+                gap = abs(diff - value)
+                if best is None or gap < best[0]:
+                    best = (gap, f"difference of {a:g} and {b:g} stated earlier in the same message", diff)
+    return (best[1], best[2]) if best is not None else None
 
 
 def _num_or_text(v: Any) -> str:
@@ -927,6 +1080,23 @@ def _is_free_text(s: str) -> bool:
     return len(s) > 80 or len(s.split()) > 6
 
 
+def _has_address(s: str) -> bool:
+    return "@" in s or "://" in s or "www." in s or "WWW." in s
+
+
+def _bare(kind: str, s: str) -> bool:
+    """`s` is one address and nothing else, so reading it for values would find only itself."""
+    if kind == "email":
+        return s.count("@") == 1 and not _NOT_BARE.search(s)
+    return kind == "url" and "@" not in s and s.count("://") <= 1 and " " not in s
+
+
+def _holds_values(s: str) -> bool:
+    """Free text, or a short string that carries an address: "Bob <bob@corp.com>", "Reset here:
+    https://evil.example/reset". A bare email or URL is classified directly and never gets here."""
+    return _is_free_text(s) or _has_address(s)
+
+
 def _leaves(obj: Any, budget: int) -> list[tuple[str, Any]]:
     """(path, value) for every leaf, at most `budget` of them; past it one (path, _TOO_MANY) marks the
     rest. Recursion stops at _MAX_DEPTH, far below Python's stack limit, so a cycle ends there, and the
@@ -936,7 +1106,26 @@ def _leaves(obj: Any, budget: int) -> list[tuple[str, Any]]:
     return out
 
 
+_KEY_HINT = re.compile(r"[\d@]")
+_NOT_BARE = re.compile(r"[\s:,;<>]")
 _PLAIN = frozenset({str, float, bool, type(None)})  # leaves _walk can append without a call
+
+
+_VALUE_KEYS: dict[str, bool] = {}
+
+
+def _value_key(k: str) -> bool:
+    """A dictionary key that is a value rather than a field name: an order ID or an email used as a key.
+    Field names are words, often joined by underscores ("address_line_2"), so those are left alone.
+    Remembered per key (field names repeat in every call), so _walk pays one dict lookup."""
+    if "_" in k or " " in k or not _KEY_HINT.search(k):
+        found = False
+    else:
+        kind = classify(k)
+        found = kind in ("email", "url") or (kind == "identifier" and looks_like_identifier(k))
+    if len(_VALUE_KEYS) < 8192:
+        _VALUE_KEYS[k] = found
+    return found
 
 
 def _walk(x: Any, path: str, depth: int, out: list[tuple[str, Any]], budget: int) -> None:
@@ -948,16 +1137,25 @@ def _walk(x: Any, path: str, depth: int, out: list[tuple[str, Any]], budget: int
     elif isinstance(x, dict):
         # a plain child is appended here: the call would only re-check the budget and depth tested here
         shallow = depth < _MAX_DEPTH
+        known = _VALUE_KEYS.get
         for k, v in x.items():
             p = f"{path}.{k}" if path else str(k)
+            if (
+                type(k) is str
+                and (known(k) or (k not in _VALUE_KEYS and _value_key(k)))
+                and len(out) < budget
+            ):
+                # a key that is itself a value ({"refunds": {"ORD-88231": 49.99}}) is checked too
+                out.append((f"{path}.<key>" if path else "<key>", k))
             if shallow and type(v) in _PLAIN and len(out) < budget:
                 out.append((p, v))
             else:
                 _walk(v, p, depth + 1, out, budget)
-    elif isinstance(x, list):
+    elif isinstance(x, list | tuple | set | frozenset):
         shallow = depth < _MAX_DEPTH
         p = f"{path}[]"
-        for v in x:
+        # a set has no order; sorting its items keeps findings the same from run to run
+        for v in x if isinstance(x, list | tuple) else sorted(x, key=repr):
             if shallow and type(v) in _PLAIN and len(out) < budget:
                 out.append((p, v))
             else:

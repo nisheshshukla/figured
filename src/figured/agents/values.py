@@ -15,7 +15,9 @@ Kind = Literal["identifier", "email", "url", "date", "number", "phrase"]
 # the lookbehind starts a match only where a local part starts, so a long run without "@" is one
 # linear scan instead of one per character
 EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
-URL = re.compile(r"https?://[^\s<>\"'`)\]}]+", re.IGNORECASE)
+# any scheme (https, ftp, file, s3) or a bare www.; the lookbehind starts a match only where a run of
+# scheme characters starts, so a long word is read once, not once per letter
+URL = re.compile(r"(?<![a-z0-9+.-])(?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>\"'`)\]}\\]+", re.IGNORECASE)
 _TOKEN = re.compile(r"#?[A-Za-z0-9][A-Za-z0-9_\-]*[A-Za-z0-9]|#?[A-Za-z0-9]")
 _MEASURE = re.compile(r"^\d+(?:\.\d+)?-[A-Za-z]+$|^\d+(?:\.\d+)?[A-Za-z]*(?:-\d+(?:\.\d+)?[A-Za-z]*)+$")
 _EXAMPLE = re.compile(r"(?:e\.g\.|for example|for instance|such as|like)[\s:,(\"']*$", re.IGNORECASE)
@@ -68,9 +70,10 @@ _SLASH = re.compile(r"(\d(?<![\d/]\d)\d?)/(\d{1,2})/(\d{2}|\d{4})(?![\d/])")
 _YMD_SLASH = re.compile(r"(\d(?<![\d/]\d)\d{3})/(\d{1,2})/(\d{1,2})(?![\d/])")
 _DMY_DOT = re.compile(r"(\d(?<![\d.]\d)\d?)\.(\d{1,2})\.(\d{4})(?!\d|\.\d)")
 # the lookahead names every month's first letter, so the engine skips other positions without trying
-# all twelve alternatives; it matches exactly what the pattern without it matches
+# all twelve alternatives; the lookbehind keeps a month from starting inside a word ("Kumar 12")
 _MONTH_DAY = re.compile(
-    r"(?=[adfjmnos])" + _MONTH + r"\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?", re.IGNORECASE
+    r"(?=[adfjmnos])(?<![a-z])" + _MONTH + r"\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?",
+    re.IGNORECASE,
 )
 _DAY_MONTH = re.compile(
     r"(\d(?<!\w\w)\d?)(?:st|nd|rd|th)?\s+(?:of\s+)?" + _MONTH + r"\b\.?(?:,?\s+(\d{4}))?", re.IGNORECASE
@@ -175,7 +178,7 @@ def classify(value: Any, hint: dict[str, Any] | None = None) -> Kind | None:
     fmt = (hint or {}).get("format")
     if fmt == "email" or ("@" in s and (EMAIL.fullmatch(s) or _mailbox(s))):
         return "email"
-    if fmt in ("uri", "url") or ("://" in s and URL.fullmatch(s)):
+    if fmt in ("uri", "url") or (("://" in s or "www." in s.lower()) and URL.fullmatch(s)):
         return "url"
     if fmt in ("date", "date-time"):
         return "date"
@@ -191,7 +194,7 @@ def _classify_plain(value: str) -> Kind | None:
         return None
     if "@" in s and (EMAIL.fullmatch(s) or _mailbox(s)):
         return "email"
-    if "://" in s and URL.fullmatch(s):
+    if ("://" in s or "www." in s.lower()) and URL.fullmatch(s):
         return "url"
     return _classify_text(s)
 
@@ -262,6 +265,19 @@ def is_date_literal(s: str) -> bool:
         m = rx.match(s)
         if m and m.end() >= len(s.rstrip(".")) - 9:
             return bool(parse_dates(s))
+    return False
+
+
+def is_whole_date(s: str) -> bool:
+    """`s` is a date (with an optional time) and nothing else: "2024-05-20", "May 5, 2024",
+    "2024-05-20T14:00:00Z", but not "2024-05-20-00999", which is an ID that starts with a date."""
+    s = s.strip().rstrip(".")
+    if _ISO_DATETIME.match(s):
+        return True
+    for rx in (_ISO, _SLASH, _YMD_SLASH, _DMY_DOT, _MONTH_DAY, _DAY_MONTH):
+        m = rx.match(s)
+        if m and m.end() == len(s):
+            return True
     return False
 
 
@@ -462,10 +478,10 @@ def extract_text_values(text: str, limit: int | None = None) -> list[TextValue]:
         (_INTL, True),
         (_CJK, "月" in text),
     )
-    for n, m in enumerate(URL.finditer(text) if "://" in text else ()):
+    for n, m in enumerate(URL.finditer(text) if "://" in text or "www." in low else ()):
         if n >= cap:
             break
-        lit = m.group(0).rstrip(".,;:!?")
+        lit = m.group(0).rstrip(".,;:!?*")
         found.append(TextValue("url", lit, lit, m.start(), m.start() + len(lit)))
         taken.append((m.start(), m.start() + len(lit)))
     settle()

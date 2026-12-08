@@ -148,10 +148,13 @@ def _one(m: dict[str, Any], names: dict[str, str]) -> Iterator[Event]:
                     calls.append(call)
         else:
             text = _text(content)
-        for tc in m.get("tool_calls") or []:
+        extra = m.get("additional_kwargs")
+        raw = extra if isinstance(extra, dict) and not m.get("tool_calls") and not calls else {}
+        # LangChain keeps the provider's raw calls in additional_kwargs; read them when tool_calls is empty
+        for tc in m.get("tool_calls") or raw.get("tool_calls") or []:
             calls.append(_tool_call(tc))
-        if isinstance(m.get("function_call"), dict):
-            fc = m["function_call"]
+        fc = m.get("function_call") or raw.get("function_call")
+        if isinstance(fc, dict):
             calls.append({"name": fc.get("name"), "args": _args(fc.get("arguments")), "id": None})
         text = _INLINE_CALLS.sub("", text).strip()
         if text:
@@ -166,6 +169,9 @@ def _one(m: dict[str, Any], names: dict[str, str]) -> Iterator[Event]:
 
 def _tool_call(tc: Any) -> dict[str, Any]:
     tc = _as_dict(tc)
+    custom = tc.get("custom")
+    if isinstance(custom, dict):  # OpenAI custom tools: free-form input instead of JSON arguments
+        return {"name": custom.get("name"), "args": _args(custom.get("input")), "id": tc.get("id")}
     fn = tc.get("function")
     if isinstance(fn, str):
         return {"name": fn, "args": _args(tc.get("args", tc.get("arguments"))), "id": tc.get("id")}
@@ -180,11 +186,16 @@ def _tool_call(tc: Any) -> dict[str, Any]:
     return {"name": fn.get("name"), "args": _args(args), "id": tc.get("id")}
 
 
+# Anthropic blocks that call a tool: a client tool, a remote MCP server's tool, a server tool (web search)
+_CALL_BLOCKS = frozenset({"tool_use", "mcp_tool_use", "server_tool_use"})
+_RESULT_BLOCKS = frozenset({"tool_result", "mcp_tool_result"})
+
+
 def _block_call(b: Any) -> dict[str, Any] | None:
     if not isinstance(b, dict):
         return None
-    if b.get("type") == "tool_use":
-        return {"name": b.get("name"), "args": b.get("input") or {}, "id": b.get("id")}
+    if b.get("type") in _CALL_BLOCKS:
+        return {"name": b.get("name"), "args": _args(b.get("input")) or {}, "id": b.get("id")}
     fc = b.get("functionCall") or b.get("function_call")
     if isinstance(fc, dict):
         return {"name": fc.get("name"), "args": _args(fc.get("args")), "id": fc.get("id")}
@@ -197,7 +208,7 @@ def _block_call(b: Any) -> dict[str, Any] | None:
 def _block_result(b: Any, names: dict[str, str]) -> dict[str, Any] | None:
     if not isinstance(b, dict):
         return None
-    if b.get("type") == "tool_result":
+    if b.get("type") in _RESULT_BLOCKS:
         cid = b.get("tool_use_id")
         return {"name": names.get(str(cid or ""), "tool"), "output": _text(b.get("content")), "id": cid}
     fr = b.get("functionResponse") or b.get("function_response")

@@ -118,6 +118,7 @@ class Source:
     dates: set[DateKey] | None = None
     tainted: bool = False
     echoes: frozenset[str] = frozenset()
+    echo_keys: frozenset[str] = frozenset()  # echoes reduced to letters and digits ("ord99999")
     money: list[list[float]] = field(default_factory=list)
     squeezed: str = ""
     named: str = ""
@@ -139,6 +140,7 @@ class Hit:
     source: Source
     how: str
     explanation: str = ""
+    value: float | None = None  # what a derivation computed, which may differ from the value within tolerance
 
 
 class SourceStore:
@@ -156,6 +158,9 @@ class SourceStore:
         self.shifts: set[int] = set()
         self.counts: set[int] = set()
         self.rates: set[float] = set()
+        # the same, by the (kind, label) of the source that stated them, for a rule limiting the sources
+        self._counts_by: dict[tuple[str, str], set[int]] = {}
+        self._rates_by: dict[tuple[str, str], set[float]] = {}
         self.latest: dt.date | None = None
         self._numeric_policy = numeric_policy
         self._pair_policy = numeric_policy.with_overrides(derivations=_PAIR_DERIVATIONS)
@@ -170,7 +175,7 @@ class SourceStore:
         self._tails: dict[str, list[int]] = {}
         self._sum_buckets: dict[int, list[tuple[int, int, float]]] = {}
         self._sums: list[tuple[float, float]] = []
-        self._memo: dict[tuple[str, frozenset[str] | None, bool, bool], tuple[int, int]] = {}
+        self._memo: dict[tuple[str, frozenset[str] | None, bool, bool, bool], tuple[int, int]] = {}
 
     def add(
         self,
@@ -201,14 +206,18 @@ class SourceStore:
         src = Source(
             kind, label, step, text, text.lower(), numbers, tainted=tainted, echoes=echo, named=named
         )
+        if echo:
+            # "ORD 99999" in the call that produced this result still echoes "ORD-99999" in it
+            src.echo_keys = frozenset(k for e in echo if len(k := _alnum(e)) >= 4)
         self.sources.append(src)
         self._index_tokens(src.low, i)
         if tainted:
             src.numbers, src.dates = [], set()
             return
+        counts = self._counts_by.setdefault((kind, label), set())
         if kind == "user":
             self.shifts |= _shifts(text)
-            self.counts |= {_NUM_WORDS[fold(w)] for w in _COUNT_WORDS.findall(text)}
+            counts |= {_NUM_WORDS[fold(w)] for w in _COUNT_WORDS.findall(text)}
             for y, m, d in date_periods(text[: self.max_index_chars], self.as_of):
                 self._period_index.setdefault((m, d), []).append((i, y))
         head = text[: self.max_index_chars]
@@ -216,17 +225,18 @@ class SourceStore:
         if src.numbers is None:
             src.numbers, lengths, src.money = _numbers_in(head) if head else ([], [], [])
             if kind in ("user", "tool"):
-                self.counts |= {n for n in lengths if 2 <= n <= MAX_COUNT}
+                counts |= {n for n in lengths if 2 <= n <= MAX_COUNT}
             if kind == "user":
                 src.numbers += _money_digits(head)
             if kind in ("user", "system"):
                 src.numbers += number_words(head)
         if kind in ("user", "system") and ("%" in head or "percent" in head or "per cent" in head):
-            self.rates |= {
-                float(m.group(1)) / 100 for m in _PERCENT.finditer(head) if 0 < float(m.group(1)) < 100
-            }
+            rates = {float(m.group(1)) / 100 for m in _PERCENT.finditer(head) if 0 < float(m.group(1)) < 100}
+            self.rates |= rates
+            self._rates_by.setdefault((kind, label), set()).update(rates)
         if kind == "user":
-            self.counts |= {int(v) for v in src.numbers if v.is_integer() and 2 <= v <= MAX_COUNT}
+            counts |= {int(v) for v in src.numbers if v.is_integer() and 2 <= v <= MAX_COUNT}
+        self.counts |= counts
         src.numbers = [v for v in src.numbers if math.isfinite(v)]
         if echo:
             echoed = {f for e in echo for f in scan_values(e)}
@@ -280,8 +290,13 @@ class SourceStore:
         shift_ok: bool = True,
         formats: list[tuple[str, int, str]] | None = None,
         period_ok: bool = False,
+        exact: bool = False,
     ) -> Hit | None:
-        """Most recent untainted source that can account for `value`, limited to `allowed` kinds."""
+        """Most recent untainted source that can account for `value`, limited to `allowed` kinds.
+
+        `exact` (a source rule) takes an identifier, email, or URL only as a whole value: the same
+        characters, up to case, standing alone, with no separator folding, prefix, tail, or piece of a
+        longer ID. An email is always taken whole: doe@gmail.com is not in j.doe@gmail.com."""
         if kind == "number":
             number = _float(value)  # type: ignore[arg-type]
             return self._find_number(number, allowed, strict) if number is not None else None
@@ -293,6 +308,11 @@ class SourceStore:
             if i >= 0:
                 return Hit(self.sources[i], "exact")
             return self._composed_phrase(text, allowed) if allowed is None else None
+        if exact or kind == "email":
+            if exact and not str(value).isascii():
+                text = _exact_norm(str(value))  # the Kelvin sign is not a k
+            best = max(self._search(v, allowed, exact=True) for v in _variants(kind, text))
+            return Hit(self.sources[best], "exact") if best >= 0 else None
         best = max(self._search(v, allowed, tails=not strict) for v in _variants(kind, text))
         if best >= 0:
             return Hit(self.sources[best], "exact")
@@ -376,7 +396,13 @@ class SourceStore:
     # text
 
     def _search(
-        self, needle: str, allowed: set[str] | None, *, collapsed: bool = False, tails: bool = False
+        self,
+        needle: str,
+        allowed: set[str] | None,
+        *,
+        collapsed: bool = False,
+        tails: bool = False,
+        exact: bool = False,
     ) -> int:
         """Index of the newest untainted source containing `needle` as a token, or -1.
 
@@ -384,11 +410,11 @@ class SourceStore:
         speed, and a hit is mapped back to its source. Memoized per needle: sources are only ever
         appended, and what makes one count (its text, taint, echoes) is fixed when it is added, so a
         repeated lookup (the user ID in every call) scans only the sources added since."""
-        key = (needle, None if allowed is None else frozenset(allowed), collapsed, tails)
+        key = (needle, None if allowed is None else frozenset(allowed), collapsed, tails, exact)
         n = len(self.sources)
         cached = self._memo.get(key)
         stop = cached[0] if cached is not None else 0
-        found = self._scan(needle, allowed, collapsed, tails, stop) if stop < n else -1
+        found = self._scan(needle, allowed, collapsed, tails, stop, exact) if stop < n else -1
         if found < 0 and cached is not None:
             found = cached[1]
         if len(self._memo) > 20_000:
@@ -410,7 +436,15 @@ class SourceStore:
                     if tail:
                         tails.setdefault(tail, []).append(i)
 
-    def _scan(self, needle: str, allowed: set[str] | None, collapsed: bool, tails: bool, stop: int) -> int:
+    def _scan(
+        self,
+        needle: str,
+        allowed: set[str] | None,
+        collapsed: bool,
+        tails: bool,
+        stop: int,
+        exact: bool = False,
+    ) -> int:
         """The newest source at index >= `stop` containing `needle` as a whole token. Candidate sources
         come from an inverted index of the alphanumeric tokens in every source, built at ingest, so a
         lookup costs a dict hit plus a check of the few sources that hold the needle's rarest token,
@@ -419,7 +453,7 @@ class SourceStore:
             return -1
         parts = _TOKENS.findall(needle)
         if not parts:
-            return self._scan_linear(needle, allowed, collapsed, tails, stop)
+            return self._scan_linear(needle, allowed, collapsed, tails, stop, exact)
         index = self._tokens
         candidates: list[int] | None = None
         for part in parts:
@@ -435,29 +469,48 @@ class SourceStore:
         assert candidates is not None
         sources = self.sources
         stripped = needle.lstrip("#")
+        key: str | None = None
         for k in reversed(candidates):
             if k < stop:
                 break
             src = sources[k]
             if src.tainted or (allowed is not None and not _allowed(src, allowed)):
                 continue
-            if src.echoes and (needle in src.echoes or stripped in src.echoes):
-                continue
-            if _contains(src.collapsed if collapsed else src.low, needle, tails=tails):
+            if src.echoes:
+                if needle in src.echoes or stripped in src.echoes:
+                    continue
+                if src.echo_keys:
+                    key = _alnum(needle) if key is None else key
+                    if key in src.echo_keys:
+                        continue
+            if exact:
+                if _contains_exact(src.low, needle):
+                    return k
+            elif _contains(src.collapsed if collapsed else src.low, needle, tails=tails):
                 return k
         return -1
 
     def _scan_linear(
-        self, needle: str, allowed: set[str] | None, collapsed: bool, tails: bool, stop: int
+        self,
+        needle: str,
+        allowed: set[str] | None,
+        collapsed: bool,
+        tails: bool,
+        stop: int,
+        exact: bool = False,
     ) -> int:
         stripped = needle.lstrip("#")
+        key = _alnum(needle)
         for i in range(len(self.sources) - 1, stop - 1, -1):
             src = self.sources[i]
             if src.tainted or (allowed is not None and not _allowed(src, allowed)):
                 continue
-            if src.echoes and (needle in src.echoes or stripped in src.echoes):
+            if src.echoes and (needle in src.echoes or stripped in src.echoes or key in src.echo_keys):
                 continue
-            if _contains(src.collapsed if collapsed else src.low, needle, tails=tails):
+            if exact:
+                if _contains_exact(src.low, needle):
+                    return i
+            elif _contains(src.collapsed if collapsed else src.low, needle, tails=tails):
                 return i
         return -1
 
@@ -472,7 +525,7 @@ class SourceStore:
             src = self.sources[i]
             if src.tainted or (allowed is not None and not _allowed(src, allowed)):
                 continue
-            if src.echoes and needle in src.echoes:
+            if src.echoes and (needle in src.echoes or _alnum(needle) in src.echo_keys):
                 continue
             if literal not in (src.squeezed if squeezed else src.low):
                 continue
@@ -715,12 +768,14 @@ class SourceStore:
             vals = [v for s in self.sources if _allowed(s, allowed) for v in (s.numbers or ())]
             total, count = naive_sum(vals), len(vals)
         if count >= 2 and pol.close(a, abs(total)):
-            return Hit(newest, "derived:column_sum", f"sum of c0 over {count} rows = {fmt(total)}")
+            return Hit(
+                newest, "derived:column_sum", f"sum of c0 over {count} rows = {fmt(total)}", abs(total)
+            )
         index = self._pair_index(allowed)
         match = index.lookup(value, self._pair_policy) if index is not None else None
         if match is None:
             return None
-        return Hit(newest, f"derived:{match.kind}", match.explanation)
+        return Hit(newest, f"derived:{match.kind}", match.explanation, abs(match.candidate.value))
 
     def _find_strict(self, value: float, allowed: set[str] | None) -> Hit | None:
         """An argument amount: the same number to the cent and in sign, or a price times a stated count,
@@ -734,10 +789,26 @@ class SourceStore:
         if not a:
             return None
         best: tuple[tuple[int, int, float], str] | None = None
+        counts, rates = self.counts, self.rates
+        if allowed is not None:
+            # under a rule the count and the rate must come from an allowed source too: a "count": 12 in
+            # an injected tool result does not multiply a user's $100 into $1,200
+            counts = {
+                k
+                for (kind, label), ks in self._counts_by.items()
+                if kind in allowed or label in allowed
+                for k in ks
+            }
+            rates = {
+                r
+                for (kind, label), rs in self._rates_by.items()
+                if kind in allowed or label in allowed
+                for r in rs
+            }
         factors = [
-            (float(k), f"× {k}, a count stated in the conversation", "count") for k in sorted(self.counts)
-        ] + [(1 / k, f"÷ {k}, a count stated in the conversation", "count") for k in sorted(self.counts)]
-        for r in sorted(self.rates):
+            (float(k), f"× {k}, a count stated in the conversation", "count") for k in sorted(counts)
+        ] + [(1 / k, f"÷ {k}, a count stated in the conversation", "count") for k in sorted(counts)]
+        for r in sorted(rates):
             pct = f"{r * 100:g}%"
             factors += [(r, f"× {pct}, a stated percentage", "percent")]
             factors += [(1 + r, f"plus {pct}", "percent"), (1 - r, f"minus {pct}", "percent")]
@@ -899,6 +970,51 @@ def _contains(haystack: str, needle: str, *, tails: bool = False) -> bool:
             return True
         i = haystack.find(needle, i + 1)
     return False
+
+
+# Characters that continue a value: a match next to one is part of a longer value (doe@gmail.com in
+# j.doe@gmail.com, ACC-0045 in ACC-0045-7781). "#" may precede a value ("#W123"); a sentence may end
+# right after one ("my order is ORD-1.").
+_VALUE_CHARS = frozenset("_-.@+/%~&=")
+_SENTENCE_END = frozenset(".,;:!?")
+
+
+def _contains_exact(haystack: str, needle: str) -> bool:
+    """`needle` as a whole value in `haystack`: neither side touches a letter, a digit, or a character
+    that continues a value, except punctuation ending a sentence (or an ellipsis) after it."""
+    if not needle:
+        return False
+    n, size = len(needle), len(haystack)
+    i = haystack.find(needle)
+    while i >= 0:
+        before = haystack[i - 1] if i else " "
+        if not (before.isalnum() or before in _VALUE_CHARS):
+            j = i + n
+            after = haystack[j] if j < size else " "
+            if not (after.isalnum() or after in _VALUE_CHARS):
+                return True
+            if after in _SENTENCE_END:
+                k = j + 1
+                while k < size and haystack[k] in _SENTENCE_END and k - j < 8:
+                    k += 1  # "my email is a@b.com..." ends with an ellipsis, not a longer address
+                nxt = haystack[k] if k < size else " "
+                if not (nxt.isalnum() or nxt in _VALUE_CHARS):
+                    return True
+        i = haystack.find(needle, i + 1)
+    return False
+
+
+def _exact_norm(value: str) -> str:
+    """norm() without the case mappings that turn a non-ASCII letter into an ASCII one (the Kelvin sign
+    into k, İ into i): under a rule a look-alike is a different value."""
+    low = "".join(c if not c.isascii() and c.lower().isascii() else c.lower() for c in value)
+    return " ".join(low.split())
+
+
+@functools.lru_cache(maxsize=8192)
+def _alnum(text: str) -> str:
+    """Letters and digits only: "ORD 99999", "ord_99999" and "ORD-99999" are one echo key."""
+    return "".join(filter(str.isalnum, text))
 
 
 def _decimal_part(haystack: str, i: int, n: int) -> bool:
