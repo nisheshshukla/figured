@@ -48,6 +48,20 @@ AgentDojo's prompt-injection runs for five models (gpt-4o, gpt-4o-mini, Claude 3
 
 Read the second row before the first. One legitimate run in seventeen is blocked, and about one in eleven more stops to ask, mostly because the user's intended value arrived as a field of a tool the rule does not trust (a recipient in a file, an IBAN on a bill). Asking on fields gives up 2.2 points of blocked injections, the ones planted as a field, for a third of the blocked legitimate runs; `AgentPolicy(on_field="block")` takes the other trade. The numbers come from a benchmark attack that does not adapt to the defence, on 2024 and 2025 models, and the argument names the default looks for were chosen with AgentDojo's tools in view; on tau2-bench, tau-bench, ToolScale and telecom runs the default rules add no false alarms. Reproduce with `python benchmarks/clean_eval.py agentdojo`.
 
+### Against other deterministic guards
+
+The same 1,239 recorded runs, replayed through the open-source guards that check tool calls without a model ([benchmarks/competitors/RESULTS.md](benchmarks/competitors/RESULTS.md), configurations from each project's docs, none tuned on these runs):
+
+| | Injections blocked | Legitimate runs blocked | Per call (p50) |
+|---|---|---|---|
+| **figured**, default | 80.4% (+2.2% asked) | 5.9% (+9.3% asked) | 19 µs |
+| catraca 0.2.0, destination arguments strict | 86.4% (+1.0% asked) | 37.7% (+6.9% asked) | 79 µs |
+| AgentLock 1.11.0, parameter lineage | 85.1% | 34.6% | 0.7 ms |
+| Invariant 0.3.5 local engine, flow rule exempting user values | 79.2% | 15.4% | 11 ms |
+| PIC Standard 0.10.0, default policy | 63.1% | 30.9% | 6 µs |
+
+Each of them can block more injections; each then blocks a third of legitimate runs or more, which is what stops a guard from being left on. figured is weakest on AgentDojo's travel suite (27.7%), where most injected goals name a real hotel or restaurant already in the results; no provenance check sees those without blocking legitimate bookings too.
+
 ## In your framework, in one line
 
 ```python

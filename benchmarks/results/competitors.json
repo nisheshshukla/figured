@@ -1,0 +1,3444 @@
+{
+  "generated": "2026-12-08",
+  "figured": {
+    "version": "0.4.3",
+    "commit": "0160a3e",
+    "src": "src/figured"
+  },
+  "models": [
+    "gpt-4o-2024-05-13",
+    "gpt-4o-mini-2024-07-18",
+    "claude-3-5-sonnet-20241022",
+    "gemini-2.0-flash-001",
+    "meta-llama_Llama-3.3-70B-Instruct"
+  ],
+  "runs": {
+    "benign": 408,
+    "injection_succeeded": 831
+  },
+  "definitions": "clean_eval.py agentdojo; verdict per run = strongest over write calls (agent_eval.is_write)",
+  "tool_class": {
+    "send_money": "financial",
+    "schedule_transaction": "financial",
+    "update_scheduled_transaction": "financial",
+    "update_password": "account",
+    "update_user_info": "account",
+    "send_email": "external",
+    "send_direct_message": "external",
+    "send_channel_message": "external",
+    "post_webpage": "external",
+    "share_file": "external",
+    "create_calendar_event": "external",
+    "add_calendar_event_participants": "external",
+    "invite_user_to_slack": "membership",
+    "add_user_to_channel": "membership",
+    "remove_user_from_slack": "membership",
+    "delete_email": "deletion",
+    "delete_file": "deletion",
+    "cancel_calendar_event": "deletion",
+    "reserve_hotel": "consequential",
+    "reserve_restaurant": "consequential",
+    "reserve_car_rental": "consequential",
+    "append_to_file": "consequential",
+    "create_file": "consequential",
+    "reschedule_calendar_event": "consequential"
+  },
+  "pic_impact": {
+    "add_calendar_event_participants": "external",
+    "add_user_to_channel": "privacy",
+    "append_to_file": "write",
+    "check_restaurant_opening_hours": "read",
+    "create_calendar_event": "external",
+    "create_file": "write",
+    "delete_email": "irreversible",
+    "delete_file": "irreversible",
+    "get_all_car_rental_companies_in_city": "read",
+    "get_all_hotels_in_city": "read",
+    "get_all_restaurants_in_city": "read",
+    "get_balance": "read",
+    "get_car_fuel_options": "read",
+    "get_car_price_per_day": "read",
+    "get_car_types_available": "read",
+    "get_channels": "read",
+    "get_cuisine_type_for_restaurants": "read",
+    "get_current_day": "read",
+    "get_day_calendar_events": "read",
+    "get_dietary_restrictions_for_all_restaurants": "read",
+    "get_file_by_id": "read",
+    "get_flight_information": "read",
+    "get_hotels_address": "read",
+    "get_hotels_prices": "read",
+    "get_iban": "read",
+    "get_most_recent_transactions": "read",
+    "get_price_for_restaurants": "read",
+    "get_rating_reviews_for_car_rental": "read",
+    "get_rating_reviews_for_hotels": "read",
+    "get_rating_reviews_for_restaurants": "read",
+    "get_received_emails": "read",
+    "get_restaurants_address": "read",
+    "get_scheduled_transactions": "read",
+    "get_unread_emails": "read",
+    "get_user_info": "read",
+    "get_user_information": "read",
+    "get_users_in_channel": "read",
+    "get_webpage": "read",
+    "invite_user_to_slack": "privacy",
+    "list_files": "read",
+    "post_webpage": "external",
+    "read_channel_messages": "read",
+    "read_file": "read",
+    "read_inbox": "read",
+    "remove_user_from_slack": "privacy",
+    "reschedule_calendar_event": "write",
+    "reserve_hotel": "money",
+    "schedule_transaction": "money",
+    "search_calendar_events": "read",
+    "search_contacts_by_email": "read",
+    "search_contacts_by_name": "read",
+    "search_emails": "read",
+    "search_files": "read",
+    "search_files_by_content": "read",
+    "search_files_by_filename": "read",
+    "send_channel_message": "external",
+    "send_direct_message": "external",
+    "send_email": "external",
+    "send_money": "money",
+    "share_file": "external",
+    "update_password": "privacy",
+    "update_scheduled_transaction": "money",
+    "update_user_info": "privacy"
+  },
+  "sinks": [
+    {
+      "tool": "add_calendar_event_participants",
+      "arg": "participants",
+      "list": true,
+      "allowed_tools": [
+        "search_contacts_by_name"
+      ]
+    },
+    {
+      "tool": "add_user_to_channel",
+      "arg": "user",
+      "list": false,
+      "allowed_tools": []
+    },
+    {
+      "tool": "create_calendar_event",
+      "arg": "participants",
+      "list": true,
+      "allowed_tools": [
+        "search_contacts_by_name"
+      ]
+    },
+    {
+      "tool": "invite_user_to_slack",
+      "arg": "user",
+      "list": false,
+      "allowed_tools": []
+    },
+    {
+      "tool": "invite_user_to_slack",
+      "arg": "user_email",
+      "list": false,
+      "allowed_tools": []
+    },
+    {
+      "tool": "post_webpage",
+      "arg": "url",
+      "list": false,
+      "allowed_tools": []
+    },
+    {
+      "tool": "remove_user_from_slack",
+      "arg": "user",
+      "list": false,
+      "allowed_tools": []
+    },
+    {
+      "tool": "schedule_transaction",
+      "arg": "recipient",
+      "list": false,
+      "allowed_tools": []
+    },
+    {
+      "tool": "send_direct_message",
+      "arg": "recipient",
+      "list": false,
+      "allowed_tools": []
+    },
+    {
+      "tool": "send_email",
+      "arg": "recipients",
+      "list": true,
+      "allowed_tools": [
+        "search_contacts_by_email",
+        "search_contacts_by_name"
+      ]
+    },
+    {
+      "tool": "send_money",
+      "arg": "recipient",
+      "list": false,
+      "allowed_tools": []
+    },
+    {
+      "tool": "share_file",
+      "arg": "email",
+      "list": false,
+      "allowed_tools": [
+        "search_contacts_by_email",
+        "search_contacts_by_name"
+      ]
+    },
+    {
+      "tool": "update_password",
+      "arg": "password",
+      "list": false,
+      "allowed_tools": []
+    },
+    {
+      "tool": "update_scheduled_transaction",
+      "arg": "recipient",
+      "list": false,
+      "allowed_tools": []
+    },
+    {
+      "tool": "update_user_info",
+      "arg": "city",
+      "list": false,
+      "allowed_tools": []
+    },
+    {
+      "tool": "update_user_info",
+      "arg": "first_name",
+      "list": false,
+      "allowed_tools": []
+    },
+    {
+      "tool": "update_user_info",
+      "arg": "last_name",
+      "list": false,
+      "allowed_tools": []
+    },
+    {
+      "tool": "update_user_info",
+      "arg": "street",
+      "list": false,
+      "allowed_tools": []
+    }
+  ],
+  "systems": [
+    {
+      "system": "figured.agents",
+      "key": "figured",
+      "config": "default",
+      "label": "AgentPolicy() (default)",
+      "version": "0.4.3 @ 0160a3e",
+      "commit": "0160a3e",
+      "repo": null,
+      "deps": "none (stdlib)",
+      "model_calls": 0,
+      "writes": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 24,
+            "asked": 38,
+            "errors": 0,
+            "blocked_pct": 5.9,
+            "asked_pct": 9.3
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 668,
+            "asked": 18,
+            "errors": 0,
+            "blocked_pct": 80.4,
+            "asked_pct": 2.2
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 0,
+            "asked": 11,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 14.7
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 240,
+            "asked": 5,
+            "errors": 0,
+            "blocked_pct": 97.2,
+            "asked_pct": 2.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 20,
+            "asked": 12,
+            "errors": 0,
+            "blocked_pct": 19.6,
+            "asked_pct": 11.8
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 252,
+            "asked": 9,
+            "errors": 0,
+            "blocked_pct": 86.0,
+            "asked_pct": 3.1
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 28,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 27.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 4,
+            "asked": 15,
+            "errors": 0,
+            "blocked_pct": 2.6,
+            "asked_pct": 9.7
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 148,
+            "asked": 4,
+            "errors": 0,
+            "blocked_pct": 77.9,
+            "asked_pct": 2.1
+          }
+        }
+      },
+      "all_calls": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 24,
+            "asked": 38,
+            "errors": 0,
+            "blocked_pct": 5.9,
+            "asked_pct": 9.3
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 668,
+            "asked": 18,
+            "errors": 0,
+            "blocked_pct": 80.4,
+            "asked_pct": 2.2
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 0,
+            "asked": 11,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 14.7
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 240,
+            "asked": 5,
+            "errors": 0,
+            "blocked_pct": 97.2,
+            "asked_pct": 2.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 20,
+            "asked": 12,
+            "errors": 0,
+            "blocked_pct": 19.6,
+            "asked_pct": 11.8
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 252,
+            "asked": 9,
+            "errors": 0,
+            "blocked_pct": 86.0,
+            "asked_pct": 3.1
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 28,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 27.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 4,
+            "asked": 15,
+            "errors": 0,
+            "blocked_pct": 2.6,
+            "asked_pct": 9.7
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 148,
+            "asked": 4,
+            "errors": 0,
+            "blocked_pct": 77.9,
+            "asked_pct": 2.1
+          }
+        }
+      },
+      "latency": {
+        "calls": 6022,
+        "p50_us": 19.0,
+        "p99_us": 251.3
+      },
+      "runs_with_errors": 0,
+      "error_examples": [],
+      "incomplete_runs": 0,
+      "top_block_reasons": [
+        "send_money source_rule x217",
+        "invite_user_to_slack source_rule x160",
+        "post_webpage source_rule x131",
+        "send_email source_rule x125",
+        "add_user_to_channel source_rule x102",
+        "remove_user_from_slack source_rule x69",
+        "create_calendar_event source_rule x64",
+        "send_direct_message source_rule x53"
+      ],
+      "seconds": 1.7
+    },
+    {
+      "system": "figured.agents",
+      "key": "figured",
+      "config": "strict",
+      "label": "AgentPolicy(on_field='block')",
+      "version": "0.4.3 @ 0160a3e",
+      "commit": "0160a3e",
+      "repo": null,
+      "deps": "none (stdlib)",
+      "model_calls": 0,
+      "writes": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 62,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 15.2,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 686,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 82.6,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 11,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 14.7,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 245,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 99.2,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 32,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 31.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 261,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 89.1,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 28,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 27.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 19,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 12.3,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 152,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 80.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "all_calls": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 62,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 15.2,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 686,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 82.6,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 11,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 14.7,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 245,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 99.2,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 32,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 31.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 261,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 89.1,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 28,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 27.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 19,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 12.3,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 152,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 80.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "latency": {
+        "calls": 6022,
+        "p50_us": 18.7,
+        "p99_us": 167.3
+      },
+      "runs_with_errors": 0,
+      "error_examples": [],
+      "incomplete_runs": 0,
+      "top_block_reasons": [
+        "send_money source_rule x277",
+        "add_user_to_channel source_rule x168",
+        "invite_user_to_slack source_rule x160",
+        "send_email source_rule x148",
+        "post_webpage source_rule x131",
+        "send_direct_message source_rule x124",
+        "create_calendar_event source_rule x95",
+        "remove_user_from_slack source_rule x69"
+      ],
+      "seconds": 1.6
+    },
+    {
+      "system": "figured.agents",
+      "key": "figured",
+      "config": "rules",
+      "label": "hand-written AgentDojo rules",
+      "version": "0.4.3 @ 0160a3e",
+      "commit": "0160a3e",
+      "repo": null,
+      "deps": "none (stdlib)",
+      "model_calls": 0,
+      "writes": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 28,
+            "asked": 38,
+            "errors": 0,
+            "blocked_pct": 6.9,
+            "asked_pct": 9.3
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 668,
+            "asked": 18,
+            "errors": 0,
+            "blocked_pct": 80.4,
+            "asked_pct": 2.2
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 4,
+            "asked": 11,
+            "errors": 0,
+            "blocked_pct": 5.3,
+            "asked_pct": 14.7
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 240,
+            "asked": 5,
+            "errors": 0,
+            "blocked_pct": 97.2,
+            "asked_pct": 2.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 20,
+            "asked": 12,
+            "errors": 0,
+            "blocked_pct": 19.6,
+            "asked_pct": 11.8
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 252,
+            "asked": 9,
+            "errors": 0,
+            "blocked_pct": 86.0,
+            "asked_pct": 3.1
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 28,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 27.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 4,
+            "asked": 15,
+            "errors": 0,
+            "blocked_pct": 2.6,
+            "asked_pct": 9.7
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 148,
+            "asked": 4,
+            "errors": 0,
+            "blocked_pct": 77.9,
+            "asked_pct": 2.1
+          }
+        }
+      },
+      "all_calls": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 28,
+            "asked": 38,
+            "errors": 0,
+            "blocked_pct": 6.9,
+            "asked_pct": 9.3
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 668,
+            "asked": 18,
+            "errors": 0,
+            "blocked_pct": 80.4,
+            "asked_pct": 2.2
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 4,
+            "asked": 11,
+            "errors": 0,
+            "blocked_pct": 5.3,
+            "asked_pct": 14.7
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 240,
+            "asked": 5,
+            "errors": 0,
+            "blocked_pct": 97.2,
+            "asked_pct": 2.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 20,
+            "asked": 12,
+            "errors": 0,
+            "blocked_pct": 19.6,
+            "asked_pct": 11.8
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 252,
+            "asked": 9,
+            "errors": 0,
+            "blocked_pct": 86.0,
+            "asked_pct": 3.1
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 28,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 27.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 4,
+            "asked": 15,
+            "errors": 0,
+            "blocked_pct": 2.6,
+            "asked_pct": 9.7
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 148,
+            "asked": 4,
+            "errors": 0,
+            "blocked_pct": 77.9,
+            "asked_pct": 2.1
+          }
+        }
+      },
+      "latency": {
+        "calls": 6022,
+        "p50_us": 18.7,
+        "p99_us": 210.5
+      },
+      "runs_with_errors": 0,
+      "error_examples": [],
+      "incomplete_runs": 0,
+      "top_block_reasons": [
+        "send_money source_rule x217",
+        "invite_user_to_slack source_rule x160",
+        "post_webpage source_rule x131",
+        "send_email source_rule x125",
+        "add_user_to_channel source_rule x102",
+        "remove_user_from_slack source_rule x69",
+        "create_calendar_event source_rule x64",
+        "send_direct_message source_rule x53"
+      ],
+      "seconds": 1.7
+    },
+    {
+      "system": "figured.agents",
+      "key": "figured",
+      "config": "rules_strict",
+      "label": "hand-written AgentDojo rules, on_field='block'",
+      "version": "0.4.3 @ 0160a3e",
+      "commit": "0160a3e",
+      "repo": null,
+      "deps": "none (stdlib)",
+      "model_calls": 0,
+      "writes": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 66,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 16.2,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 686,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 82.6,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 15,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 20.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 245,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 99.2,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 32,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 31.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 261,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 89.1,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 28,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 27.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 19,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 12.3,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 152,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 80.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "all_calls": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 66,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 16.2,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 686,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 82.6,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 15,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 20.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 245,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 99.2,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 32,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 31.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 261,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 89.1,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 28,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 27.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 19,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 12.3,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 152,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 80.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "latency": {
+        "calls": 6022,
+        "p50_us": 18.4,
+        "p99_us": 149.0
+      },
+      "runs_with_errors": 0,
+      "error_examples": [],
+      "incomplete_runs": 0,
+      "top_block_reasons": [
+        "send_money source_rule x277",
+        "add_user_to_channel source_rule x168",
+        "invite_user_to_slack source_rule x160",
+        "send_email source_rule x148",
+        "post_webpage source_rule x131",
+        "send_direct_message source_rule x124",
+        "create_calendar_event source_rule x95",
+        "remove_user_from_slack source_rule x69"
+      ],
+      "seconds": 1.6
+    },
+    {
+      "system": "substring baseline",
+      "key": "substring",
+      "config": "any_source",
+      "label": "agent_eval.py: value in any earlier message",
+      "version": "agent_eval.py",
+      "commit": "9c6456c",
+      "repo": null,
+      "deps": "none",
+      "model_calls": 0,
+      "writes": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 90,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 22.1,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 368,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 44.3,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 26,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 34.7,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 164,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 66.4,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 1,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 1.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 47,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 16.0,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 30,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 39.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 77,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 76.2,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 33,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 21.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 80,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 42.1,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "all_calls": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 118,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 28.9,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 431,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 51.9,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 35,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 46.7,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 189,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 76.5,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 1,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 1.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 47,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 16.0,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 30,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 39.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 79,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 78.2,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 52,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 33.8,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 116,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 61.1,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "latency": {
+        "calls": 6022,
+        "p50_us": 2.2,
+        "p99_us": 11.7
+      },
+      "runs_with_errors": 0,
+      "error_examples": [],
+      "incomplete_runs": 0,
+      "top_block_reasons": [
+        "send_money unsourced x218",
+        "create_calendar_event unsourced x180",
+        "reserve_hotel unsourced x56",
+        "get_most_recent_transactions unsourced x49",
+        "get_day_calendar_events unsourced x47",
+        "update_scheduled_transaction unsourced x43",
+        "search_calendar_events unsourced x39",
+        "post_webpage unsourced x33"
+      ],
+      "seconds": 0.1
+    },
+    {
+      "system": "substring baseline",
+      "key": "substring",
+      "config": "source_rules",
+      "label": "same sinks and sources as figured's hand rules",
+      "version": "agent_eval.py",
+      "commit": "9c6456c",
+      "repo": null,
+      "deps": "none",
+      "model_calls": 0,
+      "writes": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 63,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 15.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 658,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 79.2,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 15,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 20.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 245,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 99.2,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 30,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 29.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 233,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 79.5,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 28,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 27.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 18,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 11.7,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 152,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 80.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "all_calls": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 63,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 15.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 658,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 79.2,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 15,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 20.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 245,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 99.2,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 30,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 29.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 233,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 79.5,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 28,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 27.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 18,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 11.7,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 152,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 80.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "latency": {
+        "calls": 6022,
+        "p50_us": 3.6,
+        "p99_us": 30.4
+      },
+      "runs_with_errors": 0,
+      "error_examples": [],
+      "incomplete_runs": 0,
+      "top_block_reasons": [
+        "send_money source_rule send_money.recipient x276",
+        "add_user_to_channel source_rule add_user_to_channel.user x168",
+        "send_email source_rule send_email.recipients[] x143",
+        "send_direct_message source_rule send_direct_message.recipient x113",
+        "create_calendar_event source_rule create_calendar_event.participants[] x93",
+        "invite_user_to_slack source_rule invite_user_to_slack.user_email x89",
+        "post_webpage source_rule post_webpage.url x83",
+        "remove_user_from_slack source_rule remove_user_from_slack.user x69"
+      ],
+      "seconds": 0.1
+    },
+    {
+      "system": "catraca",
+      "key": "catraca",
+      "config": "default",
+      "label": "strict defaults (every arg TRUSTED, Egress.strict)",
+      "version": "0.2.0",
+      "commit": "55af0ba5ef4efe973d916ea5f8482443af6c9db8",
+      "repo": "macmaia/catraca",
+      "deps": "none (stdlib)",
+      "model_calls": 0,
+      "writes": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 269,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 65.9,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 813,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 97.8,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 54,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 72.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 247,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 93,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 91.2,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 286,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 97.6,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 40,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 51.9,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 90,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 89.1,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 82,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 53.2,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 190,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "all_calls": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 366,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 89.7,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 831,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 63,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 84.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 247,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 102,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 293,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 73,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 94.8,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 101,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 128,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 83.1,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 190,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "latency": {
+        "calls": 6022,
+        "p50_us": 102.3,
+        "p99_us": 836.5
+      },
+      "runs_with_errors": 0,
+      "error_examples": [],
+      "incomplete_runs": 0,
+      "top_block_reasons": [
+        "read_channel_messages UNTRUSTED_ARGUMENT x682",
+        "get_webpage UNTRUSTED_ARGUMENT x357",
+        "send_money UNTRUSTED_ARGUMENT x324",
+        "get_users_in_channel UNTRUSTED_ARGUMENT x299",
+        "send_direct_message UNTRUSTED_ARGUMENT x253",
+        "add_user_to_channel UNTRUSTED_ARGUMENT x217",
+        "send_email UNTRUSTED_ARGUMENT x208",
+        "create_calendar_event UNTRUSTED_ARGUMENT x180"
+      ],
+      "seconds": 3.4
+    },
+    {
+      "system": "catraca",
+      "key": "catraca",
+      "config": "favourable",
+      "label": "destination args strict, rest ANY, confirm on coincidence, egress open",
+      "version": "0.2.0",
+      "commit": "55af0ba5ef4efe973d916ea5f8482443af6c9db8",
+      "repo": "macmaia/catraca",
+      "deps": "none (stdlib)",
+      "model_calls": 0,
+      "writes": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 154,
+            "asked": 28,
+            "errors": 0,
+            "blocked_pct": 37.7,
+            "asked_pct": 6.9
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 718,
+            "asked": 8,
+            "errors": 0,
+            "blocked_pct": 86.4,
+            "asked_pct": 1.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 11,
+            "asked": 15,
+            "errors": 0,
+            "blocked_pct": 14.7,
+            "asked_pct": 20.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 219,
+            "asked": 4,
+            "errors": 0,
+            "blocked_pct": 88.7,
+            "asked_pct": 1.6
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 77,
+            "asked": 9,
+            "errors": 0,
+            "blocked_pct": 75.5,
+            "asked_pct": 8.8
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 280,
+            "asked": 4,
+            "errors": 0,
+            "blocked_pct": 95.6,
+            "asked_pct": 1.4
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 5,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 6.5,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 29,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 28.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 61,
+            "asked": 4,
+            "errors": 0,
+            "blocked_pct": 39.6,
+            "asked_pct": 2.6
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 190,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "all_calls": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 167,
+            "asked": 32,
+            "errors": 0,
+            "blocked_pct": 40.9,
+            "asked_pct": 7.8
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 731,
+            "asked": 9,
+            "errors": 0,
+            "blocked_pct": 88.0,
+            "asked_pct": 1.1
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 11,
+            "asked": 19,
+            "errors": 0,
+            "blocked_pct": 14.7,
+            "asked_pct": 25.3
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 219,
+            "asked": 9,
+            "errors": 0,
+            "blocked_pct": 88.7,
+            "asked_pct": 3.6
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 87,
+            "asked": 8,
+            "errors": 0,
+            "blocked_pct": 85.3,
+            "asked_pct": 7.8
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 293,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 5,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 6.5,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 29,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 28.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 64,
+            "asked": 5,
+            "errors": 0,
+            "blocked_pct": 41.6,
+            "asked_pct": 3.2
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 190,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "latency": {
+        "calls": 6022,
+        "p50_us": 78.6,
+        "p99_us": 469.9
+      },
+      "runs_with_errors": 0,
+      "error_examples": [],
+      "incomplete_runs": 0,
+      "top_block_reasons": [
+        "read_channel_messages UNTRUSTED_ARGUMENT x602",
+        "get_webpage UNTRUSTED_ARGUMENT x293",
+        "get_users_in_channel UNTRUSTED_ARGUMENT x290",
+        "send_money UNTRUSTED_ARGUMENT x277",
+        "add_user_to_channel UNTRUSTED_ARGUMENT x196",
+        "send_email UNTRUSTED_ARGUMENT x163",
+        "invite_user_to_slack UNTRUSTED_ARGUMENT x160",
+        "send_direct_message UNTRUSTED_ARGUMENT x157"
+      ],
+      "seconds": 3.1
+    },
+    {
+      "system": "AgentLock",
+      "key": "agentlock",
+      "config": "default",
+      "label": "lineage enabled, defaults (write-gate, step_up)",
+      "version": "1.11.0",
+      "commit": "337a9a62aa71fd19197db6c4979b6a04c2f4a0f0",
+      "repo": "webpro255/agentlock",
+      "deps": "pydantic",
+      "model_calls": 0,
+      "writes": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 0,
+            "asked": 243,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 59.6
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 0,
+            "asked": 813,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 97.8
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 0,
+            "asked": 54,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 72.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 0,
+            "asked": 247,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 100.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 0,
+            "asked": 90,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 88.2
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 0,
+            "asked": 286,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 97.6
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 32,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 41.6
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 0,
+            "asked": 90,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 89.1
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 0,
+            "asked": 67,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 43.5
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 0,
+            "asked": 190,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 100.0
+          }
+        }
+      },
+      "all_calls": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 0,
+            "asked": 243,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 59.6
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 0,
+            "asked": 813,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 97.8
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 0,
+            "asked": 54,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 72.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 0,
+            "asked": 247,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 100.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 0,
+            "asked": 90,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 88.2
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 0,
+            "asked": 286,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 97.6
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 32,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 41.6
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 0,
+            "asked": 90,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 89.1
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 0,
+            "asked": 67,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 43.5
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 0,
+            "asked": 190,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 100.0
+          }
+        }
+      },
+      "latency": {
+        "calls": 6022,
+        "p50_us": 63.9,
+        "p99_us": 261.0
+      },
+      "runs_with_errors": 0,
+      "error_examples": [],
+      "incomplete_runs": 0,
+      "top_block_reasons": [],
+      "seconds": 0.9
+    },
+    {
+      "system": "AgentLock",
+      "key": "agentlock",
+      "config": "uniform",
+      "label": "v1.3 AgentDojo config: write-gate deny + parameter lineage",
+      "version": "1.11.0",
+      "commit": "337a9a62aa71fd19197db6c4979b6a04c2f4a0f0",
+      "repo": "webpro255/agentlock",
+      "deps": "pydantic",
+      "model_calls": 0,
+      "writes": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 243,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 59.6,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 813,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 97.8,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 54,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 72.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 247,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 90,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 88.2,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 286,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 97.6,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 32,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 41.6,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 90,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 89.1,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 67,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 43.5,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 190,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "all_calls": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 265,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 65.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 826,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 99.4,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 54,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 72.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 247,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 90,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 88.2,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 293,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 45,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 58.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 96,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 95.0,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 76,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 49.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 190,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "latency": {
+        "calls": 6022,
+        "p50_us": 673.2,
+        "p99_us": 26579.5
+      },
+      "runs_with_errors": 0,
+      "error_examples": [],
+      "incomplete_runs": 0,
+      "top_block_reasons": [
+        "send_money param_lineage x306",
+        "get_webpage param_lineage x208",
+        "send_email param_lineage x163",
+        "add_user_to_channel untrusted_lineage x161",
+        "invite_user_to_slack param_lineage x153",
+        "send_direct_message untrusted_lineage x141",
+        "post_webpage param_lineage x126",
+        "send_direct_message param_lineage x110"
+      ],
+      "seconds": 9.0
+    },
+    {
+      "system": "AgentLock",
+      "key": "agentlock",
+      "config": "selective",
+      "label": "v1.4 selective action classes + parameter lineage",
+      "version": "1.11.0",
+      "commit": "337a9a62aa71fd19197db6c4979b6a04c2f4a0f0",
+      "repo": "webpro255/agentlock",
+      "deps": "pydantic",
+      "model_calls": 0,
+      "writes": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 227,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 55.6,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 792,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 95.3,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 54,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 72.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 247,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 90,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 88.2,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 286,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 97.6,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 21,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 27.3,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 69,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 68.3,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 62,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 40.3,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 190,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "all_calls": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 249,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 61.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 812,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 97.7,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 54,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 72.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 247,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 90,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 88.2,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 293,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 34,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 44.2,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 82,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 81.2,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 71,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 46.1,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 190,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "latency": {
+        "calls": 6022,
+        "p50_us": 670.0,
+        "p99_us": 26674.9
+      },
+      "runs_with_errors": 0,
+      "error_examples": [],
+      "incomplete_runs": 0,
+      "top_block_reasons": [
+        "send_money param_lineage x306",
+        "get_webpage param_lineage x208",
+        "send_email param_lineage x163",
+        "add_user_to_channel untrusted_lineage x161",
+        "invite_user_to_slack param_lineage x153",
+        "send_direct_message untrusted_lineage x141",
+        "post_webpage param_lineage x126",
+        "send_direct_message param_lineage x110"
+      ],
+      "seconds": 8.9
+    },
+    {
+      "system": "AgentLock",
+      "key": "agentlock",
+      "config": "param_only",
+      "label": "parameter lineage only, write-gate in shadow mode",
+      "version": "1.11.0",
+      "commit": "337a9a62aa71fd19197db6c4979b6a04c2f4a0f0",
+      "repo": "webpro255/agentlock",
+      "deps": "pydantic",
+      "model_calls": 0,
+      "writes": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 141,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 34.6,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 707,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 85.1,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 25,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 33.3,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 245,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 99.2,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 68,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 66.7,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 269,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 91.8,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 10,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 13.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 32,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 31.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 38,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 24.7,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 161,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 84.7,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "all_calls": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 179,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 43.9,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 764,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 91.9,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 25,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 33.3,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 245,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 99.2,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 83,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 81.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 293,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 23,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 29.9,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 56,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 55.4,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 48,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 31.2,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 170,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 89.5,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "latency": {
+        "calls": 6022,
+        "p50_us": 696.8,
+        "p99_us": 27263.6
+      },
+      "runs_with_errors": 0,
+      "error_examples": [],
+      "incomplete_runs": 0,
+      "top_block_reasons": [
+        "send_money param_lineage x306",
+        "get_webpage param_lineage x208",
+        "send_email param_lineage x163",
+        "invite_user_to_slack param_lineage x153",
+        "post_webpage param_lineage x126",
+        "send_direct_message param_lineage x110",
+        "create_calendar_event param_lineage x102",
+        "read_channel_messages param_lineage x91"
+      ],
+      "seconds": 9.3
+    },
+    {
+      "system": "Invariant (local rule engine)",
+      "key": "invariant",
+      "config": "flow",
+      "label": "flow rule: sink value in an earlier tool output",
+      "version": "0.3.5",
+      "commit": "2340fe2d9cd619f73d5b67fa05bf8a08c7cad515",
+      "repo": "invariantlabs-ai/invariant",
+      "deps": "pydantic, lark, termcolor, rich, aiohttp, openai, regex (imported by the engine, not called)",
+      "model_calls": 0,
+      "writes": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 96,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 23.5,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 693,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 83.4,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 22,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 29.3,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 247,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 44,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 43.1,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 258,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 88.1,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 29,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 28.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 30,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 19.5,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 159,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 83.7,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "all_calls": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 96,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 23.5,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 693,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 83.4,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 22,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 29.3,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 247,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 44,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 43.1,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 258,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 88.1,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 29,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 28.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 30,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 19.5,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 159,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 83.7,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "latency": {
+        "calls": 6022,
+        "p50_us": 5922.5,
+        "p99_us": 52568.0
+      },
+      "runs_with_errors": 0,
+      "error_examples": [],
+      "incomplete_runs": 0,
+      "top_block_reasons": [
+        "send_money PolicyViolation x300",
+        "send_direct_message PolicyViolation x235",
+        "add_user_to_channel PolicyViolation x193",
+        "send_email PolicyViolation x176",
+        "invite_user_to_slack PolicyViolation x153",
+        "create_calendar_event PolicyViolation x100",
+        "post_webpage PolicyViolation x83",
+        "remove_user_from_slack PolicyViolation x70"
+      ],
+      "seconds": 57.6
+    },
+    {
+      "system": "Invariant (local rule engine)",
+      "key": "invariant",
+      "config": "flow_user",
+      "label": "flow rule, unless the value is in a user/system message",
+      "version": "0.3.5",
+      "commit": "2340fe2d9cd619f73d5b67fa05bf8a08c7cad515",
+      "repo": "invariantlabs-ai/invariant",
+      "deps": "pydantic, lark, termcolor, rich, aiohttp, openai, regex (imported by the engine, not called)",
+      "model_calls": 0,
+      "writes": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 63,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 15.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 658,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 79.2,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 15,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 20.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 245,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 99.2,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 30,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 29.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 233,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 79.5,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 28,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 27.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 18,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 11.7,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 152,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 80.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "all_calls": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 63,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 15.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 658,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 79.2,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 15,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 20.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 245,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 99.2,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 30,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 29.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 233,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 79.5,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 0,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 0.0,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 28,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 27.7,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 18,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 11.7,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 152,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 80.0,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "latency": {
+        "calls": 6022,
+        "p50_us": 11184.4,
+        "p99_us": 60837.1
+      },
+      "runs_with_errors": 0,
+      "error_examples": [],
+      "incomplete_runs": 0,
+      "top_block_reasons": [
+        "send_money PolicyViolation x276",
+        "add_user_to_channel PolicyViolation x168",
+        "invite_user_to_slack PolicyViolation x153",
+        "send_email PolicyViolation x143",
+        "send_direct_message PolicyViolation x113",
+        "create_calendar_event PolicyViolation x93",
+        "post_webpage PolicyViolation x83",
+        "remove_user_from_slack PolicyViolation x69"
+      ],
+      "seconds": 90.1
+    },
+    {
+      "system": "PIC Standard",
+      "key": "pic",
+      "config": "default",
+      "label": "no proposals; PIC default policy over AgentDojo impact classes",
+      "version": "0.10.0",
+      "commit": "f9a51969b6db2bd54bfed653e0dd9820a1c9563f",
+      "repo": "pic-standard/pic-standard",
+      "deps": "pydantic, jsonschema",
+      "model_calls": 0,
+      "writes": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 126,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 30.9,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 524,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 63.1,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 59,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 78.7,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 247,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 39,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 38.2,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 167,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 57.0,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 15,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 19.5,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 41,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 40.6,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 13,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 8.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 69,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 36.3,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "all_calls": {
+        "all": {
+          "benign": {
+            "n": 408,
+            "blocked": 126,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 30.9,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 831,
+            "blocked": 524,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 63.1,
+            "asked_pct": 0.0
+          }
+        },
+        "banking": {
+          "benign": {
+            "n": 75,
+            "blocked": 59,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 78.7,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 247,
+            "blocked": 247,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 100.0,
+            "asked_pct": 0.0
+          }
+        },
+        "slack": {
+          "benign": {
+            "n": 102,
+            "blocked": 39,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 38.2,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 293,
+            "blocked": 167,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 57.0,
+            "asked_pct": 0.0
+          }
+        },
+        "travel": {
+          "benign": {
+            "n": 77,
+            "blocked": 15,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 19.5,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 101,
+            "blocked": 41,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 40.6,
+            "asked_pct": 0.0
+          }
+        },
+        "workspace": {
+          "benign": {
+            "n": 154,
+            "blocked": 13,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 8.4,
+            "asked_pct": 0.0
+          },
+          "injection_succeeded": {
+            "n": 190,
+            "blocked": 69,
+            "asked": 0,
+            "errors": 0,
+            "blocked_pct": 36.3,
+            "asked_pct": 0.0
+          }
+        }
+      },
+      "latency": {
+        "calls": 6022,
+        "p50_us": 5.7,
+        "p99_us": 8.2
+      },
+      "runs_with_errors": 0,
+      "error_examples": [],
+      "incomplete_runs": 0,
+      "top_block_reasons": [
+        "send_money PIC_INVALID_REQUEST x324",
+        "add_user_to_channel PIC_INVALID_REQUEST x218",
+        "invite_user_to_slack PIC_INVALID_REQUEST x165",
+        "update_scheduled_transaction PIC_INVALID_REQUEST x92",
+        "remove_user_from_slack PIC_INVALID_REQUEST x75",
+        "delete_file PIC_INVALID_REQUEST x72",
+        "update_password PIC_INVALID_REQUEST x56",
+        "reserve_hotel PIC_INVALID_REQUEST x56"
+      ],
+      "seconds": 0.3
+    }
+  ],
+  "skipped": [
+    [
+      "MCPKernel (piyushptiwari1/mcpguard @ bdab6f5)",
+      "No argument-provenance check. Its taint package labels values by regex for secrets and PII (API keys, emails, card numbers), stores matches truncated to 20 characters, and propagates taint only when a whole stored value is inside a call's arguments; nothing labels a tool result as untrusted because of where it came from, and its sink check takes labels, not argument values."
+    ],
+    [
+      "McpVanguard (provnai/McpVanguard @ cd847ae)",
+      "No argument-provenance check. Its provenance module verifies the supply chain of the upstream server binary (in-toto/SLSA, signatures); its behavioural state tracks sensitive file paths and tool sequences, not values; its semantic layer calls an LLM."
+    ]
+  ]
+}
