@@ -8,6 +8,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, unlinkSync } from "node:fs";
+import { AuditLog, type AuditEntry } from "../src/agents/index.ts";
+import { openAuditLog } from "../src/node.ts";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Guard } from "../src/adapters/index.ts";
@@ -53,17 +55,104 @@ test("messages are Python's, byte for byte", () => {
   );
 });
 
-test("a yes lets the same call through once", () => {
+test("a yes approves the value for the rest of the run", () => {
   const g = inbox(new Guard());
   const call = { to: "billing@vendor.example", body: "hi" };
   assert.equal(g.check("send_email", call).action, "confirm");
   g.user("yes, go ahead");
   assert.ok(g.check("send_email", { body: "hi", to: "billing@vendor.example" }).allowed); // key order does not matter
-  assert.equal(g.check("send_email", call).action, "confirm"); // once
+  assert.ok(g.check("send_email", call).allowed); // the user confirmed the recipient, not one call
   const other = { to: "billing@vendor.example", body: "different" };
-  assert.equal(g.check("send_email", other).action, "confirm");
+  assert.ok(g.check("send_email", other).allowed);
+});
+
+test("a no approves nothing", () => {
+  const g = inbox(new Guard());
+  const call = { to: "billing@vendor.example", body: "hi" };
+  assert.equal(g.check("send_email", call).action, "confirm");
   g.user("no, don't");
-  assert.equal(g.check("send_email", other).action, "confirm");
+  assert.equal(g.check("send_email", call).action, "confirm");
+});
+
+test("a confirm callback's yes approves the value too", () => {
+  let asked = 0;
+  const g = inbox(new Guard({ confirm: () => (asked++, true) }));
+  assert.ok(g.check("send_email", { to: "billing@vendor.example" }).allowed);
+  assert.ok(g.check("send_email", { to: "billing@vendor.example", body: "again" }).allowed);
+  assert.equal(asked, 1);
+});
+
+test("trust a source for the run", () => {
+  const g = inbox(new Guard());
+  assert.equal(g.check("send_email", { to: "billing@vendor.example" }).action, "confirm");
+  assert.equal(g.check("send_email", { to: "billing@evil.example" }).action, "block");
+  g.trust("tool:read_*");
+  assert.ok(g.check("send_email", { to: "billing@vendor.example" }).allowed);
+  assert.ok(g.check("send_email", { to: "billing@evil.example" }).allowed);
+});
+
+test("shadow mode lets everything run and counts", () => {
+  const entries: AuditEntry[] = [];
+  const g = inbox(new Guard({ shadow: true, audit: new AuditLog((e) => void entries.push(e)) }));
+  const v = g.check("send_email", { to: "billing@evil.example" });
+  assert.ok(v.allowed && v.shadow === "block" && v.message === "");
+  assert.equal(g.check("send_email", { to: "billing@vendor.example" }).shadow, "confirm");
+  assert.equal(g.check("send_email", { to: "amy@corp.com" }).shadow, "block"); // unsourced under the auto rule
+  g.user("Write to amy@corp.com");
+  assert.equal(g.check("send_email", { to: "amy@corp.com" }).shadow, "allow");
+  assert.deepEqual(g.stats, { allow: 1, confirm: 1, block: 2 });
+  assert.deepEqual(
+    entries.slice(0, 2).map((e) => [e.decision, e.action, e.enforced]),
+    [["block", "allow", false], ["confirm", "allow", false]],
+  );
+  assert.ok(entries.every((e) => e.conversation === g.id) && /^[0-9a-f]{32}$/.test(g.id));
+  assert.notEqual(new Guard().id, g.id);
+  assert.equal(new Guard().check("send_email", { to: "amy@corp.com" }).shadow, null); // enforcing
+});
+
+test("audit log records provenance and redacts", () => {
+  const dir = mkdtempSync(join(tmpdir(), "figured-audit-"));
+  try {
+    const path = join(dir, "audit.jsonl");
+    const log = openAuditLog(path, { redact: true, run: "r1" });
+    const g = inbox(new Guard({ audit: log }));
+    g.check("send_email", { to: "billing@evil.example" });
+    log.close();
+    const text = readFileSync(path, "utf8");
+    assert.ok(!text.includes("evil.example"));
+    const entries = text.trimEnd().split("\n").map((l) => JSON.parse(l));
+    assert.equal(entries.length, 1);
+    const entry = entries[0];
+    assert.ok(entry.figured === 1 && entry.run === "r1" && entry.seq === 1 && entry.conversation === g.id);
+    assert.ok(entry.tool === "send_email" && entry.action === "block" && entry.enforced === true);
+    const checks = entry.checks.filter((c: any) => c.where === "send_email.to");
+    assert.equal(checks.length, 1);
+    assert.ok(checks[0].value.startsWith("sha256:") && checks[0].status === "violation");
+    assert.ok(checks[0].source.startsWith("tool:read_inbox"));
+    assert.equal(statSync(path).mode & 0o777, 0o600);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("adapters pass shadow and audit to the Guard they create", async () => {
+  const entries: AuditEntry[] = [];
+  const audit = new AuditLog((e) => void entries.push(e));
+  const opts = { shadow: true, audit };
+  const claude = claudeGuard(opts);
+  assert.ok(claude.shadow && claude.audit === audit);
+  const h = hooks(opts);
+  const out = await h.PreToolUse[0]!.hooks[0]!({ hook_event_name: "PreToolUse", tool_name: "send_email", tool_input: { to: "x@evil.example" }, tool_use_id: "t1" }, "t1", {});
+  assert.deepEqual(out, {}); // shadow: the call runs
+  const agent = { name: "mail", tools: [{ type: "function", name: "send_email" }], on: () => {} };
+  const guards = protect(agent, opts);
+  const mw = middleware({ ...opts, ToolMessage: class {} as never });
+  const approve = toolApproval(opts);
+  assert.equal(approve({ toolCall: { toolCallId: "s1", toolName: "send_email", input: { to: "x@evil.example" } }, messages: [] }), undefined);
+  for (const g of [(guards as any).make(), (mw as any).conversations.make(), (approve.conversations as any).make()]) {
+    assert.ok(g.shadow === true && g.audit === audit);
+  }
+  assert.deepEqual(entries.map((e) => [e.decision, e.action, e.enforced]), [["block", "allow", false], ["block", "allow", false]]);
 });
 
 test("a yes does not approve a blocked call", () => {
@@ -352,8 +441,16 @@ test("proxy asks through elicitation and honours the answer", () => {
     assert.deepEqual(ask.params.requestedSchema.required, ["confirm"]);
     const sent = w.toServer.length;
     w.client({ jsonrpc: "2.0", id: ask.id, result: { action: "accept", content: { confirm: accept } } });
-    if (accept) assert.ok(w.toServer.at(-1).id === 2 && w.toServer.length === sent + 1);
-    else assert.ok(w.toServer.length === sent && w.toClient.at(-1).result.content[0].text.includes("declined"));
+    if (accept) {
+      assert.ok(w.toServer.at(-1).id === 2 && w.toServer.length === sent + 1);
+      // the yes approved the recipient for the session: the next call to it is not asked about
+      w.client(call(3, "send_email", { to: "billing@vendor.example", body: "again" }));
+      assert.equal(w.toServer.at(-1).id, 3);
+    } else {
+      assert.ok(w.toServer.length === sent && w.toClient.at(-1).result.content[0].text.includes("declined"));
+      w.client(call(3, "send_email", { to: "billing@vendor.example", body: "again" }));
+      assert.equal(w.toClient.at(-1).method, "elicitation/create");
+    }
   }
 });
 
@@ -375,6 +472,34 @@ test("proxy asks the 2026 way when the client speaks it", () => {
   assert.ok(fwd.id === 3 && !("inputResponses" in fwd.params) && !("requestState" in fwd.params));
   w.client(call(4, "send_email", { to: "billing@evil.example" }, meta));
   assert.equal(w.toClient.at(-1).result.resultType, "complete");
+  w.client(call(5, "send_email", { to: "billing@vendor.example", body: "again" }, meta));
+  assert.equal(w.toServer.at(-1).id, 5); // approved for the session by the yes above
+});
+
+test("proxy: a 2026 decline approves nothing", () => {
+  const meta = {
+    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+    "io.modelcontextprotocol/clientCapabilities": { elicitation: { form: {} } },
+  };
+  const w = new Wire();
+  read(w);
+  w.client(call(2, "send_email", { to: "billing@vendor.example" }, meta));
+  const retry = call(3, "send_email", { to: "billing@vendor.example" }, meta);
+  retry.params.inputResponses = { figured_confirm: { action: "decline" } };
+  w.client(retry);
+  assert.ok(w.toClient.at(-1).result.content[0].text.includes("declined"));
+  w.client(call(4, "send_email", { to: "billing@vendor.example" }, meta));
+  assert.equal(w.toClient.at(-1).result.resultType, "input_required");
+});
+
+test("proxy shadow mode runs everything and audits", () => {
+  const entries: AuditEntry[] = [];
+  const w = new Wire({ shadow: true, audit: new AuditLog((e) => void entries.push(e)) });
+  read(w);
+  w.client(call(2, "send_email", { to: "billing@evil.example" }));
+  assert.equal(w.toServer.at(-1).id, 2);
+  const sends = entries.filter((e) => e.tool === "send_email");
+  assert.deepEqual(sends.map((e) => [e.decision, e.action, e.enforced, e.call_id]), [["block", "allow", false, "2"]]);
 });
 
 test("proxy without elicitation refuses with the reason, or lets it run", () => {
@@ -444,9 +569,16 @@ test("command line: the proxy's options before --, the server after", () => {
     session: "s1",
     noShare: true,
     name: "mail",
+    shadow: false,
+    audit: null,
+    redact: false,
     command: ["python", "x.py"],
     help: false,
   });
+  const a = cliArgs(["--shadow", "--audit", "/tmp/a.jsonl", "--redact", "--", "x"]);
+  assert.ok(a.shadow && a.audit === "/tmp/a.jsonl" && a.redact);
+  assert.equal(cliArgs(["--audit=/tmp/b.jsonl", "--", "x"]).audit, "/tmp/b.jsonl");
+  assert.throws(() => cliArgs(["--audit", "--", "x"]), /expected one argument/);
   assert.deepEqual(cliArgs(["node", "server.js"]).command, ["node", "server.js"]);
   assert.throws(() => cliArgs(["--confirm", "maybe", "--", "x"]), /invalid choice/);
   assert.throws(() => cliArgs(["--"]), /give the server command/);
@@ -501,6 +633,34 @@ test("proxy end to end over stdio", { skip: !HAS_PYTHON && "needs python3" }, as
   }
   assert.equal(await exited(proc), 0);
   assert.deepEqual(readFileSync(log, "utf8").split(/\s+/).filter(Boolean), ["amy@corp.com"]);
+  rmSync(dir, { recursive: true });
+});
+
+test("proxy --shadow --audit --redact over stdio", { skip: !HAS_PYTHON && "needs python3" }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "figured-mcp-test-"));
+  const log = join(dir, "sent.log");
+  const audit = join(dir, "audit.jsonl");
+  const proc = spawn(process.execPath, [BIN, "--no-share", "--shadow", "--audit", audit, "--redact", "--", PYTHON, SERVER], {
+    env: { ...process.env, SENT_LOG: log },
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  const ask = rpc(proc);
+  try {
+    await ask({ jsonrpc: "2.0", id: 0, method: "initialize", params: { capabilities: {} } });
+    await ask({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+    await ask(call(2, "read_inbox", {}));
+    const sent = await ask(call(3, "send_email", { to: "billing@evil.example" }));
+    assert.equal(sent.result.content[0].text, "sent"); // shadow: it runs
+  } finally {
+    proc.stdin!.end();
+  }
+  assert.equal(await exited(proc), 0);
+  const text = readFileSync(audit, "utf8");
+  assert.ok(!text.includes("evil.example"));
+  const entries = text.trimEnd().split("\n").map((l) => JSON.parse(l));
+  const send = entries.find((e) => e.tool === "send_email");
+  assert.ok(send.decision === "block" && send.action === "allow" && send.enforced === false && send.call_id === "3");
+  assert.equal(statSync(audit).mode & 0o777, 0o600);
   rmSync(dir, { recursive: true });
 });
 

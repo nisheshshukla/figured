@@ -560,6 +560,49 @@ export function general(x: number, precision = 6, commas = false): string {
   return sign + body;
 }
 
+/**
+ * math.fsum: the correctly rounded sum of finite floats (Shewchuk's partials with CPython's half-even
+ * fix-up across partials), so a total equals Python's to the last bit. Where Python raises OverflowError
+ * (an intermediate sum overflows), this returns NaN.
+ */
+export function fsum(xs: readonly number[]): number {
+  const p: number[] = [];
+  for (let x of xs) {
+    if (!Number.isFinite(x)) return NaN; // amounts are finite; Python would return inf or nan
+    let i = 0;
+    for (let j = 0; j < p.length; j++) {
+      let y = p[j]!;
+      if (Math.abs(x) < Math.abs(y)) [x, y] = [y, x];
+      const hi = x + y;
+      const lo = y - (hi - x);
+      if (lo !== 0) p[i++] = lo;
+      x = hi;
+    }
+    if (!Number.isFinite(x)) return NaN; // intermediate overflow
+    p.length = i;
+    p.push(x);
+  }
+  let n = p.length;
+  if (n === 0) return 0;
+  let hi = p[--n]!;
+  let lo = 0;
+  while (n > 0) {
+    const x = hi;
+    const y = p[--n]!;
+    hi = x + y;
+    const yr = hi - x;
+    lo = y - yr;
+    if (lo !== 0) break;
+  }
+  if (n > 0 && ((lo < 0 && p[n - 1]! < 0) || (lo > 0 && p[n - 1]! > 0))) {
+    const y = lo * 2;
+    const x = hi + y;
+    const yr = x - hi;
+    if (y === yr) hi = x;
+  }
+  return hi;
+}
+
 /** f"{int(v):,}" */
 export function intCommas(v: number): string {
   const t = Math.trunc(v);
@@ -576,16 +619,19 @@ export function signed(k: number): string {
 
 export class RecursionError extends Error {}
 
-/** json.dumps(obj, default=str): ", " and ": " separators, non-ASCII escaped, floats as repr. */
-export function dumps(obj: unknown): string {
+/**
+ * json.dumps(obj, default=str): ", " and ": " separators, non-ASCII escaped (unless `ensureAscii` is
+ * false, as json.dumps(ensure_ascii=False) writes it), floats as repr.
+ */
+export function dumps(obj: unknown, ensureAscii = true): string {
   const parts: string[] = [];
-  write(obj, parts, 0);
+  write(obj, parts, 0, ensureAscii ? quote : quoteUnicode);
   return parts.join("");
 }
 
 const MAX_DUMP_DEPTH = 990;
 
-function write(v: unknown, out: string[], depth: number): void {
+function write(v: unknown, out: string[], depth: number, quote: (s: string) => string): void {
   if (depth > MAX_DUMP_DEPTH) throw new RecursionError("maximum recursion depth exceeded");
   if (v === null || v === undefined) out.push("null");
   else if (v === true) out.push("true");
@@ -602,20 +648,20 @@ function write(v: unknown, out: string[], depth: number): void {
     out.push("[");
     v.forEach((x, i) => {
       if (i) out.push(", ");
-      write(x, out, depth + 1);
+      write(x, out, depth + 1, quote);
     });
     out.push("]");
   } else if (v instanceof Uint8Array || typeof v === "function" || typeof v === "symbol") {
     out.push(quote(v instanceof Uint8Array ? `b'${decodeBytes(v)}'` : String(v)));
   } else if (v instanceof Map) {
-    write(Object.fromEntries(v), out, depth);
+    write(Object.fromEntries(v), out, depth, quote);
   } else if (typeof v === "object") {
     if (!isPlainObject(v) && typeof (v as { toJSON?: unknown }).toJSON !== "function") {
       out.push(quote(String(v)));
       return;
     }
     if (!isPlainObject(v)) {
-      write((v as { toJSON: () => unknown }).toJSON(), out, depth);
+      write((v as { toJSON: () => unknown }).toJSON(), out, depth, quote);
       return;
     }
     out.push("{");
@@ -624,7 +670,7 @@ function write(v: unknown, out: string[], depth: number): void {
       if (!first) out.push(", ");
       first = false;
       out.push(quote(k), ": ");
-      write(x, out, depth + 1);
+      write(x, out, depth + 1, quote);
     }
     out.push("}");
   } else out.push(quote(String(v)));
@@ -645,6 +691,20 @@ function quote(s: string): string {
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i);
     if (c >= 0x20 && c <= 0x7e && c !== 0x22 && c !== 0x5c) continue;
+    out += s.slice(start, i);
+    out += SHORT[s[i]!] ?? "\\u" + c.toString(16).padStart(4, "0");
+    start = i + 1;
+  }
+  return out + s.slice(start) + '"';
+}
+
+/** A JSON string as json.dumps(ensure_ascii=False) writes it: only quotes, backslashes and controls escaped. */
+function quoteUnicode(s: string): string {
+  let out = '"';
+  let start = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c >= 0x20 && c !== 0x22 && c !== 0x5c) continue;
     out += s.slice(start, i);
     out += SHORT[s[i]!] ?? "\\u" + c.toString(16).padStart(4, "0");
     start = i + 1;

@@ -33,6 +33,16 @@ Both packages are held to the shared vectors in `tests/vectors/`, and on every o
 - **The AI SDK adapter has no Python counterpart.**
 - **The MCP proxy's shared log** lives in `os.tmpdir()`, which reads `TMPDIR`, `TMP` and `TEMP` in a different order than Python's `tempfile.gettempdir()` when several are set; with only `TMPDIR` set (the usual case on macOS and Linux) both use the same directory.
 
+## Audit log
+
+- **A file path goes through `openAuditLog(path)` from `figured/node`.** Python's `AuditLog(path)` opens the file itself; `new AuditLog(...)` in TypeScript takes a callback or a writer, so the core entries import nothing from Node. The file is opened the same way (append, created 0600), and each line is one synchronous write. A writer that is a Node stream buffers as streams do; Python flushes after every line.
+- **A float read as `150.0` prints as `150` in an entry's `value`**, as in `toDict()` (see above). With `redact: true` the hash is taken of the value as Python prints it (`150.0`), so redacted lines are byte-identical; the shared vectors compare them.
+- **No lock.** Python's `AuditLog` takes a lock around `seq`; a JavaScript log is used from one thread.
+
+## Arithmetic
+
+- **A list total that overflows.** With three or more amounts near the float limit in one list, Python's `math.fsum` raises `OverflowError` (out of `tool_result`); TypeScript offers no total for that list and goes on. Totals that do not overflow are computed exactly as `math.fsum` computes them (`fsum` in `py.ts`).
+
 ## Naming
 
 Options and methods are camelCase (`sourceRules`, `beforeCall`, `checkRun`); `toDict()` and `JSON.stringify(report)` keep Python's snake_case keys (`tool_calls`), so logs from both languages share one schema. `asOf` also accepts a JavaScript `Date` (its local calendar date) or a `"YYYY-MM-DD"` string.

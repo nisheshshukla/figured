@@ -15,6 +15,7 @@
  * Plain objects and functions: nothing here imports the SDK.
  */
 
+import type { AuditLog } from "../agents/audit.ts";
 import type { AgentPolicy, AgentPolicyOptions } from "../agents/monitor.ts";
 import { isPlainObject, str } from "../py.ts";
 import { Guard, parseArgs, type Confirm } from "./guard.ts";
@@ -139,6 +140,10 @@ export interface ProtectOptions {
   /** The system prompt; by default the agent's instructions, when they are a string. */
   system?: string | null;
   confirm?: Confirm | null;
+  /** Check every call and record what would happen, but let it run (Guard's `shadow`). */
+  shadow?: boolean;
+  /** Records every decision (Guard's `audit`). */
+  audit?: AuditLog | null;
 }
 
 interface AgentLike {
@@ -156,7 +161,7 @@ interface AgentLike {
 export function protect(agent: object, options: ProtectOptions = {}): Guards {
   const instructions = (agent as AgentLike).instructions;
   const prompt = options.system ?? (typeof instructions === "string" ? instructions : null);
-  const guards = new Guards(() => new Guard({ policy: options.policy ?? null, system: prompt, confirm: options.confirm ?? null }));
+  const guards = new Guards(() => new Guard({ policy: options.policy ?? null, system: prompt, confirm: options.confirm ?? null, shadow: options.shadow ?? false, audit: options.audit ?? null }));
   const { input, output } = guardrails(guards);
   // the run's input (earlier turns, the user's message), kept when each agent starts and read at the
   // next check

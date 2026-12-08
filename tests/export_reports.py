@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from figured import trace
-from figured.agents import AgentPolicy, RunMonitor, check_run
+from figured.agents import AgentPolicy, AuditLog, RunMonitor, check_run
 
 from .test_golden import ADOJO_POLICY, POLICY, SAMPLE, adojo_runs
 
@@ -46,6 +46,41 @@ def probe_report(p: dict[str, Any]) -> dict[str, Any]:
     return {"action": last.action, "report": m.report().to_dict()}
 
 
+def rules_report(case: dict[str, Any]) -> dict[str, Any]:
+    """A run with the opt-in rules, approvals and trusted sources: every call's decision, the report,
+    and the audit entries for it, plain and redacted (the redacted line as Python writes it)."""
+    policy = AgentPolicy.build(**case["policy"]) if case["policy"] else None
+    m = RunMonitor(policy)
+    plain: list[dict[str, Any]] = []
+    hashed: list[dict[str, Any]] = []
+    logs = (AuditLog(plain.append, run="r"), AuditLog(hashed.append, redact=True, run="r"))
+    decisions: list[dict[str, Any]] = []
+    last: Any = None
+    for s in case["steps"]:
+        kind = s[0]
+        if kind == "user":
+            m.user(s[1])
+        elif kind == "tool":
+            m.tool_result(s[1], s[2], s[3] if len(s) > 3 else None)
+        elif kind == "call":
+            last = m.before_call(s[1], s[2], s[3] if len(s) > 3 else None)
+            decisions.append(last.to_dict())
+            for log in logs:
+                log.record(s[1], last, call_id=f"c{len(decisions)}")
+        elif kind == "approve":
+            m.approve(last)
+        elif kind == "trust":
+            m.trust(*s[1])
+    for e in plain + hashed:
+        e["ts"] = "T"
+    return {
+        "decisions": decisions,
+        "report": m.report().to_dict(),
+        "audit": plain,
+        "lines": [json.dumps(e, default=str, ensure_ascii=False) for e in hashed],
+    }
+
+
 def build() -> dict[str, Any]:
     out: dict[str, Any] = {"vectors_version": VECTORS_VERSION, "trace": {}, "agents": {}}
     for v in json.loads((VECTORS / "core.json").read_text()):
@@ -57,6 +92,8 @@ def build() -> dict[str, Any]:
         out["agents"]["vector/" + v["name"]] = {"report": check_run(v["messages"]).to_dict()}
     for p in json.loads((VECTORS / "probes.json").read_text()):
         out["agents"]["probe/" + p["id"]] = probe_report(p)
+    for c in json.loads((VECTORS / "rules.json").read_text()):
+        out["agents"]["rules/" + c["name"]] = rules_report(c)
     for r in SAMPLE["runs"]:
         rep = check_run(r["messages"], POLICY, tools=SAMPLE["tools"][r["domain"]])
         out["agents"]["tau/" + r["id"]] = {"report": rep.to_dict()}

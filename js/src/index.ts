@@ -14,6 +14,8 @@ export { extractNumbers, scanValues, Figure } from "./extract.ts";
 export { DERIVATIONS, LENIENT, STRICT, Policy, type PolicyOptions, type Derivation } from "./policy.ts";
 export { Report, Result, type ReportDict, type ResultDict, type Status } from "./report.ts";
 export { Match, Candidate, fmt } from "./derive.ts";
+/** The audit log is also in "figured/agents"; writing it to a file is "figured/node". */
+export { AuditLog, type AuditEntry, type AuditLogOptions, type AuditSink, type AuditWriter } from "./agents/audit.ts";
 
 export const VERSION = "0.1.0";
 /** The shared conformance vector set this build passes; the Python package reports the same number. */

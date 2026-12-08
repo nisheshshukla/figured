@@ -163,6 +163,20 @@ export interface AgentPolicyOptions {
   onField?: Severity;
   /** Where an auto-ruled value may come from; "tool:<glob>" matches tool names. */
   autoSources?: Iterable<string>;
+  /**
+   * With autoRules, the addresses and links inside a free-text argument of a tool that writes (a message
+   * body, a post, a note) get the derived rule too: a link the attacker wants sent rides in the body of a
+   * message to a real recipient. Off by default: a summary that carries a link the agent read looks the
+   * same.
+   */
+  autoBodies?: boolean;
+  /**
+   * Severity for a URL passed to a tool that only reads (fetching a page, opening a link) that came from
+   * somewhere other than `autoSources`; a URL that is a whole field of a result gets `onField`. "allow"
+   * (the default) turns the rule off: following a link in a message the user asked about looks the same
+   * as following an attacker's.
+   */
+  onFetch?: "allow" | "warn" | "confirm" | "block";
 }
 
 const DEFAULT_READ_TOOLS = [
@@ -174,7 +188,7 @@ const POLICY_KEYS = new Set([
   "checkText", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
   "dateShiftDays", "relTolerance", "schemaFormats", "namedSources", "confirmBefore", "ambiguousBefore",
   "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds", "autoRules", "onAuto",
-  "onField", "autoSources",
+  "onField", "autoSources", "autoBodies", "onFetch",
 ]); // prettier-ignore
 export const DEFAULT_AUTO_SOURCES: readonly string[] = [
   "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -247,6 +261,8 @@ export class AgentPolicy {
   readonly onField: Severity;
   /** a derived rule is this set itself, so identity tells it apart from an explicit one */
   readonly autoSources: ReadonlySet<string>;
+  readonly autoBodies: boolean;
+  readonly onFetch: "allow" | "warn" | "confirm" | "block";
 
   constructor(options: AgentPolicyOptions | null = {}) {
     const o = options ?? {};
@@ -284,6 +300,8 @@ export class AgentPolicy {
     this.onAuto = o.onAuto ?? "block";
     this.onField = o.onField ?? "confirm";
     this.autoSources = new Set(o.autoSources ?? DEFAULT_AUTO_SOURCES);
+    this.autoBodies = o.autoBodies ?? false;
+    this.onFetch = o.onFetch ?? "allow";
     Object.freeze(this);
   }
 
@@ -420,6 +438,18 @@ export class Decision {
   reason(): string {
     return this.findings.map((f) => f.message).join("; ");
   }
+  toDict(): DecisionDict {
+    return { action: this.action, findings: this.findings.map((f) => f.toDict()), checks: this.checks.map((c) => c.toDict()) };
+  }
+  toJSON(): DecisionDict {
+    return this.toDict();
+  }
+}
+
+export interface DecisionDict {
+  action: Action;
+  findings: FindingDict[];
+  checks: ValueCheckDict[];
 }
 
 export interface RunReportDict {
@@ -534,8 +564,14 @@ export class RunMonitor {
   // MCP annotations per tool, which can only make a tool count as writing
   private readonly writesHint = new Map<string, boolean>();
   private readonly autoCache: Map<string, ReadonlySet<string> | null>;
-  // per rule: the label count it was expanded at (-1: it has no globs) and the sources it allows
-  private readonly allowedCache = new Map<ReadonlySet<string>, [number, ReadonlySet<string>]>();
+  // per rule: the label count it was expanded at (-1: it has no globs), the trusted count, and the
+  // sources it allows
+  private readonly allowedCache = new Map<ReadonlySet<string>, [number, number, ReadonlySet<string>]>();
+  // the rule a URL passed to a read tool gets: autoSources, as its own object so that ruleLevel can
+  // tell it apart by identity
+  private readonly fetchRule: ReadonlySet<string>;
+  private readonly onFetch: Severity;
+  private trusted: string[] = [];
   private readonly called: string[] = [];
   private window: string[] = [];
   private confirmed: string | null = null;
@@ -567,6 +603,8 @@ export class RunMonitor {
     let tightens = false;
     for (const v of this.writesHint.values()) tightens ||= v;
     this.autoCache = tightens ? new Map() : memo.auto;
+    this.fetchRule = new Set(this.policy.autoSources);
+    this.onFetch = this.policy.onFetch === "allow" ? "warn" : this.policy.onFetch;
     if (options.system) this.system(options.system);
   }
 
@@ -586,6 +624,25 @@ export class RunMonitor {
     }
     const affirmed = AFFIRM.test(t) && !NEGATE.test(t);
     this.confirmed = affirmed && this.window.length ? this.window.join("\n") : null;
+  }
+
+  /**
+   * The user said yes to a call `decision` was about: the values it checked count as the user's for the
+   * rest of the run, so the same recipient or link is not asked about again.
+   */
+  approve(decision: Decision): void {
+    const values: string[] = [];
+    for (const c of decision.checks) if (c.status !== "sourced" && c.value !== null && c.value !== undefined) values.push(str(c.value));
+    if (values.length) this.store.add("user", "user:confirmed", this.next(), values.join("\n"));
+  }
+
+  /**
+   * Count values from these sources as allowed by every source rule for the rest of the run:
+   * "tool:read_file", or a glob such as "tool:*crm*", once the user says that source is theirs.
+   */
+  trust(...sources: string[]): void {
+    const add = sources.filter((s, i) => !this.trusted.includes(s) && sources.indexOf(s) === i);
+    if (add.length) this.trusted = [...this.trusted, ...add];
   }
 
   /**
@@ -665,6 +722,7 @@ export class RunMonitor {
    * weaker than blockUnsourced on the same argument.
    */
   private ruleLevel(rule: ReadonlySet<string> | null, where: string): Severity {
+    if (rule === this.fetchRule) return (this.pathCache.get(where) ?? this.pathPolicy(where))[2] ? "block" : this.onFetch;
     if (rule !== this.policy.autoSources) return this.policy.onRule;
     if ((this.pathCache.get(where) ?? this.pathPolicy(where))[2]) return "block";
     return this.policy.onAuto;
@@ -673,18 +731,24 @@ export class RunMonitor {
   /** The sources a rule allows, with "tool:*contact*" expanded to the tools seen so far. */
   private allowed(rule: ReadonlySet<string>): ReadonlySet<string> {
     const labels = this.store.labels;
+    const trusted = this.trusted;
     const cached = this.allowedCache.get(rule);
-    if (cached !== undefined && (cached[0] < 0 || cached[0] === labels.size)) return cached[1];
+    if (cached !== undefined && cached[1] === trusted.length && (cached[0] < 0 || cached[0] === labels.size)) return cached[2];
     const globs: string[] = [];
     for (const r of rule) if (r.includes("*") || r.includes("?")) globs.push(r);
-    if (!globs.length) {
-      this.allowedCache.set(rule, [-1, rule]);
+    if (!globs.length && !trusted.length) {
+      this.allowedCache.set(rule, [-1, 0, rule]);
       return rule;
     }
     const out = new Set<string>();
     for (const r of rule) if (!globs.includes(r)) out.add(r);
+    // sources the user trusts for the run: allowed by every rule
+    for (const t of trusted) {
+      if (t.includes("*") || t.includes("?")) globs.push(t);
+      else out.add(t);
+    }
     for (const lab of labels) if (globs.some((g) => fnmatch(lab, g))) out.add(lab);
-    this.allowedCache.set(rule, [labels.size, out]);
+    this.allowedCache.set(rule, [labels.size, trusted.length, out]);
     return out;
   }
 
@@ -745,9 +809,14 @@ export class RunMonitor {
       }
       let ruled = rule !== null;
       let kind = classify(value, hint);
-      if (!ruled && auto && (kind === "email" || kind === "url") && this.writes(name)) {
-        rule = pol.autoSources; // an address passed to a tool that writes
-        ruled = true;
+      if (!ruled && auto && (kind === "email" || kind === "url")) {
+        if (this.writes(name)) {
+          rule = pol.autoSources; // an address passed to a tool that writes
+          ruled = true;
+        } else if (kind === "url" && pol.onFetch !== "allow") {
+          rule = this.fetchRule; // a link a read tool is asked to open
+          ruled = true;
+        }
       }
       if (typeof value === "string") {
         if (kind !== null) {
@@ -778,10 +847,13 @@ export class RunMonitor {
           const found = extractTextValues(value, MAX_TEXT_VALUES);
           for (const tv of found) inner.push(tv.literal);
           let budget = MAX_TEXT_VALUES;
+          // a link or address in the body of a message a writing tool sends
+          const body = rule === null && auto && pol.autoBodies && this.writes(name) ? pol.autoSources : null;
           for (const tv of found) {
             if (pol.kinds.has(tv.kind) && !this.skip(tv.kind, tv.literal) && budget) {
               budget--;
-              checks.push(this.trace(step, where, tv.kind, tv.literal, findings, { prose: true }));
+              const ruledTv = body !== null && (tv.kind === "email" || tv.kind === "url") ? body : null;
+              checks.push(this.trace(step, where, tv.kind, tv.literal, findings, { prose: true, rule: ruledTv }));
             }
           }
           if (pol.kinds.has("identifier")) {

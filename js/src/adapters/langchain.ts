@@ -13,6 +13,7 @@
  * from `@langchain/core/messages` when the first call is refused, or taken from the `ToolMessage` option.
  */
 
+import type { AuditLog } from "../agents/audit.ts";
 import type { AgentPolicy, AgentPolicyOptions } from "../agents/monitor.ts";
 import { isPlainObject, str } from "../py.ts";
 import { Guard, parseArgs, type Confirm, type Verdict } from "./guard.ts";
@@ -59,6 +60,10 @@ export interface MiddlewareOptions {
   policy?: AgentPolicy | AgentPolicyOptions | null;
   system?: string | null;
   confirm?: Confirm | null;
+  /** Check every call and record what would happen, but let it run (Guard's `shadow`). */
+  shadow?: boolean;
+  /** Records every decision (Guard's `audit`). */
+  audit?: AuditLog | null;
   /** `ToolMessage` from `@langchain/core/messages`, if figured should not import it itself. */
   ToolMessage?: ToolMessageClass;
 }
@@ -86,7 +91,7 @@ const CORE_MESSAGES = "@langchain/core/messages";
  * conversation's Guard, to read its report.
  */
 export function middleware(options: MiddlewareOptions = {}): FiguredMiddleware {
-  const convs = new Conversations(() => new Guard({ policy: options.policy ?? null, system: options.system ?? null, confirm: options.confirm ?? null }));
+  const convs = new Conversations(() => new Guard({ policy: options.policy ?? null, system: options.system ?? null, confirm: options.confirm ?? null, shadow: options.shadow ?? false, audit: options.audit ?? null }));
   let ToolMessage: ToolMessageClass | undefined = options.ToolMessage;
 
   async function refuse(call: ToolCall, v: Verdict): Promise<unknown> {

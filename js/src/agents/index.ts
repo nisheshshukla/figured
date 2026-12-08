@@ -47,6 +47,10 @@ export function checkRun(
 export { events, text as contentText, UnrecognizedMessage, type Event, type EventKind, type OnUnknown } from "./formats.ts";
 export {
   AgentPolicy, Decision, Finding, RunMonitor, RunReport, ValueCheck,
-  type Action, type AgentPolicyOptions, type FindingDict, type FindingType, type Kinds, type MonitorOptions,
-  type RunReportDict, type Severity, type ValueCheckDict,
+  type Action, type AgentPolicyOptions, type DecisionDict, type FindingDict, type FindingType, type Kinds,
+  type MonitorOptions, type RunReportDict, type Severity, type ValueCheckDict,
 } from "./monitor.ts"; // prettier-ignore
+export {
+  AuditLog, redactValue,
+  type AuditEntry, type AuditLogOptions, type AuditSink, type AuditWriter, type RecordOptions,
+} from "./audit.ts"; // prettier-ignore

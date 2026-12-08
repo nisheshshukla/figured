@@ -6,9 +6,9 @@
 npm install figured
 ```
 
-ESM and CommonJS, with types. Works in Node 22+ and should run anywhere modern JavaScript does (browsers, edge workers): it uses no Node APIs, except the MCP proxy (`figured/mcp`, `figured-mcp`). Tests run on Node.
+ESM and CommonJS, with types. Works in Node 22+ and should run anywhere modern JavaScript does (browsers, edge workers): it uses no Node APIs, except the MCP proxy (`figured/mcp`, `figured-mcp`) and writing an audit log to a file (`figured/node`). Tests run on Node.
 
-It gives the same answers as the Python package. Both are held to one set of shared vectors (`tests/vectors/` at the repository root): for each of 255 cases, the TypeScript report must equal the one Python produced, field by field, explanations and all. The few places the languages can't agree are listed in [DEVIATIONS.md](DEVIATIONS.md).
+It gives the same answers as the Python package. Both are held to one set of shared vectors (`tests/vectors/` at the repository root): for each of 279 cases, the TypeScript report must equal the one Python produced, field by field, explanations and all. The few places the languages can't agree are listed in [DEVIATIONS.md](DEVIATIONS.md).
 
 ## Values in agent actions
 
@@ -94,7 +94,19 @@ import { middleware } from "figured/adapters/langchain";     // createAgent({ ..
 import { protectTools, toolApproval } from "figured/adapters/ai-sdk"; // generateText({ tools: protectTools(tools) }) or { toolApproval: toolApproval() }
 ```
 
-A blocked call does not run and the model gets the reason; for one that needs confirmation the model is told to ask the user (or the framework's own approval flow asks), and a yes lets that same call through once. `Guard` from `figured/adapters` is the shared part, for any other loop. For any MCP client, `figured-mcp -- <server command>` is a stdio proxy that checks each tool call (`npx -p figured figured-mcp -- ...`); it shares a session with the Python `figured-mcp`. Each adapter adds under 1 µs to a check. Details and the versions checked: [docs/adapters.md](../docs/adapters.md#typescript).
+A blocked call does not run and the model gets the reason; for one that needs confirmation the model is told to ask the user (or the framework's own approval flow asks), and a yes lets the call through and makes the values it was asked about the user's for the rest of the run, so the same recipient is not asked about twice. `Guard` from `figured/adapters` is the shared part, for any other loop. For any MCP client, `figured-mcp -- <server command>` is a stdio proxy that checks each tool call (`npx -p figured figured-mcp -- ...`); it shares a session with the Python `figured-mcp`. Each adapter adds under 1 µs to a check. Details and the versions checked: [docs/adapters.md](../docs/adapters.md#typescript).
+
+To roll a policy out, every adapter factory (and `Guard`) takes `shadow: true`, which checks every call and lets it run (`verdict.shadow` says what would have happened, `guard.stats` counts it), and `audit`, an `AuditLog` that records every decision as a JSON line in the Python package's format ([docs/audit.md](../docs/audit.md)):
+
+```ts
+import { AuditLog } from "figured/agents";
+import { openAuditLog } from "figured/node"; // Node only: appends to a file created 0600
+
+const audit = openAuditLog("figured-audit.jsonl", { redact: true }); // or new AuditLog((entry) => logger.info(entry))
+query({ prompt, options: { hooks: hooks({ shadow: true, audit }) } });
+```
+
+`AuditLog` itself takes a callback or anything with a `write(text)` method and imports nothing from Node; its `redact` hash is a small pure-JavaScript SHA-256, so it works in browsers and edge runtimes too. `guard.trust("tool:crm_*")` (or `monitor.trust`) trusts a source for the rest of the run, and `monitor.approve(decision)` is what a yes does. `figured-mcp` takes `--shadow`, `--audit PATH` and `--redact`. Two opt-in rules, both off by default: `autoBodies: true` rules the links and addresses inside a message body a writing tool sends, and `onFetch: "confirm" | "block"` rules a URL passed to a tool that only reads.
 
 ## Numbers in answers
 

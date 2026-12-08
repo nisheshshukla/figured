@@ -18,6 +18,7 @@
  * keep one Guard per conversation. Plain functions: nothing here imports the SDK.
  */
 
+import type { AuditLog } from "../agents/audit.ts";
 import type { AgentPolicy, AgentPolicyOptions } from "../agents/monitor.ts";
 import { dumps, isPlainObject, str } from "../py.ts";
 import { Guard, type Confirm } from "./guard.ts";
@@ -116,6 +117,10 @@ export interface AiSdkOptions {
   policy?: AgentPolicy | AgentPolicyOptions | null;
   system?: string | null;
   confirm?: Confirm | null;
+  /** Check every call and record what would happen, but let it run (Guard's `shadow`). */
+  shadow?: boolean;
+  /** Records every decision (Guard's `audit`). */
+  audit?: AuditLog | null;
   /** One Guard for every call, instead of one per conversation. */
   guard?: Guard | null;
   /** Share conversations (and read `.last`) across `toolApproval()` and `protectTools()`. */
@@ -125,7 +130,7 @@ export interface AiSdkOptions {
 function conversations(options: AiSdkOptions): Conversations {
   if (options.conversations) return options.conversations;
   const fixed = options.guard ?? null;
-  return new Conversations(() => fixed ?? new Guard({ policy: options.policy ?? null, system: options.system ?? null, confirm: options.confirm ?? null }));
+  return new Conversations(() => fixed ?? new Guard({ policy: options.policy ?? null, system: options.system ?? null, confirm: options.confirm ?? null, shadow: options.shadow ?? false, audit: options.audit ?? null }));
 }
 
 /** The approval status the SDK reads: undefined is "not-applicable". */

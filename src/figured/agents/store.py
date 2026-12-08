@@ -257,7 +257,10 @@ class SourceStore:
             src.money = [[v for v in g if v not in echoed] for g in src.money]
         for group in src.money:
             if 3 <= len(group) <= TOTAL_FIELDS:
-                total = math.fsum(group)
+                try:
+                    total = math.fsum(group)
+                except OverflowError:  # amounts near the float limit, which a tool result can hold
+                    total = 0.0
                 if total and math.isfinite(total):
                     words = f"the total of {len(group)} amounts of one list = {total:g}"
                     self._more(i, total, "derived:total", words)

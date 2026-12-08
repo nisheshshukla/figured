@@ -18,7 +18,7 @@ import { DERIVATIONS, type Policy } from "../policy.ts";
 import {
   re, escape, matchAt, finditer, findall, sub, split, lstrip, rstrip, isDigits, hasDigit, isAlpha,
   isAlnumChar, isAlphaChar, isDigitChar, str, repr, general, signed, loads, isPlainObject, isInt, isDigitLikeChar, isDigitsLike, hasDigitLike,
-  isNumber, num, PyFloat, PyDate, pushTo, asciiDigits, int, unmark, fold, isSpaceChar, fullmatch, strip, splitlines,
+  isNumber, num, PyFloat, PyDate, pushTo, asciiDigits, int, unmark, fold, isSpaceChar, fullmatch, strip, splitlines, fsum,
 } from "../py.ts"; // prettier-ignore
 import { DateSet, datePeriods, numberWords, parseDates, type DateKey } from "./values.ts";
 
@@ -54,6 +54,8 @@ const BUCKET = Math.log1p(0.001);
 export const STRICT_TOLERANCE = 0.001;
 export const STRICT_ABS = 0.005;
 export const SUM_FIELDS = 8;
+/** a list of at most this many amounts offers its total */
+export const TOTAL_FIELDS = 64;
 export const SHIFT_HORIZON_DAYS = 730;
 const PERCENT = re(String.raw`(\d(?<!\d\d)\d*(?:\.\d+)?)\s?(?:%|percent\b|per cent\b)`, "i");
 const EXAMPLE_CUES = ["e.g.", "for example", "for instance", "such as", "like", "in the form"];
@@ -192,6 +194,8 @@ export class SourceStore {
   private readonly tails = new Map<string, number[]>();
   private readonly sumBuckets = new Map<number, Entry[]>();
   private readonly sums: [number, number][] = [];
+  // a list's total and the difference of two of its amounts, per bucket: [source, value, how, words]
+  private readonly moreBuckets = new Map<number, [number, number, string, string][]>();
   private memo = new Map<string, [number, number]>();
 
   constructor(numericPolicy: Policy, asOf: PyDate | null = null, dateShiftDays = 31, maxIndexChars = MAX_INDEX_CHARS) {
@@ -284,9 +288,19 @@ export class SourceStore {
       src.money = src.money.map((g) => g.filter((v) => !echoed.has(v)));
     }
     for (const group of src.money) {
+      if (group.length >= 3 && group.length <= TOTAL_FIELDS) {
+        const total = fsum(group);
+        if (total && Number.isFinite(total)) this.more(i, total, "derived:total", `the total of ${group.length} amounts of one list = ${general(total)}`);
+      }
       if (group.length > SUM_FIELDS) continue;
       for (let x = 0; x < group.length; x++) {
         for (let y = x + 1; y < group.length; y++) {
+          const gx = group[x]!;
+          const gy = group[y]!;
+          const big = gx >= gy ? gx : gy; // max() and min() keep the first of two equal amounts
+          const small = gy < gx ? gy : gx;
+          const diff = big - small;
+          if (diff > 0 && small > 0 && Number.isFinite(diff)) this.more(i, diff, "derived:difference", `${general(big)} - ${general(small)} from the same source`);
           const total = group[x]! + group[y]!;
           // two amounts near the float limit can add to infinity; no lookup reaches it
           if (total && Number.isFinite(total)) {
@@ -805,7 +819,36 @@ export class SourceStore {
         best = [e, `derived:${how}`, `${general(e[2])} ${words}`];
     }
     if (best !== null) return new Hit(this.sources[best[0][0]]!, best[1], best[2]);
-    return this.sameSourceSum(value, rel, allowed);
+    return this.sameSourceSum(value, rel, allowed) ?? this.totalOrDifference(value, rel, allowed);
+  }
+
+  private more(i: number, value: number, how: string, words: string): void {
+    pushTo(this.moreBuckets, Math.floor(Math.log(Math.abs(value)) / BUCKET), [i, value, how, words]);
+  }
+
+  /**
+   * `value` is the total of one list of amounts (the invoices to pay), or the difference of two amounts
+   * of one list (the price difference of an exchange), in the newest source offering it.
+   */
+  private totalOrDifference(value: number, rel: number, allowed: ReadonlySet<string> | null): Hit | null {
+    if (!this.moreBuckets.size) return null;
+    const a = Math.abs(value);
+    const tol = rel * a;
+    const lo = a - tol;
+    const hi = Math.min(a + tol, Number.MAX_VALUE);
+    if (lo <= 0) return null;
+    let best: [number, string, string] | null = null;
+    const bHi = Math.floor(Math.log(hi) / BUCKET) + 1;
+    for (let b = Math.floor(Math.log(lo) / BUCKET) - 1; b <= bHi; b++) {
+      for (const [i, v, how, words] of this.moreBuckets.get(b) ?? []) {
+        if (Math.abs(Math.abs(v) - a) > tol || (best !== null && i <= best[0])) continue;
+        const src = this.sources[i]!;
+        if (src.tainted || (allowed !== null && !isAllowed(src, allowed))) continue;
+        best = [i, how, words];
+      }
+    }
+    if (best === null) return null;
+    return new Hit(this.sources[best[0]]!, best[1], best[2]);
   }
 
   /** `value` is two amounts of one money group added: the prices of two items of one order. */

@@ -42,6 +42,9 @@
       ],
       "mcp": [
         "./dist/cjs/mcp.d.ts"
+      ],
+      "node": [
+        "./dist/cjs/node.d.ts"
       ]
     }
   },
@@ -124,6 +127,16 @@
       "require": {
         "types": "./dist/cjs/mcp.d.ts",
         "default": "./dist/cjs/mcp.js"
+      }
+    },
+    "./node": {
+      "import": {
+        "types": "./dist/esm/node.d.ts",
+        "default": "./dist/esm/node.js"
+      },
+      "require": {
+        "types": "./dist/cjs/node.d.ts",
+        "default": "./dist/cjs/node.js"
       }
     },
     "./package.json": "./package.json"

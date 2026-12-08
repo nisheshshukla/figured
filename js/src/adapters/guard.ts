@@ -6,20 +6,24 @@
  * a person: a hook decision, a guardrail rejection, a tool message, a JSON-RPC result.
  */
 
+import type { AuditLog } from "../agents/audit.ts";
+import { randomHex } from "../agents/audit.ts";
 import { readEvents } from "../agents/formats.ts";
 import { AFFIRM, NEGATE, AgentPolicy, Decision, RunMonitor, type AgentPolicyOptions } from "../agents/monitor.ts";
 import { PyFloat, decodeBytes, isPlainObject, loads, str, truthy, unmark } from "../py.ts";
 
 export type VerdictAction = "allow" | "confirm" | "block";
 /**
- * Called when a call needs confirmation: true runs it, false refuses it, null (or undefined) leaves the
- * decision to the model, which is told to ask the user (and a "yes" from the user then lets that same
- * call through once).
+ * Called when a call needs confirmation: true runs it (and approves the values it was asked about for the
+ * rest of the run), false refuses it, null (or undefined) leaves the decision to the model, which is told
+ * to ask the user (and a "yes" from the user then lets that call through and approves its values).
  */
 export type Confirm = (decision: Decision) => boolean | null | undefined;
 
 const RANK: Readonly<Record<string, number>> = { allow: 0, warn: 1, confirm: 2, block: 3 };
 export const ASKED = "needs the user's confirmation before it runs";
+/** a call asked about in an earlier run, whose checks are not known */
+const NOTHING = new Decision("allow", [], []);
 
 /** What to do with one tool call. */
 export class Verdict {
@@ -27,10 +31,13 @@ export class Verdict {
   /** what to tell the model; empty when the call may run */
   readonly message: string;
   readonly decision: Decision;
-  constructor(action: VerdictAction, message: string, decision: Decision) {
+  /** in shadow mode, what would have happened; the call runs anyway. null when enforcing */
+  readonly shadow: VerdictAction | null;
+  constructor(action: VerdictAction, message: string, decision: Decision, shadow: VerdictAction | null = null) {
     this.action = action;
     this.message = message;
     this.decision = decision;
+    this.shadow = shadow;
   }
   get allowed(): boolean {
     return this.action === "allow";
@@ -49,6 +56,13 @@ export interface GuardOptions {
   blind?: boolean;
   /** Finding types this place cannot judge, such as unknown_tool in a proxy. */
   ignore?: readonly string[];
+  /**
+   * Check every call and record what would have happened (`Verdict.shadow`, `stats`, the audit log),
+   * but let it run: for rolling a policy out before it enforces.
+   */
+  shadow?: boolean;
+  /** Records every decision. */
+  audit?: AuditLog | null;
 }
 
 /** Turns one message of a framework's own shape into messages `checkRun` reads (or null to skip it). */
@@ -60,13 +74,25 @@ export type Convert = (message: unknown) => unknown;
  *
  * `blind: true` is for a place that never sees the user's messages, such as an MCP proxy: a value found
  * nowhere may be one the user typed, so only a value that came from a source a rule forbids counts.
+ *
+ * A yes from the user, or from `confirm`, also approves the values that call was asked about for the
+ * rest of the run (`RunMonitor.approve`), so the same recipient is not asked about twice; `trust()`
+ * does the same for every value from a source. `shadow: true` checks every call and lets it run: what
+ * would have happened is in `Verdict.shadow`, `stats`, and the audit log, for rolling a policy out
+ * before it enforces. `audit` takes an `AuditLog` that records every decision.
  */
 export class Guard {
   readonly monitor: RunMonitor;
   confirm: Confirm | null;
   blind: boolean;
   ignore: readonly string[];
-  private readonly asked = new Set<string>(); // calls the model was told to confirm with the user
+  shadow: boolean;
+  audit: AuditLog | null;
+  /** this conversation, in the audit log */
+  readonly id: string = randomHex();
+  /** what each check concluded */
+  readonly stats: Record<VerdictAction, number> = { allow: 0, confirm: 0, block: 0 };
+  private readonly asked = new Map<string, Decision>(); // calls the model was told to confirm with the user
   private readonly approved = new Set<string>(); // of those, the ones the user then said yes to
   private readonly synced: string[] = []; // kind + "\0" + text of messages fed by sync()
   private rawN = 0;
@@ -81,6 +107,8 @@ export class Guard {
     this.confirm = o.confirm ?? null;
     this.blind = o.blind ?? false;
     this.ignore = o.ignore ?? [];
+    this.shadow = o.shadow ?? false;
+    this.audit = o.audit ?? null;
   }
 
   // --- events ---------------------------------------------------------------------------------------
@@ -91,7 +119,12 @@ export class Guard {
 
   user(text: string): void {
     if (this.asked.size) {
-      if (AFFIRM.test(text) && !NEGATE.test(text)) for (const k of this.asked) this.approved.add(k);
+      if (AFFIRM.test(text) && !NEGATE.test(text)) {
+        for (const [k, d] of this.asked) {
+          this.approved.add(k);
+          this.monitor.approve(d);
+        }
+      }
       this.asked.clear();
     }
     this.monitor.user(text);
@@ -146,7 +179,7 @@ export class Guard {
         if (out.startsWith("figured")) {
           // our own refusal, read back in a later run: a call the model was told to confirm stays one
           // the user can say yes to
-          if (out.includes(ASKED) && cid !== null && this.args.has(cid)) this.asked.add(key(this.names.get(cid)!, this.args.get(cid)));
+          if (out.includes(ASKED) && cid !== null && this.args.has(cid)) this.asked.set(key(this.names.get(cid)!, this.args.get(cid)), NOTHING);
           continue;
         }
         if (cid === null || !this.recorded.has(cid)) {
@@ -169,6 +202,14 @@ export class Guard {
     this.monitor.assistant(text);
   }
 
+  /**
+   * Values from these sources ("tool:crm_lookup", "tool:*drive*") satisfy every rule for the rest of the
+   * run, once the user says that source is theirs.
+   */
+  trust(...sources: string[]): void {
+    this.monitor.trust(...sources);
+  }
+
   toolResult(name: string, output: unknown, callId?: string | number | null): void {
     if (callId !== null && callId !== undefined) this.recorded.add(str(callId));
     this.monitor.toolResult(name, output, callId ?? null);
@@ -181,7 +222,17 @@ export class Guard {
     const d = this.monitor.beforeCall(name, args, callId ?? null);
     let level: string = d.action;
     if ((this.blind || this.ignore.length) && RANK[level]! >= 2) level = levelOf(d, this.blind, this.ignore);
-    if (RANK[level]! < 2) return new Verdict("allow", "", d);
+    const concluded: VerdictAction = RANK[level]! < 2 ? "allow" : (level as VerdictAction);
+    this.stats[concluded] += 1;
+    const v = this.shadow ? new Verdict("allow", "", d, concluded) : this.enforce(name, args, d, concluded);
+    if (this.audit !== null) {
+      this.audit.record(name, d, { action: v.action, enforced: !this.shadow, callId: callId ?? null, conversation: this.id });
+    }
+    return v;
+  }
+
+  private enforce(name: string, args: unknown, d: Decision, level: VerdictAction): Verdict {
+    if (level === "allow") return new Verdict("allow", "", d);
     if (level === "confirm") {
       const k = key(name, args);
       if (this.approved.has(k)) {
@@ -189,9 +240,12 @@ export class Guard {
         return new Verdict("allow", "", d);
       }
       const answer = this.confirm !== null ? this.confirm(d) : null;
-      if (answer === true) return new Verdict("allow", "", d);
+      if (answer === true) {
+        this.monitor.approve(d);
+        return new Verdict("allow", "", d);
+      }
       if (answer === null || answer === undefined) {
-        this.asked.add(k);
+        this.asked.set(k, d);
         return new Verdict(
           "confirm",
           `figured: ${name} ${ASKED}: ${d.reason()}. Ask the user to confirm, then make the same call again.`,

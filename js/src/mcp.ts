@@ -27,8 +27,10 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import type { Readable, Writable } from "node:stream";
-import type { AgentPolicy, AgentPolicyOptions } from "./agents/monitor.ts";
-import { Guard } from "./adapters/guard.ts";
+import type { AuditLog } from "./agents/audit.ts";
+import type { AgentPolicy, AgentPolicyOptions, Decision } from "./agents/monitor.ts";
+import { Guard, key as callKey } from "./adapters/guard.ts";
+import { openAuditLog } from "./node.ts";
 import { PyFloat, dumps, isAlnumChar, isPlainObject, loads, repr, str, truthy } from "./py.ts";
 
 const CONFIRM_KEY = "figured_confirm";
@@ -170,6 +172,10 @@ export interface ProxyOptions {
   name?: string;
   clientIn?: Readable;
   clientOut?: Writable;
+  /** Check every call but run it; record what would have happened. */
+  shadow?: boolean;
+  /** Records every decision. */
+  audit?: AuditLog | null;
 }
 
 export class Proxy {
@@ -177,6 +183,8 @@ export class Proxy {
   readonly policy: AgentPolicy | AgentPolicyOptions | null;
   readonly confirm: ConfirmMode;
   readonly share: SharedLog | null;
+  readonly shadow: boolean;
+  readonly audit: AuditLog | null;
   name: string;
   named: boolean;
   readonly cin: Readable;
@@ -185,8 +193,10 @@ export class Proxy {
   readonly tools = new Map<string, Dict>();
   /** request id -> [method, tool name] */
   readonly pending = new Map<unknown, [string, string]>();
-  /** our elicitation id -> the held tools/call request */
-  readonly elicits = new Map<string, Dict>();
+  /** our elicitation id -> the held tools/call request and the decision it asks about */
+  readonly elicits = new Map<string, [Dict, Decision]>();
+  /** calls sent back as input-required (2026), by tool and arguments -> the decision they asked about */
+  readonly asked = new Map<string, Decision>();
   /** the client said it can elicit (2025 initialize) */
   elicitation = false;
   proc: ChildProcess | null = null;
@@ -197,6 +207,8 @@ export class Proxy {
     this.policy = options.policy ?? null;
     this.confirm = options.confirm ?? "ask";
     this.share = options.share ?? null;
+    this.shadow = options.shadow ?? false;
+    this.audit = options.audit ?? null;
     this.name = options.name || path.parse(serverCmd[serverCmd.length - 1] ?? "").name || "server";
     this.named = Boolean(options.name);
     this.cin = options.clientIn ?? process.stdin;
@@ -297,12 +309,13 @@ export class Proxy {
       const question = `${name} wants to run with a value the user has not given: ${v.decision.reason()}. Run it?`;
       if (modern(params)) {
         this.refusePending(msg);
+        this.asked.set(callKey(name, truthy(params.arguments) ? params.arguments : {}), v.decision);
         this.toClient(inputRequired(msg.id, question));
         return true;
       }
       if (this.elicitation) {
         const eid = `figured-${++this.ids}`;
-        this.elicits.set(eid, msg);
+        this.elicits.set(eid, [msg, v.decision]);
         this.toClient({ jsonrpc: "2.0", id: eid, method: "elicitation/create", params: elicitation(question) });
         return true;
       }
@@ -316,19 +329,25 @@ export class Proxy {
   }
 
   private elicited(eid: string, reply: Dict): void {
-    const held = this.elicits.get(eid)!;
+    const [held, decision] = this.elicits.get(eid)!;
     this.elicits.delete(eid);
-    if (accepted(reply.result)) this.toServer(held);
-    else this.refuse(held, `figured: the user declined ${str(paramsOf(held).name)}`);
+    if (accepted(reply.result)) {
+      this.approve(decision);
+      this.toServer(held);
+    } else this.refuse(held, `figured: the user declined ${str(paramsOf(held).name)}`);
   }
 
   /** A retried call carrying the user's answer to our confirmation (2026 input-required flow). */
   private modernAnswer(msg: Dict, responses: Dict): boolean {
     const params: Dict = { ...paramsOf(msg) };
+    const k = callKey(str(params.name || ""), truthy(params.arguments) ? params.arguments : {});
+    const decision = this.asked.get(k);
+    this.asked.delete(k);
     if (!accepted(responses[CONFIRM_KEY])) {
       this.refuse(msg, `figured: the user declined ${str(params.name)}`);
       return true;
     }
+    if (decision !== undefined) this.approve(decision);
     const rest: Dict = {};
     for (const [k, v] of Object.entries(responses)) if (k !== CONFIRM_KEY) rest[k] = v;
     if (Object.keys(rest).length) params.inputResponses = rest;
@@ -338,6 +357,11 @@ export class Proxy {
     }
     this.toServer({ ...msg, params });
     return true;
+  }
+
+  /** The user said yes: the values asked about count as theirs for the rest of the session. */
+  private approve(decision: Decision): void {
+    this.guardFor().monitor.approve(decision);
   }
 
   private refuse(msg: Dict, text: string): void {
@@ -356,7 +380,14 @@ export class Proxy {
 
   private guardFor(): Guard {
     // tools the server listed, for their annotations; unknown tools are the server's to reject
-    this.guard ??= new Guard({ policy: this.policy, tools: [...this.tools.values()], blind: true, ignore: ["unknown_tool"] });
+    this.guard ??= new Guard({
+      policy: this.policy,
+      tools: [...this.tools.values()],
+      blind: true,
+      ignore: ["unknown_tool"],
+      shadow: this.shadow,
+      audit: this.audit,
+    });
     if (this.share !== null) for (const e of this.share.readNew()) this.guard.toolResult(`${str(e.server)}.${str(e.tool)}`, e.output);
     return this.guard;
   }
@@ -515,7 +546,8 @@ function resultPayload(result: Dict): unknown {
 
 // --- command line -----------------------------------------------------------------------------------
 
-const USAGE = "usage: figured-mcp [-h] [--confirm {ask,refuse,allow}] [--session SESSION] [--no-share] [--name NAME] -- command ...";
+const USAGE =
+  "usage: figured-mcp [-h] [--confirm {ask,refuse,allow}] [--session SESSION] [--no-share] [--name NAME] [--shadow] [--audit PATH] [--redact] -- command ...";
 const HELP = `${USAGE}
 
 Check MCP tool calls before the server runs them.
@@ -528,6 +560,9 @@ options:
   --session SESSION     name shared by proxies that see one conversation
   --no-share            do not share tool results with sibling proxies
   --name NAME           this server's name in messages (default: the command)
+  --shadow              check every call but run it; record what would happen
+  --audit PATH          append every decision to PATH as JSON lines
+  --redact              in the audit log, hash the values instead of writing them
 `;
 
 export class UsageError extends Error {}
@@ -537,6 +572,9 @@ export interface Args {
   session: string | null;
   noShare: boolean;
   name: string;
+  shadow: boolean;
+  audit: string | null;
+  redact: boolean;
   command: string[];
   help: boolean;
 }
@@ -546,7 +584,7 @@ export function parseArgs(argv: readonly string[]): Args {
   const i = argv.indexOf("--");
   const own = i === -1 ? [] : argv.slice(0, i);
   const command = i === -1 ? [...argv] : argv.slice(i + 1);
-  const a: Args = { confirm: "ask", session: null, noShare: false, name: "", command, help: false };
+  const a: Args = { confirm: "ask", session: null, noShare: false, name: "", shadow: false, audit: null, redact: false, command, help: false };
   const unknown: string[] = [];
   for (let j = 0; j < own.length; j++) {
     const arg = own[j]!;
@@ -561,6 +599,9 @@ export function parseArgs(argv: readonly string[]): Args {
     };
     if (flag === "-h" || flag === "--help") a.help = true;
     else if (flag === "--no-share" && eq === -1) a.noShare = true;
+    else if (flag === "--shadow" && eq === -1) a.shadow = true;
+    else if (flag === "--redact" && eq === -1) a.redact = true;
+    else if (flag === "--audit") a.audit = value();
     else if (flag === "--session") a.session = value();
     else if (flag === "--name") a.name = value();
     else if (flag === "--confirm") {
@@ -592,5 +633,10 @@ export async function main(argv: readonly string[] = process.argv.slice(2)): Pro
     return 0;
   }
   const share = a.noShare ? null : new SharedLog(a.session ?? `ppid-${process.ppid}`);
-  return new Proxy(a.command, { confirm: a.confirm, share, name: a.name }).run();
+  const audit = a.audit ? openAuditLog(a.audit, { redact: a.redact }) : null;
+  try {
+    return await new Proxy(a.command, { confirm: a.confirm, share, name: a.name, shadow: a.shadow, audit }).run();
+  } finally {
+    audit?.close();
+  }
 }

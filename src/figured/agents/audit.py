@@ -111,7 +111,8 @@ class AuditLog:
                     lit = tv.literal
                     if (
                         lit in keep
-                        or lit.startswith("sha256:")
+                        or lit.startswith("sha256")
+                        or msg.startswith("sha256:", tv.start)
                         or msg[max(0, tv.start - 7) : tv.start] == "sha256:"
                     ):
                         continue

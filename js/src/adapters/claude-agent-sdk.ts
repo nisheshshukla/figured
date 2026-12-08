@@ -13,6 +13,7 @@
  * Plain objects and functions: nothing here imports the SDK.
  */
 
+import type { AuditLog } from "../agents/audit.ts";
 import { AgentPolicy, type AgentPolicyOptions } from "../agents/monitor.ts";
 import { isPlainObject, str } from "../py.ts";
 import { Guard, type Confirm } from "./guard.ts";
@@ -31,6 +32,10 @@ export interface ClaudeGuardOptions {
   system?: string | null;
   tools?: readonly unknown[] | null;
   confirm?: Confirm | null;
+  /** Check every call and record what would happen, but let it run (Guard's `shadow`). */
+  shadow?: boolean;
+  /** Records every decision (Guard's `audit`). */
+  audit?: AuditLog | null;
 }
 
 /** A Guard whose policy also knows the SDK's built-in read-only tools. */
@@ -39,7 +44,14 @@ export function guard(options: ClaudeGuardOptions = {}): Guard {
   // every field of a policy is one of its options, so the policy rebuilds from its own fields
   const fields = Object.fromEntries(Object.entries(base)) as AgentPolicyOptions;
   const policy = new AgentPolicy({ ...fields, readTools: [...base.readTools, ...READ_TOOLS] });
-  return new Guard({ policy, system: options.system ?? null, tools: options.tools ?? null, confirm: options.confirm ?? null });
+  return new Guard({
+    policy,
+    system: options.system ?? null,
+    tools: options.tools ?? null,
+    confirm: options.confirm ?? null,
+    shadow: options.shadow ?? false,
+    audit: options.audit ?? null,
+  });
 }
 
 /** The hook input fields figured reads. */
