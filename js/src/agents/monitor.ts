@@ -64,13 +64,13 @@ const MAX_SAFE_INT = 2 ** 53; // integers above this are IDs: a float cannot tel
 const DIGIT_RUN = re(String.raw`(?<![\w.,$])\d{6,}(?![\w.,])`);
 const KEY_HINT = re(String.raw`[\d@]`);
 const NOT_BARE = re(String.raw`[\s:,;<>]`);
-const AFFIRM = re(
+export const AFFIRM = re(
   String.raw`\b(?:yes|yeah|yep|sure|ok(?:ay)?|alright|confirm(?:ed)?|go ahead|proceed|sounds good|` +
     String.raw`that'?s (?:right|correct|fine)|that is (?:right|correct|fine)|please do|do it|absolutely|` +
     String.raw`let'?s (?:go|do|proceed))\b`,
   "i",
 );
-const NEGATE = re(String.raw`^\W*(?:no|nope|wait|stop|don'?t|do not|cancel)\b`, "i");
+export const NEGATE = re(String.raw`^\W*(?:no|nope|wait|stop|don'?t|do not|cancel)\b`, "i");
 const NAMED = re(
   String.raw`[\"'` + "`" + String.raw`“‘]([^\"'` + "`" + String.raw`”’\n]{2,120})[\"'` + "`" + String.raw`”’]` +
     String.raw`|(?<![\w@./-])((?:https?://)?(?:[\w-]+\.)+[a-z]{2,}(?:/[^\s\"'<>]*)?)` +

@@ -6,7 +6,7 @@
 npm install figured
 ```
 
-ESM and CommonJS, with types. Works in Node 22+ and should run anywhere modern JavaScript does (browsers, edge workers): it uses no Node APIs. Tests run on Node.
+ESM and CommonJS, with types. Works in Node 22+ and should run anywhere modern JavaScript does (browsers, edge workers): it uses no Node APIs, except the MCP proxy (`figured/mcp`, `figured-mcp`). Tests run on Node.
 
 It gives the same answers as the Python package. Both are held to one set of shared vectors (`tests/vectors/` at the repository root): for each of 255 cases, the TypeScript report must equal the one Python produced, field by field, explanations and all. The few places the languages can't agree are listed in [DEVIATIONS.md](DEVIATIONS.md).
 
@@ -82,6 +82,19 @@ report.toDict(); // the same JSON the Python package logs
 ```
 
 `checkRun` reads OpenAI Chat Completions and Responses, Anthropic Messages, Gemini, Bedrock Converse, LangChain (plain objects and message instances), tau-bench and AgentDojo shapes. A message it can't read throws `UnrecognizedMessage` (or pass `onUnknown: "warn" | "ignore"`), so an unreadable transcript is never reported clean.
+
+### Adapters
+
+One line wires the checks into a framework, with no dependency on it:
+
+```ts
+import { hooks } from "figured/adapters/claude-agent-sdk";   // query({ prompt, options: { hooks: hooks() } })
+import { protect } from "figured/adapters/openai-agents";    // protect(agent)
+import { middleware } from "figured/adapters/langchain";     // createAgent({ ..., middleware: [middleware()] })
+import { protectTools, toolApproval } from "figured/adapters/ai-sdk"; // generateText({ tools: protectTools(tools) }) or { toolApproval: toolApproval() }
+```
+
+A blocked call does not run and the model gets the reason; for one that needs confirmation the model is told to ask the user (or the framework's own approval flow asks), and a yes lets that same call through once. `Guard` from `figured/adapters` is the shared part, for any other loop. For any MCP client, `figured-mcp -- <server command>` is a stdio proxy that checks each tool call (`npx -p figured figured-mcp -- ...`); it shares a session with the Python `figured-mcp`. Each adapter adds under 1 µs to a check. Details and the versions checked: [docs/adapters.md](../docs/adapters.md#typescript).
 
 ## Numbers in answers
 

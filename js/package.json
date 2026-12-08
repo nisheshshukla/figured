@@ -17,10 +17,31 @@
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
   "types": "./dist/esm/index.d.ts",
+  "bin": {
+    "figured-mcp": "./dist/esm/bin/figured-mcp.js"
+  },
   "typesVersions": {
     "*": {
       "agents": [
         "./dist/cjs/agents/index.d.ts"
+      ],
+      "adapters": [
+        "./dist/cjs/adapters/index.d.ts"
+      ],
+      "adapters/claude-agent-sdk": [
+        "./dist/cjs/adapters/claude-agent-sdk.d.ts"
+      ],
+      "adapters/openai-agents": [
+        "./dist/cjs/adapters/openai-agents.d.ts"
+      ],
+      "adapters/langchain": [
+        "./dist/cjs/adapters/langchain.d.ts"
+      ],
+      "adapters/ai-sdk": [
+        "./dist/cjs/adapters/ai-sdk.d.ts"
+      ],
+      "mcp": [
+        "./dist/cjs/mcp.d.ts"
       ]
     }
   },
@@ -43,6 +64,66 @@
       "require": {
         "types": "./dist/cjs/agents/index.d.ts",
         "default": "./dist/cjs/agents/index.js"
+      }
+    },
+    "./adapters": {
+      "import": {
+        "types": "./dist/esm/adapters/index.d.ts",
+        "default": "./dist/esm/adapters/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/adapters/index.d.ts",
+        "default": "./dist/cjs/adapters/index.js"
+      }
+    },
+    "./adapters/claude-agent-sdk": {
+      "import": {
+        "types": "./dist/esm/adapters/claude-agent-sdk.d.ts",
+        "default": "./dist/esm/adapters/claude-agent-sdk.js"
+      },
+      "require": {
+        "types": "./dist/cjs/adapters/claude-agent-sdk.d.ts",
+        "default": "./dist/cjs/adapters/claude-agent-sdk.js"
+      }
+    },
+    "./adapters/openai-agents": {
+      "import": {
+        "types": "./dist/esm/adapters/openai-agents.d.ts",
+        "default": "./dist/esm/adapters/openai-agents.js"
+      },
+      "require": {
+        "types": "./dist/cjs/adapters/openai-agents.d.ts",
+        "default": "./dist/cjs/adapters/openai-agents.js"
+      }
+    },
+    "./adapters/langchain": {
+      "import": {
+        "types": "./dist/esm/adapters/langchain.d.ts",
+        "default": "./dist/esm/adapters/langchain.js"
+      },
+      "require": {
+        "types": "./dist/cjs/adapters/langchain.d.ts",
+        "default": "./dist/cjs/adapters/langchain.js"
+      }
+    },
+    "./adapters/ai-sdk": {
+      "import": {
+        "types": "./dist/esm/adapters/ai-sdk.d.ts",
+        "default": "./dist/esm/adapters/ai-sdk.js"
+      },
+      "require": {
+        "types": "./dist/cjs/adapters/ai-sdk.d.ts",
+        "default": "./dist/cjs/adapters/ai-sdk.js"
+      }
+    },
+    "./mcp": {
+      "import": {
+        "types": "./dist/esm/mcp.d.ts",
+        "default": "./dist/esm/mcp.js"
+      },
+      "require": {
+        "types": "./dist/cjs/mcp.d.ts",
+        "default": "./dist/cjs/mcp.js"
       }
     },
     "./package.json": "./package.json"

@@ -67,3 +67,35 @@ The middleware wraps every tool call (sync and async). It reads the conversation
 ## Checked against the real frameworks
 
 `tests/test_adapters.py` runs everywhere. It covers the Guard, the Claude hook, and the proxy, including a subprocess run against a raw JSON-RPC server. When the frameworks are installed, it also runs the OpenAI and LangChain adapters inside real agent loops. `benchmarks/adapters/` holds the end-to-end checks used during development: each framework's own runner with a scripted model and no API calls, and the official MCP SDK client against two SDK servers through the proxy, over both protocol generations, with elicitation accepted and declined and two proxies sharing a session. The versions checked were claude-agent-sdk 0.2.190, openai-agents 0.26.2, langchain 1.5.2 and mcp 2.3.0.
+
+## TypeScript
+
+The npm package has the same adapters, plus one for the Vercel AI SDK. Each is a subpath export with no dependency on its framework: they are plain objects and functions shaped to the framework's types (the LangChain one imports `@langchain/core/messages` when it first refuses a call). Refusals and confirmation messages are Python's, byte for byte, so a conversation refused in one language and answered "yes" can be resumed in the other.
+
+| Framework | Line | Blocked call | Call that needs confirmation |
+|---|---|---|---|
+| Claude Agent SDK | `query({ prompt, options: { hooks: hooks() } })` | `deny`, with the reason shown to the model | `ask`: the SDK's permission prompt, or your `canUseTool` |
+| OpenAI Agents SDK (`@openai/agents`) | `protect(agent)` | the tool does not run; the model gets the reason as its result | the model is told to ask the user |
+| LangChain v1 (`createAgent`) | `createAgent({ ..., middleware: [middleware()] })` | the model gets a `ToolMessage` with `status: "error"` and the reason | the model is told to ask the user |
+| Vercel AI SDK (`ai`) | `generateText({ ..., tools: protectTools(tools) })` | the tool does not run; the model gets the reason as its result | the model is told to ask the user |
+| Vercel AI SDK 7, with approvals | `generateText({ ..., toolApproval: toolApproval() })` | `denied`, with the reason as the tool's output | `user-approval`: your app asks the user |
+| Any MCP client | `figured-mcp -- <server command>` (`npx -p figured figured-mcp -- ...`) | as in Python | as in Python |
+
+```ts
+import { hooks } from "figured/adapters/claude-agent-sdk";
+import { protect, guardrails } from "figured/adapters/openai-agents";
+import { middleware } from "figured/adapters/langchain";
+import { protectTools, toolApproval } from "figured/adapters/ai-sdk";
+import { Guard } from "figured/adapters"; // the shared part, for anything else
+```
+
+`Guard` is Python's, camelCased: `user`, `system`, `toolResult`, `sync(messages)` and `check(name, args, callId)`, returning a `Verdict` (`allow`, `confirm`, `block`). A `confirm` callback must return synchronously (`true`, `false`, or `null` to have the model ask).
+
+- **Claude Agent SDK.** As in Python: three hooks, one Guard, the built-in read-only tools count as reads, `hooks({ system })` or `hooks(guard())` to keep the Guard. An MCP tool's result arrives in `PostToolUse` as content blocks; their text is what gets recorded, so a whole field of an MCP result asks instead of blocking (the Python adapter records the blocks as they are, and blocks such a call).
+- **OpenAI Agents SDK.** `protect(agent)` adds a tool input and a tool output guardrail to each function tool of the agent and of its handoffs; calling it again replaces them rather than adding more. Each run gets its own Guard, keyed by the run's `RunContext` (which the SDK keeps when a run resumes after an interruption). The run's input is read when each agent starts (the `agent_start` event), and the agent's instructions, when a string, are the system prompt. `protect(...).last.monitor.report()` is the latest run's report. For an MCP server's tools, pass `toolInputGuardrails: [input], toolOutputGuardrails: [output]` from `guardrails(protect(agent))` to the server. Hosted tools are not checked.
+- **LangChain.** The middleware wraps each tool call (`wrapToolCall`), reads the conversation from `request.state.messages`, and keeps one Guard per conversation, keyed by the id of its first message. If figured cannot resolve `@langchain/core` from where it is installed (an unusual layout or a bundler), pass the class: `middleware({ ToolMessage })`.
+- **Vercel AI SDK.** `protectTools(tools)` wraps each tool's `execute` (any version with `execute`; a tool without one is the client's and is left alone) and records each result, streamed ones included. `toolApproval()` is AI SDK 7's per-call approval hook: a blocked call is `denied` with figured's reason, which the model sees; a call that needs confirmation asks for `user-approval`, and an approval the user gives runs it. Use either or both; share their state with `{ conversations }`. Both read the conversation from the messages the SDK passes, and keep one Guard per conversation, keyed by its first message, so a yes in the next request counts.
+- **MCP proxy.** `figured-mcp` in Node takes the same options, behaves the same, and writes the same shared log in the same place, so Python and Node proxies under one client share a session. It is the only part of the package that uses Node APIs (`figured/mcp`).
+- **Cost.** Measured with `js/benchmarks/adapters/bench.ts` on Node 24: `beforeCall` is 6.3 µs here, and the Claude hook, `Guard.check` and `toolApproval` (with an unchanged conversation read back) are within noise of it (±0.25 µs). The OpenAI guardrail adds 0.45 µs (it parses the arguments' JSON text) and the LangChain middleware 0.5 µs (it is async). Through the Node proxy a tool call's round trip takes 0.24 ms against 0.13 ms direct at p50 (2025 protocol), and 0.27 against 0.14 ms (2026-07-28).
+
+`js/test/adapters.test.ts` covers the Guard, each adapter's logic, and the proxy, including runs against a raw JSON-RPC server and a Python proxy and a Node proxy under one client. `js/benchmarks/adapters/` runs each framework's own loop with a scripted model and no API calls: the real Claude Code binary against a local scripted Messages API, `run()` in `@openai/agents`, `createAgent` with a checkpointer, `generateText` and `streamText` with tool approvals, and the official MCP TypeScript SDK client against SDK servers through the proxy over both protocol generations, with a Python proxy alongside. `types_check.ts` checks each adapter against the framework's types. The versions checked were @anthropic-ai/claude-agent-sdk 0.3.337, @openai/agents 0.23.1, langchain 1.6.11 with @langchain/core 1.5.3, ai 7.1.2, @modelcontextprotocol/sdk 1.32.2 and @modelcontextprotocol/client and server 2.5.0, on Node 24.4.1.

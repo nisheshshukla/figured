@@ -27,6 +27,22 @@ READ_TOOLS = (
 )  # fmt: skip
 
 
+def tool_response(resp: Any) -> Any:
+    """What a tool returned, as the model reads it. An MCP tool's response is a list of content blocks;
+    their text is what the tool returned (often JSON), so it is read as the text, where a value that is a
+    whole field stays one. Built-in tools' responses are passed as they are."""
+    blocks = resp if isinstance(resp, list) else resp.get("content") if isinstance(resp, dict) else None
+    if not isinstance(blocks, list) or not blocks:
+        return resp
+    if not all(isinstance(b, dict) and isinstance(b.get("type"), str) for b in blocks):
+        return resp
+    texts = [b["text"] for b in blocks if b["type"] == "text" and isinstance(b.get("text"), str)]
+    if texts:
+        return "\n".join(texts)
+    structured = resp.get("structuredContent") if isinstance(resp, dict) else None
+    return resp if structured is None else structured
+
+
 def guard(
     policy: AgentPolicy | None = None,
     *,
@@ -62,7 +78,9 @@ def hooks(
 
     async def on_post(data: dict[str, Any], tool_use_id: str | None, context: Any) -> dict[str, Any]:
         g.tool_result(
-            str(data.get("tool_name")), data.get("tool_response"), data.get("tool_use_id") or tool_use_id
+            str(data.get("tool_name")),
+            tool_response(data.get("tool_response")),
+            data.get("tool_use_id") or tool_use_id,
         )
         return {}
 

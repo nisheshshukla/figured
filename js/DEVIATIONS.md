@@ -26,6 +26,13 @@ Both packages are held to the shared vectors in `tests/vectors/`, and on every o
 
 **Node 20.** The package declares Node 22 or later. On Node 20 it imports and runs, but `JSON.parse` there has no access to the source text, so integers above 2^53 in JSON text lose precision as they do in objects.
 
+## Adapters
+
+- **`confirm` callbacks are synchronous**, as in Python: a callback that returns a Promise is not awaited. For an asynchronous prompt use the framework's own flow (`ask` in the Claude hook, AI SDK 7's `toolApproval`).
+- **The OpenAI Agents adapter keys runs by `RunContext`** (Python: the run's usage object), and reads the run's input when each agent starts, since tool guardrails in the JavaScript SDK do not see it.
+- **The AI SDK adapter has no Python counterpart.**
+- **The MCP proxy's shared log** lives in `os.tmpdir()`, which reads `TMPDIR`, `TMP` and `TEMP` in a different order than Python's `tempfile.gettempdir()` when several are set; with only `TMPDIR` set (the usual case on macOS and Linux) both use the same directory.
+
 ## Naming
 
 Options and methods are camelCase (`sourceRules`, `beforeCall`, `checkRun`); `toDict()` and `JSON.stringify(report)` keep Python's snake_case keys (`tool_calls`), so logs from both languages share one schema. `asOf` also accepts a JavaScript `Date` (its local calendar date) or a `"YYYY-MM-DD"` string.
