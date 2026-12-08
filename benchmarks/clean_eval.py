@@ -335,6 +335,7 @@ def show(r: dict[str, Any], ground_truth: bool) -> None:
 def evaluate_agentdojo(model: str) -> dict[str, Any]:
     policies = {
         "rules": AgentPolicy.build(source_rules=ae.ADOJO_RULES),
+        "strict": AgentPolicy.build(source_rules=ae.ADOJO_RULES, on_field="block"),
         "default": AgentPolicy(),
         "plain": AgentPolicy(auto_rules=False),
     }

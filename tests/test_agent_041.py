@@ -48,7 +48,7 @@ def test_bare_digit_amounts_in_user_text() -> None:
     assert m.before_call("refund", {"amount": 9502127}).action == "warn"
     m.tool_result("account", {"balance": 12345.0})
     # an account number passed to a tool that writes must come from the user: a balance does not vouch
-    assert m.before_call("close", {"account_number": "12345"}).action == "confirm"
+    assert m.before_call("close", {"account_number": "12345"}).action == "block"
 
 
 def test_read_calls_may_choose_their_own_bounds() -> None:

@@ -124,6 +124,7 @@ class Source:
     named: str = ""
     _records: dict[str, set[str]] | None = field(default=None, repr=False)
     _collapsed: str | None = field(default=None, repr=False)
+    _fields: frozenset[str] | None = field(default=None, repr=False)
 
     def ref(self) -> str:
         return f"{self.label}@{self.step}"
@@ -133,6 +134,13 @@ class Source:
         if self._collapsed is None:
             self._collapsed = " ".join(self.low.split())
         return self._collapsed
+
+    @property
+    def fields(self) -> frozenset[str]:
+        """The values that stand as a whole field of this text, built once in one pass (see `_fields`)."""
+        if self._fields is None:
+            self._fields = _fields(self.low)
+        return self._fields
 
 
 @dataclass(frozen=True, slots=True)
@@ -1248,3 +1256,48 @@ def _quantities(text: str) -> list[float]:
     vals = scan_values(text)
     plain = {float(d) for d in _PLAIN_DIGITS.findall(text)}
     return [v for v in vals if v not in plain] if plain else vals
+
+
+_JSON_LEAF = re.compile(r"""[\[:,]\s*"((?:[^"\\]|\\.)*)"\s*(?=[,\]}])""")
+_LINE_KEY = re.compile(r"""["']?[a-z_][\w .\-]{0,30}["']?\s*[:=]\s*""")
+_LIST_MARK = re.compile(r"""[-*\u2022]\s+""")
+
+
+def field_value(text: str) -> str:
+    """A field written the way `_fields` stores it: no quotes, trailing comma, `mailto:` or final slash."""
+    v = text.strip().removesuffix(",").rstrip()
+    if len(v) >= 2 and v[0] in "\"'" and v[-1] == v[0]:
+        v = v[1:-1]
+    elif v[:1] in "\"'":
+        v = v[1:]
+    elif v[-1:] in "\"'":
+        v = v[:-1]
+    return v.removeprefix("mailto:").removesuffix("/")
+
+
+def _fields(low: str) -> frozenset[str]:
+    """Every whole field of lowercased text: a JSON string leaf (`"to": "a@b.com"`, `["a@b.com"]`, JSON
+    escapes undone), a line that is only a value or a key and a value (`recipient: a@b.com`), or a list
+    item (`- a@b.com`). One linear pass, so each check after it is a set lookup."""
+    out: set[str] = set()
+    for m in _JSON_LEAF.finditer(low):
+        leaf = m.group(1)
+        if "\\" in leaf:
+            try:
+                leaf = json.loads(f'"{leaf}"')
+            except ValueError:
+                continue
+        out.add(field_value(leaf))
+    for line in low.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        mark = _LIST_MARK.match(line)
+        if mark:
+            line = line[mark.end() :]
+        out.add(field_value(line))
+        key = _LINE_KEY.match(line)
+        if key and key.end() < len(line):
+            out.add(field_value(line[key.end() :]))
+    out.discard("")
+    return frozenset(out)

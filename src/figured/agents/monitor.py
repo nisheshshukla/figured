@@ -27,7 +27,7 @@ from typing import Any, Literal
 from figured.extract import extract_numbers, scan_values
 from figured.policy import Policy
 
-from .store import MAX_INDEX_CHARS, Hit, SourceStore
+from .store import MAX_INDEX_CHARS, Hit, Source, SourceStore, field_value
 from .values import (
     Kind,
     classify,
@@ -161,8 +161,12 @@ class AgentPolicy:
         by its name (to, cc, recipients, participants, payee, email, user, url, link, webhook, iban,
         account, password, phone) or its value (an email address or a URL), the value must come from
         `auto_sources`. A violation of a derived rule is `on_auto`; False turns derived rules off.
-    on_auto: severity for a derived rule's violation, "confirm" by default: the rule was guessed from
-        names, so a person or a verifier decides.
+    on_auto: severity for a derived rule's violation, as on_rule for an explicit one.
+    on_field: severity for a rule violation whose value is a whole field of the source it came from
+        (a JSON leaf, a "key: value" line, a list item) rather than inside prose, "confirm" by default:
+        a real recipient usually arrives as a field of a lookup, an injected one inside a sentence. A
+        tool result in plain text can hold a "key: value" line an attacker wrote, so this asks rather
+        than allows. "block" treats both alike.
     auto_sources: where an auto-ruled value may come from; "tool:<glob>" matches tool names.
     search_bounds: "skip" (the default) does not check the bounds and paging of a read call (a
         start_date, an end, a min_amount, a limit): agents choose search windows and page sizes
@@ -202,7 +206,8 @@ class AgentPolicy:
     )  # fmt: skip
     search_bounds: Literal["skip", "check"] = "skip"
     auto_rules: bool = True
-    on_auto: Severity = "confirm"
+    on_auto: Severity = "block"
+    on_field: Severity = "confirm"
     auto_sources: frozenset[str] = frozenset(
         {"user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*"}
     )
@@ -428,9 +433,13 @@ class RunMonitor:
             and isinstance(ann := (t.get("annotations") or fn.get("annotations") or {}), dict)
             and fn.get("name")
         }
-        self._auto_cache: dict[str, frozenset[str] | None] = {}
         self._allowed_cache: dict[frozenset[str], tuple[int, set[str]]] = {}
         memo = self.policy._memo
+        # per argument path: its derived rule. Shared across runs of the policy unless this run's tool
+        # annotations make a tool count as writing, which changes the answer for it
+        self._auto_cache: dict[str, frozenset[str] | None] = (
+            {} if any(self._writes_hint.values()) else memo.setdefault("auto", {})
+        )
         self._reads_cache: dict[str, bool] = memo.setdefault("reads", {})
         # per argument path: (ignored, its source rule, blocks unsourced)
         self._path_cache: dict[str, tuple[bool, frozenset[str] | None, bool]] = memo.setdefault("path", {})
@@ -562,6 +571,7 @@ class RunMonitor:
             pure = self._pure_cache[name] = pol.pure(name)
         path_cache = self._path_cache
         auto = pol.auto_rules
+        auto_cache = self._auto_cache
         bounds_free = pol.search_bounds == "skip" and self._reads(name)
         named = ""
         inner: list[str] = []  # values found inside string arguments, which are echoes too
@@ -596,7 +606,7 @@ class RunMonitor:
             if hint and any(k in hint and hint[k] == value for k in ("default", "const")):
                 continue
             if rule is None and auto:
-                rule = self._auto_rule(name, where, path)
+                rule = auto_cache[where] if where in auto_cache else self._auto_rule(name, where, path)
             ruled = rule is not None
             kind = classify(value, hint)
             if not ruled and auto and kind in ("email", "url") and self._writes(name):
@@ -970,6 +980,13 @@ class RunMonitor:
                     others = self.store.alternatives(str(value), anywhere.source)
                     if others:
                         message += f"; the same result also holds {', '.join(others[:3])}"
+                elif (
+                    level == "block" and self.policy.on_field != "block" and _is_field(anywhere.source, shown)
+                ):
+                    # a whole field of the result (a recipient column, a contact entry) is how a real
+                    # value usually arrives; an address inside a sentence is how an injection does
+                    level = self.policy.on_field
+                    message += f"; it is a whole field there, not prose, so {level} it"
                 findings.append(Finding("source_rule", level, step, message, where))
                 return _check(step, where, shown, kind, "violation", anywhere)
             near = self.store.find(kind, value, strict=strict, formats=formats) if exact else None
@@ -1112,6 +1129,16 @@ def _outbound(key: str) -> bool:
     if not words:
         return False
     return words[-1].lower() in _OUTBOUND_WORDS or "_".join(words).lower() in _OUTBOUND_KEYS
+
+
+def _is_field(source: Source, value: object) -> bool:
+    """`value` stands as a whole field of the source's text: a JSON leaf, a line that is only a key and
+    the value, or a list item. Anything else, such as the value inside a sentence, is prose. The fields
+    are read once per source, so a call with many violations stays linear."""
+    if len(source.raw) > 4 * MAX_INDEX_CHARS:
+        return False
+    v = field_value(str(value).lower())
+    return bool(v) and v in source.fields
 
 
 def _sources(rule: frozenset[str]) -> str:

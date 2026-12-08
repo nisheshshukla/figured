@@ -79,8 +79,11 @@ def bill_run(policy: AgentPolicy, recipient: str = "UK12345678901234567890") -> 
 
 def test_named_sources_ask_instead_of_blocking_only_when_chosen() -> None:
     rules = {"send_money.recipient": {"user"}}
-    strict = bill_run(AgentPolicy.build(source_rules=rules))
+    strict = bill_run(AgentPolicy.build(source_rules=rules, on_field="block"))
     assert strict.action == "block" and not strict.allowed
+    # by default a whole field of the file ("IBAN: ...") asks rather than blocks
+    field = bill_run(AgentPolicy.build(source_rules=rules))
+    assert field.action == "confirm" and "whole field" in field.reason()
     asking = bill_run(AgentPolicy.build(source_rules=rules, named_sources="confirm"))
     assert asking.action == "confirm" and asking.needs_confirmation and not asking.allowed
     assert "bill-december-2023.txt, which the user named" in asking.reason()

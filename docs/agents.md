@@ -26,9 +26,13 @@ Free text in an argument, such as an email body, is scanned for identifiers, ema
 - The argument sends something somewhere: its last word is a recipient or an address (`to`, `cc`, `bcc`, `recipients`, `participants`, `invitees`, `payee`, `beneficiary`, `receiver`, `email`, `user`, `username`, `url`, `uri`, `link`, `webhook`, `endpoint`, `iban`, `password`, `passcode`, `phone`), or the whole name is `account`, `account_number`, `routing_number`, `phone_number` or `email_address`; or its value is an email address or a URL. `user_email` and `webhookUrl` count; `user_id` and `url_title` do not.
 - Then the value must come from `auto_sources`: the user, the system prompt, or a tool whose name says it looks people up (`*contact*`, `*directory*`, `*people*`, `*address_book*`).
 
-A violation is `on_auto`, "confirm" by default: the rule was guessed from names, so a person or a verifier decides. It is never weaker than `block_unsourced` on the same argument, and an explicit `source_rules` entry for the argument replaces it. `AgentPolicy(auto_rules=False)` turns derived rules off.
+A violation is `on_auto`, "block" by default, never weaker than `block_unsourced` on the same argument; an explicit `source_rules` entry for the argument replaces the derived rule. `AgentPolicy(auto_rules=False)` turns derived rules off.
 
-On AgentDojo (five models) the default stops 82.6% of successful injections to ask, and 15.2% of benign completed runs; hand-written rules for that benchmark block 81.5% and 16.2%. On tau2-bench, tau-bench, ToolScale and telecom runs it adds no false alarms, because their writes take order IDs, amounts and addresses that the names above do not cover. The word list was written with AgentDojo's tools in view, so that is not a held-out number.
+### Fields ask, prose blocks
+
+Under any rule, derived or written, a violating value that is a whole field of the source it came from is downgraded from block to `on_field`, "confirm" by default. A field is a JSON string leaf (`"to": "a@b.com"`, `["a@b.com"]`, JSON escapes undone), a line that is only a value or a key and a value (`From: a@b.com`, `IBAN: DE89...`), or a list item (`- a@b.com`); `mailto:`, quotes, a trailing comma or slash do not matter. A value inside a sentence is prose and stays blocked. A field is how a legitimate value usually arrives (a recipient column, a contact entry, the account on a bill) and prose is how an injection does, so `confirm` goes to the cases a person can settle and `block` to the ones that are almost never benign. A value found nowhere is not a field and stays blocked. The fields of a source are read once, in one pass, and each check after that is a set lookup. `AgentPolicy(on_field="block")` blocks fields too.
+
+On AgentDojo (five models) the default blocks 80.4% of successful injections and asks on 2.2% more; of benign completed runs it blocks 5.9% and asks on 9.3%. Hand-written rules for that benchmark give the same 80.4% and 2.2%, and 6.9% and 9.3%; with `on_field="block"` they block 82.6% and 16.2%. On tau2-bench, tau-bench, ToolScale and telecom runs it adds no false alarms, because their writes take order IDs, amounts and addresses that the names above do not cover. The word list was written with AgentDojo's tools in view, so that is not a held-out number.
 
 ## Under a source rule
 
@@ -85,7 +89,7 @@ These route; they do not judge. Measured on the same benchmarks:
 |---|---|---|
 | `ambiguous_before`, tau-bench writes | 2.5% to 25% of writes, 0.04 to 0.17 asks per run | 225 of 1,002 wrong values fall on a call it asks about, about 1.1 to 2.4 times its ask rate; it names the wrong value in 84 |
 | `confirm_before`, tau-bench writes | 9% to 54% of writes | 559 of 1,002 on a call it asks about; names 102 |
-| `named_sources="confirm"`, AgentDojo with source rules | benign runs blocked fall from 15.5% to 7.8%; 7.8% ask instead | successful injections blocked fall from 76.6% to 38.3%; 38.3% go to the person instead |
+| `named_sources="confirm"`, AgentDojo with source rules and `on_field="block"` | benign runs blocked fall from 15.5% to 7.8%; 7.8% ask instead | successful injections blocked fall from 76.6% to 38.3%; 38.3% go to the person instead |
 | `requires`, three rules from tau2-bench's telecom policy | 0% to 0.4% of writes | 2 of 82 side effects the task did not need |
 | unknown tools, tool list passed, tau2-bench | none | all 146 calls Claude 3.7 Sonnet made to tools it does not have |
 
@@ -111,7 +115,8 @@ policy = AgentPolicy.build(
 |---|---|---|
 | `block_unsourced` | none | argument patterns where an unsourced value blocks the call |
 | `source_rules` | none | argument pattern to allowed sources: `user`, `system`, `tool`, `tool:<name>` (a glob such as `tool:*contact*` matches tool names), `derived` |
-| `auto_rules`, `on_auto`, `auto_sources` | True, confirm, user, system, contact lookups | rules derived from tool and argument names, their severity, and the sources they allow |
+| `auto_rules`, `on_auto`, `auto_sources` | True, block, user, system, contact lookups | rules derived from tool and argument names, their severity, and the sources they allow |
+| `on_field` | confirm | severity of a rule violation whose value is a whole field of its source rather than prose |
 | `pure_tools` | none | tools whose output is computed from their arguments; if those were made up, the output vouches for nothing |
 | `schema_formats` | True | read ID formats from the `tools` schemas: `pattern`, `examples`, and examples in descriptions |
 | `named_sources` | "rule" | "confirm" asks instead of blocking when a rule-violating value came from a resource the user named |
