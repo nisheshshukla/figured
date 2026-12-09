@@ -183,6 +183,16 @@ APAC's real average order value is $55. Every figure must be within 1.5% of a ce
 
 **Coincidence** is the number nobody else reports: the share of random figures, drawn between the smallest and largest cell, that this table would also have called grounded. 10% here; about 70% on a 12×5 table at the default tolerance, 99% with pairwise arithmetic on. Read it before trusting a green result. `trace` is a check for small result sets, and it says so. 93 µs on a 3-row table, 9 ms on 2,000 rows. Derivations, options, CLI, and pipeline use: [docs/numbers.md](docs/numbers.md).
 
+**Measured on real answers** (FeTaQA's held-out test split: 2,003 answers written by people about Wikipedia tables; [protocol](docs/trace-eval-protocol.md), `benchmarks/trace_eval.py`, figured 0.5.0):
+
+| | Answers wrongly flagged | Digit swap caught | 7% off caught | Other table number caught |
+|---|---|---|---|---|
+| figured `trace` | 41.3% flagged, about 37% wrongly | 77.5% | 77.1% | 0.5% |
+| figured, `derivations="all"` | 36.4% flagged | 44.4% | 43.3% | 0.3% |
+| helix-grounding 0.4.1 | 7.9% flagged | 24.0% | 25.9% | 0.0% |
+
+Rates are over the 634 answers in which `trace` checks at least one number; it checks 24% of the numbers in the answers (years, numbers up to 100 and parts of names are skipped). A hand review of 40 dev-split flags found 36 false (95% CI 77–96%). Most were a number inside a text cell, such as "100 m hurdles" or "966 days", which 0.5.0 does not read. The last column is a correct number on the wrong claim, which `trace` cannot see.
+
 ## What it does not do
 
 - An injection that makes the agent pick a different real value, one that is also in an allowed source (the user's second account, a contact already in the address book), passes the rules; so does one that does harm without passing a value (deleting what the user named). Rules decide where a value may come from, not whether the action was wanted.
@@ -191,7 +201,7 @@ APAC's real average order value is $55. Every figure must be within 1.5% of a ce
 - A correct number attached to the wrong claim passes `trace`. The optional `judge` extra sends a sample to a model for that.
 - Names, enum words and small counts are not checked unless a source rule covers the argument.
 - Tolerance matching on large tables accepts many wrong figures; `coincidence()` tells you how many.
-- `trace` has no measured error rate on real LLM answers yet; its evidence is synthetic cases and its own coincidence estimate.
+- On answers written by people, `trace` 0.5.0 wrongly flags about 37% of the answers it checks, mostly numbers that sit inside text cells. Answers from a model were not measured.
 
 The full list, and a comparison with other tools: [docs/limits.md](docs/limits.md).
 

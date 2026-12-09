@@ -1,0 +1,206 @@
+{
+ "split": "dev",
+ "sample": "40 flagged answers, default policy, seed 7",
+ "reviewed": [
+  {
+   "id": 537,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 1450,
+   "verdict": "false",
+   "cause": "percent cell written with a space (85.01 %)"
+  },
+  {
+   "id": 1478,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 1513,
+   "verdict": "false",
+   "cause": "year before 1900 in a date"
+  },
+  {
+   "id": 1552,
+   "verdict": "false",
+   "cause": "year before 1900 in a date"
+  },
+  {
+   "id": 1614,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 1791,
+   "verdict": "right",
+   "cause": "year from the page title"
+  },
+  {
+   "id": 1946,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 2280,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 2288,
+   "verdict": "false",
+   "cause": "sum of the rows matching a condition"
+  },
+  {
+   "id": 2576,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 2579,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 7708,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 8061,
+   "verdict": "right",
+   "cause": "submarine number from the page title"
+  },
+  {
+   "id": 8149,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 8194,
+   "verdict": "false",
+   "cause": "sum of the rows matching a condition"
+  },
+  {
+   "id": 8588,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 9105,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 9110,
+   "verdict": "right",
+   "cause": "submarine number from the page title"
+  },
+  {
+   "id": 9928,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 10010,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 10232,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 10727,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 11350,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 11399,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 12054,
+   "verdict": "right",
+   "cause": "birth year from the page title"
+  },
+  {
+   "id": 12104,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 12424,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 13087,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 14142,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 14320,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 14334,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 14504,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 15588,
+   "verdict": "false",
+   "cause": "year before 1900 in a date"
+  },
+  {
+   "id": 17623,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 20902,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 21084,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 21290,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 21355,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  },
+  {
+   "id": 21689,
+   "verdict": "false",
+   "cause": "number inside a text cell"
+  }
+ ]
+}

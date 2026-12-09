@@ -44,6 +44,21 @@ All are run by `python benchmarks/trace_eval.py dev|test`, at `trace`'s default 
 - "has no measured error rate on real answers" is removed.
 - If helix-grounding beats `trace` on false alarms or catches at the same coverage, the README says so.
 
+## Running it
+
+```bash
+mkdir -p benchmarks/data/fetaqa
+for f in fetaQA-v1_dev.jsonl fetaQA-v1_test.jsonl; do curl -sSfL -o benchmarks/data/fetaqa/$f https://raw.githubusercontent.com/Yale-LILY/FeTaQA/main/data/$f; done
+python benchmarks/trace_eval.py test --helix /path/to/helix-venv/bin/python --json out.json
+```
+
+The hand review is `benchmarks/trace/review_dev.json`. The script applies it only while `trace` still flags every answer it reviewed, and asks for a new review otherwise.
+
 ## Changes after writing
 
-None yet.
+Details settled while building the script on dev, before the first test run:
+
+- The 40 dev answers were reviewed one answer at a time. An answer counts as a false flag if any of its flagged numbers is in the table or computed from it; a sum over the rows that match a condition (four of a player's seasons, the ships that sank) counts as computed from it.
+- The corrected test rate is the test flag rate times the share of false flags in the dev review.
+- "Another number from the table" uses only whole-number cells above 100, so that the replacement is not skipped as small.
+- helix-grounding catches a replacement when one of the claims it reports ungrounded contains the replaced digits.

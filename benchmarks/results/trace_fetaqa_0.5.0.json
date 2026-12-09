@@ -1,0 +1,110 @@
+{
+  "split": "test",
+  "records": 2003,
+  "figured_default": {
+    "answers": 2003,
+    "numbers": 4591,
+    "checked_numbers": 1091,
+    "answers_checked": 634,
+    "answers_flagged": 262,
+    "numbers_flagged": 378,
+    "by_size": {
+      "<50": {
+        "answers_checked": 309,
+        "answers_flagged": 104
+      },
+      "50-199": {
+        "answers_checked": 273,
+        "answers_flagged": 156
+      },
+      ">=200": {
+        "answers_checked": 52,
+        "answers_flagged": 2
+      }
+    },
+    "corruptions": {
+      "swap": {
+        "n": 391,
+        "caught": 303
+      },
+      "pct7": {
+        "n": 410,
+        "caught": 316
+      },
+      "other": {
+        "n": 374,
+        "caught": 2
+      }
+    },
+    "median_us": 70.9,
+    "mean_coincidence": 0.296
+  },
+  "figured_all": {
+    "answers": 2003,
+    "numbers": 4591,
+    "checked_numbers": 1091,
+    "answers_checked": 634,
+    "answers_flagged": 231,
+    "numbers_flagged": 334,
+    "by_size": {
+      "<50": {
+        "answers_checked": 309,
+        "answers_flagged": 88
+      },
+      "50-199": {
+        "answers_checked": 273,
+        "answers_flagged": 141
+      },
+      ">=200": {
+        "answers_checked": 52,
+        "answers_flagged": 2
+      }
+    },
+    "corruptions": {
+      "swap": {
+        "n": 414,
+        "caught": 184
+      },
+      "pct7": {
+        "n": 432,
+        "caught": 187
+      },
+      "other": {
+        "n": 385,
+        "caught": 1
+      }
+    },
+    "median_us": 79.0,
+    "mean_coincidence": 0.557
+  },
+  "helix_grounding": {
+    "answers_checked": 407,
+    "answers_flagged": 32,
+    "errors": 11,
+    "corruptions": {
+      "swap": {
+        "n": 391,
+        "caught": 94
+      },
+      "pct7": {
+        "n": 410,
+        "caught": 106
+      },
+      "other": {
+        "n": 374,
+        "caught": 0
+      }
+    },
+    "median_us": 43.4
+  },
+  "review": {
+    "reviewed": 40,
+    "false": 36,
+    "false_share": 0.9,
+    "ci": [
+      0.769,
+      0.96
+    ],
+    "corrected_rate": 0.3719
+  }
+}

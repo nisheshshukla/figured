@@ -4,6 +4,7 @@
 
 - It cannot catch a correct number attached to the wrong claim. That is what the judge extra is for.
 - Tolerance matching over many cells accepts many wrong figures by coincidence: about 70% of random figures on a 12×5 table at the default 1.5%, 99% with pairwise arithmetic on, 10% on the three-row example. `Report.coincidence()` gives the number for your table; read it before trusting a green result, and tighten `rel_tolerance` or the derivations for larger tables.
+- On FeTaQA's test split (answers written by people about Wikipedia tables), `trace` 0.5.0 flags 41.3% of the answers it checks, and a hand review puts about 90% of those flags as false: the number sits inside a text cell ("100 m hurdles", "966 days", "3 / 111"), is a year before 1900, or is a sum over the rows that match a condition. It catches 77% of digit swaps and of values 7% off, and 0.5% of correct numbers on the wrong claim. Protocol: [trace-eval-protocol.md](trace-eval-protocol.md).
 - Sign is ignored: "-$97,150" traces to a cell of 97,150.
 - In answers, numbers written as words ("two million") are not extracted. Agent checks read English number words in what the user says.
 - It does not know what the rows mean. If the agent queried the wrong column and described it faithfully, every figure traces.
