@@ -54,7 +54,7 @@ export interface PolicyOptions {
   /**
    * "rows" also reports a figure that matches one cell but sits in a clause naming another row and none
    * holding that value: ungrounded, reason "misbound: <row>". Off ("none") by default, because it adds
-   * false alarms: on FeTaQA's development split it catches 30% of numbers moved to another row's cell,
+   * false alarms: on FeTaQA's development split it catches 43.5% of numbers moved to another cell,
    * for 2.8 points more answers flagged.
    */
   bind?: "none" | "rows";

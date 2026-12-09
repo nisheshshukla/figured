@@ -1851,5 +1851,224 @@
   "ok": true,
   "ungrounded": [],
   "outcome": "correct"
+ },
+ {
+  "id": "C01-column-word",
+  "source": "loop-round-4",
+  "desc": "the next word names another column",
+  "text": "In 2000 he rode 812 wins.",
+  "rows": [
+   {
+    "year": 1989,
+    "wins": 70,
+    "runs": 530
+   },
+   {
+    "year": 2000,
+    "wins": 155,
+    "runs": 812
+   }
+  ],
+  "policy": {
+   "bind": "rows"
+  },
+  "expect_ok": false,
+  "ok": false,
+  "ungrounded": [
+   "812"
+  ],
+  "outcome": "correct"
+ },
+ {
+  "id": "C02-column-right",
+  "source": "loop-round-4",
+  "desc": "the next word names the matched column",
+  "text": "In 2000 he rode 155 wins from 812 runs.",
+  "rows": [
+   {
+    "year": 1989,
+    "wins": 70,
+    "runs": 530
+   },
+   {
+    "year": 2000,
+    "wins": 155,
+    "runs": 812
+   }
+  ],
+  "policy": {
+   "bind": "rows"
+  },
+  "expect_ok": true,
+  "ok": true,
+  "ungrounded": [],
+  "outcome": "correct"
+ },
+ {
+  "id": "C03-column-percent",
+  "source": "loop-round-4",
+  "desc": "a count passed off as a percentage, with a % column",
+  "text": "Hugo Chavez won with 8191132% of the vote.",
+  "rows": [
+   {
+    "candidate": "Hugo Chavez",
+    "votes": 8191132,
+    "%": 55.07
+   },
+   {
+    "candidate": "Henrique Salas",
+    "votes": 5932277,
+    "%": 39.97
+   }
+  ],
+  "policy": {
+   "bind": "rows"
+  },
+  "expect_ok": false,
+  "ok": false,
+  "ungrounded": [
+   "8191132%"
+  ],
+  "outcome": "correct"
+ },
+ {
+  "id": "C04-column-percent-right",
+  "source": "loop-round-4",
+  "desc": "a percentage from the % column",
+  "text": "Hugo Chavez won with 55.07% of the vote.",
+  "rows": [
+   {
+    "candidate": "Hugo Chavez",
+    "votes": 8191132,
+    "%": 55.07
+   },
+   {
+    "candidate": "Henrique Salas",
+    "votes": 5932277,
+    "%": 39.97
+   }
+  ],
+  "policy": {
+   "bind": "rows"
+  },
+  "expect_ok": true,
+  "ok": true,
+  "ungrounded": [],
+  "outcome": "correct"
+ },
+ {
+  "id": "C05-column-seats",
+  "source": "loop-round-4",
+  "desc": "seats taken from the votes column",
+  "text": "The Social Democrats won 85 of the 70169 seats.",
+  "rows": [
+   {
+    "party": "Social Democrats",
+    "votes": 70169,
+    "seats": 85
+   },
+   {
+    "party": "Christian Social",
+    "votes": 66032,
+    "seats": 82
+   }
+  ],
+  "policy": {
+   "bind": "rows"
+  },
+  "expect_ok": false,
+  "ok": false,
+  "ungrounded": [
+   "70169"
+  ],
+  "outcome": "correct"
+ },
+ {
+  "id": "C06-column-elsewhere",
+  "source": "loop-round-4",
+  "desc": "a header word elsewhere in the clause is not the figure's word",
+  "text": "The seats went to the Social Democrats, who polled 70169.",
+  "rows": [
+   {
+    "party": "Social Democrats",
+    "votes": 70169,
+    "seats": 85
+   },
+   {
+    "party": "Christian Social",
+    "votes": 66032,
+    "seats": 82
+   }
+  ],
+  "policy": {
+   "bind": "rows"
+  },
+  "expect_ok": true,
+  "ok": true,
+  "ungrounded": [],
+  "outcome": "correct"
+ },
+ {
+  "id": "Y01-year-counted",
+  "source": "loop-round-4",
+  "desc": "a year-like figure followed by a unit is a quantity",
+  "text": "Calvin Jones ran for 1994 yards.",
+  "rows": [
+   {
+    "player": "Calvin Jones",
+    "yards": 1112,
+    "carries": 27
+   }
+  ],
+  "policy": {},
+  "expect_ok": false,
+  "ok": false,
+  "ungrounded": [
+   "1994"
+  ],
+  "outcome": "correct"
+ },
+ {
+  "id": "Y02-year-dated",
+  "source": "loop-round-4",
+  "desc": "a dated year stays a year",
+  "text": "In 1994 Calvin Jones ran for 1112 yards.",
+  "rows": [
+   {
+    "player": "Calvin Jones",
+    "yards": 1112,
+    "carries": 27
+   }
+  ],
+  "policy": {},
+  "expect_ok": true,
+  "ok": true,
+  "ungrounded": [],
+  "outcome": "correct"
+ },
+ {
+  "id": "Y03-year-count-noun",
+  "source": "loop-round-4",
+  "desc": "a year-like figure followed by a count noun",
+  "text": "The coalition won 1989 seats.",
+  "rows": [
+   {
+    "party": "Social Democrats",
+    "votes": 70169,
+    "seats": 85
+   },
+   {
+    "party": "Christian Social",
+    "votes": 66032,
+    "seats": 82
+   }
+  ],
+  "policy": {},
+  "expect_ok": false,
+  "ok": false,
+  "ungrounded": [
+   "1989"
+  ],
+  "outcome": "correct"
  }
 ]

@@ -3,7 +3,7 @@
 import { bindRows, saysTotal } from "./bind.ts";
 import { Index } from "./derive.ts";
 import { buildEvidence } from "./evidence.ts";
-import { dated, extractNumbers, hedged, named, rounding, type Figure } from "./extract.ts";
+import { counted, dated, extractNumbers, hedged, named, rounding, type Figure } from "./extract.ts";
 import { Policy, type PolicyOptions } from "./policy.ts";
 import { decodeBytes, isBytes, str } from "./py.ts";
 import { Report, Result } from "./report.ts";
@@ -80,5 +80,6 @@ function check(fig: Figure, index: Index, pol: Policy, text = ""): Result {
 function isYear(fig: Figure, pol: Policy, text = ""): boolean {
   if (!(pol.ignoreYears && fig.looksLikeYear)) return false;
   const [lo, hi] = pol.yearRange;
-  return (lo <= fig.value && fig.value <= hi) || (1000 <= fig.value && fig.value < lo && dated(text, fig));
+  if (dated(text, fig)) return 1000 <= fig.value && fig.value <= hi; // "in 1994", "since 1989"
+  return lo <= fig.value && fig.value <= hi && !counted(text, fig);
 }

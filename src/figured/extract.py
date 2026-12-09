@@ -128,6 +128,20 @@ class Figure:
         return body.isdigit() and len(body) == 4
 
 
+# what a quantity is counted in: a four-digit figure followed by one is not a year ("1994 yards", "won
+# 1989 seats", "the 1998 mm shell")
+_QUANTITY_AFTER = re.compile(
+    r" ?(?:- ?)?(?:metres?|meters?|m|mm|cm|km|kg|miles?|yards?|feet|ft|votes|seats|carries|points|goals"
+    r"|runs|wickets|rebounds|assists|tackles|touchdowns|appearances|passengers|copies|units)\b",
+    re.IGNORECASE,
+)
+
+
+def counted(text: str, fig: Figure) -> bool:
+    """A unit or a count noun comes right after the figure: it is a quantity, not a year."""
+    return _QUANTITY_AFTER.match(text, fig.end) is not None
+
+
 def hedged(text: str, fig: Figure) -> bool:
     """A word such as "about", "nearly" or "over" comes right before the figure."""
     return fig.start in _hedge_ends(text)

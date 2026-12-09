@@ -8,7 +8,7 @@ from typing import Any
 from figured.bind import bind_rows, says_total
 from figured.derive import Index
 from figured.evidence import build_evidence
-from figured.extract import Figure, dated, extract_numbers, hedged, named, rounding
+from figured.extract import Figure, counted, dated, extract_numbers, hedged, named, rounding
 from figured.policy import Policy
 from figured.report import Report, Result
 
@@ -112,4 +112,6 @@ def _is_year(fig: Figure, pol: Policy, text: str = "") -> bool:
     if not (pol.ignore_years and fig.looks_like_year):
         return False
     lo, hi = pol.year_range
-    return lo <= fig.value <= hi or (1000 <= fig.value < lo and dated(text, fig))
+    if dated(text, fig):  # "in 1994", "since 1989"
+        return 1000 <= fig.value <= hi
+    return lo <= fig.value <= hi and not counted(text, fig)

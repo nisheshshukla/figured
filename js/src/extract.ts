@@ -72,6 +72,16 @@ export function valueUnit(d: number): number {
   return 10 ** -r.split(".")[1]!.length;
 }
 
+// what a quantity is counted in: a four-digit figure followed by one is not a year ("1994 yards", "won 1989
+// seats", "the 1998 mm shell")
+const QUANTITY_AFTER = re(String.raw` ?(?:- ?)?(?:metres?|meters?|m|mm|cm|km|kg|miles?|yards?|feet|ft|votes|seats|carries|points|goals|runs|wickets|rebounds|assists|tackles|touchdowns|appearances|passengers|copies|units)\b`, "iy");
+
+/** A unit or a count noun comes right after the figure: it is a quantity, not a year. */
+export function counted(text: string, fig: Figure): boolean {
+  QUANTITY_AFTER.lastIndex = fig.end;
+  return QUANTITY_AFTER.test(text);
+}
+
 export function dated(text: string, fig: Figure): boolean {
   return DATED.test(text.slice(Math.max(0, fig.start - 24), fig.start));
 }

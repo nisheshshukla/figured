@@ -6,7 +6,9 @@
  * names a word only another row has, and names none of a row holding the matched value, the figure is
  * reported ungrounded with the reason "misbound: <that row's label>". Exempt: a matched row that is an
  * aggregate (Total, Majority, Turnout...), mentions of an aggregate row, and a row already claimed by an
- * earlier number in the same clause.
+ * earlier number in the same clause. Columns too: a figure whose next word is a header word only another
+ * column has is "misbound: column <word>", and a percentage matched in no percentage column of a table
+ * that has one is "misbound: a percentage column".
  */
 
 import type { Evidence } from "./evidence.ts";
@@ -26,6 +28,10 @@ const AGGREGATE: ReadonlySet<string> = new Set([
   "swing", "registered", "elector", "valid", "invalid", "rejected", "result",
 ]); // prettier-ignore
 const WORD = re(String.raw`[A-Za-z][A-Za-z\-]+`);
+// the word right after a figure, which says what it counts
+const NEXT_WORD = re(String.raw`\s+([A-Za-z][A-Za-z\-]+)`, "y");
+// a column header that says its values are percentages
+const PERCENT_HEADER = re(String.raw`%|\bper ?cent|\bshare\b|\bpct\b`, "i");
 // a clause ends at ";", a sentence end, "while", "whereas", ", and" or "but"
 const CLAUSE = re(String.raw`(?=[;.,wb])(?:;|\.\s|,\s+and\b|\b(?:while|whereas|but)\b)`);
 const TOTAL_SRC = String.raw`\b(?:totals?|totall?ed|totall?ing|combined|altogether|overall|sum|summed|together|aggregate|in all)\b`;
@@ -101,10 +107,39 @@ class Rows {
   readonly aggregate: boolean[] = [];
   readonly label: string[] = [];
   readonly byValue = new Map<number, Set<number>>();
+  // columns, keyed "resultSet:column": header words, the columns holding each value, which columns hold
+  // percentages, and header words only one column has
+  readonly colsByValue = new Map<number, Set<string>>();
+  readonly head = new Map<string, Set<string>>();
+  readonly percent = new Set<string>();
+  readonly headDistinct = new Map<string, Set<string>>();
 
   constructor(ev: Evidence) {
     let base = 0;
     for (const rs of ev.results) {
+      const numeric = [...new Set(rs.colOf)].sort((x, y) => x - y);
+      const heads = rs.headers ?? [];
+      const header = (c: number): string => (c < heads.length ? String(heads[c]) : "");
+      const byText = new Map<string, number>();
+      const same = new Map<string, number>();
+      for (const c of numeric) {
+        const h = header(c);
+        const ws = new Set([...words(h)].filter((w) => !AGGREGATE.has(w)));
+        this.head.set(`${rs.index}:${c}`, ws);
+        if (PERCENT_HEADER.test(h)) this.percent.add(`${rs.index}:${c}`);
+        for (const w of ws) byText.set(w, (byText.get(w) ?? 0) + 1);
+        same.set(h, (same.get(h) ?? 0) + 1); // the same header written twice ("League", "League") is one heading
+      }
+      for (const c of numeric) {
+        const key = `${rs.index}:${c}`;
+        const n = same.get(header(c))!;
+        this.headDistinct.set(key, new Set([...this.head.get(key)!].filter((w) => byText.get(w) === n)));
+      }
+      rs.values.forEach((v, k) => {
+        let set = this.colsByValue.get(v);
+        if (!set) this.colsByValue.set(v, (set = new Set()));
+        set.add(`${rs.index}:${rs.colOf[k]}`);
+      });
       const n = rs.labels.length;
       const texts: string[][] = Array.from({ length: n }, () => []);
       for (const [r, , s] of rs.textCells) if (r >= 0 && r < n) texts[r]!.push(s);
@@ -148,6 +183,11 @@ export function bindRows(text: string, results: readonly Result[], ev: Evidence)
   const out = [...results];
   results.forEach((res, i) => {
     if (!isCell(res)) return;
+    const column = wrongColumn(res, rows, text);
+    if (column) {
+      out[i] = new Result(res.figure, "ungrounded", res.match, `misbound: ${column}`);
+      return;
+    }
     const hold = rows.byValue.get(res.match!.value) ?? NONE;
     if (!hold.size || [...hold].some((h) => rows.aggregate[h])) return;
     const { start, end } = res.figure;
@@ -176,4 +216,29 @@ export function bindRows(text: string, results: readonly Result[], ev: Evidence)
     }
   });
   return out;
+}
+
+/**
+ * The column the figure says it belongs to, when the matched value is in none of its kind: a percentage
+ * matched in a table that has percentage columns, but not in one of them; or a figure whose next word
+ * ("530 wins", "70169 seats") is a header word only another column has.
+ */
+function wrongColumn(res: Result, rows: Rows, text: string): string {
+  const hold = rows.colsByValue.get(res.match!.value);
+  if (!hold || !hold.size) return "";
+  const tables = new Set([...hold].map((c) => c.slice(0, c.indexOf(":"))));
+  if (res.figure.isPercent && ![...hold].some((c) => rows.percent.has(c))) {
+    if ([...rows.percent].some((c) => tables.has(c.slice(0, c.indexOf(":"))))) return "a percentage column";
+  }
+  NEXT_WORD.lastIndex = res.figure.end;
+  const m = NEXT_WORD.exec(text);
+  const named = m ? words(m[1]!) : new Set<string>();
+  if (!named.size || [...hold].some((c) => intersects(rows.head.get(c)!, named))) return "";
+  for (const [c, distinct] of rows.headDistinct) {
+    if (tables.has(c.slice(0, c.indexOf(":"))) && !hold.has(c)) {
+      const both = [...distinct].filter((w) => named.has(w)).sort();
+      if (both.length) return `column ${both[0]}`;
+    }
+  }
+  return "";
 }

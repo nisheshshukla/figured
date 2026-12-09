@@ -7,11 +7,15 @@ and names none of a row holding the matched value, the figure is reported ungrou
 "misbound: <that row's label>". "Smith received 4,210 votes" over a table where 4,210 is Jones's count
 is caught; "Smith defeated Jones with 4,210 votes" is not, since Jones is named too.
 
+Columns too: a figure whose next word is a header word only another column has ("812 wins" where 812
+is in the Runs column) is "misbound: column <word>", and a percentage matched in no percentage column
+of a table that has one ("8191132% of the vote" in the Votes column) is "misbound: a percentage column".
+
 Exempt: a matched row that is an aggregate (Total, Majority, Turnout, Career total...), mentions of an
 aggregate row, and a row already claimed by an earlier number in the same clause ("Williams won 2,975 to
 2,187": 2,975 is Williams's, so 2,187 is not bound to Williams). Off by default because it adds false
-alarms by construction: on FeTaQA's development split it catches 30% of numbers moved to another
-row's cell, for 2.8 points more answers flagged.
+alarms by construction: on FeTaQA's development split it catches 43.5% of numbers moved to another
+cell, for 2.8 points more answers flagged.
 """
 
 from __future__ import annotations
@@ -42,6 +46,10 @@ _AGGREGATE = frozenset(
     }
 )  # fmt: skip
 _WORD = re.compile(r"[A-Za-z][A-Za-z\-]+")
+# the word right after a figure, which says what it counts
+_NEXT_WORD = re.compile(r"\s+([A-Za-z][A-Za-z\-]+)")
+# a column header that says its values are percentages
+_PERCENT_HEADER = re.compile(r"%|\bper ?cent|\bshare\b|\bpct\b", re.IGNORECASE)
 # a clause ends at ";", a sentence end, "while", "whereas", ", and" or "but"; the lookahead lets the
 # search skip every other character at once
 _CLAUSE = re.compile(r"(?=[;.,wb])(?:;|\.\s|,\s+and\b|\b(?:while|whereas|but)\b)")
@@ -103,8 +111,29 @@ class _Rows:
         self.aggregate: list[bool] = []
         self.label: list[str] = []
         self.by_value: dict[float, set[int]] = {}
+        # columns: (result set, column) -> header words, the columns holding each value, which columns
+        # hold percentages, and header words only one column has
+        self.cols_by_value: dict[float, set[tuple[int, int]]] = {}
+        self.head: dict[tuple[int, int], set[str]] = {}
+        self.percent: set[tuple[int, int]] = set()
+        self.head_distinct: dict[tuple[int, int], set[str]] = {}
         base = 0
         for rs in ev.results:
+            numeric = sorted(set(rs.col_of))
+            heads = rs.headers or ()
+            for c in numeric:
+                h = str(heads[c]) if c < len(heads) else ""
+                self.head[rs.index, c] = words(h) - _AGGREGATE
+                if _PERCENT_HEADER.search(h):
+                    self.percent.add((rs.index, c))
+            by_text = Counter(w for c in numeric for w in {*self.head[rs.index, c]})
+            # the same header written twice ("League", "League": apps and goals) is one heading
+            same = Counter(str(heads[c]) if c < len(heads) else "" for c in numeric)
+            for c in numeric:
+                h = str(heads[c]) if c < len(heads) else ""
+                self.head_distinct[rs.index, c] = {w for w in self.head[rs.index, c] if by_text[w] == same[h]}
+            for k, v in enumerate(rs.values):
+                self.cols_by_value.setdefault(v, set()).add((rs.index, rs.col_of[k]))
             n = len(rs.labels)
             texts: list[list[str]] = [[] for _ in range(n)]
             for r, _, s in rs.text_cells:
@@ -135,6 +164,10 @@ def bind_rows(text: str, results: Sequence[Result], ev: Evidence) -> list[Result
     out = list(results)
     for i, res in enumerate(results):
         if res.status != "grounded" or res.match is None or res.match.kind != "cell":
+            continue
+        column = _wrong_column(res, rows, text)
+        if column:
+            out[i] = Result(res.figure, "ungrounded", res.match, reason=f"misbound: {column}")
             continue
         hold = rows.by_value.get(res.match.value, set())
         if not hold or any(rows.aggregate[h] for h in hold):
@@ -171,3 +204,26 @@ def bind_rows(text: str, results: Sequence[Result], ev: Evidence) -> list[Result
         if wrong is not None:
             out[i] = Result(res.figure, "ungrounded", res.match, reason=f"misbound: {rows.label[wrong]}")
     return out
+
+
+def _wrong_column(res: Result, rows: _Rows, text: str) -> str:
+    """The column the figure says it belongs to, when the matched value is in none of its kind: a
+    percentage matched in a table that has percentage columns, but not in one of them; or a figure whose
+    next word ("530 wins", "70169 seats") is a header word only another column has."""
+    assert res.match is not None
+    hold = rows.cols_by_value.get(res.match.value, set())
+    if not hold:
+        return ""
+    tables = {t for t, _ in hold}
+    if res.figure.is_percent and not hold & rows.percent:
+        pct = [c for c in rows.percent if c[0] in tables]
+        if pct:
+            return "a percentage column"
+    m = _NEXT_WORD.match(text, res.figure.end)
+    named = words(m.group(1)) if m else set()
+    if not named or any(rows.head[c] & named for c in hold):
+        return ""
+    for c, distinct in rows.head_distinct.items():
+        if c[0] in tables and c not in hold and distinct & named:
+            return f"column {sorted(distinct & named)[0]}"
+    return ""

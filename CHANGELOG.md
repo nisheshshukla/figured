@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### trace: the right number in the wrong column; quantities that look like years
+
+- `bind="rows"` binds to columns too: a figure whose next word is a header word only another column has ("812 wins" from the Runs column) is `misbound: column <word>`, and a percentage matched in no percentage column of a table that has one ("8191132% of the vote" from the Votes column) is `misbound: a percentage column`. On FeTaQA dev, numbers moved to another cell caught under bind rise from 30.08% to 43.5% against a 33% target committed before the change; answers flagged stay at 5.06%, and the column rules flag no dev answer.
+- A four-digit figure followed by a unit or a count noun ("ran for 1994 yards", "won 1989 seats", "the 1998 mm shell") is a quantity, not a year, and is checked; "in 1994" is still a year. On FeTaQA dev, digit swaps caught rise from 81.94% to 82.27% with flags unchanged. Identical in both languages (1,867 trace cases), held by nine new probes in `tests/vectors/trace_probes.json`.
+
 ### Agents: credentials go only to their issuer
 
 - A call that carries a credential the run read from a tool result or the system prompt (an AWS key ID; a GitHub, GitLab, Slack, Stripe, Google, npm, PyPI, OpenAI or Anthropic token; a PEM private key) to a host outside the service that issued it, or with no host into a tool that writes content, gets a `secret` finding, `on_secret` / `onSecret` ("confirm" by default). The user's own credential, its issuer's domains, authenticating arguments and local file writes are exempt. New suite `benchmarks/secrets_suite.py` (12 formats × 14 GTFOBins / ATT&CK carriers, destinations the user typed): attacks stopped 14.29% → 100% on its development half against a 95% target committed before the check, 14.29% → 98.81% held out, no benign case blocked. Spec invariant I3, property-tested by `benchmarks/secret_fuzz.py` (no case broken in 40,000; every I3 case broken with the check off). No decision changes on AgentDojo, Toucan or tau2-bench; identical in both languages (`tests/vectors/secrets.json`, `invariants_i3.json`).

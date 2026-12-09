@@ -16610,6 +16610,28 @@
   "probe/B10-row-sum-total": [
    0.0
   ],
+  "probe/C01-column-word": [
+   null,
+   null
+  ],
+  "probe/C02-column-right": [
+   null,
+   0.0,
+   0.025
+  ],
+  "probe/C03-column-percent": [
+   null
+  ],
+  "probe/C04-column-percent-right": [
+   0.0
+  ],
+  "probe/C05-column-seats": [
+   null,
+   null
+  ],
+  "probe/C06-column-elsewhere": [
+   0.0
+  ],
   "probe/R42-D01": [
    0.0,
    0.25
@@ -16739,6 +16761,16 @@
    null
   ],
   "probe/T25-diff-coincidence": [
+   null
+  ],
+  "probe/Y01-year-counted": [
+   null
+  ],
+  "probe/Y02-year-dated": [
+   null,
+   0.0
+  ],
+  "probe/Y03-year-count-noun": [
    null
   ]
  },
@@ -19040,6 +19072,204 @@
    "ok": true,
    "ungrounded": []
   },
+  "probe/C01-column-word": {
+   "checked": 1,
+   "coincidence": 0.1,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "2000",
+     "reason": "year",
+     "span": [
+      3,
+      7
+     ],
+     "status": "ignored",
+     "value": 2000.0
+    },
+    {
+     "literal": "812",
+     "match": {
+      "error": 0.0,
+      "explanation": "runs[row 1] = 812",
+      "kind": "cell",
+      "value": 812.0
+     },
+     "reason": "misbound: column win",
+     "span": [
+      16,
+      19
+     ],
+     "status": "ungrounded",
+     "value": 812.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "812"
+   ]
+  },
+  "probe/C02-column-right": {
+   "checked": 2,
+   "coincidence": 0.1,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "2000",
+     "reason": "year",
+     "span": [
+      3,
+      7
+     ],
+     "status": "ignored",
+     "value": 2000.0
+    },
+    {
+     "literal": "155",
+     "match": {
+      "error": 0.0,
+      "explanation": "wins[row 1] = 155",
+      "kind": "cell",
+      "value": 155.0
+     },
+     "span": [
+      16,
+      19
+     ],
+     "status": "grounded",
+     "value": 155.0
+    },
+    {
+     "literal": "812",
+     "match": {
+      "error": 0.0,
+      "explanation": "runs[row 1] = 812",
+      "kind": "cell",
+      "value": 812.0
+     },
+     "span": [
+      30,
+      33
+     ],
+     "status": "grounded",
+     "value": 812.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "probe/C03-column-percent": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 4,
+   "figures": [
+    {
+     "literal": "8191132%",
+     "match": {
+      "error": 0.0,
+      "explanation": "votes[Hugo Chavez] = 8,191,132",
+      "kind": "cell",
+      "value": 8191132.0
+     },
+     "reason": "misbound: a percentage column",
+     "span": [
+      21,
+      29
+     ],
+     "status": "ungrounded",
+     "value": 8191132.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "8191132%"
+   ]
+  },
+  "probe/C04-column-percent-right": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 4,
+   "figures": [
+    {
+     "literal": "55.07%",
+     "match": {
+      "error": 0.0,
+      "explanation": "%[Hugo Chavez] = 55.07",
+      "kind": "cell",
+      "value": 55.07
+     },
+     "span": [
+      21,
+      27
+     ],
+     "status": "grounded",
+     "value": 55.07
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "probe/C05-column-seats": {
+   "checked": 1,
+   "coincidence": 0.075,
+   "evidence_cells": 4,
+   "figures": [
+    {
+     "literal": "85",
+     "reason": "small",
+     "span": [
+      25,
+      27
+     ],
+     "status": "ignored",
+     "value": 85.0
+    },
+    {
+     "literal": "70169",
+     "match": {
+      "error": 0.0,
+      "explanation": "votes[Social Democrats] = 70,169",
+      "kind": "cell",
+      "value": 70169.0
+     },
+     "reason": "misbound: column seat",
+     "span": [
+      35,
+      40
+     ],
+     "status": "ungrounded",
+     "value": 70169.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "70169"
+   ]
+  },
+  "probe/C06-column-elsewhere": {
+   "checked": 1,
+   "coincidence": 0.075,
+   "evidence_cells": 4,
+   "figures": [
+    {
+     "literal": "70169",
+     "match": {
+      "error": 0.0,
+      "explanation": "votes[Social Democrats] = 70,169",
+      "kind": "cell",
+      "value": 70169.0
+     },
+     "span": [
+      51,
+      56
+     ],
+     "status": "grounded",
+     "value": 70169.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
   "probe/R42-D01": {
    "checked": 2,
    "coincidence": 0.105,
@@ -20055,6 +20285,80 @@
    "ok": false,
    "ungrounded": [
     "$13,400"
+   ]
+  },
+  "probe/Y01-year-counted": {
+   "checked": 1,
+   "coincidence": 0.025,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "1994",
+     "span": [
+      21,
+      25
+     ],
+     "status": "ungrounded",
+     "value": 1994.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "1994"
+   ]
+  },
+  "probe/Y02-year-dated": {
+   "checked": 1,
+   "coincidence": 0.025,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "1994",
+     "reason": "year",
+     "span": [
+      3,
+      7
+     ],
+     "status": "ignored",
+     "value": 1994.0
+    },
+    {
+     "literal": "1112",
+     "match": {
+      "error": 0.0,
+      "explanation": "yards[Calvin Jones] = 1,112",
+      "kind": "cell",
+      "value": 1112.0
+     },
+     "span": [
+      29,
+      33
+     ],
+     "status": "grounded",
+     "value": 1112.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "probe/Y03-year-count-noun": {
+   "checked": 1,
+   "coincidence": 0.075,
+   "evidence_cells": 4,
+   "figures": [
+    {
+     "literal": "1989",
+     "span": [
+      18,
+      22
+     ],
+     "status": "ungrounded",
+     "value": 1989.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "1989"
    ]
   }
  },

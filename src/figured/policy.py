@@ -49,7 +49,7 @@ class Policy:
     bind: "rows" also reports a figure that matches one cell but sits in a clause naming another row
         and none holding that value ("Smith received 4,210 votes" when 4,210 is Jones's): ungrounded,
         reason "misbound: <row>". Off ("none") by default, because it adds false alarms: on FeTaQA's
-        development split it catches 30% of numbers moved to another row's cell, for 2.8 points more
+        development split it catches 43.5% of numbers moved to another cell, for 2.8 points more
         answers flagged. See figured.bind.
     """
 

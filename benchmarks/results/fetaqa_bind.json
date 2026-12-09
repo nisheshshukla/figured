@@ -1,14 +1,1 @@
-{
- "split": "dev",
- "default": {
-  "flagged": 6.19,
-  "swap_caught": 81.61,
-  "pct7_caught": 89.21,
-  "other_caught": 0.4
- },
- "bind_rows": {
-  "other_caught": 30.08,
-  "flagged": 8.98,
-  "median_us": 97.3
- }
-}
+{"split": "dev", "default": {"flagged": 2.22, "swap_caught": 82.27, "pct7_caught": 92.38, "other_caught": 0.4}, "bind_rows": {"other_caught": 43.5, "flagged": 5.06, "median_us": 103.1}}
