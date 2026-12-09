@@ -1,15 +1,18 @@
 # Deterministic evals
 
-figured's two checks work as evals as well as guards: every number in an answer must trace to the rows it was written from (`trace`), and every value an agent acted on must come from what it saw (`check_run`). Both are deterministic, so an eval built on them never flakes, costs nothing per case, and can gate CI.
+figured's checks work as evals as well as guards: every number in an answer must trace to the rows it was written from (`trace`), every identifier, email, URL, date and amount in a free-text answer must be in the sources it was written from (`ground`), and every value an agent acted on must come from what it saw (`check_run`). All are deterministic, so an eval built on them never flakes, costs nothing per case, and can gate CI.
 
 ## A dataset of cases
 
-A case is a finished agent run or an answer with its rows:
+A case is a finished agent run, an answer with its rows, or an answer with its sources:
 
 ```json
 {"id": "refund-17", "messages": [...], "system": "...", "tools": [...]}
 {"id": "q3-summary", "answer": "Revenue was $4.82M, up 12%.", "rows": [{"quarter": "Q3", "revenue": 4820000}]}
+{"id": "rag-4", "answer": "Order ORD-88213 arrives March 14.", "sources": [{"order_id": "ORD-88213", "eta": "2025-03-14"}], "question": "Where is my order?"}
 ```
+
+`sources` is what the answer was written from: retrieved passages (strings), tool or database results (objects), or both. `question` is what the user said (a string or a list of turns) and counts as a source; `system` is a system prompt, whose values count but whose format examples ("IDs look like #W0000000") do not; `history` lists the assistant's earlier turns, whose arithmetic on sourced values may be quoted again. A value the answer writes as an example ("for example, #W0001234") is not checked. Arithmetic the answer writes out ("$148 × 3 passengers = $444", "$1,387 ($484 + $740 + $163)") is checked: the result must be what the expression gives, to the digit written, on operands that are themselves sourced.
 
 `messages` is a transcript in any format `check_run` reads (OpenAI Chat Completions or Responses, Anthropic, Gemini, Bedrock, MCP, LangChain, AgentDojo). A bare list of messages is one run. Put cases in `.json` files (one case, a list, or `{"cases": [...]}`) or `.jsonl` files (one case per line); a folder is read recursively.
 
@@ -22,6 +25,7 @@ Each case gets one status:
 | `confirm` | a value broke a source rule but was a whole field of a tool result: a person should look |
 | `block` | a value broke a source rule and came out of prose: how an injection arrives |
 | `ungrounded` | an answer states a number that traces to nothing in its rows |
+| `unsourced` | an answer states an identifier, email, URL, date or amount that is in none of its sources |
 | `error` | figured could not read the case; never reported as clean |
 
 ## Command line
@@ -68,16 +72,21 @@ tests:
         value: file://figured_assert.py
 ```
 
-With a `rows` var the output's numbers are traced to it (`config.rowsVar` names another var; `config.options` goes to trace). Otherwise the transcript in `vars.messages` (`config.messagesVar`), or the output itself when it is a JSON transcript, is replayed (`config: {check: run}`; `config.policy` goes to `AgentPolicy`). Only `ok` passes unless `config.allow` lists more, such as `[ok, warn]`. The score is the share of values traced, and each finding is a component result in promptfoo's view. Python and TypeScript give identical results; `tests/vectors/evals.json` holds both to it.
+With a `rows` var the output's numbers are traced to it (`config.rowsVar` names another var; `config.options` goes to trace). With a `sources` var (`config.sourcesVar`) the output is grounded in it, with `vars.question` and `vars.system` if set (`config: {check: ground}`). Otherwise the transcript in `vars.messages` (`config.messagesVar`), or the output itself when it is a JSON transcript, is replayed (`config: {check: run}`; `config.policy` goes to `AgentPolicy`). Only `ok` passes unless `config.allow` lists more, such as `[ok, warn]`. The score is the share of values traced, and each finding is a component result in promptfoo's view. Python and TypeScript give identical results; `tests/vectors/evals.json` holds both to it.
 
 ## Test suites
 
 ```python
-from figured.testing import assert_grounded, assert_run_ok
+from figured.testing import assert_grounded, assert_run_ok, assert_sourced
 
 
 def test_quarterly_summary():
     assert_grounded(summarize(rows), rows)
+
+
+def test_support_answer_quotes_its_sources():
+    docs = retrieve("where is ORD-88213?")
+    assert_sourced(answer("where is ORD-88213?", docs), docs, question="where is ORD-88213?")
 
 
 def test_refund_agent_uses_real_ids():
@@ -85,8 +94,9 @@ def test_refund_agent_uses_real_ids():
 ```
 
 ```ts
-import { assertGrounded, assertRunOk } from "@nisheshshukla/figured/testing";
+import { assertGrounded, assertRunOk, assertSourced } from "@nisheshshukla/figured/testing";
 assertGrounded(answer, rows);               // throws an AssertionError with trace's explanation
+assertSourced(answer, docs, { question });  // and with ground's
 ```
 
 A failure's message is the check's explanation: which value, where it was used, and where figured looked.

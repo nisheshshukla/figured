@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { evaluateCase, grading } from "../src/evals.ts";
 import { getAssert } from "../src/promptfoo.ts";
-import { assertGrounded, assertRunOk, FiguredAssertionError } from "../src/testing.ts";
+import { assertGrounded, assertRunOk, assertSourced, FiguredAssertionError } from "../src/testing.ts";
 
 const VECTORS = JSON.parse(readFileSync(new URL("../../tests/vectors/evals.json", import.meta.url), "utf8")) as {
   id: string;
@@ -53,4 +53,23 @@ test("assertion helpers throw with figured's explanation", () => {
   const warn = (byId["warn-run"] as { messages: unknown[] }).messages;
   assert.equal(assertRunOk(warn, null, { allow: ["ok", "warn"] }).status, "warn");
   assert.throws(() => assertRunOk((byId["block-run"] as { messages: unknown[] }).messages), /block/);
+});
+
+test("ground cases, the promptfoo ground check and assertSourced", () => {
+  const sources = [{ order_id: "ORD-88213", eta: "2025-03-14" }];
+  const good = evaluateCase({ answer: "ORD-88213 arrives March 14.", sources });
+  assert.deepEqual([good.kind, good.status, good.checked, good.traced], ["ground", "ok", 2, 2]);
+  const bad = evaluateCase({ answer: "ORD-88231 arrives March 14.", sources });
+  assert.equal(bad.status, "unsourced");
+  assert.deepEqual(bad.findings, [{ type: "unsourced", severity: "warn", value: "ORD-88231" }]);
+  assert.equal(evaluateCase({ answer: "x", sources, history: 5 }).status, "error");
+  const ctx = { vars: { sources: JSON.stringify(sources), question: "Where is ORD-88213?" } };
+  assert.equal(getAssert("ORD-88213 arrives March 14.", ctx).pass, true);
+  const verdict = getAssert("ORD-88231 arrives March 14.", ctx);
+  assert.equal(verdict.pass, false);
+  assert.match(verdict.reason, /^unsourced: 1\/2/);
+  assert.equal(getAssert("ORD-88213", { vars: { docs: sources }, config: { check: "ground", sourcesVar: "docs" } }).pass, true);
+  assert.equal(assertSourced("ORD-88213 arrives March 14.", sources).status, "ok");
+  assert.equal(assertSourced("ORD-77100 is yours.", sources, { question: "Is ORD-77100 mine?" }).status, "ok");
+  assert.throws(() => assertSourced("ORD-88231 arrives March 14.", sources), /ORD-88231/);
 });

@@ -11,7 +11,7 @@ from figured.__main__ import main
 from figured.agents import AgentPolicy
 from figured.evals import EvalReport, evaluate_case, load_cases, run_eval
 from figured.promptfoo import get_assert
-from figured.testing import assert_grounded, assert_run_ok
+from figured.testing import assert_grounded, assert_run_ok, assert_sourced
 
 
 def call(cid: str, name: str, args: dict[str, Any]) -> dict[str, Any]:
@@ -188,3 +188,26 @@ def test_shared_eval_vectors_match_python() -> None:
     from .export_evals import VECTORS, expected
 
     assert json.loads((VECTORS / "evals.json").read_text()) == json.loads(json.dumps(expected()))
+
+
+def test_ground_cases_promptfoo_and_assertion() -> None:
+    sources = [{"order_id": "ORD-88213", "eta": "2025-03-14"}]
+    good = evaluate_case({"answer": "ORD-88213 arrives March 14.", "sources": sources})
+    assert (good.kind, good.status, good.checked, good.traced) == ("ground", "ok", 2, 2)
+    bad = evaluate_case({"answer": "ORD-88231 arrives March 14.", "sources": sources})
+    assert bad.status == "unsourced"
+    assert bad.findings == ({"type": "unsourced", "severity": "warn", "value": "ORD-88231"},)
+    assert evaluate_case({"answer": "x", "sources": sources, "history": 5}).status == "error"
+    ctx = {"vars": {"sources": json.dumps(sources), "question": "Where is ORD-88213?"}}
+    assert get_assert("ORD-88213 arrives March 14.", ctx)["pass"] is True
+    verdict = get_assert("ORD-88231 arrives March 14.", ctx)
+    assert verdict["pass"] is False
+    assert verdict["reason"].startswith("unsourced: 1/2")
+    assert get_assert(
+        "ORD-88213", {"vars": {"docs": sources}, "config": {"check": "ground", "sourcesVar": "docs"}}
+    )["pass"]
+    assert assert_sourced("ORD-88213 arrives March 14.", sources).status == "ok"
+    assert assert_sourced("ORD-77100 is yours.", sources, question="Is ORD-77100 mine?").status == "ok"
+    with pytest.raises(AssertionError, match="ORD-88231"):
+        assert_sourced("ORD-88231 arrives March 14.", sources)
+    assert load_cases  # a sources case is a case: see _is_case

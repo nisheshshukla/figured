@@ -411,6 +411,19 @@ export function datePeriods(text: string, asOf: PyDate | null = null): DateSet {
   return out;
 }
 
+// What introduces a format example in prose: "the order ID (for example, “#W0001234”)", "e.g. ORD-12345",
+// "it'll look like “#W0000000”", "in the format “#W0000000”". "like" alone only before a quote.
+const FORMAT_EXAMPLE = re(
+  String.raw`(?:\b(?:for example|for instance|e\.g\.|such as|something like|looks? like|in the format|format)` +
+    String.raw`[\s:,]*|\blike\s+(?=["'\x60“‘(]))["'\x60“‘(]*$`,
+  "i",
+);
+
+/** The value at `start` is written as a format example, not stated as a fact. */
+export function isExample(text: string, start: number): boolean {
+  return FORMAT_EXAMPLE.test(text.slice(Math.max(0, start - 40), start));
+}
+
 /**
  * Emails, URLs, dates, and identifier-like tokens in free text, in reading order, without overlaps.
  * With a `limit`, each kind stops after that many matches: a cap on work for hostile text, not a ranking.

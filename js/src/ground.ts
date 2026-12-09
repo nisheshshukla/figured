@@ -1,0 +1,149 @@
+/**
+ * Ground a free-text answer in its sources.
+ *
+ * Every identifier, email, URL, date and amount the answer states must appear in something the system
+ * retrieved (`sources`) or the user said (`question`), with the agent check's matching: lenient on
+ * formatting ("ORD 88213", "March 14" for "2025-03-14"), strict on the value itself (a transposed
+ * digit, a day off, an amount 7% off). Nothing laundered counts: the answer cannot vouch for itself.
+ *
+ *     import { ground } from "@nisheshshukla/figured";
+ *     const r = ground("Order ORD-88231 arrives March 15.", [{ order_id: "ORD-88213", eta: "2025-03-14" }]);
+ *     r.ok;         // false
+ *     r.unsourced;  // ["ORD-88231", "March 15"]
+ *
+ * A value written as a format example ("e.g. ORD-12345", "such as #W0000000") is not a claim and is
+ * not checked. Same results as figured.ground in Python.
+ */
+
+import { AgentPolicy, RunMonitor, type AgentPolicyOptions, type Finding, type FindingDict, type ValueCheck } from "./agents/monitor.ts";
+import { ljust, str } from "./py.ts";
+
+export interface GroundValueDict {
+  value: string;
+  kind: string;
+  status: "sourced" | "unsourced";
+  source?: string;
+}
+
+export interface GroundReportDict {
+  ok: boolean;
+  checked: number;
+  unsourced: string[];
+  values: GroundValueDict[];
+  findings: FindingDict[];
+}
+
+/** The values an answer states, each sourced or not, and where each was found. */
+export class GroundReport {
+  readonly answer: string;
+  readonly checks: readonly ValueCheck[];
+  readonly findings: readonly Finding[];
+  constructor(answer: string, checks: readonly ValueCheck[] = [], findings: readonly Finding[] = []) {
+    this.answer = answer;
+    this.checks = checks;
+    this.findings = findings;
+  }
+
+  get ok(): boolean {
+    return this.unsourced.length === 0;
+  }
+
+  get unsourced(): string[] {
+    return this.checks.filter((c) => c.status !== "sourced").map(shown);
+  }
+
+  /**
+   * The label of the source a value was found in: "question", "system", a source's label, "answer"
+   * (arithmetic written out in the answer) or "derived" (arithmetic in an earlier turn).
+   */
+  sourceOf(check: ValueCheck): string {
+    let s = check.source ?? "";
+    if (s.startsWith("tool:")) s = s.slice(5);
+    const at = s.lastIndexOf("@");
+    if (at >= 0) s = s.slice(0, at);
+    return s === "text" ? "answer" : s === "user" ? "question" : s;
+  }
+
+  explain(): string {
+    const bad = this.unsourced.length;
+    const lines = [`${this.ok ? "OK" : "UNSOURCED"} · ${this.checks.length} checked · ${bad} unsourced`];
+    for (const c of this.checks) {
+      if (c.status === "sourced") lines.push(`  ✓ ${ljust(shown(c), 20)} ${ljust(c.kind, 11)} ${this.sourceOf(c) || "derived"}`);
+      else lines.push(`  ✗ ${ljust(shown(c), 20)} ${ljust(c.kind, 11)} not in any source`);
+    }
+    for (const f of this.findings) lines.push(`  ! ${f.message}`);
+    return lines.join("\n");
+  }
+
+  toDict(): GroundReportDict {
+    return {
+      ok: this.ok,
+      checked: this.checks.length,
+      unsourced: this.unsourced,
+      values: this.checks.map((c) => {
+        const sourced = c.status === "sourced";
+        const d: GroundValueDict = { value: shown(c), kind: c.kind, status: sourced ? "sourced" : "unsourced" };
+        if (sourced && c.source) d.source = this.sourceOf(c);
+        return d;
+      }),
+      findings: this.findings.map((f) => f.toDict()),
+    };
+  }
+
+  toJSON(): GroundReportDict {
+    return this.toDict();
+  }
+}
+
+export interface GroundOptions {
+  /** What the user said: a string or the user's turns. */
+  question?: string | readonly string[] | null;
+  /** A system prompt: its values count, its examples ("IDs look like #W0000000") do not. */
+  system?: string | null;
+  /**
+   * The assistant's earlier turns in the same conversation: a total it worked out there from sourced
+   * values may be quoted again; what it made up there is still not a source.
+   */
+  history?: readonly string[];
+  /** One label per source, naming it in the report: several sources may share one ("get_order"). */
+  labels?: readonly string[] | null;
+  /** `kinds`, `relTolerance`, `constants` and `asOf` apply. */
+  policy?: AgentPolicy | AgentPolicyOptions | null;
+}
+
+/**
+ * Check that every value `answer` states appears in `sources` or `question`.
+ *
+ * `sources` is one source or an array of them: strings (retrieved passages), objects or rows (tool and
+ * database results). A Map names its sources by key, and `labels` names them all at once; unnamed
+ * sources are "source1", "source2", ...
+ */
+export function ground(answer: unknown, sources?: unknown, opts: GroundOptions = {}): GroundReport {
+  const m = new RunMonitor(opts.policy ?? null, { system: opts.system ?? null });
+  const q = opts.question;
+  if (q !== undefined && q !== null) for (const turn of typeof q === "string" ? [q] : q) m.user(turn);
+  let pairs = labelled(sources);
+  if (opts.labels !== undefined && opts.labels !== null) {
+    const names = opts.labels;
+    if (names.length !== pairs.length) throw new RangeError(`${names.length} labels for ${pairs.length} sources`);
+    pairs = pairs.map(([, source], i) => [names[i]!, source]);
+  }
+  for (const [label, source] of pairs) m.toolResult(label, source);
+  for (const turn of opts.history ?? []) m.assistant(turn);
+  const before = m.report().findings.length;
+  const text = typeof answer === "string" ? answer : str(answer);
+  const checks = m.assistant(text);
+  const findings = m.report().findings.slice(before).filter((f) => f.type === "unchecked");
+  return new GroundReport(text, checks, findings);
+}
+
+function labelled(sources: unknown): [string, unknown][] {
+  if (sources === undefined || sources === null) return [];
+  if (sources instanceof Map) return [...sources].map(([k, v]) => [String(k), v]);
+  if (!Array.isArray(sources)) return [["source1", sources]];
+  return sources.map((s, i) => [`source${i + 1}`, s]);
+}
+
+function shown(c: ValueCheck): string {
+  return str(c.value);
+}

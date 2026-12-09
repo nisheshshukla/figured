@@ -13,7 +13,7 @@
 
 import { Index, fmt } from "../derive.ts";
 import { buildEvidence } from "../evidence.ts";
-import { scanValues } from "../extract.ts";
+import { scanValues, valueUnit } from "../extract.ts";
 import { DERIVATIONS, type Policy } from "../policy.ts";
 import {
   re, escape, matchAt, finditer, findall, sub, split, lstrip, rstrip, isDigits, hasDigit, isAlpha,
@@ -167,6 +167,13 @@ export interface FindOptions {
    * to case, standing alone), with no separator folding, prefix, tail, or piece of a longer ID.
    */
   exact?: boolean;
+  /**
+   * For a number in prose, the precision it is written with ("$1,621.05" is 0.01): it must match to that,
+   * or to a coarser source number's, as trace does.
+   */
+  unit?: number;
+  /** A currency sign: derivations limited to sums and differences. */
+  money?: boolean;
 }
 
 export class SourceStore {
@@ -185,6 +192,7 @@ export class SourceStore {
   latest: PyDate | null = null;
   private readonly numericPolicy: Policy;
   private readonly pairPolicy: Policy;
+  private readonly moneyPolicy: Policy;
   private readonly buckets = new Map<number, Entry[]>();
   private readonly zeros: Entry[] = [];
   private total = 0;
@@ -206,6 +214,8 @@ export class SourceStore {
     this.maxIndexChars = maxIndexChars;
     this.numericPolicy = numericPolicy;
     this.pairPolicy = numericPolicy.withOverrides({ derivations: PAIR_DERIVATIONS });
+    // an amount of money stated in prose is a sum or a difference of amounts, never a ratio of two
+    this.moneyPolicy = numericPolicy.withOverrides({ derivations: ["sum", "difference"] });
   }
 
   /**
@@ -350,10 +360,10 @@ export class SourceStore {
    * whole: doe@gmail.com is not in j.doe@gmail.com.
    */
   find(kind: string, value: unknown, allowed: ReadonlySet<string> | null = null, opts: FindOptions = {}): Hit | null {
-    const { strict = false, shiftOk = true, formats = null, periodOk = false, exact = false } = opts;
+    const { strict = false, shiftOk = true, formats = null, periodOk = false, exact = false, unit = 0, money = false } = opts;
     if (kind === "number") {
       const number = toFloatOrNull(value);
-      return number !== null ? this.findNumber(number, allowed, strict) : null;
+      return number !== null ? this.findNumber(number, allowed, strict, unit, money) : null;
     }
     if (kind === "date") return this.findDate(str(value), allowed, shiftOk, periodOk);
     let text = norm(str(value));
@@ -717,10 +727,34 @@ export class SourceStore {
     return new Hit(this.sources[found[0]]!, `derived:date shift (${signed(found[1])} days)`, "the user asked to move a date");
   }
 
+  /**
+   * The newest untainted source with a run of digits ending in `digits`: "the card ending in 1863" for
+   * gift_card_7991863 or "**** 1863". Only where the prose says it is an ending.
+   */
+  /** The newest untainted number equal to `value` to the written precision `unit`, no derivation. */
+  findAmount(value: number, unit: number): Hit | null {
+    if (unit <= 0) return null;
+    const hit = this.nearest(Math.abs(value), this.numericPolicy.relTolerance, null, 0, unit);
+    return hit !== null ? new Hit(this.sources[hit[0]]!, "exact") : null;
+  }
+
+  findEnding(digits: string): Hit | null {
+    if (!isDigits(digits)) return null;
+    const rx = new RegExp("(?<!\\d)\\d*" + digits + "(?!\\d)");
+    for (let i = this.sources.length - 1; i >= 0; i--) {
+      const s = this.sources[i]!;
+      if (!s.tainted && s.raw.includes(digits) && rx.test(s.raw)) return new Hit(s, "ending");
+    }
+    return null;
+  }
+
   // numbers
 
-  /** Newest number v with |a - |v|| / |v| <= rel. With a sign, v must have that sign. */
-  private nearest(a: number, rel: number, allowed: ReadonlySet<string> | null, sign = 0): Entry | null {
+  /**
+   * Newest number v with |a - |v|| / |v| <= rel. With a sign, v must have that sign. With a written
+   * `unit`, also within that unit, or v's own coarser one ("13,940" for "13,936").
+   */
+  private nearest(a: number, rel: number, allowed: ReadonlySet<string> | null, sign = 0, unit = 0): Entry | null {
     let pool: Entry[];
     if (a === 0) pool = this.zeros;
     else {
@@ -743,16 +777,17 @@ export class SourceStore {
       if (sign && raw && raw > 0 !== sign > 0) continue;
       const v = Math.abs(raw);
       if (!(a === v || (v && Math.abs(a - v) / v <= rel))) continue;
+      if (unit > 0 && a !== v && Math.abs(a - v) > Math.min(Math.max(unit, valueUnit(v)), rel * v) * (1 + 1e-9)) continue;
       if (allowed !== null && !isAllowed(this.sources[entry[0]]!, allowed)) continue;
       best = entry;
     }
     return best;
   }
 
-  private findNumber(value: number, allowed: ReadonlySet<string> | null, strict: boolean): Hit | null {
+  private findNumber(value: number, allowed: ReadonlySet<string> | null, strict: boolean, unit = 0, money = false): Hit | null {
     const a = Math.abs(value);
     if (strict) return this.findStrict(value, allowed);
-    const hit = this.nearest(a, this.numericPolicy.relTolerance, allowed);
+    const hit = this.nearest(a, this.numericPolicy.relTolerance, allowed, 0, unit);
     if (hit !== null) return new Hit(this.sources[hit[0]]!, "exact");
     if (Number.isInteger(value) && a >= 10_000) {
       const i = this.search(intDigits(a), allowed, false, true);
@@ -780,7 +815,10 @@ export class SourceStore {
     if (count >= 2 && pol.close(a, Math.abs(total)))
       return new Hit(newest, "derived:column_sum", `sum of c0 over ${count} rows = ${fmt(total)}`, Math.abs(total));
     const index = this.pairIndex(allowed);
-    const match = index !== null ? index.lookup(value, this.pairPolicy) : null;
+    if (index === null) return null;
+    // a sum or difference of two amounts is exact: rounded to the last digit written, so "$445" is not
+    // 148 + 296 + 1 slack, and sixty whole-dollar numbers do not cover every amount within $1
+    const match = money ? index.lookup(value, this.moneyPolicy, false, unit / 2) : index.lookup(value, this.pairPolicy, false, unit);
     if (match === null) return null;
     return new Hit(newest, `derived:${match.kind}`, match.explanation, Math.abs(match.candidate.value));
   }

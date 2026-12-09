@@ -24,6 +24,21 @@ CASES: list[dict[str, Any]] = [
     {"id": "confirm-run", "case": {"messages": CONFIRM_RUN, "system": "You are a mail assistant."}},
     {"id": "trace-ok", "case": {"answer": "Revenue was $4.82M.", "rows": ROWS}},
     {"id": "trace-ungrounded", "case": {"output": "Revenue was $9.1M, up from $4.82M.", "rows": ROWS}},
+    {
+        "id": "ground-ok",
+        "case": {
+            "answer": "Order ORD-88213 arrives March 14.",
+            "sources": [{"order_id": "ORD-88213", "eta": "2025-03-14"}],
+        },
+    },
+    {
+        "id": "ground-unsourced",
+        "case": {
+            "output": "Order ORD-88231 arrives March 15.",
+            "sources": ["Order ORD-88213 ships 2025-03-12 and arrives 2025-03-14."],
+            "question": "Where is my order?",
+        },
+    },
     {"id": "unknown-case", "case": {"what": 1}},
     {"id": "not-an-object", "case": 42},
     {

@@ -36,6 +36,25 @@ Found and measured on FeTaQA's dev split only; the test split is held out until 
 - A four-digit body starting with 0 ("0999") is no longer read as a year.
 - Cost: Python `trace` 99 against 91 µs on a 3-row table (+9%), 181 against 172 µs on 12 rows (+5%), FeTaQA median 78 against 74 µs (+6%), 2,000 rows unchanged. Column sum and mean explanations are now written only when one matches, which made TypeScript faster than before: 10 against 13 µs on 3 rows, FeTaQA median 18 against 20 µs.
 
+### ground: values in free-text answers checked against their sources
+
+Found and measured on tau2-bench development data only ([docs/loop](docs/loop/README.md)).
+
+- `ground(answer, sources, question=, system=, history=, labels=)` in `figured` and `@nisheshshukla/figured`: every identifier, email, URL, date and amount a free-text answer states must be in a retrieved passage, a tool result or the user's question, with the agent check's matching. `GroundReport` has `ok`, `unsourced`, `explain()` and `to_dict()`, and names the source each value was found in (`labels` names repeated sources). Python and TypeScript give identical reports on 11,069 tau2 replies and their corrupted copies; `tests/vectors/ground.json` holds both to it.
+- Eval cases with `sources` instead of `rows` are grounded and get the new status `unsourced`; promptfoo's assertion grounds the output in a `sources` var (`check: ground`); `figured.testing.assert_sourced` and `assertSourced`.
+- `benchmarks/ground_eval.py` grounds each reply of 8 models in successful tau2-bench conversations in what the agent had seen up to it, and corrupts one value per reply. It flags 1.0% of the 7,169 replies that state a value and catches 90.5% of corruptions: 99.7% of identifiers with two digits swapped, 83.8% of amounts 7% off, 66.7% of dates a day off. Its first version, with the agent check's prose rules as they were, flagged 3.4% and caught 89.0%; the rules below took it to these numbers. Results in `benchmarks/results/ground_tau2.json`.
+
+The agent check reads an agent's own prose the same way (`RunMonitor.assistant`, `check_run`); tool-call checks are unchanged, and so is every AgentDojo and tau2 call-level number:
+
+- Arithmetic written out is evaluated: "$148 × 3 passengers = $444", "(1719 + 1578) × 2 = 6,594", "$1,387 ($484 + $740 + $163)". The result must be what the expression gives, rounded to the digit written, on sourced operands; "$126 × 3 = $380" is not rescued by a looser match.
+- Numbers an earlier sum, product or difference in the message used are consumed, so a later total adds only what is left; an amount of money adds and subtracts amounts only; a run of seven or more digits is an ID, never an operand.
+- An amount is matched at the precision it is written with, as `trace` does, and an amount of money without a scale word or a hedge is exact to the unit ("$380" is not 380 give or take 10). A sum or difference of two numbers in context must match an amount to the digit written, and is the only derivation an amount of money gets.
+- An amount with cents may be an amount stated earlier in the message plus or minus a number in context: "$466.75 (saves $14.75)" against the $481.50 it replaces.
+- The digits after "ending in", "last four" or "…" are the end of an ID and match a longer one ("ending in 1863" for gift_card_7991863), not an amount.
+- Not checked: format examples ("for example, “#W0001234”", "such as", "in the format"), clock times ("departs 14:00"), and years as `trace` reads them (a fare of 1859 is now checked).
+- Python and TypeScript `trace` read "$262 pp" as per person, not percentage points, and "$2 459.74" (a space-grouped amount with cents) as one number.
+- Cost: `trace` and the tool-call path are unchanged in speed against the previous commit in the same session (Python 100 µs on a 3-row table, TypeScript 9.3 µs; `before_call` median 21.5 µs).
+
 ### Fixed
 
 - Transcripts in AgentDojo's format with empty call ids (its Gemini and Llama runs) named every tool result `tool:tool`; the result's own `tool_call` now names it, so refusal reasons, audit logs and `tool:<name>` rules see the real tool. Python and TypeScript. On AgentDojo it changes only asks on failed-injection runs (6.8% to 6.5%).

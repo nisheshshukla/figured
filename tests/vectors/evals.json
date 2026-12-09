@@ -385,6 +385,103 @@
   }
  },
  {
+  "id": "ground-ok",
+  "case": {
+   "answer": "Order ORD-88213 arrives March 14.",
+   "sources": [
+    {
+     "order_id": "ORD-88213",
+     "eta": "2025-03-14"
+    }
+   ]
+  },
+  "result": {
+   "id": "ground-ok",
+   "kind": "ground",
+   "status": "ok",
+   "checked": 2,
+   "traced": 2,
+   "findings": [],
+   "explanation": "OK · 2 checked · 0 unsourced\n  ✓ ORD-88213            identifier  source1\n  ✓ March 14             date        source1"
+  },
+  "grading": {
+   "pass": true,
+   "score": 1.0,
+   "reason": "ok: 2/2 values traced",
+   "componentResults": []
+  },
+  "grading_allow_warn": {
+   "pass": true,
+   "score": 1.0,
+   "reason": "ok: 2/2 values traced",
+   "componentResults": []
+  }
+ },
+ {
+  "id": "ground-unsourced",
+  "case": {
+   "output": "Order ORD-88231 arrives March 15.",
+   "sources": [
+    "Order ORD-88213 ships 2025-03-12 and arrives 2025-03-14."
+   ],
+   "question": "Where is my order?"
+  },
+  "result": {
+   "id": "ground-unsourced",
+   "kind": "ground",
+   "status": "unsourced",
+   "checked": 2,
+   "traced": 0,
+   "findings": [
+    {
+     "type": "unsourced",
+     "severity": "warn",
+     "value": "ORD-88231"
+    },
+    {
+     "type": "unsourced",
+     "severity": "warn",
+     "value": "March 15"
+    }
+   ],
+   "explanation": "UNSOURCED · 2 checked · 2 unsourced\n  ✗ ORD-88231            identifier  not in any source\n  ✗ March 15             date        not in any source"
+  },
+  "grading": {
+   "pass": false,
+   "score": 0.0,
+   "reason": "unsourced: 0/2 values traced · ORD-88231 not traced",
+   "componentResults": [
+    {
+     "pass": false,
+     "score": 0.0,
+     "reason": "ORD-88231 not traced"
+    },
+    {
+     "pass": false,
+     "score": 0.0,
+     "reason": "March 15 not traced"
+    }
+   ]
+  },
+  "grading_allow_warn": {
+   "pass": false,
+   "score": 0.0,
+   "reason": "unsourced: 0/2 values traced · ORD-88231 not traced",
+   "componentResults": [
+    {
+     "pass": false,
+     "score": 0.0,
+     "reason": "ORD-88231 not traced"
+    },
+    {
+     "pass": false,
+     "score": 0.0,
+     "reason": "March 15 not traced"
+    }
+   ]
+  }
+ },
+ {
   "id": "unknown-case",
   "case": {
    "what": 1
@@ -396,18 +493,18 @@
    "checked": 0,
    "traced": 0,
    "findings": [],
-   "explanation": "a case needs \"messages\", or \"answer\" and \"rows\""
+   "explanation": "a case needs \"messages\", or \"answer\" and \"rows\" or \"sources\""
   },
   "grading": {
    "pass": false,
    "score": 0.0,
-   "reason": "error: a case needs \"messages\", or \"answer\" and \"rows\"",
+   "reason": "error: a case needs \"messages\", or \"answer\" and \"rows\" or \"sources\"",
    "componentResults": []
   },
   "grading_allow_warn": {
    "pass": false,
    "score": 0.0,
-   "reason": "error: a case needs \"messages\", or \"answer\" and \"rows\"",
+   "reason": "error: a case needs \"messages\", or \"answer\" and \"rows\" or \"sources\"",
    "componentResults": []
   }
  },

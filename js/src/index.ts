@@ -9,6 +9,7 @@
  */
 
 export { trace, type TraceOptions } from "./core.ts";
+export { ground, GroundReport, type GroundOptions, type GroundReportDict, type GroundValueDict } from "./ground.ts";
 export { buildEvidence, Cell, Evidence, ResultSet } from "./evidence.ts";
 export { extractNumbers, scanValues, Figure } from "./extract.ts";
 export { DERIVATIONS, LENIENT, STRICT, Policy, type PolicyOptions, type Derivation } from "./policy.ts";

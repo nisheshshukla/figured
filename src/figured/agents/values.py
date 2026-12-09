@@ -447,6 +447,20 @@ def _add(out: dict[DateKey, None], y: int | None, m: int, d: int) -> None:
         out[y, m, d] = None
 
 
+# What introduces a format example in prose: "the order ID (for example, “#W0001234”)", "e.g. ORD-12345",
+# "it'll look like “#W0000000”", "in the format “#W0000000”". "like" alone only before a quote.
+_FORMAT_EXAMPLE = re.compile(
+    r"(?:\b(?:for example|for instance|e\.g\.|such as|something like|looks? like|in the format|format)"
+    r"[\s:,]*|\blike\s+(?=[\"'`\u201c\u2018(]))[\"'`\u201c\u2018(]*$",
+    re.IGNORECASE,
+)
+
+
+def is_example(text: str, start: int) -> bool:
+    """The value at `start` is written as a format example, not stated as a fact."""
+    return _FORMAT_EXAMPLE.search(text[max(0, start - 40) : start]) is not None
+
+
 def extract_text_values(text: str, limit: int | None = None) -> list[TextValue]:
     """Emails, URLs, dates, and identifier-like tokens in free text, in reading order, without overlaps.
     With a `limit`, each kind stops after that many: a cap on work for hostile text, not a ranking."""

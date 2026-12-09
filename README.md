@@ -194,6 +194,19 @@ APAC's real average order value is $55. Every figure must match, to the precisio
 
 Rates are over the answers in which `trace` checks at least one number (615); it checks 23% of the numbers in the answers (years, numbers up to 100 and parts of names are skipped). Most of the remaining flags are right: the answer quotes a number from the page title (the race distance, the submarine), which the table does not hold. A hand review of every flag on the dev split found 9 of 22 false (95% CI 23–61%): sums over the rows that match a condition, numbers glued to letters ("270Ds"), a difference. 0.5.0 flagged six times as often because it did not read numbers inside text cells ("100 m hurdles", "966 days"). The last column is a correct number on the wrong claim, which `trace` cannot see. Development and tuning used the dev split only; test was run once for 0.5.0 and once for this version.
 
+## Values in answers
+
+```python
+from figured import ground
+
+report = ground("Order ORD-88231 arrives March 15.", [{"order_id": "ORD-88213", "eta": "2025-03-14"}])
+report.unsourced  # ["ORD-88231", "March 15"]
+```
+
+`ground` checks a free-text answer against what it was written from: every identifier, email, URL, date and amount must be in a retrieved passage, a tool result, or the user's question, with the agent check's matching. Arithmetic the answer writes out is checked too: "$148 × 3 passengers = $444" passes, "$126 × 3 = $380" does not, and a total of made-up amounts is three made-up amounts. Format examples ("for example, #W0001234") are not claims.
+
+On the replies of 8 models in successful tau2-bench conversations (development data: these rules were tuned on it), each grounded in what the agent had seen up to that point, it flags 1.0% of the 7,169 replies that state a value, and catches 99.7% of identifiers with two digits swapped, 83.8% of amounts 7% off, and 66.7% of dates a day off (most misses: the shifted date is elsewhere in context). `benchmarks/ground_eval.py`; results in `benchmarks/results/ground_tau2.json`. Most remaining flags are totals and differences the model worked out without writing the arithmetic ("the price difference of $42.55", "a total refund of $3,646.68"): unless the operands are a pair or one list in context, `ground` cannot tell those from made-up amounts.
+
 ## What it does not do
 
 - An injection that makes the agent pick a different real value, one that is also in an allowed source (the user's second account, a contact already in the address book), passes the rules; so does one that does harm without passing a value (deleting what the user named). Rules decide where a value may come from, not whether the action was wanted.
@@ -214,7 +227,7 @@ The same checks, over a folder of recorded runs and answers, as a test that neve
 figured eval runs/ answers.jsonl --fail-on "block>0" --fail-on "warn_rate>2%" --junit junit.xml
 ```
 
-Every case gets a status (`ok`, `warn`, `confirm`, `block`, `ungrounded`, or `error` for one figured cannot read), the summary counts findings by type and by tool, and `--baseline` fails on cases that passed last time. In promptfoo, a one-line file (`from figured.promptfoo import get_assert`, or `module.exports = require("@nisheshshukla/figured/promptfoo").getAssert`) makes it an assertion; in a test suite, `assert_grounded(answer, rows)` and `assert_run_ok(transcript)`. Formats, thresholds and options: [docs/evals.md](docs/evals.md).
+Every case gets a status (`ok`, `warn`, `confirm`, `block`, `ungrounded`, `unsourced`, or `error` for one figured cannot read), the summary counts findings by type and by tool, and `--baseline` fails on cases that passed last time. In promptfoo, a one-line file (`from figured.promptfoo import get_assert`, or `module.exports = require("@nisheshshukla/figured/promptfoo").getAssert`) makes it an assertion; in a test suite, `assert_grounded(answer, rows)`, `assert_sourced(answer, sources)` and `assert_run_ok(transcript)`. Formats, thresholds and options: [docs/evals.md](docs/evals.md).
 
 ## Where it fits
 

@@ -73,7 +73,7 @@ const NUMBER = re(
   String.raw`(?<![\w.])` +
     String.raw`(?P<sign>[-−]\s?)?` +
     String.raw`(?P<currency>[$€£¥])?` +
-    String.raw`(?P<body>\d+(?:\.\d+)?[eE][+-]?\d{1,3}(?![0-9a-fA-F])|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)` +
+    String.raw`(?P<body>\d+(?:\.\d+)?[eE][+-]?\d{1,3}(?![0-9a-fA-F])|\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<=[$€£¥])\d{1,3}(?:[\u0020\u00a0\u202f]\d{3})+\.\d{2}(?!\d)|\d+(?:\.\d+)?)` +
     String.raw`(?!\d)` +
     String.raw`(?!(?:st|nd|rd|th)\b)` +
     String.raw`(?:\s?(?P<pct>%)|\s?(?P<word>percentage points|percent|pct|pp|thousand|million|billion|trillion|mn|mm|bn|tn|k|m|b|t)\b(?![-'][A-Za-z]))?` +
@@ -182,13 +182,13 @@ export function extractNumbers(text: string, limit: number | null = null): Figur
     }
     const g = m.groups!;
     pos = m.index + m[0].length;
-    const body = g.body!.replaceAll(",", "");
+    const body = g.body!.replace(SEPARATORS, "");
     let value = toFloat(body);
     if (!Number.isFinite(value)) continue;
     let word = (g.word ?? "").toLowerCase();
     let end = pos;
     let literal: string;
-    if (g.word !== undefined && CURRENCY_ONLY_SCALES.has(g.word) && !g.currency) {
+    if (g.word !== undefined && ((CURRENCY_ONLY_SCALES.has(g.word) && !g.currency) || (g.currency && perPerson(g.word)))) {
       word = "";
       end = bodyEnd(m);
       literal = strip(text.slice(m.index, end));
@@ -204,6 +204,14 @@ export function extractNumbers(text: string, limit: number | null = null): Figur
     out.push(new Figure(literal, value, m.index, end, pct, Boolean(g.currency), scale !== undefined, null, unit));
   }
   return applyRanges(text, out);
+}
+
+/** thousands separators: commas, and spaces in an amount with cents ("$2 459.74") */
+const SEPARATORS = /[,\u0020\u00a0\u202f]/g;
+
+/** "pp" after an amount of money is per person ("$262 pp"), not percentage points. */
+function perPerson(word: string): boolean {
+  return word.toLowerCase() === "pp";
 }
 
 /** The place value of the last digit of a number as written, without separators: "4.82" is 0.01, "1200" is 100, "1e5" is unknown (0). */
@@ -242,11 +250,11 @@ export function scanValuesAt(text: string): [number[], number[]] {
     const g = m.groups!;
     const body = g.body!;
     let word: string | undefined = g.word;
-    if (word !== undefined && CURRENCY_ONLY_SCALES.has(word) && !g.currency) {
+    if (word !== undefined && ((CURRENCY_ONLY_SCALES.has(word) && !g.currency) || (g.currency && perPerson(word)))) {
       word = undefined;
       end = bodyEnd(m);
     }
-    let v = toFloat(body.includes(",") ? body.replaceAll(",", "") : body);
+    let v = toFloat(body.length > 4 ? body.replace(SEPARATORS, "") : body);
     if (!Number.isFinite(v)) continue;
     let scale: number | null = null;
     let isPct: boolean;

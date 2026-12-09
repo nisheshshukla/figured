@@ -1,0 +1,46 @@
+// The shared ground vectors (tests/vectors/ground.json, written by python -m tests.export_ground): every
+// report must equal Python's, field by field.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { ground, GroundReport } from "../src/index.ts";
+
+interface Vector {
+  id: string;
+  answer: string;
+  sources: unknown[];
+  question?: string | string[];
+  system?: string;
+  history?: string[];
+  labels?: string[];
+  report: unknown;
+}
+
+const VECTORS = JSON.parse(readFileSync(new URL("../../tests/vectors/ground.json", import.meta.url), "utf8")) as Vector[];
+
+for (const v of VECTORS) {
+  test(`ground vector ${v.id}`, () => {
+    const r = ground(v.answer, v.sources, { question: v.question, system: v.system, history: v.history, labels: v.labels });
+    assert.deepEqual(r.toDict(), v.report);
+    assert.deepEqual(JSON.parse(JSON.stringify(r)), v.report);
+  });
+}
+
+test("ground: explain and source shapes", () => {
+  const r = ground("Order ORD-88231 arrives March 15.", [{ order_id: "ORD-88213", eta: "2025-03-14" }]);
+  assert.ok(r instanceof GroundReport);
+  assert.deepEqual([r.ok, r.unsourced], [false, ["ORD-88231", "March 15"]]);
+  assert.equal(r.explain().split("\n")[0], "UNSOURCED · 2 checked · 2 unsourced");
+  const row = { id: "ORD-88213" };
+  assert.ok(ground("ORD-88213", row).ok); // one object is one source
+  assert.ok(ground("ORD-88213", "see ORD-88213").ok); // one passage
+  assert.equal(ground("ORD-88213", new Map([["orders", row]])).toDict().values[0]!.source, "orders");
+  assert.ok(ground("ORD-88213", null, { question: "ORD-88213" }).ok);
+  assert.ok(!ground("ORD-88213").ok);
+  assert.throws(() => ground("x", [row, row], { labels: ["a"] }), /1 labels for 2 sources/);
+});
+
+test("ground: the answer does not vouch for itself", () => {
+  const r = ground("Pay $300 + $113 = $413. Again: $413.", [{ note: "no amounts here" }]);
+  assert.deepEqual(r.unsourced, ["$300", "$113", "$413", "$413"]);
+});

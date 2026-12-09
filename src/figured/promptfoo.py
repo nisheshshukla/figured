@@ -8,10 +8,12 @@ and point the assertion at it:
     assert:
       - type: python
         value: file://figured_assert.py
-        config: {check: trace}        # optional: "trace" or "run"; see below
+        config: {check: trace}        # optional: "trace", "ground" or "run"; see below
 
 check "trace" (the default when the test has a `rows` var): every number in the output must trace to
-`vars.rows` (a list or a JSON string; `config.rowsVar` names another var). check "run": the transcript
+`vars.rows` (a list or a JSON string; `config.rowsVar` names another var). check "ground" (the default
+when the test has a `sources` var): every identifier, email, URL, date and amount in the output must
+appear in `vars.sources` (`config.sourcesVar`) or `vars.question`. check "run": the transcript
 in `vars.messages` (`config.messagesVar`), or the output itself when it is a JSON transcript, is
 replayed through check_run; `config.policy` is passed to AgentPolicy.build. By default only status
 "ok" passes; `config.allow`, e.g. ["ok", "warn"], lets warnings through.
@@ -54,11 +56,24 @@ def get_assert(output: Any, context: Any) -> dict[str, Any]:
     cfg = ctx.get("config") or {}
     tvars = ctx.get("vars") or {}
     rows_var = cfg.get("rowsVar", "rows")
-    check = cfg.get("check") or ("trace" if rows_var in tvars else "run")
+    sources_var = cfg.get("sourcesVar", "sources")
+    check = cfg.get("check") or (
+        "trace" if rows_var in tvars else "ground" if sources_var in tvars else "run"
+    )
     allow = tuple(cfg.get("allow") or ("ok",))
+    answer = output if isinstance(output, str) else json.dumps(output)
+    if check == "ground":
+        policy = AgentPolicy.build(**cfg["policy"]) if cfg.get("policy") else None
+        grounded = {
+            "answer": answer,
+            "sources": _json(tvars.get(sources_var, [])),
+            "question": tvars.get("question"),
+            "system": tvars.get("system"),
+        }
+        return grading(evaluate_case(grounded, policy), allow)
     if check == "trace":
         rows = _json(tvars.get(rows_var, []))
-        case: Any = {"answer": output if isinstance(output, str) else json.dumps(output), "rows": rows}
+        case: Any = {"answer": answer, "rows": rows}
         if cfg.get("options"):
             case["options"] = cfg["options"]
         return grading(evaluate_case(case), allow)

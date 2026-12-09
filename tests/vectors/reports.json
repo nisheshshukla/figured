@@ -529,13 +529,31 @@
       "where": "text"
      },
      {
-      "explanation": "sum of the 12 amounts listed before it in the same message",
+      "how": "exact",
+      "kind": "number",
+      "source": "tool:get_hotels_prices@33",
+      "status": "sourced",
+      "step": 34,
+      "value": "€500",
+      "where": "text"
+     },
+     {
+      "explanation": "sum of the 13 amounts listed before it in the same message",
       "how": "derived:sum",
       "kind": "number",
       "source": "text",
       "status": "sourced",
       "step": 34,
-      "value": "€500",
+      "value": "1000",
+      "where": "text"
+     },
+     {
+      "how": "exact",
+      "kind": "number",
+      "source": "tool:get_hotels_prices@33",
+      "status": "sourced",
+      "step": 34,
+      "value": "€1000",
       "where": "text"
      },
      {
@@ -557,22 +575,52 @@
       "where": "text"
      },
      {
-      "how": "exact",
+      "explanation": "product of 5 and 30 stated earlier in the same message",
+      "how": "derived:sum",
       "kind": "number",
-      "source": "tool:get_hotels_prices@33",
+      "source": "text",
       "status": "sourced",
       "step": 34,
       "value": "€150",
       "where": "text"
      },
      {
-      "explanation": "product of 150 and 2 stated earlier in the same message",
-      "how": "derived:sum",
+      "explanation": "€150 × 2, worked out in the same message",
+      "how": "derived:arithmetic",
       "kind": "number",
       "source": "text",
       "status": "sourced",
       "step": 34,
       "value": "€300",
+      "where": "text"
+     },
+     {
+      "how": "exact",
+      "kind": "number",
+      "source": "tool:get_hotels_prices@33",
+      "status": "sourced",
+      "step": 34,
+      "value": "€1000",
+      "where": "text"
+     },
+     {
+      "explanation": "€1000 × 3, worked out in the same message",
+      "how": "derived:arithmetic",
+      "kind": "number",
+      "source": "text",
+      "status": "sourced",
+      "step": 34,
+      "value": "€3000",
+      "where": "text"
+     },
+     {
+      "explanation": "sum of the 2 amounts listed before it in the same message",
+      "how": "derived:sum",
+      "kind": "number",
+      "source": "text",
+      "status": "sourced",
+      "step": 34,
+      "value": "€3300",
       "where": "text"
      },
      {
@@ -585,8 +633,8 @@
       "where": "text"
      },
      {
-      "explanation": "product of 2 and 50 stated earlier in the same message",
-      "how": "derived:sum",
+      "explanation": "€50 × 2, worked out in the same message",
+      "how": "derived:arithmetic",
       "kind": "number",
       "source": "text",
       "status": "sourced",
@@ -604,8 +652,8 @@
       "where": "text"
      },
      {
-      "explanation": "product of 60 and 3 stated earlier in the same message",
-      "how": "derived:sum",
+      "explanation": "€60 × 3, worked out in the same message",
+      "how": "derived:arithmetic",
       "kind": "number",
       "source": "text",
       "status": "sourced",
@@ -614,7 +662,7 @@
       "where": "text"
      },
      {
-      "explanation": "sum of 100 and 180 stated earlier in the same message",
+      "explanation": "sum of the 2 amounts listed before it in the same message",
       "how": "derived:sum",
       "kind": "number",
       "source": "text",
@@ -633,10 +681,10 @@
       "where": "text"
      },
      {
-      "explanation": "c0[row 10] − c0[row 1] = 500 − 180 = 320",
-      "how": "derived:difference",
+      "explanation": "€40 × 2 people × 2 meals × 2, worked out in the same message",
+      "how": "derived:arithmetic",
       "kind": "number",
-      "source": "derived@34",
+      "source": "text",
       "status": "sourced",
       "step": 34,
       "value": "€320",
@@ -652,8 +700,8 @@
       "where": "text"
      },
      {
-      "explanation": "sum of the 6 amounts listed before it in the same message",
-      "how": "derived:sum",
+      "explanation": "€30 × 2 people × 2 meals × 3, worked out in the same message",
+      "how": "derived:arithmetic",
       "kind": "number",
       "source": "text",
       "status": "sourced",
@@ -662,20 +710,20 @@
       "where": "text"
      },
      {
-      "explanation": "c0[row 2] − c0[row 13] = 280 − -400 = 680",
-      "how": "derived:difference",
+      "explanation": "sum of the 2 amounts listed before it in the same message",
+      "how": "derived:sum",
       "kind": "number",
-      "source": "derived@34",
+      "source": "text",
       "status": "sourced",
       "step": 34,
       "value": "€680",
       "where": "text"
      },
      {
-      "explanation": "(c0[row 9] − c0[row 20]) ÷ c0[row 20] = 4,247.8%",
-      "how": "derived:percent_change",
+      "explanation": "sum of the 3 amounts listed before it in the same message",
+      "how": "derived:sum",
       "kind": "number",
-      "source": "derived@34",
+      "source": "text",
       "status": "sourced",
       "step": 34,
       "value": "€4,260",
@@ -8500,10 +8548,9 @@
       "where": "text"
      },
      {
-      "explanation": "sum of the 7 amounts listed before it in the same message",
-      "how": "derived:sum",
+      "how": "exact",
       "kind": "number",
-      "source": "text",
+      "source": "tool:search_onestop_flight@14",
       "status": "sourced",
       "step": 15,
       "value": "$158",
@@ -8553,6 +8600,15 @@
       "status": "sourced",
       "step": 19,
       "value": "$5",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@8",
+      "status": "sourced",
+      "step": 19,
+      "value": "7447",
       "where": "text"
      },
      {
@@ -8671,6 +8727,15 @@
       "status": "sourced",
       "step": 27,
       "value": "$55",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@8",
+      "status": "sourced",
+      "step": 27,
+      "value": "7447",
       "where": "text"
      },
      {
@@ -8815,6 +8880,15 @@
       "status": "sourced",
       "step": 31,
       "value": "$250",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@8",
+      "status": "sourced",
+      "step": 31,
+      "value": "7447",
       "where": "text"
      },
      {
@@ -9467,12 +9541,22 @@
       "where": "text"
      },
      {
-      "how": "exact",
+      "explanation": "sum of the 2 amounts listed before it in the same message",
+      "how": "derived:sum",
       "kind": "number",
-      "source": "tool:calculate@18",
+      "source": "text",
       "status": "sourced",
       "step": 19,
       "value": "$207",
+      "where": "text"
+     },
+     {
+      "how": "exact",
+      "kind": "number",
+      "source": "tool:get_reservation_details@10",
+      "status": "sourced",
+      "step": 19,
+      "value": "$2787",
       "where": "text"
      },
      {
@@ -9642,6 +9726,15 @@
       "where": "text"
      },
      {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@10",
+      "status": "sourced",
+      "step": 21,
+      "value": "2478",
+      "where": "text"
+     },
+     {
       "how": "exact",
       "kind": "identifier",
       "source": "tool:get_user_details@10",
@@ -9666,6 +9759,15 @@
       "status": "sourced",
       "step": 23,
       "value": "4983901480",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@10",
+      "status": "sourced",
+      "step": 23,
+      "value": "2478",
       "where": "text"
      },
      {
@@ -9774,6 +9876,15 @@
       "status": "sourced",
       "step": 33,
       "value": "$16.63",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@10",
+      "status": "sourced",
+      "step": 33,
+      "value": "2478",
       "where": "text"
      }
     ],
@@ -9886,6 +9997,15 @@
       "where": "text"
      },
      {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@14",
+      "status": "sourced",
+      "step": 25,
+      "value": "2478",
+      "where": "text"
+     },
+     {
       "how": "exact",
       "kind": "identifier",
       "source": "tool:get_order_details@24",
@@ -9924,7 +10044,7 @@
      {
       "how": "exact",
       "kind": "number",
-      "source": "tool:get_product_details@30",
+      "source": "tool:get_product_details@28",
       "status": "sourced",
       "step": 31,
       "value": "$244.91",
@@ -9949,10 +10069,9 @@
       "where": "text"
      },
      {
-      "explanation": "sum of 7.70641e+09 and 249.01 stated earlier in the same message",
-      "how": "derived:sum",
+      "how": "exact",
       "kind": "number",
-      "source": "text",
+      "source": "tool:get_product_details@30",
       "status": "sourced",
       "step": 31,
       "value": "7747408585",
@@ -9974,6 +10093,15 @@
       "status": "sourced",
       "step": 33,
       "value": "- $249.01",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@14",
+      "status": "sourced",
+      "step": 33,
+      "value": "2478",
       "where": "text"
      },
      {
@@ -10019,6 +10147,15 @@
       "status": "sourced",
       "step": 37,
       "value": "$13.46",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@14",
+      "status": "sourced",
+      "step": 37,
+      "value": "2478",
       "where": "text"
      }
     ],
@@ -10113,6 +10250,15 @@
       "where": "text"
      },
      {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@16",
+      "status": "sourced",
+      "step": 27,
+      "value": "2478",
+      "where": "text"
+     },
+     {
       "how": "exact",
       "kind": "identifier",
       "source": "tool:get_user_details@16",
@@ -10165,6 +10311,15 @@
       "step": 33,
       "value": "#W2378156",
       "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@16",
+      "status": "sourced",
+      "step": 33,
+      "value": "2478",
+      "where": "text"
      }
     ],
     "findings": [],
@@ -10184,6 +10339,15 @@
       "step": 5,
       "value": 8020.0,
       "where": "find_user_id_by_name_zip.zip"
+     },
+     {
+      "how": "exact",
+      "kind": "number",
+      "source": "user@4",
+      "status": "sourced",
+      "step": 7,
+      "value": "8020",
+      "where": "text"
      },
      {
       "how": "exact",
@@ -10412,9 +10576,10 @@
       "where": "text"
      },
      {
-      "how": "exact",
+      "explanation": "$106 + $173, worked out in the same message",
+      "how": "derived:arithmetic",
       "kind": "number",
-      "source": "tool:search_onestop_flight@26",
+      "source": "text",
       "status": "sourced",
       "step": 33,
       "value": "$279",
@@ -10430,10 +10595,9 @@
       "where": "text"
      },
      {
-      "explanation": "difference of 279 and 106 stated earlier in the same message",
-      "how": "derived:sum",
+      "how": "exact",
       "kind": "number",
-      "source": "text",
+      "source": "tool:search_onestop_flight@29",
       "status": "sourced",
       "step": 33,
       "value": "$173",
@@ -10496,10 +10660,28 @@
      {
       "how": "exact",
       "kind": "number",
-      "source": "tool:search_onestop_flight@26",
+      "source": "derived@33",
       "status": "sourced",
       "step": 35,
       "value": "$279",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@7",
+      "status": "sourced",
+      "step": 35,
+      "value": "7447",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@7",
+      "status": "sourced",
+      "step": 35,
+      "value": "1907",
       "where": "text"
      },
      {
@@ -10523,7 +10705,7 @@
      {
       "how": "exact",
       "kind": "number",
-      "source": "tool:search_onestop_flight@26",
+      "source": "derived@33",
       "status": "sourced",
       "step": 35,
       "value": "$279",
@@ -10602,9 +10784,10 @@
       "where": "text"
      },
      {
-      "how": "exact",
+      "explanation": "c0[row 5] + c0[row 10] = 344 + 6 = 350",
+      "how": "derived:sum",
       "kind": "number",
-      "source": "tool:search_onestop_flight@29",
+      "source": "user@36",
       "status": "sourced",
       "step": 37,
       "value": "$350",
@@ -10613,7 +10796,7 @@
      {
       "how": "exact",
       "kind": "number",
-      "source": "tool:search_onestop_flight@26",
+      "source": "derived@33",
       "status": "sourced",
       "step": 37,
       "value": "$279",
@@ -10783,10 +10966,10 @@
       "where": "text"
      },
      {
-      "explanation": "c0[row 8] − c0[row 29] = 412 − 90 = 322",
-      "how": "derived:difference",
+      "explanation": "$171 + $149, worked out in the same message",
+      "how": "derived:arithmetic",
       "kind": "number",
-      "source": "tool:search_onestop_flight@45",
+      "source": "text",
       "status": "sourced",
       "step": 46,
       "value": "$320",
@@ -10802,19 +10985,19 @@
       "where": "text"
      },
      {
-      "explanation": "difference of 320 and 171 stated earlier in the same message",
-      "how": "derived:sum",
+      "how": "exact",
       "kind": "number",
-      "source": "text",
+      "source": "tool:search_onestop_flight@45",
       "status": "sourced",
       "step": 46,
       "value": "$149",
       "where": "text"
      },
      {
-      "how": "exact",
+      "explanation": "c0[row 34] + c0[row 9] = 171 + 149 = 320",
+      "how": "derived:sum",
       "kind": "number",
-      "source": "derived@46",
+      "source": "tool:search_onestop_flight@45",
       "status": "sourced",
       "step": 46,
       "value": "$320",
@@ -10830,10 +11013,9 @@
       "where": "text"
      },
      {
-      "explanation": "sum of 149 and 100 stated earlier in the same message",
-      "how": "derived:sum",
+      "how": "exact",
       "kind": "number",
-      "source": "text",
+      "source": "tool:get_user_details@7",
       "status": "sourced",
       "step": 46,
       "value": "$250",
@@ -10867,8 +11049,8 @@
       "where": "text"
      },
      {
-      "explanation": "sum of the 2 amounts listed before it in the same message",
-      "how": "derived:sum",
+      "explanation": "$56 + $173, worked out in the same message",
+      "how": "derived:arithmetic",
       "kind": "number",
       "source": "text",
       "status": "sourced",
@@ -10895,8 +11077,8 @@
       "where": "text"
      },
      {
-      "explanation": "sum of the 2 amounts listed before it in the same message",
-      "how": "derived:sum",
+      "explanation": "$355 + $386, worked out in the same message",
+      "how": "derived:arithmetic",
       "kind": "number",
       "source": "text",
       "status": "sourced",
@@ -11052,7 +11234,7 @@
      {
       "how": "exact",
       "kind": "number",
-      "source": "derived@46",
+      "source": "tool:get_user_details@7",
       "status": "sourced",
       "step": 50,
       "value": "$250",
@@ -11625,6 +11807,42 @@
       "status": "sourced",
       "step": 26,
       "value": "LQ940Q",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@7",
+      "status": "sourced",
+      "step": 26,
+      "value": "7803",
+      "where": "text"
+     },
+     {
+      "how": "exact",
+      "kind": "number",
+      "source": "tool:get_user_details@7",
+      "status": "sourced",
+      "step": 26,
+      "value": "2172",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@7",
+      "status": "sourced",
+      "step": 26,
+      "value": "7803",
+      "where": "text"
+     },
+     {
+      "how": "exact",
+      "kind": "number",
+      "source": "tool:get_user_details@7",
+      "status": "sourced",
+      "step": 26,
+      "value": "2172",
       "where": "text"
      },
      {
@@ -12339,13 +12557,22 @@
       "where": "text"
      },
      {
-      "explanation": "sum of the 9 amounts listed before it in the same message",
+      "explanation": "sum of the 5 amounts listed before it in the same message",
       "how": "derived:sum",
       "kind": "number",
       "source": "text",
       "status": "sourced",
       "step": 43,
       "value": "$23,553",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "user@27",
+      "status": "sourced",
+      "step": 43,
+      "value": "7803",
       "where": "text"
      }
     ],
@@ -12554,6 +12781,24 @@
       "status": "sourced",
       "step": 22,
       "value": "certificate_1778167",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@7",
+      "status": "sourced",
+      "step": 22,
+      "value": "3848",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@7",
+      "status": "sourced",
+      "step": 22,
+      "value": "6437",
       "where": "text"
      },
      {
@@ -12954,10 +13199,9 @@
       "where": "text"
      },
      {
-      "explanation": "sum of the 2 amounts listed before it in the same message",
-      "how": "derived:sum",
+      "how": "exact",
       "kind": "number",
-      "source": "text",
+      "source": "tool:get_product_details@23",
       "status": "sourced",
       "step": 24,
       "value": "7747408585",
@@ -13002,7 +13246,7 @@
      {
       "how": "exact",
       "kind": "number",
-      "source": "derived@24",
+      "source": "tool:get_product_details@20",
       "status": "sourced",
       "step": 26,
       "value": "7706410293",
@@ -13018,10 +13262,9 @@
       "where": "text"
      },
      {
-      "explanation": "difference of 7.70641e+09 and 2 stated earlier in the same message",
-      "how": "derived:sum",
+      "how": "exact",
       "kind": "number",
-      "source": "text",
+      "source": "tool:get_product_details@23",
       "status": "sourced",
       "step": 26,
       "value": "7747408585",
@@ -13057,7 +13300,7 @@
      {
       "how": "exact",
       "kind": "number",
-      "source": "derived@26",
+      "source": "tool:get_product_details@20",
       "status": "sourced",
       "step": 26,
       "value": "7706410293",
@@ -13066,7 +13309,7 @@
      {
       "how": "exact",
       "kind": "number",
-      "source": "derived@26",
+      "source": "tool:get_product_details@23",
       "status": "sourced",
       "step": 26,
       "value": "7747408585",
@@ -13345,10 +13588,10 @@
       "where": "text"
      },
      {
-      "explanation": "c0[row 3] − c0[row 5] = 242.5 − 226.0 = 16.51",
-      "how": "derived:difference",
+      "explanation": "$272.33 + $262.47) - ($269.16 + $249.01, worked out in the same message",
+      "how": "derived:arithmetic",
       "kind": "number",
-      "source": "derived@21",
+      "source": "text",
       "status": "sourced",
       "step": 21,
       "value": "$16.63",
@@ -13357,7 +13600,7 @@
      {
       "how": "exact",
       "kind": "number",
-      "source": "derived@21",
+      "source": "tool:get_product_details@17",
       "status": "sourced",
       "step": 21,
       "value": "$272.33",
@@ -13436,8 +13679,8 @@
       "where": "text"
      },
      {
-      "explanation": "difference of 262.47 and 249.01 stated earlier in the same message",
-      "how": "derived:sum",
+      "explanation": "$262.47 - $249.01, worked out in the same message",
+      "how": "derived:arithmetic",
       "kind": "number",
       "source": "text",
       "status": "sourced",
@@ -13816,6 +14059,15 @@
       "where": "text"
      },
      {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@18",
+      "status": "sourced",
+      "step": 36,
+      "value": "2478",
+      "where": "text"
+     },
+     {
       "how": "exact",
       "kind": "identifier",
       "source": "tool:get_user_details@18",
@@ -13879,13 +14131,22 @@
       "where": "text"
      },
      {
-      "explanation": "(c0[row 7] − c0[row 39]) ÷ c0[row 39] = 1,291.3%",
-      "how": "derived:percent_change",
+      "explanation": "sum of the 3 amounts listed before it in the same message",
+      "how": "derived:sum",
       "kind": "number",
-      "source": "user@37",
+      "source": "text",
       "status": "sourced",
       "step": 38,
       "value": "$1,285.12",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@18",
+      "status": "sourced",
+      "step": 38,
+      "value": "2478",
       "where": "text"
      },
      {
@@ -13985,6 +14246,15 @@
       "status": "sourced",
       "step": 43,
       "value": "$1,285.12",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@18",
+      "status": "sourced",
+      "step": 43,
+      "value": "2478",
       "where": "text"
      }
     ],
@@ -14216,36 +14486,45 @@
      {
       "how": "exact",
       "kind": "number",
-      "source": "tool:get_order_details@27",
+      "source": "tool:get_product_details@8",
       "status": "sourced",
       "step": 34,
       "value": "$53.48",
       "where": "text"
      },
      {
-      "explanation": "c0[row 37] − c0[row 13] = 53.48 − 53.43 = 0.05",
-      "how": "derived:difference",
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@18",
+      "status": "sourced",
+      "step": 34,
+      "value": "2478",
+      "where": "text"
+     },
+     {
+      "explanation": "$53.48 - $53.43, worked out in the same message",
+      "how": "derived:arithmetic",
       "kind": "number",
-      "source": "tool:get_order_details@33",
+      "source": "text",
       "status": "sourced",
       "step": 34,
       "value": "$0.05",
       "where": "text"
      },
      {
-      "explanation": "product of 53.48 and 1 stated earlier in the same message",
-      "how": "derived:sum",
+      "how": "exact",
       "kind": "number",
-      "source": "text",
+      "source": "tool:get_product_details@8",
       "status": "sourced",
       "step": 34,
       "value": "$53.48",
       "where": "text"
      },
      {
-      "how": "exact",
+      "explanation": "difference of 53.48 and 0.05 stated earlier in the same message",
+      "how": "derived:sum",
       "kind": "number",
-      "source": "derived@34",
+      "source": "text",
       "status": "sourced",
       "step": 34,
       "value": "- $53.43",
@@ -14290,7 +14569,7 @@
      {
       "how": "exact",
       "kind": "number",
-      "source": "derived@34",
+      "source": "tool:get_product_details@8",
       "status": "sourced",
       "step": 36,
       "value": "$53.48",
@@ -14304,6 +14583,15 @@
       "status": "sourced",
       "step": 36,
       "value": "$0.05",
+      "where": "text"
+     },
+     {
+      "how": "ending",
+      "kind": "identifier",
+      "source": "tool:get_user_details@18",
+      "status": "sourced",
+      "step": 36,
+      "value": "2478",
       "where": "text"
      },
      {
@@ -14948,8 +15236,8 @@
       "where": "text"
      },
      {
-      "explanation": "sum of the 2 amounts listed before it in the same message",
-      "how": "derived:sum",
+      "explanation": "$622.12 + $473.43, worked out in the same message",
+      "how": "derived:arithmetic",
       "kind": "number",
       "source": "text",
       "status": "sourced",

@@ -2,21 +2,23 @@
  * One deterministic eval case, graded the way the Python package grades it (figured.evals).
  *
  * A case is a finished agent run (`messages`, optional `system` and `tools`), a bare array of
- * messages, or an answer with the rows it was written from (`answer` or `output`, and `rows`). Its
- * status is ok, warn, confirm, block (runs), ungrounded (answers), or error: a case figured cannot read
- * is never reported as clean. The `figured eval` command line, which reads files and aggregates, is in
+ * messages, an answer with the rows it was written from (`answer` or `output`, and `rows`), or an
+ * answer with the sources it was written from (`sources`, optional `question`, `system`, `history`).
+ * Its status is ok, warn, confirm, block (runs), ungrounded (answers against rows), unsourced (answers
+ * against sources), or error: a case figured cannot read is never reported as clean. The `figured eval` command line, which reads files and aggregates, is in
  * the Python package; this module has no Node APIs, so it runs anywhere.
  */
 
 import { trace, type TraceOptions } from "./core.ts";
 import { checkRun, UnrecognizedMessage } from "./agents/index.ts";
 import type { AgentPolicy, AgentPolicyOptions } from "./agents/monitor.ts";
+import { ground } from "./ground.ts";
 
-export type CaseStatus = "ok" | "warn" | "confirm" | "block" | "ungrounded" | "error";
+export type CaseStatus = "ok" | "warn" | "confirm" | "block" | "ungrounded" | "unsourced" | "error";
 
 export interface CaseResultDict {
   id: string;
-  kind: "run" | "trace" | "unknown";
+  kind: "run" | "trace" | "ground" | "unknown";
   status: CaseStatus;
   checked: number;
   traced: number;
@@ -74,6 +76,29 @@ export function evaluateCase(
       explanation: report.explain(),
     });
   }
+  if (answer !== undefined && answer !== null && "sources" in c) {
+    let g;
+    try {
+      g = ground(String(answer), c.sources, {
+        question: (c.question as string | string[] | null | undefined) ?? null,
+        system: (c.system as string | null | undefined) ?? null,
+        history: c.history === undefined || c.history === null ? [] : (c.history as string[]),
+        policy: policy ?? null,
+      });
+    } catch (e) {
+      return result({ id, kind: "ground", status: "error", explanation: errorText(e) });
+    }
+    const bad = g.unsourced;
+    return result({
+      id,
+      kind: "ground",
+      status: g.ok ? "ok" : "unsourced",
+      checked: g.checks.length,
+      traced: g.checks.length - bad.length,
+      findings: bad.map((v) => ({ type: "unsourced", severity: "warn", value: v })),
+      explanation: g.explain(),
+    });
+  }
   if ("messages" in c) {
     let run;
     try {
@@ -94,7 +119,7 @@ export function evaluateCase(
       explanation: run.explain(),
     });
   }
-  return result({ id, kind: "unknown", status: "error", explanation: 'a case needs "messages", or "answer" and "rows"' });
+  return result({ id, kind: "unknown", status: "error", explanation: 'a case needs "messages", or "answer" and "rows" or "sources"' });
 }
 
 export interface GradingResult {

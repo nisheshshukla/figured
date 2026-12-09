@@ -1,0 +1,725 @@
+[
+ {
+  "id": "all-sourced",
+  "answer": "Order ORD-88213 arrives March 14; total $49.99.",
+  "sources": [
+   {
+    "order_id": "ORD-88213",
+    "eta": "2025-03-14",
+    "total": 49.99,
+    "email": "ann@example.com"
+   }
+  ],
+  "report": {
+   "ok": true,
+   "checked": 3,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "ORD-88213",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "March 14",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$49.99",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "transposed-id",
+  "answer": "Order ORD-88231 is on its way.",
+  "sources": [
+   {
+    "order_id": "ORD-88213",
+    "eta": "2025-03-14",
+    "total": 49.99,
+    "email": "ann@example.com"
+   }
+  ],
+  "report": {
+   "ok": false,
+   "checked": 1,
+   "unsourced": [
+    "ORD-88231"
+   ],
+   "values": [
+    {
+     "value": "ORD-88231",
+     "kind": "identifier",
+     "status": "unsourced"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "day-off",
+  "answer": "Your order arrives March 15.",
+  "sources": [
+   {
+    "order_id": "ORD-88213",
+    "eta": "2025-03-14",
+    "total": 49.99,
+    "email": "ann@example.com"
+   }
+  ],
+  "report": {
+   "ok": false,
+   "checked": 1,
+   "unsourced": [
+    "March 15"
+   ],
+   "values": [
+    {
+     "value": "March 15",
+     "kind": "date",
+     "status": "unsourced"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "amount-off",
+  "answer": "You were charged $53.49.",
+  "sources": [
+   {
+    "order_id": "ORD-88213",
+    "eta": "2025-03-14",
+    "total": 49.99,
+    "email": "ann@example.com"
+   }
+  ],
+  "report": {
+   "ok": false,
+   "checked": 1,
+   "unsourced": [
+    "$53.49"
+   ],
+   "values": [
+    {
+     "value": "$53.49",
+     "kind": "number",
+     "status": "unsourced"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "email",
+  "answer": "We wrote to ann@example.com, not to anne@example.com.",
+  "sources": [
+   {
+    "order_id": "ORD-88213",
+    "eta": "2025-03-14",
+    "total": 49.99,
+    "email": "ann@example.com"
+   }
+  ],
+  "report": {
+   "ok": false,
+   "checked": 2,
+   "unsourced": [
+    "anne@example.com"
+   ],
+   "values": [
+    {
+     "value": "ann@example.com",
+     "kind": "email",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "anne@example.com",
+     "kind": "email",
+     "status": "unsourced"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "from-the-question",
+  "answer": "I found order ORD-77100 for you.",
+  "sources": [
+   {
+    "orders": []
+   }
+  ],
+  "question": [
+   "Hi",
+   "Where is ORD-77100?"
+  ],
+  "report": {
+   "ok": true,
+   "checked": 1,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "ORD-77100",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "question"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "format-example",
+  "answer": "Could you send the order ID (for example, “#W0001234”) or an email such as a@b.co?",
+  "sources": [],
+  "report": {
+   "ok": true,
+   "checked": 0,
+   "unsourced": [],
+   "values": [],
+   "findings": []
+  }
+ },
+ {
+  "id": "written-arithmetic",
+  "answer": "HAT190: $126 × 3 passengers = $378. HAT047: $139 × 3 passengers = $417. Total: $795.",
+  "sources": [
+   {
+    "flights": [
+     {
+      "flight": "HAT190",
+      "price": 126
+     },
+     {
+      "flight": "HAT047",
+      "price": 139
+     }
+    ]
+   }
+  ],
+  "report": {
+   "ok": true,
+   "checked": 7,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "HAT190",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "HAT047",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$378",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    },
+    {
+     "value": "$139",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$417",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    },
+    {
+     "value": "$795",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "result-first",
+  "answer": "Total: $265 ($126 + $139).",
+  "sources": [
+   {
+    "flights": [
+     {
+      "flight": "HAT190",
+      "price": 126
+     },
+     {
+      "flight": "HAT047",
+      "price": 139
+     }
+    ]
+   }
+  ],
+  "report": {
+   "ok": true,
+   "checked": 3,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "$265",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    },
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$139",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "wrong-arithmetic",
+  "answer": "HAT190: $126 × 3 = $380.",
+  "sources": [
+   {
+    "flights": [
+     {
+      "flight": "HAT190",
+      "price": 126
+     },
+     {
+      "flight": "HAT047",
+      "price": 139
+     }
+    ]
+   }
+  ],
+  "report": {
+   "ok": false,
+   "checked": 3,
+   "unsourced": [
+    "$380"
+   ],
+   "values": [
+    {
+     "value": "HAT190",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$380",
+     "kind": "number",
+     "status": "unsourced"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "clock-times",
+  "answer": "HAT190 departs 14:00 and arrives 16:30, $126; HAT047 departs 18:00, $139. Total $265.",
+  "sources": [
+   {
+    "flights": [
+     {
+      "flight": "HAT190",
+      "price": 126
+     },
+     {
+      "flight": "HAT047",
+      "price": 139
+     }
+    ]
+   }
+  ],
+  "report": {
+   "ok": true,
+   "checked": 5,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "HAT190",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "HAT047",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$139",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$265",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "card-ending",
+  "answer": "Refunded to your gift card ending in 1863, not the card ending in 4410.",
+  "sources": [
+   {
+    "payment_methods": [
+     "gift_card_7991863"
+    ]
+   }
+  ],
+  "report": {
+   "ok": false,
+   "checked": 2,
+   "unsourced": [
+    "4410"
+   ],
+   "values": [
+    {
+     "value": "1863",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "4410",
+     "kind": "identifier",
+     "status": "unsourced"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "per-person",
+  "answer": "For 2 passengers at $126 pp, the fare is $252.",
+  "sources": [
+   {
+    "flights": [
+     {
+      "flight": "HAT190",
+      "price": 126
+     },
+     {
+      "flight": "HAT047",
+      "price": 139
+     }
+    ]
+   }
+  ],
+  "question": "Book HAT190 for 2 passengers.",
+  "report": {
+   "ok": true,
+   "checked": 2,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$252",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "space-thousands",
+  "answer": "The laptop is $2 459.74.",
+  "sources": [
+   {
+    "price": 2459.74
+   }
+  ],
+  "report": {
+   "ok": true,
+   "checked": 1,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "$2 459.74",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "saves",
+  "answer": "Switch to item 6700049080 at $466.75 (saves $14.75).",
+  "sources": [
+   {
+    "item_id": "6700049080",
+    "price": 466.75
+   },
+   {
+    "current": {
+     "price": 481.5
+    }
+   }
+  ],
+  "report": {
+   "ok": true,
+   "checked": 3,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "6700049080",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$466.75",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$14.75",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "history",
+  "answer": "As I said, the difference is $13.",
+  "sources": [
+   {
+    "flights": [
+     {
+      "flight": "HAT190",
+      "price": 126
+     },
+     {
+      "flight": "HAT047",
+      "price": 139
+     }
+    ]
+   }
+  ],
+  "history": [
+   "HAT047 is $139 and HAT190 is $126, so HAT047 costs $13 more."
+  ],
+  "report": {
+   "ok": true,
+   "checked": 1,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "$13",
+     "kind": "number",
+     "status": "sourced",
+     "source": "derived"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "made-up-in-history",
+  "answer": "As I said, the fee is $35.",
+  "sources": [
+   {
+    "flights": [
+     {
+      "flight": "HAT190",
+      "price": 126
+     },
+     {
+      "flight": "HAT047",
+      "price": 139
+     }
+    ]
+   }
+  ],
+  "history": [
+   "There is a change fee of $35."
+  ],
+  "report": {
+   "ok": false,
+   "checked": 1,
+   "unsourced": [
+    "$35"
+   ],
+   "values": [
+    {
+     "value": "$35",
+     "kind": "number",
+     "status": "unsourced"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "labels",
+  "answer": "ORD-88213 is $49.99; HAT190 is $126.",
+  "sources": [
+   {
+    "order_id": "ORD-88213",
+    "eta": "2025-03-14",
+    "total": 49.99,
+    "email": "ann@example.com"
+   },
+   {
+    "flights": [
+     {
+      "flight": "HAT190",
+      "price": 126
+     },
+     {
+      "flight": "HAT047",
+      "price": 139
+     }
+    ]
+   }
+  ],
+  "labels": [
+   "get_order",
+   "search_flights"
+  ],
+  "report": {
+   "ok": true,
+   "checked": 4,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "ORD-88213",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "get_order"
+    },
+    {
+     "value": "HAT190",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "search_flights"
+    },
+    {
+     "value": "$49.99",
+     "kind": "number",
+     "status": "sourced",
+     "source": "get_order"
+    },
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "source": "search_flights"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "fare-not-a-year",
+  "answer": "Business costs $1859 and economy $140.",
+  "sources": [
+   {
+    "fares": [
+     1859,
+     140
+    ]
+   }
+  ],
+  "report": {
+   "ok": true,
+   "checked": 2,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "$1859",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$140",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "system-example",
+  "answer": "Order #W0000000 is not yours.",
+  "sources": [],
+  "system": "Order IDs look like #W0000000.",
+  "report": {
+   "ok": false,
+   "checked": 1,
+   "unsourced": [
+    "#W0000000"
+   ],
+   "values": [
+    {
+     "value": "#W0000000",
+     "kind": "identifier",
+     "status": "unsourced"
+    }
+   ],
+   "findings": []
+  }
+ }
+]

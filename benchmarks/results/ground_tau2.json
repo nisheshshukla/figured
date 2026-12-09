@@ -1,0 +1,23 @@
+{
+  "runs": 1755,
+  "replies": 14308,
+  "replies_with_values": 7169,
+  "replies_flagged": 1.0,
+  "values_unsourced": 0.37,
+  "corruptions": {
+    "day": {
+      "n": 499,
+      "caught": 333
+    },
+    "pct7": {
+      "n": 2979,
+      "caught": 2495
+    },
+    "swap": {
+      "n": 3443,
+      "caught": 3434
+    }
+  },
+  "corruptions_caught": 90.48,
+  "seconds": 57.0
+}

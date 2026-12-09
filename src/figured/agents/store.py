@@ -27,7 +27,7 @@ from typing import Any
 
 from figured.derive import Index, fmt, naive_sum
 from figured.evidence import build_evidence
-from figured.extract import scan_values
+from figured.extract import scan_values, value_unit
 from figured.policy import DERIVATIONS, Policy
 
 from .values import DateKey, date_periods, fold, number_words, parse_dates
@@ -65,6 +65,8 @@ _PHRASE_SKIP = frozenset(
     }
 )  # fmt: skip
 _PAIR_DERIVATIONS = frozenset(DERIVATIONS) - {"cell", "text", "column_sum", "column_mean", "share", "row_sum"}
+# an amount of money stated in prose is a sum or a difference of amounts, never a ratio of two
+_MONEY_DERIVATIONS = frozenset({"sum", "difference"})
 _BUCKET = math.log1p(0.001)
 STRICT_TOLERANCE = 0.001
 STRICT_ABS = 0.005
@@ -174,6 +176,7 @@ class SourceStore:
         self.latest: dt.date | None = None
         self._numeric_policy = numeric_policy
         self._pair_policy = numeric_policy.with_overrides(derivations=_PAIR_DERIVATIONS)
+        self._money_policy = numeric_policy.with_overrides(derivations=_MONEY_DERIVATIONS)
         self._buckets: dict[int, list[tuple[int, int, float]]] = {}
         self._zeros: list[tuple[int, int, float]] = []
         self._total = 0.0
@@ -318,15 +321,21 @@ class SourceStore:
         formats: list[tuple[str, int, str]] | None = None,
         period_ok: bool = False,
         exact: bool = False,
+        unit: float = 0.0,
+        money: bool = False,
     ) -> Hit | None:
         """Most recent untainted source that can account for `value`, limited to `allowed` kinds.
+
+        For a number in prose, `unit` is the precision it is written with ("$1,621.05" is 0.01): it
+        must match to that, or to a coarser source number's, as `trace` does; `money` (a currency
+        sign) limits derivations to sums and differences.
 
         `exact` (a source rule) takes an identifier, email, or URL only as a whole value: the same
         characters, up to case, standing alone, with no separator folding, prefix, tail, or piece of a
         longer ID. An email is always taken whole: doe@gmail.com is not in j.doe@gmail.com."""
         if kind == "number":
             number = _float(value)  # type: ignore[arg-type]
-            return self._find_number(number, allowed, strict) if number is not None else None
+            return self._find_number(number, allowed, strict, unit, money) if number is not None else None
         if kind == "date":
             return self._find_date(str(value), allowed, shift_ok, period_ok)
         text = norm(str(value))
@@ -746,6 +755,25 @@ class SourceStore:
         how = f"derived:date shift ({found[1]:+d} days)"
         return Hit(self.sources[found[0]], how, "the user asked to move a date")
 
+    def find_amount(self, value: float, unit: float) -> Hit | None:
+        """The newest untainted number equal to `value` to the written precision `unit`, no derivation."""
+        if unit <= 0:
+            return None
+        hit = self._nearest(abs(value), self._numeric_policy.rel_tolerance, None, unit=unit)
+        return Hit(self.sources[hit[0]], "exact") if hit is not None else None
+
+    def find_ending(self, digits: str) -> Hit | None:
+        """The newest untainted source with a run of digits ending in `digits`: "the card ending in
+        1863" for gift_card_7991863 or "**** 1863". Only where the prose says it is an ending."""
+        if not digits.isdigit():
+            return None
+        rx = re.compile(r"(?<!\d)\d*" + digits + r"(?!\d)")
+        for i in range(len(self.sources) - 1, -1, -1):
+            s = self.sources[i]
+            if not s.tainted and digits in s.raw and rx.search(s.raw):
+                return Hit(s, "ending")
+        return None
+
     # numbers
 
     def _nearest(
@@ -755,8 +783,10 @@ class SourceStore:
         allowed: set[str] | None,
         sign: int = 0,
         buckets: dict[int, list[tuple[int, int, float]]] | None = None,
+        unit: float = 0.0,
     ) -> tuple[int, int, float] | None:
-        """Newest number v with |a - |v|| / |v| <= rel. With a sign, v must have that sign."""
+        """Newest number v with |a - |v|| / |v| <= rel. With a sign, v must have that sign. With a
+        written `unit`, also within that unit, or v's own coarser one ("13,940" for "13,936")."""
         if buckets is None:
             buckets = self._buckets
         if a == 0:
@@ -784,16 +814,20 @@ class SourceStore:
             v = abs(raw)
             if not (a == v or (v and abs(a - v) / v <= rel)):
                 continue
+            if unit > 0 and a != v and abs(a - v) > min(max(unit, value_unit(v)), rel * v) * (1 + 1e-9):
+                continue
             if allowed is not None and not _allowed(self.sources[entry[0]], allowed):
                 continue
             best = entry
         return best
 
-    def _find_number(self, value: float, allowed: set[str] | None, strict: bool) -> Hit | None:
+    def _find_number(
+        self, value: float, allowed: set[str] | None, strict: bool, unit: float = 0.0, money: bool = False
+    ) -> Hit | None:
         a = abs(value)
         if strict:
             return self._find_strict(value, allowed)
-        hit = self._nearest(a, self._numeric_policy.rel_tolerance, allowed)
+        hit = self._nearest(a, self._numeric_policy.rel_tolerance, allowed, unit=unit)
         if hit is not None:
             return Hit(self.sources[hit[0]], "exact")
         if float(value).is_integer() and a >= 10_000:
@@ -814,7 +848,14 @@ class SourceStore:
                 newest, "derived:column_sum", f"sum of c0 over {count} rows = {fmt(total)}", abs(total)
             )
         index = self._pair_index(allowed)
-        match = index.lookup(value, self._pair_policy) if index is not None else None
+        if index is None:
+            return None
+        if money:
+            # a sum or difference of two amounts is exact: rounded to the last digit written, so "$445" is
+            # not 148 + 296 + 1 slack, and sixty whole-dollar numbers do not cover every amount within $1
+            match = index.lookup(value, self._money_policy, unit=unit / 2)
+        else:
+            match = index.lookup(value, self._pair_policy, unit=unit)
         if match is None:
             return None
         return Hit(newest, f"derived:{match.kind}", match.explanation, abs(match.candidate.value))

@@ -1,13 +1,16 @@
 """Deterministic evals over a dataset: transcripts and answers in, one report out.
 
-A case is either a finished agent run or an answer with the rows it was written from:
+A case is a finished agent run, an answer with the rows it was written from, or an answer with the
+sources it was written from:
 
     {"id": "refund-17", "messages": [...], "system": "...", "tools": [...]}   # checked by check_run
     {"id": "q3-summary", "answer": "Revenue was $4.82M.", "rows": [...]}      # checked by trace
+    {"id": "rag-4", "answer": "Order ORD-88213 ...", "sources": [...]}       # checked by ground
 
 A bare list of messages is one run. Files are .json (one case, a list of cases, or {"cases": [...]})
 or .jsonl (one case per line); folders are read recursively. Each case gets a status: ok, warn,
-confirm, block (agent runs), ungrounded (answers), or error (a case figured cannot read, which is
+confirm, block (agent runs), ungrounded (answers checked against rows), unsourced (answers checked
+against sources), or error (a case figured cannot read, which is
 never reported as clean). `run_eval` aggregates them; `EvalReport.check` applies thresholds such as
 "block>0" or "failed_rate>2%"; `compare` lists cases that newly fail against a saved baseline.
 """
@@ -25,15 +28,16 @@ from xml.sax.saxutils import escape, quoteattr
 
 from figured.agents import AgentPolicy, UnrecognizedMessage, check_run
 from figured.core import trace
+from figured.grounding import ground
 
-Status = Literal["ok", "warn", "confirm", "block", "ungrounded", "error"]
-STATUSES: tuple[Status, ...] = ("ok", "warn", "confirm", "block", "ungrounded", "error")
+Status = Literal["ok", "warn", "confirm", "block", "ungrounded", "unsourced", "error"]
+STATUSES: tuple[Status, ...] = ("ok", "warn", "confirm", "block", "ungrounded", "unsourced", "error")
 
 
 @dataclass(frozen=True, slots=True)
 class CaseResult:
     id: str
-    kind: Literal["run", "trace", "unknown"]
+    kind: Literal["run", "trace", "ground", "unknown"]
     status: Status
     checked: int = 0
     traced: int = 0
@@ -87,6 +91,28 @@ def evaluate_case(
             findings=tuple({"type": "ungrounded", "severity": "warn", "value": v} for v in bad),
             explanation=report.explain(),
         )
+    if answer is not None and "sources" in case:
+        try:
+            g = ground(
+                str(answer),
+                case["sources"],
+                question=case.get("question"),
+                system=case.get("system"),
+                history=case.get("history") or (),
+                policy=policy,
+            )
+        except Exception as e:  # bad sources: an error, never a pass
+            return CaseResult(cid, "ground", "error", explanation=f"{type(e).__name__}: {e}")
+        bad = g.unsourced
+        return CaseResult(
+            cid,
+            "ground",
+            "ok" if g.ok else "unsourced",
+            checked=len(g.checks),
+            traced=len(g.checks) - len(bad),
+            findings=tuple({"type": "unsourced", "severity": "warn", "value": v} for v in bad),
+            explanation=g.explain(),
+        )
     if "messages" in case:
         try:
             run = check_run(case["messages"], policy, system=case.get("system"), tools=case.get("tools"))
@@ -113,7 +139,9 @@ def evaluate_case(
             findings=tuple(f.to_dict() for f in run.findings),
             explanation=run.explain(),
         )
-    return CaseResult(cid, "unknown", "error", explanation='a case needs "messages", or "answer" and "rows"')
+    return CaseResult(
+        cid, "unknown", "error", explanation='a case needs "messages", or "answer" and "rows" or "sources"'
+    )
 
 
 def load_cases(paths: Iterable[str | Path]) -> list[tuple[str, Any]]:
@@ -150,7 +178,7 @@ def _read_file(f: Path) -> list[tuple[str, Any]]:
 
 
 def _is_case(c: dict[str, Any]) -> bool:
-    return "messages" in c or ("rows" in c and ("answer" in c or "output" in c))
+    return "messages" in c or (("rows" in c or "sources" in c) and ("answer" in c or "output" in c))
 
 
 def _parse(text: str) -> Any:

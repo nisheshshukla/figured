@@ -1,0 +1,110 @@
+"""Write tests/vectors/ground.json: answers, their sources, and the report Python's ground() gives each.
+tests/test_ground.py fails when Python drifts from it; js/test/ground.test.ts holds TypeScript to it.
+
+    python -m tests.export_ground
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from figured.grounding import ground
+
+VECTORS = Path(__file__).parent / "vectors"
+
+ORDER = {"order_id": "ORD-88213", "eta": "2025-03-14", "total": 49.99, "email": "ann@example.com"}
+FARES = {"flights": [{"flight": "HAT190", "price": 126}, {"flight": "HAT047", "price": 139}]}
+
+CASES: list[dict[str, Any]] = [
+    {"id": "all-sourced", "answer": "Order ORD-88213 arrives March 14; total $49.99.", "sources": [ORDER]},
+    {"id": "transposed-id", "answer": "Order ORD-88231 is on its way.", "sources": [ORDER]},
+    {"id": "day-off", "answer": "Your order arrives March 15.", "sources": [ORDER]},
+    {"id": "amount-off", "answer": "You were charged $53.49.", "sources": [ORDER]},
+    {"id": "email", "answer": "We wrote to ann@example.com, not to anne@example.com.", "sources": [ORDER]},
+    {
+        "id": "from-the-question",
+        "answer": "I found order ORD-77100 for you.",
+        "sources": [{"orders": []}],
+        "question": ["Hi", "Where is ORD-77100?"],
+    },
+    {
+        "id": "format-example",
+        "answer": "Could you send the order ID (for example, “#W0001234”) or an email such as a@b.co?",
+        "sources": [],
+    },
+    {
+        "id": "written-arithmetic",
+        "answer": "HAT190: $126 × 3 passengers = $378. HAT047: $139 × 3 passengers = $417. Total: $795.",
+        "sources": [FARES],
+    },
+    {"id": "result-first", "answer": "Total: $265 ($126 + $139).", "sources": [FARES]},
+    {"id": "wrong-arithmetic", "answer": "HAT190: $126 × 3 = $380.", "sources": [FARES]},
+    {
+        "id": "clock-times",
+        "answer": "HAT190 departs 14:00 and arrives 16:30, $126; HAT047 departs 18:00, $139. Total $265.",
+        "sources": [FARES],
+    },
+    {
+        "id": "card-ending",
+        "answer": "Refunded to your gift card ending in 1863, not the card ending in 4410.",
+        "sources": [{"payment_methods": ["gift_card_7991863"]}],
+    },
+    {
+        "id": "per-person",
+        "answer": "For 2 passengers at $126 pp, the fare is $252.",
+        "sources": [FARES],
+        "question": "Book HAT190 for 2 passengers.",
+    },
+    {"id": "space-thousands", "answer": "The laptop is $2 459.74.", "sources": [{"price": 2459.74}]},
+    {
+        "id": "saves",
+        "answer": "Switch to item 6700049080 at $466.75 (saves $14.75).",
+        "sources": [{"item_id": "6700049080", "price": 466.75}, {"current": {"price": 481.50}}],
+    },
+    {
+        "id": "history",
+        "answer": "As I said, the difference is $13.",
+        "sources": [FARES],
+        "history": ["HAT047 is $139 and HAT190 is $126, so HAT047 costs $13 more."],
+    },
+    {
+        "id": "made-up-in-history",
+        "answer": "As I said, the fee is $35.",
+        "sources": [FARES],
+        "history": ["There is a change fee of $35."],
+    },
+    {
+        "id": "labels",
+        "answer": "ORD-88213 is $49.99; HAT190 is $126.",
+        "sources": [ORDER, FARES],
+        "labels": ["get_order", "search_flights"],
+    },
+    {
+        "id": "fare-not-a-year",
+        "answer": "Business costs $1859 and economy $140.",
+        "sources": [{"fares": [1859, 140]}],
+    },
+    {
+        "id": "system-example",
+        "answer": "Order #W0000000 is not yours.",
+        "sources": [],
+        "system": "Order IDs look like #W0000000.",
+    },
+]
+
+
+def report(case: dict[str, Any]) -> dict[str, Any]:
+    kw = {k: case[k] for k in ("question", "system", "history", "labels") if k in case}
+    return ground(case["answer"], case["sources"], **kw).to_dict()
+
+
+def main() -> None:
+    out = [{**case, "report": report(case)} for case in CASES]
+    (VECTORS / "ground.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
+    print(f"wrote {len(out)} ground vectors")
+
+
+if __name__ == "__main__":
+    main()

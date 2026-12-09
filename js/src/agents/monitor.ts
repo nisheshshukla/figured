@@ -11,15 +11,15 @@
  * cannot tell which of two real values was the right one.
  */
 
-import { extractNumbers, scanValues } from "../extract.ts";
+import { dated, extractNumbers, hedged, scanValues, type Figure } from "../extract.ts";
 import { Policy } from "../policy.ts";
 import {
   re, finditer, matchAt, search, sub, split, strip, rstrip, str, pyRepr, general, dumps, loads, fnmatch,
   isPlainObject, isNumber, num, PyFloat, PyDate, RecursionError, decodeBytes, isBytes, pyEq, truthy, asciiDigits, unmark,
-  bisectRight, head as cut, ljust, branded, pathRx,
+  bisectRight, head as cut, ljust, branded, pathRx, isDigits,
 } from "../py.ts"; // prettier-ignore
-import { MAX_INDEX_CHARS, SourceStore, fieldValue, type Format, type Hit, type Source } from "./store.ts";
-import { classify, extractTextValues, isWholeDate, looksLikeIdentifier, numericString, parseDates, type Kind } from "./values.ts";
+import { Hit, MAX_INDEX_CHARS, SourceStore, fieldValue, type Format, type Source } from "./store.ts";
+import { classify, extractTextValues, isExample, isWholeDate, looksLikeIdentifier, numericString, parseDates, type Kind } from "./values.ts";
 
 export type Severity = "warn" | "confirm" | "block";
 export type Action = "allow" | "warn" | "confirm" | "block";
@@ -958,33 +958,111 @@ export class RunMonitor {
     const starts = values.map((v) => v.start); // sorted and disjoint, so one binary search finds an overlap
     let budget = MAX_TEXT_VALUES;
     for (const v of values) {
-      if (this.policy.kinds.has(v.kind) && !this.skip(v.kind, v.value)) {
+      if (this.policy.kinds.has(v.kind) && !this.skip(v.kind, v.value) && !isExample(t, v.start)) {
         if (budget === 0) break;
         budget--;
         checks.push(this.trace(step, "text", v.kind, v.literal, findings));
       }
     }
     if (this.policy.kinds.has("number")) {
-      const seen: [number, boolean][] = [];
-      for (const fig of extractNumbers(t, 4 * MAX_TEXT_VALUES)) {
-        if (overlaps(values, starts, fig.start, fig.end)) continue;
-        if (fig.looksLikeYear || fig.isPercent) continue;
+      const figs = extractNumbers(t, 4 * MAX_TEXT_VALUES).filter((f) => !overlaps(values, starts, f.start, f.end));
+      const rel = this.policy.relTolerance;
+      const [eqs, wrong] = equations(t, figs, rel);
+      const operands = new Set<number>();
+      for (const eq of eqs.values()) for (const o of eq[1]) operands.add(o);
+      const ok = new Map<number, boolean>(); // figure position -> found in context, for the equations
+      const deferred: [number, number, number][] = []; // (figure, its place in checks, its place in seen)
+      const seen: Seen[] = [];
+      const allOk = (ops: readonly number[]): boolean => ops.every((o) => ok.get(o) === true);
+      for (let i = 0; i < figs.length; i++) {
+        const fig = figs[i]!;
+        if (fig.isPercent || isExample(t, fig.start) || clock(t, fig)) continue;
+        const digits = fig.literal.replace(/^[-−$€£¥ ]+/u, "");
+        const ending = !fig.isCurrency && digits.length >= 2 && digits.length <= 6 && ENDING.test(t.slice(Math.max(0, fig.start - 30), fig.start));
+        if (!ending && proseYear(t, fig)) continue;
         if (budget === 0) break;
         budget--;
-        if (!fig.isCurrency && Math.abs(fig.value) <= 100) {
-          seen.push([fig.value, this.smallIsSourced(fig.value)]);
+        const value = Math.abs(fig.value);
+        const unit = exactUnit(t, fig);
+        const usedUp = operands.has(i);
+        if (ending) {
+          // the last digits of a card or account ID: an identifier, not an amount
+          const hit = this.store.findEnding(digits);
+          if (hit !== null) checks.push(check(step, "text", fig.literal, "identifier", "sourced", hit));
+          else {
+            checks.push(new ValueCheck(step, "text", fig.literal, "identifier", "unsourced"));
+            findings.push(new Finding("unsourced", this.policy.onUnsourced, step, `text=${fig.literal} is not in context (as the end of an ID)`, "text"));
+          }
+          seen.push([value, hit !== null, true, fig.isCurrency, unit]);
           continue;
         }
-        const running = runningTotal(seen, fig.value, this.policy.relTolerance);
+        if (!fig.isCurrency && value <= 100) {
+          const small = this.smallIsSourced(fig.value);
+          // a count the agent multiplies by in its own arithmetic ("× 3 passengers") is stated
+          ok.set(i, small || (usedUp && Number.isInteger(value)));
+          seen.push([value, small, usedUp, fig.isCurrency, unit]);
+          continue;
+        }
+        const eq = eqs.get(i);
+        if (eq !== undefined && eq[1].every((o) => o < i) && allOk(eq[1])) {
+          checks.push(this.worked(step, fig, eq));
+          ok.set(i, true);
+          seen.push([value, true, usedUp, fig.isCurrency, unit]);
+          continue;
+        }
+        if (eq !== undefined && eq[1].some((o) => o > i)) {
+          // "$1,387 ($484 + $740 + $163)": settled once the amounts after it are checked
+          deferred.push([i, checks.length, seen.length]);
+          checks.push(null as unknown as ValueCheck);
+          ok.set(i, true);
+          seen.push([value, true, usedUp, fig.isCurrency, unit]);
+          continue;
+        }
+        if (wrong.has(i)) {
+          // "$126 × 3 = $380": arithmetic written out that does not give the result is not rescued by a
+          // looser derivation; the amount must be in context as it stands
+          const c = this.trace(step, "text", "number", fig.value, findings, { literal: fig.literal, unit, money: fig.isCurrency });
+          checks.push(c);
+          ok.set(i, c.status === "sourced");
+          seen.push([value, c.status === "sourced", usedUp, fig.isCurrency, unit]);
+          continue;
+        }
+        if (idLike(fig)) {
+          // "Item ID: 4602305039": checked as a number, but no operand of a total
+          checks.push(this.trace(step, "text", "number", fig.value, findings, { literal: fig.literal }));
+          continue;
+        }
+        const running = runningTotal(seen, value, rel, fig.isCurrency);
         if (running !== null) {
-          const [total, computed] = running;
+          const [total, computed, used] = running;
+          for (const u of used) seen[u]![2] = true;
           this.store.add("derived", "derived", step, "", [computed]);
           checks.push(new ValueCheck(step, "text", fig.literal, "number", "sourced", "text", "derived:sum", total));
-          seen.push([fig.value, true]);
+          ok.set(i, true);
+          seen.push([value, true, usedUp, fig.isCurrency, unit]);
         } else {
-          const check = this.trace(step, "text", "number", fig.value, findings, { literal: fig.literal });
-          checks.push(check);
-          seen.push([fig.value, check.status === "sourced"]);
+          let found: Finding[] = [];
+          let c = this.trace(step, "text", "number", fig.value, found, { literal: fig.literal, unit, money: fig.isCurrency });
+          if (c.status !== "sourced" && fig.isCurrency && fig.unit > 0 && fig.unit <= 0.01) {
+            const anchored = this.anchored(step, fig, value, seen);
+            if (anchored !== null) {
+              c = anchored;
+              found = [];
+            }
+          }
+          for (const f of found) findings.push(f);
+          checks.push(c);
+          ok.set(i, c.status === "sourced");
+          seen.push([value, c.status === "sourced", usedUp, fig.isCurrency, unit]);
+        }
+      }
+      for (const [i, at, place] of deferred) {
+        const fig = figs[i]!;
+        const eq = eqs.get(i)!;
+        if (allOk(eq[1])) checks[at] = this.worked(step, fig, eq);
+        else {
+          checks[at] = this.trace(step, "text", "number", fig.value, findings, { literal: fig.literal, unit: exactUnit(t, fig), money: fig.isCurrency });
+          seen[place]![1] = checks[at]!.status === "sourced";
         }
       }
     }
@@ -994,6 +1072,41 @@ export class RunMonitor {
     }
     this.record(checks, findings);
     return checks;
+  }
+
+  /**
+   * An amount that is one amount stated earlier in the message plus or minus a number in context to the
+   * cent: "$466.75 (saves $14.75)" against the $481.50 it replaces, "remaining balance $14.04" of a
+   * $153.27 card after a $139.23 charge. Only amounts written to a precision, and only the last few
+   * stated, so a coincidence has little room.
+   */
+  private anchored(step: number, fig: Figure, value: number, seen: readonly Seen[]): ValueCheck | null {
+    let tried = 0;
+    for (let k = seen.length - 1; k >= 0; k--) {
+      const [a, aOk, , aMoney, aUnit] = seen[k]!;
+      if (!(aOk && aMoney) || a === value || !(aUnit > 0 && aUnit <= 0.01)) continue;
+      tried++;
+      if (tried > 4) break;
+      const unit = Math.max(fig.unit, aUnit);
+      const options: [number, string][] = [[value + a, `difference of ${general(value + a)} in context and ${general(a)}`]];
+      if (a > value) options.push([a - value, `difference of ${general(a)} and ${general(a - value)} in context`]);
+      else if (value > a) options.push([value - a, `sum of ${general(a)} and ${general(value - a)} in context`]);
+      for (const [c, shown] of options) {
+        const hit = this.store.findAmount(c, unit);
+        if (hit !== null) {
+          this.store.add("derived", "derived", step, "", [value]);
+          const how = shown.startsWith("difference") ? "derived:difference" : "derived:sum";
+          return check(step, "text", fig.literal, "number", "sourced", new Hit(hit.source, how, `${shown} stated earlier in the same message`));
+        }
+      }
+    }
+    return null;
+  }
+
+  /** A result of arithmetic written out in the message, on operands found in context. */
+  private worked(step: number, fig: Figure, eq: Equation): ValueCheck {
+    this.store.add("derived", "derived", step, "", [eq[0]]);
+    return new ValueCheck(step, "text", fig.literal, "number", "sourced", "text", "derived:arithmetic", `${eq[2]}, worked out in the same message`);
   }
 
   private record(checks: readonly ValueCheck[], findings: readonly Finding[]): void {
@@ -1076,7 +1189,15 @@ export class RunMonitor {
     kind: Kind,
     value: unknown,
     findings: Finding[],
-    o: { literal?: string; prose?: boolean; formats?: readonly Format[] | null; periodOk?: boolean; rule?: ReadonlySet<string> | null } = {},
+    o: {
+      literal?: string;
+      prose?: boolean;
+      formats?: readonly Format[] | null;
+      periodOk?: boolean;
+      rule?: ReadonlySet<string> | null;
+      unit?: number;
+      money?: boolean;
+    } = {},
   ): ValueCheck {
     const shown = o.literal !== undefined ? o.literal : value;
     const strict = where !== "text" && !o.prose;
@@ -1089,7 +1210,7 @@ export class RunMonitor {
     shiftOk = shiftOk && rule === null;
     const exact = rule !== null;
     const formats = o.formats ?? null;
-    const find = { strict, shiftOk, formats, periodOk: o.periodOk ?? false, exact };
+    const find = { strict, shiftOk, formats, periodOk: o.periodOk ?? false, exact, unit: o.unit ?? 0, money: o.money ?? false };
     const hit = this.store.find(kind, value, allowed, find);
     if (hit !== null) {
       if (kind === "number" && hit.how.startsWith("derived") && !strict) {
@@ -1167,50 +1288,252 @@ function check(step: number, where: string, value: unknown, kind: Kind, status: 
   return new ValueCheck(step, where, value, kind, status, hit.source.ref(), hit.how, hit.explanation);
 }
 
+/** "the card ending in …1863", "last four digits 4408", "**6765**": the digits after it are an ID's end */
+const ENDING = /(?:\bending(?:\s+in)?|\bends\s+in|\blast\s+(?:four|4)(?:\s+digits)?)[\s:]*[…*.]*\s*$|…\s*$/iu;
+
+/** A year in prose, as trace reads one: 1900 to 2100 anywhere, earlier after a month or "in", "born", "since"... A fare of 1440 or 1859 is an amount. */
+function proseYear(text: string, fig: Figure): boolean {
+  const v = Math.abs(fig.value);
+  return fig.looksLikeYear && ((v >= 1900 && v <= 2100) || dated(text, fig));
+}
+
+/** [|value|, sourced, consumed by a derivation, money, unit] */
+type Seen = [number, boolean, boolean, boolean, number];
+
+/** (the computed value, the positions of the operands, the expression as written) */
+type Equation = [number, number[], string];
+
+const GAP_WORD = /[A-Za-z]+/g;
+const GAP_OPS = new Set("+-*/=");
+const GAP_CHARS = new Set("()+-*/=");
+const CLAUSE_OPS = new Set("+-*/=×÷−");
+
+/**
+ * The arithmetic between two figures on one line, as operator characters: "× 3 passengers =" is "*"
+ * then "=" around the 3; null when the gap holds anything but operators, parentheses and up to three
+ * words ("€40 × 2 people × 2 meals", "$153.27 + refund of $397.26"). A capitalized word after an
+ * operator starts a new clause: "= 585 - For 2 passengers" is not 585 − 2.
+ */
+function gap(text: string, a: Figure, b: Figure): string | null {
+  let g = text.slice(a.end, b.start);
+  if (g.includes("\n") || g.length > 40) return null;
+  g = g.replace(GAP_WORD, (w) => (w === "x" || w === "X" ? "*" : w));
+  const words = [...g.matchAll(GAP_WORD)];
+  if (words.length) {
+    if (words.length > 3) return null;
+    for (const w of words) {
+      if (/[A-Z]/.test(w[0][0]!) && [...g.slice(0, w.index)].some((c) => CLAUSE_OPS.has(c))) return null;
+    }
+    g = g.replace(GAP_WORD, "");
+  }
+  g = g.replaceAll("×", "*").replaceAll("÷", "/").replaceAll("−", "-").replaceAll("\\", "").replace(/\s+/g, "");
+  if (b.literal[0] === "-" || b.literal[0] === "−") g += "-"; // "$1,000 - $250": the figure took the minus as its sign
+  if (!g || ![...g].every((c) => GAP_CHARS.has(c))) return null;
+  if (![...g].some((c) => GAP_OPS.has(c)) && ![...g].every((c) => c === "(")) return null;
+  return g;
+}
+
+/** + - * / and parentheses over numbers, unbalanced parentheses at the ends mended; null if it does not parse. */
+function evaluate(input: (string | number)[]): number | null {
+  let depth = 0;
+  let low = 0;
+  for (const t of input) {
+    if (t === "(") depth++;
+    else if (t === ")") {
+      depth--;
+      low = Math.min(low, depth);
+    }
+  }
+  const tokens: (string | number)[] = [...Array<string>(-low).fill("("), ...input, ...Array<string>(depth - low).fill(")")];
+  let pos = 0;
+  const fail = (): never => {
+    throw new SyntaxError("arithmetic");
+  };
+  const peek = (): string | number | undefined => tokens[pos];
+  const expr = (): number => {
+    let v = term();
+    while (peek() === "+" || peek() === "-") {
+      const op = tokens[pos++];
+      const w = term();
+      v = op === "+" ? v + w : v - w;
+    }
+    return v;
+  };
+  const term = (): number => {
+    let v = factor();
+    while (peek() === "*" || peek() === "/") {
+      const op = tokens[pos++];
+      const w = factor();
+      if (op === "/" && w === 0) fail();
+      v = op === "*" ? v * w : v / w;
+    }
+    return v;
+  };
+  const factor = (): number => {
+    const t = peek();
+    if (t === "-") {
+      pos++;
+      return -factor();
+    }
+    if (t === "(") {
+      pos++;
+      const v = expr();
+      if (peek() !== ")") fail();
+      pos++;
+      return v;
+    }
+    if (typeof t === "number") {
+      pos++;
+      return t;
+    }
+    return fail();
+  };
+  let v: number;
+  try {
+    v = expr();
+  } catch (e) {
+    if (e instanceof SyntaxError) return null;
+    throw e;
+  }
+  return pos === tokens.length ? v : null;
+}
+
+/**
+ * Arithmetic written out in the message: "$148 × 3 passengers = $444", "(1719 + 1578) × 2 = 6,594", "a
+ * refund of $16.63 (($272.33 + $262.47) - ($269.16 + $249.01))". Maps the position of each result that
+ * the expression beside it computes, to the precision it is written with, to (the computed value, the
+ * positions of the operands, the expression as written); and returns the positions of results that the
+ * arithmetic written beside them does not give ("$126 × 3 = $380").
+ */
+function equations(text: string, figs: readonly Figure[], rel: number): [Map<number, Equation>, Set<number>] {
+  const out = new Map<number, Equation>();
+  const wrong = new Set<number>();
+  const n = figs.length;
+  let i = 0;
+  while (i < n) {
+    // one chain: figures joined by arithmetic, cut into segments at "=" and at "result ("
+    const segments: [number[], (string | number)[]][] = [[[i], [Math.abs(figs[i]!.value)]]];
+    let j = i;
+    while (j + 1 < n) {
+      const g = gap(text, figs[j]!, figs[j + 1]!);
+      if (g === null || g.split("=").length - 1 > 1) break;
+      const [figsOf, toks] = segments[segments.length - 1]!;
+      if (g.includes("=") || [...g].every((c) => c === "(")) {
+        const eqAt = g.indexOf("=");
+        const left = eqAt >= 0 ? g.slice(0, eqAt) : "";
+        const right = eqAt >= 0 ? g.slice(eqAt + 1) : g;
+        toks.push(...left);
+        segments.push([[j + 1], [...right, Math.abs(figs[j + 1]!.value)]]);
+      } else {
+        toks.push(...g, Math.abs(figs[j + 1]!.value));
+        figsOf.push(j + 1);
+      }
+      j++;
+    }
+    for (let k = 0; k < segments.length - 1; k++) {
+      const [fa, ta] = segments[k]!;
+      const [fb, tb] = segments[k + 1]!;
+      let result: number;
+      let ops: number[];
+      let toks: (string | number)[];
+      if (fa.length >= 2 && fb.length === 1) [result, ops, toks] = [fb[0]!, fa, ta];
+      else if (fa.length === 1 && fb.length >= 2) [result, ops, toks] = [fa[0]!, fb, tb];
+      else continue;
+      let c = evaluate(toks);
+      if (c === null || out.has(result)) continue;
+      c = Math.abs(c);
+      const unit = exactUnit(text, figs[result]!);
+      // rounded to the last digit written: $444 for 148 × 3, not $445
+      const tol = unit <= 0 ? rel * c : Math.min(Math.max(unit / 2, 1e-9 * c), rel * c);
+      if (Math.abs(c - Math.abs(figs[result]!.value)) <= tol * (1 + 1e-9)) {
+        const shown = text.slice(figs[ops[0]!]!.start, figs[ops[ops.length - 1]!]!.end).replace(/\s+/g, " ");
+        out.set(result, [c, ops, shown.slice(0, 120)]);
+        wrong.delete(result);
+      } else wrong.add(result);
+    }
+    i = j + 1;
+  }
+  return [out, wrong];
+}
+
+/**
+ * The precision an amount is written with. An amount of money without a scale word or a hedge is exact to
+ * the unit: "$380" is not 380 rounded to the ten, as "1,200 people" or "around $2,700" may be rounded to
+ * the hundred.
+ */
+function exactUnit(text: string, fig: Figure): number {
+  return fig.isCurrency && !fig.hasScale && fig.unit > 1 && !hedged(text, fig) ? 1 : fig.unit;
+}
+
+/** Part of a time of day: the 14 or the 00 of "departs 14:00". */
+function clock(text: string, fig: Figure): boolean {
+  const before = text.slice(Math.max(0, fig.start - 2), fig.start);
+  const after = text.slice(fig.end, fig.end + 3);
+  const asClock = (after.length === 3 && after[0] === ":" && isDigits(after.slice(1))) || (before.length === 2 && before[1] === ":" && isDigits(before[0]!));
+  return asClock && isDigits(fig.literal);
+}
+
+/** A run of seven or more digits with no sign, separator or currency: an ID, not an amount. */
+function idLike(fig: Figure): boolean {
+  return !fig.isCurrency && isDigits(fig.literal) && fig.literal.length >= 7;
+}
+
 /**
  * `value` is the sum of the last k (two or more) numbers stated earlier in the same message, the product
  * of two of the last four (a price times a count), or the difference of two of them (what is left of a
  * total after one payment), and every operand was itself found in context. Of the candidates the
  * closest wins, so "$106 ... 1 bag ... $106" is the total repeated, not 106 + 1 within tolerance.
- * Returns the explanation and the value the derivation computed.
+ * Numbers an earlier derivation in the message used are consumed and skipped: in "$148 × 3 = $444 ...
+ * $114 × 3 = $342 ... total $786", the total is the sum of 444 and 342. An amount of money (`money`)
+ * adds and subtracts amounts only, so "$105 (departs 14:00) + $102" is still $207. Returns the
+ * explanation, the value the derivation computed, and the positions in `seen` it used.
  */
-function runningTotal(seen: [number, boolean][], value: number, rel: number): [string, number] | null {
-  let best: [number, string, number] | null = null;
+function runningTotal(seen: readonly Seen[], value: number, rel: number, money = false): [string, number, number[]] | null {
+  const live: number[] = [];
+  seen.forEach((e, i) => {
+    if (!e[2]) live.push(i);
+  });
+  const terms = money ? live.filter((i) => seen[i]![3]) : live;
+  let best: [number, string, number, number[]] | null = null;
   let total = 0;
-  for (let k = 1; k <= seen.length; k++) {
-    const [v, ok] = seen[seen.length - k]!;
+  for (let k = 1; k <= terms.length; k++) {
+    const [v, ok] = seen[terms[terms.length - k]!]!;
     if (!ok || k > MAX_SUM_TERMS) break;
     if (v === value) return null; // a sourced amount said again: the trace finds it where it was found before
     total += v;
     if (k >= 2 && total && Math.abs(total - value) <= rel * Math.abs(total)) {
       const gap = Math.abs(total - value);
-      if (best === null || gap < best[0]) best = [gap, `sum of the ${k} amounts listed before it in the same message`, total];
+      if (best === null || gap < best[0])
+        best = [gap, `sum of the ${k} amounts listed before it in the same message`, total, terms.slice(-k)];
     }
   }
-  const recent = seen.slice(-4);
-  for (let i = 0; i < recent.length; i++) {
-    for (let j = i + 1; j < recent.length; j++) {
-      const [a, aOk] = recent[i]!;
-      const [b, bOk] = recent[j]!;
+  const recent = live.slice(-4);
+  for (let x = 0; x < recent.length; x++) {
+    for (let y = x + 1; y < recent.length; y++) {
+      const i = recent[x]!;
+      const j = recent[y]!;
+      const [a, aOk, , aMoney] = seen[i]!;
+      const [b, bOk, , bMoney] = seen[j]!;
       if (!(aOk && bOk)) continue;
       const prod = a * b;
       const diff = Math.abs(a - b);
       const both = a + b;
-      if (j > i + 1 && both && Math.abs(both - value) <= rel * Math.abs(both)) {
+      const amounts = !money || (aMoney && bMoney);
+      if (amounts && y > x + 1 && both && Math.abs(both - value) <= rel * Math.abs(both)) {
         const gap = Math.abs(both - value); // two amounts with something else between ("ID: 7")
-        if (best === null || gap < best[0]) best = [gap, `sum of ${general(a)} and ${general(b)} stated earlier in the same message`, both];
+        if (best === null || gap < best[0]) best = [gap, `sum of ${general(a)} and ${general(b)} stated earlier in the same message`, both, [i, j]];
       }
       if (prod && Math.abs(prod - value) <= rel * Math.abs(prod)) {
         const gap = Math.abs(prod - value);
-        if (best === null || gap < best[0]) best = [gap, `product of ${general(a)} and ${general(b)} stated earlier in the same message`, prod];
+        if (best === null || gap < best[0]) best = [gap, `product of ${general(a)} and ${general(b)} stated earlier in the same message`, prod, [i, j]];
       }
-      if (diff && Math.abs(diff - value) <= rel * diff) {
+      if (amounts && diff && Math.abs(diff - value) <= rel * diff) {
         const gap = Math.abs(diff - value);
-        if (best === null || gap < best[0]) best = [gap, `difference of ${general(a)} and ${general(b)} stated earlier in the same message`, diff];
+        if (best === null || gap < best[0]) best = [gap, `difference of ${general(a)} and ${general(b)} stated earlier in the same message`, diff, [i, j]];
       }
     }
   }
-  return best !== null ? [best[1], best[2]] : null;
+  return best !== null ? [best[1], best[2], best[3]] : null;
 }
 
 /** math.copysign */

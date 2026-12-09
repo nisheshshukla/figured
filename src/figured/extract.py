@@ -42,6 +42,7 @@ _NUMBER = re.compile(
     (?P<body>
         \d+(?:\.\d+)?[eE][+-]?\d{1,3}(?![0-9a-fA-F])
       | \d{1,3}(?:,\d{3})+(?:\.\d+)?
+      | (?<=[$€£¥])\d{1,3}(?:[\u0020\u00a0\u202f]\d{3})+\.\d{2}(?!\d)
       | \d+(?:\.\d+)?
     )
     (?!\d)
@@ -167,13 +168,16 @@ def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:
             pos = start.end()
             continue
         pos = m.end()
-        body = m.group("body").replace(",", "")
+        body = _plain(m.group("body"))
         value = float(body)
         if not math.isfinite(value):
             continue
         raw_word = m.group("word")
         currency = m.group("currency")
-        if raw_word in CURRENCY_ONLY_SCALES and not currency:
+        # "4.82M" scales only with a currency sign; "$262 pp" is per person, not percentage points
+        if raw_word is not None and (
+            (raw_word in CURRENCY_ONLY_SCALES and not currency) or (currency and raw_word.lower() == "pp")
+        ):
             word, end = "", m.end("body")
             literal = text[m.start() : end].strip()
         else:
@@ -214,6 +218,18 @@ def scan_values(text: str) -> list[float]:
     return scan_values_at(text)[0]
 
 
+# thousands separators: commas, and spaces in an amount with cents ("$2 459.74")
+_SEPARATORS = str.maketrans("", "", ",\u0020\u00a0\u202f")
+
+
+def _plain(body: str) -> str:
+    """The digits of a number without thousands separators. A space-grouped amount ("2 459.74") is at
+    least eight characters, so a short body skips the translation."""
+    if "," in body:
+        return body.replace(",", "")
+    return body.translate(_SEPARATORS) if len(body) > 7 else body
+
+
 def scan_values_at(text: str) -> tuple[list[float], list[int]]:
     """`scan_values` and where each value starts in the text."""
     vals: list[float] = []
@@ -228,9 +244,11 @@ def scan_values_at(text: str) -> tuple[list[float], list[int]]:
             continue
         pos = end = m.end()
         sign, body, pct, word, currency = m.group("sign", "body", "pct", "word", "currency")
-        if word in CURRENCY_ONLY_SCALES and not currency:
+        if word is not None and (
+            (word in CURRENCY_ONLY_SCALES and not currency) or (currency and word.lower() == "pp")
+        ):
             word, end = None, m.end("body")
-        v = float(body.replace(",", "") if "," in body else body)
+        v = float(_plain(body))
         if not math.isfinite(v):
             continue
         scale: float | None = None

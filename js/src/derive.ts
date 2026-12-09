@@ -224,7 +224,7 @@ export class Index {
     if (allowed.has("sum") && !isPercent && (m = this.sums(lo, hi, score))) return m;
     const kind = isPercent ? "percent" : "ratio";
     if (allowed.has(kind) && (m = this.ratios(lo, hi, kind, score))) return m;
-    if (allowed.has("percent_change") && (m = this.percentChanges(lo, hi, score))) return m;
+    if (allowed.has("percent_change") && isPercent && (m = this.percentChanges(lo, hi, score))) return m;
     return null;
   }
 

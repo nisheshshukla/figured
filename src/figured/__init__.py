@@ -7,6 +7,9 @@ directly or as a sum, difference, ratio, or percentage of them.
     >>> report = trace("California has 39.3 million people.", [{"state": "CA", "pop": 39346023}])
     >>> report.ok
     True
+
+`ground` checks the identifiers, emails, URLs, dates and amounts of a free-text answer against the
+sources it was written from (retrieved passages, tool results).
 """
 
 from figured.core import trace
@@ -27,5 +30,15 @@ __all__ = [
     "__version__",
     "build_evidence",
     "extract_numbers",
+    "ground",
     "trace",
 ]
+
+
+def __getattr__(name: str) -> object:
+    # ground() pulls in the agent checks; `import figured` for trace() alone stays light
+    if name in ("ground", "GroundReport"):
+        from figured import grounding
+
+        return getattr(grounding, name)
+    raise AttributeError(f"module 'figured' has no attribute {name!r}")

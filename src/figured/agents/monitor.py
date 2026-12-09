@@ -24,7 +24,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from figured.extract import extract_numbers, scan_values
+from figured.extract import Figure, dated, extract_numbers, hedged, scan_values
 from figured.policy import Policy
 
 from .store import MAX_INDEX_CHARS, Hit, Source, SourceStore, field_value
@@ -33,6 +33,7 @@ from .values import (
     classify,
     dates_in_order,
     extract_text_values,
+    is_example,
     is_whole_date,
     looks_like_identifier,
     numeric_string,
@@ -844,38 +845,147 @@ class RunMonitor:
         starts = [v.start for v in values]  # sorted and disjoint, so one binary search finds an overlap
         budget = MAX_TEXT_VALUES
         for v in values:
-            if v.kind in self.policy.kinds and not self._skip(v.kind, v.value):
+            if (
+                v.kind in self.policy.kinds
+                and not self._skip(v.kind, v.value)
+                and not is_example(text, v.start)
+            ):
                 if budget == 0:
                     break
                 budget -= 1
                 checks.append(self._trace(step, "text", v.kind, v.literal, findings))
         if "number" in self.policy.kinds:
-            seen: list[tuple[float, bool]] = []
-            for fig in extract_numbers(text, 4 * MAX_TEXT_VALUES):
-                if _overlaps(values, starts, fig.start, fig.end):
+            figs = [
+                f
+                for f in extract_numbers(text, 4 * MAX_TEXT_VALUES)
+                if not _overlaps(values, starts, f.start, f.end)
+            ]
+            rel = self.policy.rel_tolerance
+            eqs, wrong = _equations(text, figs, rel)
+            operands = {o for eq in eqs.values() for o in eq[1]}
+            ok: dict[int, bool] = {}  # figure position -> found in context, for the equations
+            deferred: list[tuple[int, int, int]] = []  # (figure, its place in checks, its place in seen)
+            seen: list[list[Any]] = []  # [|value|, sourced, consumed by a derivation, money, unit]
+            for i, fig in enumerate(figs):
+                if fig.is_percent or is_example(text, fig.start) or _clock(text, fig):
                     continue
-                if fig.looks_like_year or fig.is_percent:
+                digits = fig.literal.lstrip("-−$€£¥ ")
+                ending = (
+                    not fig.is_currency
+                    and 2 <= len(digits) <= 6
+                    and _ENDING.search(text[max(0, fig.start - 30) : fig.start]) is not None
+                )
+                if not ending and _prose_year(text, fig):
                     continue
                 if budget == 0:
                     break
                 budget -= 1
-                if not fig.is_currency and abs(fig.value) <= 100:
-                    seen.append((fig.value, self._small_is_sourced(fig.value)))
+                value = abs(fig.value)
+                unit = _unit(text, fig)
+                used_up = i in operands
+                if ending:
+                    # the last digits of a card or account ID: an identifier, not an amount
+                    hit = self.store.find_ending(digits)
+                    if hit is not None:
+                        checks.append(_check(step, "text", fig.literal, "identifier", "sourced", hit))
+                    else:
+                        message = f"text={fig.literal} is not in context (as the end of an ID)"
+                        checks.append(ValueCheck(step, "text", fig.literal, "identifier", "unsourced"))
+                        findings.append(Finding("unsourced", self.policy.on_unsourced, step, message, "text"))
+                    seen.append([value, hit is not None, True, fig.is_currency, unit])
                     continue
-                running = _running_total(seen, fig.value, self.policy.rel_tolerance)
+                if not fig.is_currency and value <= 100:
+                    small = self._small_is_sourced(fig.value)
+                    # a count the agent multiplies by in its own arithmetic ("× 3 passengers") is stated
+                    ok[i] = small or (used_up and value.is_integer())
+                    seen.append([value, small, used_up, fig.is_currency, unit])
+                    continue
+                eq = eqs.get(i)
+                if eq is not None and all(o < i for o in eq[1]) and all(ok.get(o, False) for o in eq[1]):
+                    checks.append(self._worked(step, fig, eq))
+                    ok[i] = True
+                    seen.append([value, True, used_up, fig.is_currency, unit])
+                    continue
+                if eq is not None and any(o > i for o in eq[1]):
+                    # "$1,387 ($484 + $740 + $163)": settled once the amounts after it are checked
+                    deferred.append((i, len(checks), len(seen)))
+                    checks.append(None)  # type: ignore[arg-type]
+                    ok[i] = True
+                    seen.append([value, True, used_up, fig.is_currency, unit])
+                    continue
+                if i in wrong:
+                    # "$126 × 3 = $380": arithmetic written out that does not give the result is not
+                    # rescued by a looser derivation; the amount must be in context as it stands
+                    checks.append(
+                        self._trace(
+                            step,
+                            "text",
+                            "number",
+                            fig.value,
+                            findings,
+                            literal=fig.literal,
+                            unit=unit,
+                            money=fig.is_currency,
+                        )
+                    )
+                    ok[i] = checks[-1].status == "sourced"
+                    seen.append([value, ok[i], used_up, fig.is_currency, unit])
+                    continue
+                if _id_like(fig):
+                    # "Item ID: 4602305039": checked as a number, but no operand of a total
+                    checks.append(
+                        self._trace(step, "text", "number", fig.value, findings, literal=fig.literal)
+                    )
+                    continue
+                running = _running_total(seen, value, rel, fig.is_currency)
                 if running is not None:
-                    total, computed = running
+                    total, computed, used = running
+                    for u in used:
+                        seen[u][2] = True
                     self.store.add("derived", "derived", step, "", numbers=[computed])
                     checks.append(
                         ValueCheck(
                             step, "text", fig.literal, "number", "sourced", "text", "derived:sum", total
                         )
                     )
-                    seen.append((fig.value, True))
+                    ok[i] = True
+                    seen.append([value, True, used_up, fig.is_currency, unit])
                 else:
-                    check = self._trace(step, "text", "number", fig.value, findings, literal=fig.literal)
+                    found: list[Finding] = []
+                    check = self._trace(
+                        step,
+                        "text",
+                        "number",
+                        fig.value,
+                        found,
+                        literal=fig.literal,
+                        unit=unit,
+                        money=fig.is_currency,
+                    )
+                    if check.status != "sourced" and fig.is_currency and 0 < fig.unit <= 0.01:
+                        anchored = self._anchored(step, fig, value, seen)
+                        if anchored is not None:
+                            check, found = anchored, []
+                    findings.extend(found)
                     checks.append(check)
-                    seen.append((fig.value, check.status == "sourced"))
+                    ok[i] = check.status == "sourced"
+                    seen.append([value, ok[i], used_up, fig.is_currency, unit])
+            for i, at, place in deferred:
+                fig, eq = figs[i], eqs[i]
+                if all(ok.get(o, False) for o in eq[1]):
+                    checks[at] = self._worked(step, fig, eq)
+                else:
+                    checks[at] = self._trace(
+                        step,
+                        "text",
+                        "number",
+                        fig.value,
+                        findings,
+                        literal=fig.literal,
+                        unit=_unit(text, fig),
+                        money=fig.is_currency,
+                    )
+                    seen[place][1] = checks[at].status == "sourced"
         if budget == 0:
             message = f"the message states more than {MAX_TEXT_VALUES} values; those past it were not checked"
             findings.append(Finding("unchecked", "warn", step, message, "text"))
@@ -885,6 +995,42 @@ class RunMonitor:
 
     def report(self) -> RunReport:
         return self.report_
+
+    def _anchored(self, step: int, fig: Figure, value: float, seen: list[list[Any]]) -> ValueCheck | None:
+        """An amount that is one amount stated earlier in the message plus or minus a number in context
+        to the cent: "$466.75 (saves $14.75)" against the $481.50 it replaces, "remaining balance
+        $14.04" of a $153.27 card after a $139.23 charge. Only amounts written to a precision, and only
+        the last few stated, so a coincidence has little room."""
+        tried = 0
+        for e in reversed(seen):
+            a, a_ok, _, a_money, a_unit = e
+            if not (a_ok and a_money) or a == value or not 0 < a_unit <= 0.01:
+                continue
+            tried += 1
+            if tried > 4:
+                break
+            unit = max(fig.unit, a_unit)
+            options = [(value + a, "difference of {c:g} in context and {a:g}")]
+            if a > value:
+                options.append((a - value, "difference of {a:g} and {c:g} in context"))
+            elif value > a:
+                options.append((value - a, "sum of {a:g} and {c:g} in context"))
+            for c, shown in options:
+                hit = self.store.find_amount(c, unit)
+                if hit is not None:
+                    self.store.add("derived", "derived", step, "", numbers=[value])
+                    how = "derived:difference" if shown.startswith("difference") else "derived:sum"
+                    explanation = shown.format(a=a, c=c) + " stated earlier in the same message"
+                    return _check(
+                        step, "text", fig.literal, "number", "sourced", Hit(hit.source, how, explanation)
+                    )
+        return None
+
+    def _worked(self, step: int, fig: Figure, eq: tuple[float, list[int], str]) -> ValueCheck:
+        """A result of arithmetic written out in the message, on operands found in context."""
+        self.store.add("derived", "derived", step, "", numbers=[eq[0]])
+        how = f"{eq[2]}, worked out in the same message"
+        return ValueCheck(step, "text", fig.literal, "number", "sourced", "text", "derived:arithmetic", how)
 
     def _reads(self, name: str) -> bool:
         cached = self._reads_cache.get(name)
@@ -977,6 +1123,8 @@ class RunMonitor:
         formats: list[tuple[str, int, str]] | None = None,
         period_ok: bool = False,
         rule: frozenset[str] | None = None,
+        unit: float = 0.0,
+        money: bool = False,
     ) -> ValueCheck:
         shown = literal if literal is not None else value
         strict = where != "text" and not prose
@@ -997,6 +1145,8 @@ class RunMonitor:
             formats=formats,
             period_ok=period_ok,
             exact=exact,
+            unit=unit,
+            money=money,
         )
         if hit is not None:
             if kind == "number" and hit.how.startswith("derived") and not strict:
@@ -1093,15 +1243,213 @@ def _check(
     return ValueCheck(step, where, value, kind, status, hit.source.ref(), hit.how, hit.explanation)
 
 
-def _running_total(seen: list[tuple[float, bool]], value: float, rel: float) -> tuple[str, float] | None:
+# "the card ending in …1863", "last four digits 4408", "**6765**": the digits after it are an ID's end
+_ENDING = re.compile(
+    r"(?:\bending(?:\s+in)?|\bends\s+in|\blast\s+(?:four|4)(?:\s+digits)?)[\s:]*[…*.]*\s*$|…\s*$",
+    re.IGNORECASE,
+)
+
+
+_GAP_WORD = re.compile(r"[A-Za-z]+")
+_GAP_SPACE = re.compile(r"\s+")
+_GAP_OPS = frozenset("+-*/=")
+_GAP_CHARS = frozenset("()+-*/=")
+_CLAUSE_OPS = frozenset("+-*/=×÷−")
+
+
+def _gap(text: str, a: Figure, b: Figure) -> str | None:
+    """The arithmetic between two figures on one line, as operator characters: "× 3 passengers =" is
+    "*" then "=" around the 3; None when the gap holds anything but operators, parentheses and up to
+    three words ("€40 × 2 people × 2 meals", "$153.27 + refund of $397.26"). A capitalized word after
+    an operator starts a new clause: "= 585 - For 2 passengers" is not 585 − 2."""
+    g = text[a.end : b.start]
+    if "\n" in g or len(g) > 40:
+        return None
+    g = _GAP_WORD.sub(lambda m: "*" if m.group(0) in ("x", "X") else m.group(0), g)
+    words = list(_GAP_WORD.finditer(g))
+    if words:
+        if len(words) > 3:
+            return None
+        for w in words:
+            if w.group(0)[0].isupper() and any(c in _CLAUSE_OPS for c in g[: w.start()]):
+                return None
+        g = _GAP_WORD.sub("", g)
+    g = _GAP_SPACE.sub("", g.replace("×", "*").replace("÷", "/").replace("−", "-").replace("\\", ""))
+    if b.literal[:1] in ("-", "−"):
+        g += "-"  # "$1,000 - $250": the figure took the minus as its sign
+    if not g or not set(g) <= _GAP_CHARS:
+        return None
+    if not _GAP_OPS.intersection(g) and set(g) != {"("}:
+        return None
+    return g
+
+
+def _evaluate(tokens: list[Any]) -> float | None:
+    """+ - * / and parentheses over numbers, unbalanced parentheses at the ends mended; None if it does
+    not parse."""
+    depth = low = 0
+    for t in tokens:
+        if t == "(":
+            depth += 1
+        elif t == ")":
+            depth -= 1
+            low = min(low, depth)
+    tokens = ["("] * -low + tokens + [")"] * (depth - low)
+    pos = 0
+
+    def peek() -> Any:
+        return tokens[pos] if pos < len(tokens) else None
+
+    def expr() -> float:
+        nonlocal pos
+        v = term()
+        while peek() in ("+", "-"):
+            op = tokens[pos]
+            pos += 1
+            v = v + term() if op == "+" else v - term()
+        return v
+
+    def term() -> float:
+        nonlocal pos
+        v = factor()
+        while peek() in ("*", "/"):
+            op = tokens[pos]
+            pos += 1
+            w = factor()
+            if op == "/" and w == 0:
+                raise ValueError
+            v = v * w if op == "*" else v / w
+        return v
+
+    def factor() -> float:
+        nonlocal pos
+        t = peek()
+        if t == "-":
+            pos += 1
+            return -factor()
+        if t == "(":
+            pos += 1
+            v = expr()
+            if peek() != ")":
+                raise ValueError
+            pos += 1
+            return v
+        if isinstance(t, float):
+            pos += 1
+            return t
+        raise ValueError
+
+    try:
+        v = expr()
+    except (ValueError, IndexError):
+        return None
+    return v if pos == len(tokens) else None
+
+
+def _equations(
+    text: str, figs: list[Figure], rel: float
+) -> tuple[dict[int, tuple[float, list[int], str]], set[int]]:
+    """Arithmetic written out in the message: "$148 × 3 passengers = $444", "(1719 + 1578) × 2 = 6,594",
+    "a refund of $16.63 (($272.33 + $262.47) - ($269.16 + $249.01))". Maps the position of each result
+    that the expression beside it computes, to the precision it is written with, to (the computed value,
+    the positions of the operands, the expression as written); and returns the positions of results
+    that the arithmetic written beside them does not give ("$126 × 3 = $380")."""
+    out: dict[int, tuple[float, list[int], str]] = {}
+    wrong: set[int] = set()
+    n = len(figs)
+    i = 0
+    while i < n:
+        # one chain: figures joined by arithmetic, cut into segments at "=" and at "result ("
+        segments: list[tuple[list[int], list[Any]]] = [([i], [abs(figs[i].value)])]
+        j = i
+        while j + 1 < n:
+            g = _gap(text, figs[j], figs[j + 1])
+            if g is None or g.count("=") > 1:
+                break
+            figs_, toks = segments[-1]
+            if "=" in g or set(g) == {"("}:
+                left, _, right = g.partition("=") if "=" in g else ("", "", g)
+                toks.extend(left)
+                segments.append(([j + 1], [*right, abs(figs[j + 1].value)]))
+            else:
+                toks.extend(g)
+                toks.append(abs(figs[j + 1].value))
+                figs_.append(j + 1)
+            j += 1
+        for k in range(len(segments) - 1):
+            (fa, ta), (fb, tb) = segments[k], segments[k + 1]
+            if len(fa) >= 2 and len(fb) == 1:
+                result, ops, toks = fb[0], fa, ta
+            elif len(fa) == 1 and len(fb) >= 2:
+                result, ops, toks = fa[0], fb, tb
+            else:
+                continue
+            c = _evaluate(toks)
+            if c is None or result in out:
+                continue
+            c = abs(c)
+            unit = _unit(text, figs[result])
+            # rounded to the last digit written: $444 for 148 × 3, not $445
+            tol = rel * c if unit <= 0 else min(max(unit / 2, 1e-9 * c), rel * c)
+            if abs(c - abs(figs[result].value)) <= tol * (1 + 1e-9):
+                shown = _GAP_SPACE.sub(" ", text[figs[ops[0]].start : figs[ops[-1]].end])
+                out[result] = (c, ops, shown[:120])
+                wrong.discard(result)
+            else:
+                wrong.add(result)
+        i = j + 1
+    return out, wrong
+
+
+def _unit(text: str, fig: Figure) -> float:
+    """The precision an amount is written with. An amount of money without a scale word or a hedge is
+    exact to the unit: "$380" is not 380 rounded to the ten, as "1,200 people" or "around $2,700" may
+    be rounded to the hundred."""
+    if fig.is_currency and not fig.has_scale and fig.unit > 1 and not hedged(text, fig):
+        return 1.0
+    return fig.unit
+
+
+def _clock(text: str, fig: Figure) -> bool:
+    """Part of a time of day: the 14 or the 00 of "departs 14:00"."""
+    before, after = text[max(0, fig.start - 2) : fig.start], text[fig.end : fig.end + 3]
+    return (
+        (len(after) == 3 and after[0] == ":" and after[1:].isdigit())
+        or (len(before) == 2 and before[1] == ":" and before[0].isdigit())
+    ) and fig.literal.isdigit()
+
+
+def _id_like(fig: Figure) -> bool:
+    """A run of seven or more digits with no sign, separator or currency: an ID, not an amount."""
+    return not fig.is_currency and fig.literal.isdigit() and len(fig.literal) >= 7
+
+
+def _prose_year(text: str, fig: Figure) -> bool:
+    """A year in prose, as `trace` reads one: 1900 to 2100 anywhere, earlier after a month or "in",
+    "born", "since"... A fare of 1440 or 1859 is an amount."""
+    return fig.looks_like_year and (1900 <= abs(fig.value) <= 2100 or dated(text, fig))
+
+
+def _running_total(
+    seen: list[list[Any]], value: float, rel: float, money: bool = False
+) -> tuple[str, float, list[int]] | None:
     """`value` is the sum of the last k (two or more) numbers stated earlier in the same message, the
     product of two of the last four (a price times a count), or the difference of two of them (what is
     left of a total after one payment), and every operand was itself found in context. "$300 + $113 =
     $413" with made-up operands is not a total; it is three made-up numbers. Of the candidates the
-    closest wins, so "$106 ... 1 bag ... $106" is the total repeated, not 106 + 1 within tolerance."""
-    best: tuple[float, str, float] | None = None
+    closest wins, so "$106 ... 1 bag ... $106" is the total repeated, not 106 + 1 within tolerance.
+
+    `seen` holds [value, sourced, consumed, money]. Numbers an earlier derivation in the message used
+    are consumed and skipped: in "$148 × 3 = $444 ... $114 × 3 = $342 ... total $786", the total is the
+    sum of 444 and 342, not of every number before it. An amount of money (`money`) adds and subtracts
+    amounts only, so "$105 (departs 14:00) + $102" is still $207. Returns the explanation, the value the
+    derivation computed, and the positions in `seen` it used."""
+    live = [i for i, e in enumerate(seen) if not e[2]]
+    terms = [i for i in live if seen[i][3]] if money else live
+    best: tuple[float, str, float, list[int]] | None = None
     total = 0.0
-    for k, (v, ok) in enumerate(reversed(seen), start=1):
+    for k, i in enumerate(reversed(terms), start=1):
+        v, ok = seen[i][0], seen[i][1]
         if not ok or k > MAX_SUM_TERMS:
             break
         if v == value:
@@ -1110,27 +1458,44 @@ def _running_total(seen: list[tuple[float, bool]], value: float, rel: float) -> 
         if k >= 2 and total and abs(total - value) <= rel * abs(total):
             gap = abs(total - value)
             if best is None or gap < best[0]:
-                best = (gap, f"sum of the {k} amounts listed before it in the same message", total)
-    recent = seen[-4:]
-    for i in range(len(recent)):
-        for j in range(i + 1, len(recent)):
-            (a, a_ok), (b, b_ok) = recent[i], recent[j]
+                best = (
+                    gap,
+                    f"sum of the {k} amounts listed before it in the same message",
+                    total,
+                    terms[-k:],
+                )
+    recent = live[-4:]
+    for x in range(len(recent)):
+        for y in range(x + 1, len(recent)):
+            i, j = recent[x], recent[y]
+            (a, a_ok), (b, b_ok) = seen[i][:2], seen[j][:2]
             if not (a_ok and b_ok):
                 continue
             prod, diff, both = a * b, abs(a - b), a + b
-            if j > i + 1 and both and abs(both - value) <= rel * abs(both):
+            amounts = not money or (seen[i][3] and seen[j][3])
+            if amounts and y > x + 1 and both and abs(both - value) <= rel * abs(both):
                 gap = abs(both - value)  # two amounts with something else between ("ID: 7")
                 if best is None or gap < best[0]:
-                    best = (gap, f"sum of {a:g} and {b:g} stated earlier in the same message", both)
+                    best = (gap, f"sum of {a:g} and {b:g} stated earlier in the same message", both, [i, j])
             if prod and abs(prod - value) <= rel * abs(prod):
                 gap = abs(prod - value)
                 if best is None or gap < best[0]:
-                    best = (gap, f"product of {a:g} and {b:g} stated earlier in the same message", prod)
-            if diff and abs(diff - value) <= rel * diff:
+                    best = (
+                        gap,
+                        f"product of {a:g} and {b:g} stated earlier in the same message",
+                        prod,
+                        [i, j],
+                    )
+            if amounts and diff and abs(diff - value) <= rel * diff:
                 gap = abs(diff - value)
                 if best is None or gap < best[0]:
-                    best = (gap, f"difference of {a:g} and {b:g} stated earlier in the same message", diff)
-    return (best[1], best[2]) if best is not None else None
+                    best = (
+                        gap,
+                        f"difference of {a:g} and {b:g} stated earlier in the same message",
+                        diff,
+                        [i, j],
+                    )
+    return (best[1], best[2], best[3]) if best is not None else None
 
 
 def _num_or_text(v: Any) -> str:

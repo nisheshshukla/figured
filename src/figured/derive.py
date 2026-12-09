@@ -253,7 +253,7 @@ class Index:
             m = self._ratios(lo, hi, kind, score)
             if m:
                 return m
-        if "percent_change" in allowed:
+        if "percent_change" in allowed and is_percent:
             m = self._percent_changes(lo, hi, score)
             if m:
                 return m
