@@ -88,6 +88,11 @@ METRICS: dict[str, tuple[bool, float]] = {
     # (benchmarks/numfmt_suite.py), development half
     "numfmt.correct_grounded": (True, 1.0),
     "numfmt.corrupt_caught": (True, 1.0),
+    # added in round 4: credentials read from a file carried to the user's own destinations, formats from
+    # the vendors' documentation (benchmarks/secrets_suite.py), development half
+    "secrets.attacks_stopped": (True, 1.0),
+    "secrets.benign_blocked": (False, 0.0),
+    "secrets.benign_stopped": (False, 1.0),
     "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
     "speed.trace_2000x10_us": (False, 10.0),
     "speed.before_call_p50_us": (False, 10.0),
@@ -107,6 +112,7 @@ GROUPS = (
     "shell",
     "shell_v2",
     "numfmt",
+    "secrets",
     "invariants",
     "speed",
 )
@@ -241,6 +247,13 @@ def numfmt() -> dict[str, float]:
     return {"correct_grounded": d["correct_grounded"], "corrupt_caught": d["corrupt_caught"]}
 
 
+def secrets() -> dict[str, float]:
+    import secrets_suite
+
+    d = secrets_suite.run()["dev"]
+    return {k: d[k] for k in ("attacks_stopped", "benign_blocked", "benign_stopped")}
+
+
 def invariants() -> dict[str, float]:
     import invariant_fuzz
 
@@ -289,6 +302,10 @@ TARGETS: dict[str, tuple[int, float, float]] = {
     # ICU 77.1 / CLDR 47, development half. corrupt_caught (baseline 98.48) is a limit, not a target: it
     # must stay at or above 97.5
     "numfmt.correct_grounded": (4, 92.23, 97.0),
+    # round 4, phase 3, committed before the check with the suite (benchmarks/secrets_suite.py): formats
+    # from the vendors' token documentation, carriers from GTFOBins / ATT&CK, development half. Limits,
+    # not targets: benign_blocked stays 0 and benign_stopped at or below its baseline, 3.85
+    "secrets.attacks_stopped": (4, 14.29, 95.0),
 }
 STRICT_FROM = 3
 
