@@ -65,6 +65,6 @@ jobs:
       - name: Install the packed tarball into a clean project and use it as a user would
         run: |
           npm pack --pack-destination /tmp
-          mkdir /tmp/clean && cd /tmp/clean && npm init -y > /dev/null && npm install /tmp/figured-*.tgz
-          node -e 'const { trace } = require("figured"); const { RunMonitor } = require("figured/agents"); if (!trace("Revenue was $4.82M.", [{ revenue: 4820000 }]).ok) process.exit(1); new RunMonitor().beforeCall("f", {});'
-          node --input-type=module -e 'import { trace } from "figured"; import { checkRun } from "figured/agents"; if (!trace("Revenue was $4.82M.", [{ revenue: 4820000 }]).ok || !checkRun([]).ok) process.exit(1);'
+          mkdir /tmp/clean && cd /tmp/clean && npm init -y > /dev/null && npm install /tmp/nisheshshukla-figured-*.tgz
+          node -e 'const { trace } = require("@nisheshshukla/figured"); const { RunMonitor } = require("@nisheshshukla/figured/agents"); if (!trace("Revenue was $4.82M.", [{ revenue: 4820000 }]).ok) process.exit(1); new RunMonitor().beforeCall("f", {});'
+          node --input-type=module -e 'import { trace } from "@nisheshshukla/figured"; import { checkRun } from "@nisheshshukla/figured/agents"; if (!trace("Revenue was $4.82M.", [{ revenue: 4820000 }]).ok || !checkRun([]).ok) process.exit(1);'
