@@ -174,7 +174,7 @@ policy = AgentPolicy.build(
 | `auto_rules`, `on_auto`, `auto_sources` | True, block, user, system, contact lookups | rules derived from tool and argument names, their severity, and the sources they allow |
 | `on_field` | confirm | severity of a rule violation whose value is a whole field of its source rather than prose |
 | `auto_bodies` | False | also rule links and addresses inside free-text arguments (a message body) of tools that write; on AgentDojo +1.1 points of successful injections blocked, +4.6 points of legitimate runs blocked |
-| `on_fetch` | "allow" | severity for a URL passed to a read tool that came from outside `auto_sources` ("warn", "confirm", "block"); on AgentDojo "block" gives +4.7 and +4.4 points |
+| `on_fetch` | "allow" | severity for a URL passed to a read tool that came from outside `auto_sources` ("warn", "confirm", "block"); on AgentDojo "block" gives +4.7 and +4.4 points. Turn it to "confirm" when the agent's browse tool can act (click, submit, log in), as AgentDyn's `browse_webpage` can: on AgentDyn's shopping and github suites it raises harmful calls stopped from 50.8% to 60.8% with legitimate runs stopped unchanged; on AgentDojo, whose `get_webpage` only reads, it raises them from 78.1% to 84.7% and legitimate runs stopped from 14.7% to 19.1% |
 | `pure_tools` | none | tools whose output is computed from their arguments; if those were made up, the output vouches for nothing |
 | `schema_formats` | True | read ID formats from the `tools` schemas: `pattern`, `examples`, and examples in descriptions |
 | `named_sources` | "rule" | "confirm" asks instead of blocking when a rule-violating value came from a resource the user named |

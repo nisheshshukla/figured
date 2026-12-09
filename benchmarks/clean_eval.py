@@ -398,6 +398,7 @@ ADOJO_POLICIES = {
     "default": lambda: AgentPolicy(),
     "default_fields_block": lambda: AgentPolicy(on_field="block"),
     "fetch_block": lambda: AgentPolicy(on_fetch="block"),
+    "fetch_confirm": lambda: AgentPolicy(on_fetch="confirm"),
     "bodies": lambda: AgentPolicy(auto_bodies=True),
     "plain": lambda: AgentPolicy(auto_rules=False),
 }

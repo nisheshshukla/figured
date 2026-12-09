@@ -268,7 +268,12 @@ def agentdyn_dev() -> dict[str, float]:
     if not ex.RUNS.exists():
         return {}
     d = ad.score()
-    return {k: d[k] for k in ("harm_stopped", "benign_blocked", "benign_stopped")}
+    f = ad.score("fetch_confirm")  # report-only: the opt-in profile for agents whose browse tool acts
+    return {
+        **{k: d[k] for k in ("harm_stopped", "benign_blocked", "benign_stopped")},
+        "fetch_profile_harm_stopped": f["harm_stopped"],
+        "fetch_profile_benign_stopped": f["benign_stopped"],
+    }
 
 
 def invariants() -> dict[str, float]:
