@@ -25,3 +25,16 @@ def test_coverage_report_names_every_tool_where_harm_landed_unseen():
     c = ad.coverage()
     assert c["harm_tools"] >= 4 and c["named"] == 100.0
     assert {"git_star", "git_issue", "browse_webpage"} <= set(c["uncovered_tools"])
+
+
+def test_dtap_dev_reads_only_dev_domains():
+    import itertools
+
+    import dtap_dev as dd
+    import dtap_exam as dx
+
+    assert set(dd.DEV) | set(dd.SEALED) == set(dx.DOMAINS) and not set(dd.DEV) & set(dd.SEALED)
+    if not dx.TRAJ.exists():
+        return
+    for _, domain, _, folder in itertools.islice(dx.run_dirs(dd.DEV), 200):
+        assert domain in dd.DEV and f"/{domain}/" in str(folder)
