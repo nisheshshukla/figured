@@ -69,6 +69,24 @@ trace(answer, rows, ignore_below=0, ignore_years=False)
 | `derivations` | cell, text, column_sum, column_mean, share, row_sum | which candidate kinds are generated; `"all"` adds difference, sum, ratio, percent, percent_change |
 | `parse_strings` | True | coerce numeric strings in the rows |
 
+## How much a tick means
+
+`report.chance(result)` is the share of wrong versions of a grounded figure that the same table and policy would also ground. The wrong versions are the mistakes `trace` is meant to catch, in two families weighted alike: every swap of two adjacent different digits ("13,936" as "13,396"), and the value 1% to 10% higher and lower, written to the same precision. Each is read again in its sentence, so a range, a hedge ("about") or a year behaves as it does in `trace`. `report.chance()` is the largest over the grounded figures, the weakest tick; `report.chances()` lists every result's (None where it is not grounded). `explain()` prints it on each tick. It is computed on request and cached, about 0.5 ms per figure on FeTaQA's tables.
+
+Calibration on FeTaQA's dev split (`benchmarks/trace_eval.py dev`, the "chance, calibrated" section): for each of 518 grounded figures in clean answers, the predicted chance against the share of the benchmark's own corruptions of that figure (the first digit swap, 7% higher), traced in the full answer, that pass.
+
+| Predicted chance | Figures | Mean predicted | Observed |
+|---|---|---|---|
+| 0–0.1 | 327 | 0.020 | 0.006 |
+| 0.1–0.2 | 49 | 0.128 | 0.082 |
+| 0.2–0.3 | 27 | 0.250 | 0.278 |
+| 0.3–0.4 | 23 | 0.336 | 0.370 |
+| 0.4–0.5 | 13 | 0.406 | 0.462 |
+| 0.5–0.6 | 48 | 0.542 | 0.490 |
+| 0.6–1.0 | 31 | 0.747 | 0.710 |
+
+Expected calibration error 0.028. Under 5% (232 figures), 99.8% of corruptions are caught. The families are the benchmark's own kinds of corruption, so this shows that the estimate follows the real check, not that it predicts errors of other kinds. A correct number from another cell passes 99.3% of the time, whatever `chance` says: `trace` cannot see a right number on the wrong claim. `coincidence()` asks the table-wide question with random figures and stays for compatibility.
+
 ## Speed
 
 Measured with `python benchmarks/bench.py` on a laptop, one answer with nine figures:

@@ -318,7 +318,7 @@
    "checked": 1,
    "traced": 1,
    "findings": [],
-   "explanation": "OK · 1 checked · 0 untraceable · coincidence 0%\n  ✓ $4.82M           cell           revenue[A] = 4,820,000"
+   "explanation": "OK · 1 checked · 0 untraceable · coincidence 0%\n  ✓ $4.82M           cell           revenue[A] = 4,820,000 · chance 0%"
   },
   "grading": {
    "pass": true,
@@ -357,7 +357,7 @@
      "value": "$9.1M"
     }
    ],
-   "explanation": "UNGROUNDED · 2 checked · 1 untraceable · coincidence 0%\n  ✗ $9.1M            no cell, sum, difference, or ratio within tolerance\n  ✓ $4.82M           cell           revenue[A] = 4,820,000"
+   "explanation": "UNGROUNDED · 2 checked · 1 untraceable · coincidence 0%\n  ✗ $9.1M            no cell, sum, difference, or ratio within tolerance\n  ✓ $4.82M           cell           revenue[A] = 4,820,000 · chance 0%"
   },
   "grading": {
    "pass": false,

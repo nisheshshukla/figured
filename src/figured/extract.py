@@ -280,8 +280,10 @@ def _apply_ranges(text: str, figures: list[Figure]) -> list[Figure]:
         a, b = fixed[i], fixed[i + 1]
         if not _joined(text, a.start, a.end, b.start):
             continue
-        if text[a.end : b.start].rstrip("$€£¥") == "-" and abs(b.value) < abs(a.value):
-            continue  # "777-8", "15-10": a name or a score, not a range
+        if abs(b.value) < abs(a.value):
+            # "777-8", "15-10", "15,788 to 7,520 votes", "48.5% to 44.9%": a name, a score or two
+            # results; a range is written from low to high
+            continue
         if b.has_scale and not a.has_scale and not a.is_percent:
             scale = _scale_of(b)
             a = Figure(

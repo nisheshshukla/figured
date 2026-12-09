@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import dataclasses
 import random
+import re
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -50,6 +52,62 @@ class Report:
     _index: Any = field(default=None, repr=False, compare=False)
     _policy: Any = field(default=None, repr=False, compare=False)
     _coincidence: float | None = field(default=None, repr=False, compare=False)
+    _chances: list[float | None] | None = field(default=None, repr=False, compare=False)
+
+    def chance(self, result: Result | int | None = None) -> float | None:
+        """How much one green tick means: the share of wrong versions of a grounded figure that this
+        table and policy would also call grounded. The wrong versions are the mistakes `trace` is
+        meant to catch: every swap of two adjacent digits, and the figure 1% to 10% higher and lower,
+        written to the same precision. 0.02 means a typo or a few percent off would almost surely be
+        flagged; 0.6 means the tick says little, because the table holds many nearby values or sums.
+        A correct number from the wrong cell always passes, and is not counted. With a result (or its
+        position in `results`), that figure's chance, None unless it is grounded; with nothing, the
+        largest over the grounded figures: the weakest tick in the answer. Computed on request."""
+        chances = self.chances()
+        if result is None:
+            known = [c for c in chances if c is not None]
+            return max(known) if known else None
+        if isinstance(result, int):
+            return chances[result]
+        for i, r in enumerate(self.results):
+            if r is result:
+                return chances[i]
+        return next((chances[i] for i, r in enumerate(self.results) if r == result), None)
+
+    def chances(self) -> list[float | None]:
+        """`chance` for every result, in order: None for one that is not grounded."""
+        if self._chances is None:
+            self._chances = [self._chance_of(r) if r.status == "grounded" else None for r in self.results]
+        return self._chances
+
+    def _chance_of(self, r: Result) -> float | None:
+        if self._index is None:
+            return None
+        from figured.core import _check  # core builds reports
+        from figured.extract import extract_numbers
+
+        fig, text = r.figure, self.text
+        m = _CORE.search(fig.literal)
+        if m is None:
+            return None
+        core = m.group(0)
+        shares: list[float] = []
+        for family in _wrong_versions(core):
+            escaped = n = 0
+            for wrong in family:
+                literal = fig.literal[: m.start()] + wrong + fig.literal[m.end() :]
+                # read again in its sentence, so ranges, hedges and years behave as in trace()
+                w0 = max(0, fig.start - _WINDOW)
+                window = text[w0 : fig.start] + literal + text[fig.end : fig.end + _WINDOW]
+                found = next((g for g in extract_numbers(window) if g.start == fig.start - w0), None)
+                if found is None:
+                    continue
+                g = dataclasses.replace(found, start=fig.start, end=fig.start + len(found.literal))
+                n += 1
+                escaped += _check(g, self._index, self._policy, text).status != "ungrounded"
+            if n:
+                shares.append(escaped / n)
+        return sum(shares) / len(shares) if shares else None
 
     def coincidence(self, draws: int = 200, seed: int = 7) -> float | None:
         """How much a green result means: the fraction of random figures, drawn between the smallest
@@ -110,7 +168,9 @@ class Report:
             lines[0] += f" · coincidence {rate:.0%}"
         for r in self.results:
             if r.status == "grounded" and r.match:
-                lines.append(f"  ✓ {r.literal:<16} {r.match.kind:<14} {r.match.explanation}")
+                line = f"  ✓ {r.literal:<16} {r.match.kind:<14} {r.match.explanation}"
+                c = self.chance(r)
+                lines.append(line if c is None else f"{line} · chance {c:.0%}")
             elif r.status == "ungrounded":
                 lines.append(f"  ✗ {r.literal:<16} no cell, sum, difference, or ratio within tolerance")
             else:
@@ -130,5 +190,38 @@ class Report:
     def __repr__(self) -> str:
         return f"Report(ok={self.ok}, checked={self.checked}, ungrounded={self.ungrounded})"
 
+
+_CORE = re.compile(r"[0-9](?:[0-9,]*[0-9])?(?:\.[0-9]+)?")
+_WINDOW = 80
+
+
+def _like(core: str, value: float) -> str:
+    """`value` written as `core` is: the same decimals, thousands separators if it has them."""
+    decimals = len(core.split(".")[1]) if "." in core else 0
+    return f"{value:,.{decimals}f}" if "," in core else f"{value:.{decimals}f}"
+
+
+def _wrong_versions(core: str) -> tuple[list[str], list[str]]:
+    """The digits of a figure written wrongly, in two families weighted alike: each swap of two
+    adjacent different digits, and the value 1% to 10% higher and lower at the same precision."""
+    chars = list(core)
+    swaps = []
+    for i in range(len(chars) - 1):
+        a, b = chars[i], chars[i + 1]
+        if a != b and a in _DIGITS and b in _DIGITS:
+            swapped = chars[:]
+            swapped[i], swapped[i + 1] = b, a
+            swaps.append("".join(swapped))
+    value = float(core.replace(",", ""))
+    offsets = [
+        x
+        for k in range(1, 11)
+        for sign in (1, -1)
+        if (x := _like(core, value * (1 + sign * k / 100))) != core
+    ]
+    return swaps, offsets
+
+
+_DIGITS = frozenset("0123456789")
 
 __all__ = ["Report", "Result", "Status", "fmt"]

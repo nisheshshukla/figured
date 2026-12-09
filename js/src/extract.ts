@@ -283,8 +283,9 @@ function applyRanges(text: string, figures: Figure[]): Figure[] {
     let a = fixed[i]!;
     const b = fixed[i + 1]!;
     if (!joined(text, a.start, a.end, b.start)) continue;
-    // "777-8", "15-10": a name or a score, not a range
-    if (text.slice(a.end, b.start).replace(/[$€£¥]+$/, "") === "-" && Math.abs(b.value) < Math.abs(a.value)) continue;
+    // "777-8", "15-10", "15,788 to 7,520 votes", "48.5% to 44.9%": a name, a score or two results; a
+    // range is written from low to high
+    if (Math.abs(b.value) < Math.abs(a.value)) continue;
     if (b.hasScale && !a.hasScale && !a.isPercent) {
       const scale = scaleOf(b);
       a = new Figure(a.literal, a.value * scale, a.start, a.end, false, a.isCurrency, true, null, a.unit * scale);

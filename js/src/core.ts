@@ -28,7 +28,7 @@ export function trace(text: unknown, rows?: unknown, options: TraceOptions = {})
   const figures = extractNumbers(body);
   if (ev.empty) return new Report(body, figures.map((f) => withoutEvidence(f, pol, body)), 0);
   const index = new Index(ev, pol);
-  return new Report(body, figures.map((f) => check(f, index, pol, body)), ev.size, index, pol);
+  return new Report(body, figures.map((f) => check(f, index, pol, body)), ev.size, index, pol, check);
 }
 
 function withoutEvidence(fig: Figure, pol: Policy, text = ""): Result {

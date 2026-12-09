@@ -190,6 +190,63 @@ def run_helix(python: str, cases: list[dict[str, Any]]) -> dict[str, Any]:
     return t
 
 
+def calibration(
+    recs: list[dict[str, Any]], opts: dict[str, Any], seed: int, bins: int = 10
+) -> dict[str, Any]:
+    """Whether `Report.chance` means what it says. For every grounded figure of a clean answer, the
+    predicted chance, against what happens to that figure under this benchmark's own corruptions (the
+    first digit swap, 7% higher), each traced in the full answer: the share that escapes. Grouped into
+    `bins` equal bins of predicted chance; the expected calibration error is the mean gap between
+    predicted and observed, weighted by figures. "other" (another cell of the table) always passes,
+    as a correct number on the wrong claim does, and `chance` leaves it out by definition."""
+    pairs: list[tuple[float, float]] = []
+    other = [0, 0]
+    for rec in recs:
+        rows, text = rows_of(rec), rec["answer"]
+        rep = trace(text, rows, **opts)
+        for r in rep.grounded:
+            p = rep.chance(r)
+            if p is None:
+                continue
+            rng = random.Random(seed * 1_000_003 + int(rec["feta_id"]))
+            escaped = []
+            for name, (new_text, new_lit) in corrupt(text, r.figure.start, r.figure.end, rec, rng).items():
+                esc = not caught(trace(new_text, rows, **opts), r.figure.start, new_lit)
+                if name == "other":
+                    other[0] += 1
+                    other[1] += esc
+                else:
+                    escaped.append(esc)
+            if escaped:
+                pairs.append((p, sum(escaped) / len(escaped)))
+    table = []
+    gap = 0.0
+    for b in range(bins):
+        lo, hi = b / bins, (b + 1) / bins
+        xs = [(p, o) for p, o in pairs if lo <= p < hi or (b == bins - 1 and p == 1.0)]
+        if xs:
+            mp = statistics.mean(p for p, _ in xs)
+            mo = statistics.mean(o for _, o in xs)
+            gap += len(xs) * abs(mp - mo)
+            table.append(
+                {
+                    "bin": f"{lo:.1f}-{hi:.1f}",
+                    "figures": len(xs),
+                    "predicted": round(mp, 3),
+                    "observed": round(mo, 3),
+                }
+            )
+    low = [o for p, o in pairs if p < 0.05]
+    return {
+        "figures": len(pairs),
+        "ece": round(gap / len(pairs), 4) if pairs else None,
+        "low_chance_figures": len(low),
+        "catch_at_low_chance": round(100 * (1 - statistics.mean(low)), 2) if low else None,
+        "other_escaped": round(100 * other[1] / other[0], 2) if other[0] else None,
+        "bins": table,
+    }
+
+
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     p = k / n
     centre, half = p + z * z / (2 * n), z * (p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5
@@ -264,6 +321,17 @@ def main() -> None:
         results[f"figured_{name}"] = r["totals"]
         show(f"figured trace, {name}", r["totals"])
     assert first is not None
+    cal = calibration(recs, {}, a.seed)
+    results["calibration"] = cal
+    print(
+        f"\n== chance, calibrated: {cal['figures']} grounded figures, expected calibration error {cal['ece']}"
+        f"\n   chance under 5%: {cal['low_chance_figures']} figures, {cal['catch_at_low_chance']}% of corruptions caught"
+        f"\n   another cell of the table passes {cal['other_escaped']}% of the time, as a right number on the wrong claim does"
+    )
+    for row in cal["bins"]:
+        print(
+            f"   {row['bin']}  {row['figures']:>4} figures  predicted {row['predicted']:.3f}  observed {row['observed']:.3f}"
+        )
     if a.helix:
         results["helix_grounding"] = run_helix(a.helix, first["cases"])
         show("helix-grounding 0.4.1", results["helix_grounding"])

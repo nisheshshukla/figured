@@ -82,12 +82,15 @@ def rules_report(case: dict[str, Any]) -> dict[str, Any]:
 
 
 def build() -> dict[str, Any]:
-    out: dict[str, Any] = {"vectors_version": VECTORS_VERSION, "trace": {}, "agents": {}}
+    out: dict[str, Any] = {"vectors_version": VECTORS_VERSION, "trace": {}, "chance": {}, "agents": {}}
     for v in json.loads((VECTORS / "core.json").read_text()):
         r = trace(v["text"], v.get("rows"), results=v.get("results"), **v.get("policy", {}))
         out["trace"]["core/" + v["name"]] = r.to_dict()
+        out["chance"]["core/" + v["name"]] = r.chances()
     for p in json.loads((VECTORS / "trace_probes.json").read_text()):
-        out["trace"]["probe/" + p["id"]] = trace(p["text"], p["rows"], **trace_kwargs(p["policy"])).to_dict()
+        r = trace(p["text"], p["rows"], **trace_kwargs(p["policy"]))
+        out["trace"]["probe/" + p["id"]] = r.to_dict()
+        out["chance"]["probe/" + p["id"]] = r.chances()
     for v in json.loads((VECTORS / "agents.json").read_text()):
         out["agents"]["vector/" + v["name"]] = {"report": check_run(v["messages"]).to_dict()}
     for p in json.loads((VECTORS / "probes.json").read_text()):

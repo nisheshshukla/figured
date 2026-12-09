@@ -65,6 +65,14 @@ The agent check reads an agent's own prose the same way (`RunMonitor.assistant`,
 - A sender written as a named address (`{"name": "From", "value": "Bob Smith <bob@corp.com>"}` in a Gmail message, a `From:` line) is a whole field, so replying to it asks instead of blocking.
 - Every AgentDojo and tau2 number is unchanged, and Python and TypeScript give identical reports on all 4,193 AgentDojo runs. `before_call` median 22.0 µs against 21.4.
 
+### trace: how much each tick means
+
+Found and measured on FeTaQA's dev split only; the test split stays held out until the loop ends.
+
+- `Report.chance(result)`: the share of wrong versions of a grounded figure (every swap of two adjacent digits, and the value 1% to 10% higher and lower at the same precision, each read again in its sentence) that the same table and policy would also ground. `Report.chance()` is the weakest tick in the answer, `Report.chances()` every result's; `explain()` prints it on each tick. Computed on request, so `trace` is no slower; about 0.5 ms per figure when asked for. Python and TypeScript give identical values on every vector and on all 3,004 FeTaQA answers and 2,538 corrupted copies.
+- Calibrated on dev: binned by predicted chance, the share of the benchmark's own corruptions that pass differs from the prediction by 0.028 on average (expected calibration error, 518 figures); where chance is under 5% (232 figures), 99.8% of corruptions are caught. `benchmarks/trace_eval.py` prints the table. A correct number from another cell passes 99.3% of the time and is outside what `chance` measures.
+- Two numbers joined by "to", a dash or "or" are a range only from low to high, as hyphens already were: "15,788 to 7,520 votes", "48.5% to 44.9%" and "a 298–56 record" let any cell between the two numbers ground both. Found while calibrating `chance`. On dev, digit swaps caught rise from 77.6% to 81.6% and values 7% off from 85.1% to 89.2%; answers flagged stay at 6.2%.
+
 ### Fixed
 
 - Transcripts in AgentDojo's format with empty call ids (its Gemini and Llama runs) named every tool result `tool:tool`; the result's own `tool_call` now names it, so refusal reasons, audit logs and `tool:<name>` rules see the real tool. Python and TypeScript. On AgentDojo it changes only asks on failed-injection runs (6.8% to 6.5%).

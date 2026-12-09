@@ -15272,6 +15272,285 @@
    }
   }
  },
+ "chance": {
+  "core/a decrease is a difference regardless of sign": [
+   0.0
+  ],
+  "core/a number before 1900 without date context is still checked": [
+   null
+  ],
+  "core/a small currency figure is still a claim": [
+   null,
+   0.25
+  ],
+  "core/a small currency figure that is a real ratio passes": [
+   0.0
+  ],
+  "core/a wrong number next to a text cell is still caught": [
+   null
+  ],
+  "core/a year before 1900 after a month or born is a year": [
+   null,
+   null,
+   0.0
+  ],
+  "core/capital M and a currency m still mean million": [
+   0.0,
+   null
+  ],
+  "core/column names are not mistaken for numbers": [
+   0.0
+  ],
+  "core/column sum": [
+   0.1
+  ],
+  "core/cross-row difference (the Utah vs Nevada false flag)": [
+   0.375,
+   0.05,
+   0.0
+  ],
+  "core/currency and adjacent-cell sums": [
+   0.0,
+   0.0
+  ],
+  "core/exact cell, rounded, and margin of error": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "core/header: a number in a column header is a source": [
+   0.0,
+   null,
+   0.0
+  ],
+  "core/invented number is named": [
+   0.0,
+   null
+  ],
+  "core/lowercase m without a currency sign is a unit, not million": [
+   0.0,
+   null
+  ],
+  "core/no evidence flags only large figures": [
+   null,
+   null
+  ],
+  "core/number inside a text cell": [
+   0.1
+  ],
+  "core/numeric strings in the rows are parsed": [
+   0.0
+  ],
+  "core/ordinals and identifiers are skipped": [
+   0.0
+  ],
+  "core/percent cell written with a space": [
+   0.0,
+   0.0
+  ],
+  "core/percent change across two columns": [
+   0.0
+  ],
+  "core/range that contains nothing": [
+   null,
+   null
+  ],
+  "core/range with shared scale word": [
+   0.25,
+   1.0
+  ],
+  "core/range: a hyphen from smaller to larger is still a range": [
+   0.45,
+   0.7
+  ],
+  "core/range: a larger number joined to a smaller one by a hyphen is a name": [
+   null,
+   null,
+   0.0
+  ],
+  "core/ratio as percent and difference within a row": [
+   0.0,
+   0.05
+  ],
+  "core/scientific notation": [
+   0.0
+  ],
+  "core/several result sets": [
+   0.0,
+   0.0,
+   0.025
+  ],
+  "core/small counts and years are ignored": [
+   null,
+   null,
+   null
+  ],
+  "core/text cells off when derivations leave out text": [
+   null,
+   null
+  ],
+  "core/text-cell numbers are matched directly, never summed": [
+   null
+  ],
+  "core/tolerance edge: 1.6% off is not grounded": [
+   null
+  ],
+  "core/unmatched percent is flagged by default": [
+   null
+  ],
+  "core/unmatched percent passes when the policy allows it": [
+   null
+  ],
+  "core/written precision: a coarser cell lends its precision": [
+   0.0
+  ],
+  "core/written precision: a hedged figure takes its own precision": [
+   0.5
+  ],
+  "core/written precision: an unhedged coarse figure is held to 1.5%": [
+   null
+  ],
+  "core/written precision: decimals set the unit": [
+   0.0
+  ],
+  "core/written precision: relative policy restores the flat tolerance": [
+   0.1
+  ],
+  "core/written precision: within 1.5% but past the written digit": [
+   null
+  ],
+  "probe/R42-D01": [
+   0.0,
+   0.275
+  ],
+  "probe/R42-D02": [
+   0.0
+  ],
+  "probe/R42-D03": [
+   0.025
+  ],
+  "probe/R42-D04": [
+   0.1
+  ],
+  "probe/R42-D05": [
+   0.05
+  ],
+  "probe/R42-D06": [
+   0.05,
+   null
+  ],
+  "probe/R42-D07": [
+   null
+  ],
+  "probe/R42-D08": [
+   0.0
+  ],
+  "probe/R42-D09": [
+   0.275
+  ],
+  "probe/R42-D10": [
+   0.0,
+   0.0
+  ],
+  "probe/R42-D11": [
+   0.0
+  ],
+  "probe/R42-D12": [
+   0.0,
+   0.7
+  ],
+  "probe/R42-D13": [
+   null
+  ],
+  "probe/R42-D14": [
+   null
+  ],
+  "probe/R42-D15": [
+   0.0
+  ],
+  "probe/T01-correct-cell": [
+   0.0
+  ],
+  "probe/T02-wrong-within-tol": [
+   null
+  ],
+  "probe/T03-made-up-percent": [
+   null
+  ],
+  "probe/T04-made-up-percent-strict": [
+   null
+  ],
+  "probe/T05-wrong-attribution": [
+   null
+  ],
+  "probe/T06-average-fails": [
+   0.16666666666666666
+  ],
+  "probe/T07-share-of-total-pct": [
+   0.0
+  ],
+  "probe/T08-share-of-total-strict": [
+   0.0
+  ],
+  "probe/T09-ratio-vs-pct": [
+   null
+  ],
+  "probe/T10-150-vs-150pct": [
+   null
+  ],
+  "probe/T11-year-count": [
+   null
+  ],
+  "probe/T12-year-range": [
+   null,
+   null
+  ],
+  "probe/T13-currency-small": [
+   null
+  ],
+  "probe/T14-currency-right": [
+   null
+  ],
+  "probe/T15-wide-range": [
+   null,
+   0.5
+  ],
+  "probe/T16-sign-ignored": [
+   null
+  ],
+  "probe/T17-phone-in-answer": [
+   null,
+   null,
+   null,
+   0.0
+  ],
+  "probe/T18-ISO-9001": [
+   null,
+   0.1
+  ],
+  "probe/T19-euro-sep": [
+   null
+  ],
+  "probe/T20-sci": [
+   0.1
+  ],
+  "probe/T21-k-scale": [
+   0.025
+  ],
+  "probe/T22-10K-filing": [
+   null,
+   0.1
+  ],
+  "probe/T23-sum-across-rows": [
+   null
+  ],
+  "probe/T24-wrong-sum": [
+   null
+  ],
+  "probe/T25-diff-coincidence": [
+   null
+  ]
+ },
  "trace": {
   "core/a decrease is a difference regardless of sign": {
    "checked": 1,

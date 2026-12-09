@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { trace, Policy, VERSION, VECTORS_VERSION } from "../src/index.ts";
+import { trace, Policy, VERSION, VECTORS_VERSION, type Report } from "../src/index.ts";
 import { REPORTS, ROOT, VECTORS, camel, diff, knownFailures, readJson } from "./helpers.ts";
 
 const CORE = readJson<any[]>(VECTORS + "core.json");
@@ -16,7 +16,9 @@ function probeOptions(policy: Record<string, any>): Record<string, any> {
   return kw;
 }
 
-function conform(id: string, got: unknown): void {
+function conform(id: string, got: Report): void {
+  // chance: every grounded figure's share of wrong versions that would also pass, as in Python
+  assert.deepEqual(got.chances(), REPORTS.chance[id], `${id}: chances differ from Python`);
   const want = REPORTS.trace[id];
   assert.ok(want, `no Python report for ${id}`);
   const problems = diff(JSON.parse(JSON.stringify(got)), want);

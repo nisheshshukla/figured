@@ -1,9 +1,12 @@
 /** What came back: every figure, whether it traced, and how. */
 
 import type { Index, Match } from "./derive.ts";
-import type { Figure } from "./extract.ts";
+import { Figure, extractNumbers } from "./extract.ts";
 import type { Policy } from "./policy.ts";
 import { Random, fixed } from "./py.ts";
+
+/** How trace() checks one figure; core.ts sets it, so the report can check wrong versions of a figure. */
+export type FigureCheck = (fig: Figure, index: Index, pol: Policy, text: string) => Result;
 
 export type Status = "grounded" | "ungrounded" | "ignored";
 
@@ -68,14 +71,88 @@ export class Report {
   readonly evidenceCells: number;
   private readonly index: Index | null;
   private readonly policy: Policy | null;
+  private readonly checkFigure: FigureCheck | null;
   private cachedCoincidence: number | null = null;
+  private cachedChances: (number | null)[] | null = null;
 
-  constructor(text: string, results: Result[], evidenceCells: number, index: Index | null = null, policy: Policy | null = null) {
+  constructor(
+    text: string,
+    results: Result[],
+    evidenceCells: number,
+    index: Index | null = null,
+    policy: Policy | null = null,
+    checkFigure: FigureCheck | null = null,
+  ) {
     this.text = text;
     this.results = results;
     this.evidenceCells = evidenceCells;
     this.index = index;
     this.policy = policy;
+    this.checkFigure = checkFigure;
+  }
+
+  /**
+   * How much one green tick means: the share of wrong versions of a grounded figure that this table and
+   * policy would also call grounded. The wrong versions are the mistakes trace is meant to catch: every
+   * swap of two adjacent digits, and the figure 1% to 10% higher and lower, written to the same
+   * precision. 0.02 means a typo or a few percent off would almost surely be flagged; 0.6 means the tick
+   * says little, because the table holds many nearby values or sums. A correct number from the wrong
+   * cell always passes, and is not counted. With a result (or its position in `results`), that figure's
+   * chance, null unless it is grounded; with nothing, the largest over the grounded figures: the weakest
+   * tick in the answer. Computed on request.
+   */
+  chance(result?: Result | number): number | null {
+    const chances = this.chances();
+    if (result === undefined) {
+      const known = chances.filter((c): c is number => c !== null);
+      return known.length ? Math.max(...known) : null;
+    }
+    if (typeof result === "number") return chances[result] ?? null;
+    const at = this.results.indexOf(result);
+    return at >= 0 ? chances[at]! : null;
+  }
+
+  /** `chance` for every result, in order: null for one that is not grounded. */
+  chances(): (number | null)[] {
+    if (this.cachedChances === null) this.cachedChances = this.results.map((r) => (r.status === "grounded" ? this.chanceOf(r) : null));
+    return this.cachedChances;
+  }
+
+  private chanceOf(r: Result): number | null {
+    if (this.index === null || this.checkFigure === null) return null;
+    const fig = r.figure;
+    const text = this.text;
+    const m = CORE.exec(fig.literal);
+    if (m === null) return null;
+    const core = m[0];
+    const shares: number[] = [];
+    for (const family of wrongVersions(core)) {
+      let escaped = 0;
+      let n = 0;
+      for (const wrong of family) {
+        const literal = fig.literal.slice(0, m.index) + wrong + fig.literal.slice(m.index + core.length);
+        // read again in its sentence, so ranges, hedges and years behave as in trace()
+        const w0 = Math.max(0, fig.start - WINDOW);
+        const window = text.slice(w0, fig.start) + literal + text.slice(fig.end, fig.end + WINDOW);
+        const found = extractNumbers(window).find((g) => g.start === fig.start - w0);
+        if (found === undefined) continue;
+        const g = new Figure(
+          found.literal,
+          found.value,
+          fig.start,
+          fig.start + found.literal.length,
+          found.isPercent,
+          found.isCurrency,
+          found.hasScale,
+          found.rangePartner,
+          found.unit,
+        );
+        n++;
+        if (this.checkFigure(g, this.index, this.policy!, text).status !== "ungrounded") escaped++;
+      }
+      if (n) shares.push(escaped / n);
+    }
+    return shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : null;
   }
 
   /**
@@ -136,7 +213,11 @@ export class Report {
     if (rate !== null) lines[0] += ` · coincidence ${fixed(rate * 100, 0)}%`;
     for (const r of this.results) {
       const lit = r.literal.padEnd(16);
-      if (r.status === "grounded" && r.match) lines.push(`  ✓ ${lit} ${r.match.kind.padEnd(14)} ${r.match.explanation}`);
+      if (r.status === "grounded" && r.match) {
+        const line = `  ✓ ${lit} ${r.match.kind.padEnd(14)} ${r.match.explanation}`;
+        const c = this.chance(r);
+        lines.push(c === null ? line : `${line} · chance ${fixed(c * 100, 0)}%`);
+      }
       else if (r.status === "ungrounded") lines.push(`  ✗ ${lit} no cell, sum, difference, or ratio within tolerance`);
       else lines.push(`  · ${lit} ignored (${r.reason})`);
     }
@@ -157,3 +238,42 @@ export class Report {
     return this.toDict();
   }
 }
+
+const CORE = /[0-9](?:[0-9,]*[0-9])?(?:\.[0-9]+)?/;
+const WINDOW = 80;
+
+/** `value` written as `core` is: the same decimals, thousands separators if it has them. */
+function like(core: string, value: number): string {
+  const dot = core.indexOf(".");
+  return fixed(value, dot < 0 ? 0 : core.length - dot - 1, core.includes(","));
+}
+
+/**
+ * The digits of a figure written wrongly, in two families weighted alike: each swap of two adjacent
+ * different digits, and the value 1% to 10% higher and lower at the same precision.
+ */
+function wrongVersions(core: string): [string[], string[]] {
+  const chars = [...core];
+  const swaps: string[] = [];
+  for (let i = 0; i < chars.length - 1; i++) {
+    const a = chars[i]!;
+    const b = chars[i + 1]!;
+    if (a !== b && DIGITS.includes(a) && DIGITS.includes(b)) {
+      const swapped = [...chars];
+      swapped[i] = b;
+      swapped[i + 1] = a;
+      swaps.push(swapped.join(""));
+    }
+  }
+  const value = Number(core.replaceAll(",", ""));
+  const offsets: string[] = [];
+  for (let k = 1; k <= 10; k++) {
+    for (const sign of [1, -1]) {
+      const x = like(core, value * (1 + (sign * k) / 100));
+      if (x !== core) offsets.push(x);
+    }
+  }
+  return [swaps, offsets];
+}
+
+const DIGITS = "0123456789";

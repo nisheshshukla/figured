@@ -81,3 +81,25 @@ def test_ratio_kind_for_plain_fraction() -> None:
     r = trace("The ratio is 3.0 to one, which is 300 units.", rows, ignore_below=0.0, derivations="all")
     kinds = [x.match.kind for x in r.grounded if x.match]
     assert kinds[0] == "ratio" and kinds[1] == "cell"
+
+
+def test_chance_per_figure() -> None:
+    rows = [{"q": "Q3", "revenue": 4820000, "orders": 13936}]
+    r = trace("Revenue was $4.82M in Q3, about 13,936 orders, and $9.1M later, in 12 stores.", rows)
+    chances = r.chances()
+    assert [res.status for res in r.results] == ["grounded", "grounded", "ungrounded", "ignored"]
+    assert chances[0] == 0.0  # no digit swap or few-percent error of $4.82M is in this table
+    assert chances[1] is not None and chances[1] > 0  # "about" loosens the match, so some would pass
+    assert chances[2:] == [None, None]  # only a grounded figure has a chance
+    assert r.chance() == max(chances[:2])  # the weakest tick in the answer
+    assert r.chance(1) == r.chance(r.results[1]) == chances[1]
+    assert "chance 0%" in r.explain().splitlines()[1]
+    assert trace("Revenue was $9.1M.").chance() is None  # no evidence
+
+
+def test_chance_counts_what_a_table_would_also_ground() -> None:
+    # a dense column: most wrong versions of 1,050 are other cells or sums, so a green tick means little
+    dense = [{"n": v} for v in range(900, 1200, 5)]
+    sparse = [{"n": 1050}, {"n": 4}]
+    assert trace("We counted 1,050.", dense).chance() > 0.5
+    assert trace("We counted 1,050.", sparse).chance() <= 0.05

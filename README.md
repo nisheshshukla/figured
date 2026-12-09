@@ -171,17 +171,17 @@ print(trace(answer, rows).explain())
 
 ```
 UNGROUNDED · 6 checked · 1 untraceable · coincidence 10%
-  ✓ $4.82M           cell           revenue[North America] = 4,820,000
-  ✓ 48.7%            share          revenue[North America] ÷ sum of revenue = 48.69%
-  ✓ $9.9M            column_sum     sum of revenue over 3 rows = 9,900,000
-  ✓ 144,300          column_sum     sum of orders over 3 rows = 144,300
-  ✓ $3.3M            column_mean    mean of revenue over 3 rows = 3,300,000
+  ✓ $4.82M           cell           revenue[North America] = 4,820,000 · chance 0%
+  ✓ 48.7%            share          revenue[North America] ÷ sum of revenue = 48.69% · chance 5%
+  ✓ $9.9M            column_sum     sum of revenue over 3 rows = 9,900,000 · chance 10%
+  ✓ 144,300          column_sum     sum of orders over 3 rows = 144,300 · chance 0%
+  ✓ $3.3M            column_mean    mean of revenue over 3 rows = 3,300,000 · chance 17%
   ✗ $71              no cell, sum, difference, or ratio within tolerance
 ```
 
 APAC's real average order value is $55. Every figure must match, to the precision it is written with and never more than 1.5% off, a cell (or a number written in a text cell or header, such as "110 m hurdles"), a column sum or mean, a cell's share of its column, or a row sum; pairwise arithmetic (differences, ratios, percent changes) is opt-in with `derivations="all"`. Rows can be a list of dicts, tuples, a DataFrame, or a DB-API cursor.
 
-**Coincidence** is the number nobody else reports: the share of random figures, drawn between the smallest and largest cell, that this table would also have called grounded. 10% here; about 70% on a 12×5 table at the default tolerance, 99% with pairwise arithmetic on. Read it before trusting a green result. `trace` is a check for small result sets, and it says so. 99 µs on a 3-row table, 10 ms on 2,000 rows. Derivations, options, CLI, and pipeline use: [docs/numbers.md](docs/numbers.md).
+**Chance**, on each tick, is what the tick is worth: the share of wrong versions of that figure, the mistakes `trace` exists to catch (two adjacent digits swapped, 1% to 10% off at the same precision), that this table would also have passed. "$3.3M" written as $3.1M or $3.4M could pass as another mean or sum 17% of the time; "144,300" mistyped never would. On FeTaQA's dev split it is calibrated: binned by predicted chance, the share of the benchmark's own corruptions that pass is within 0.03 of the prediction on average (expected calibration error 0.028 over 518 figures), and where it says under 5% (232 figures), 99.8% of corruptions are caught. `report.chance(result)` for one figure, `report.chance()` for the weakest tick, `report.chances()` for all; computed on request, so `trace` is no slower. It does not cover a correct number from the wrong cell, which always passes. **Coincidence** is the same question for the whole table: the share of random figures, drawn between the smallest and largest cell, that it would call grounded; 10% here, about 70% on a 12×5 table, 99% with pairwise arithmetic on. `trace` is a check for small result sets, and it says so. 99 µs on a 3-row table, 10 ms on 2,000 rows. Derivations, options, CLI, and pipeline use: [docs/numbers.md](docs/numbers.md).
 
 **Measured on real answers** (FeTaQA's held-out test split: 2,003 answers written by people about Wikipedia tables; [protocol](docs/trace-eval-protocol.md), `benchmarks/trace_eval.py`):
 

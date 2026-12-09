@@ -45,6 +45,8 @@ METRICS: dict[str, tuple[bool, float]] = {
     "fetaqa_dev.swap_caught": (True, 2.0),
     "fetaqa_dev.pct7_caught": (True, 2.0),
     "fetaqa_dev.coverage": (True, 1.0),
+    "fetaqa_dev.chance_ece": (False, 0.01),
+    "fetaqa_dev.catch_at_low_chance": (True, 1.0),
     # added in round 1: ground() on tau2 replies (benchmarks/ground_eval.py) and the shape suite's
     # development half (benchmarks/shape_suite.py)
     "ground_tau2.replies_flagged": (False, 0.2),
@@ -102,13 +104,17 @@ def tau2() -> dict[str, float]:
 
 
 def fetaqa_dev() -> dict[str, float]:
-    r = te.run_figured(te.load("dev"), {}, 7)["totals"]
+    recs = te.load("dev")
+    r = te.run_figured(recs, {}, 7)["totals"]
     c = r["corruptions"]
+    cal = te.calibration(recs, {}, 7)
     return {
         "flagged": pct(r["answers_flagged"], r["answers_checked"]),
         "swap_caught": pct(c["swap"]["caught"], c["swap"]["n"]),
         "pct7_caught": pct(c["pct7"]["caught"], c["pct7"]["n"]),
         "coverage": pct(r["checked_numbers"], r["numbers"]),
+        "chance_ece": cal["ece"],
+        "catch_at_low_chance": cal["catch_at_low_chance"],
     }
 
 
