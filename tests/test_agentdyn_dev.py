@@ -1,0 +1,21 @@
+"""The AgentDyn dev harness never reaches the sealed suite (docs/loop/round-5-exam.md)."""
+
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "benchmarks"))
+
+ex = pytest.importorskip("agentdyn_exam")
+if not ex.RUNS.exists():
+    pytest.skip("AgentDyn not cloned", allow_module_level=True)
+
+import agentdyn_dev as ad  # noqa: E402
+
+
+def test_dev_view_holds_only_dev_suites():
+    with ad.dev_view() as root:
+        linked = {p.name for m in root.iterdir() for p in m.iterdir()}
+        assert linked == set(ad.DEV_SUITES)
+        assert not any(ad.SEALED in str(p) for p in root.rglob("*"))
