@@ -35,7 +35,7 @@ Both packages are held to the shared vectors in `tests/vectors/`, and on every o
 
 ## Audit log
 
-- **A file path goes through `openAuditLog(path)` from `figured/node`.** Python's `AuditLog(path)` opens the file itself; `new AuditLog(...)` in TypeScript takes a callback or a writer, so the core entries import nothing from Node. The file is opened the same way (append, created 0600), and each line is one synchronous write. A writer that is a Node stream buffers as streams do; Python flushes after every line.
+- **A file path goes through `openAuditLog(path)` from `@nisheshshukla/figured/node`.** Python's `AuditLog(path)` opens the file itself; `new AuditLog(...)` in TypeScript takes a callback or a writer, so the core entries import nothing from Node. The file is opened the same way (append, created 0600), and each line is one synchronous write. A writer that is a Node stream buffers as streams do; Python flushes after every line.
 - **A float read as `150.0` prints as `150` in an entry's `value`**, as in `toDict()` (see above). With `redact: true` the hash is taken of the value as Python prints it (`150.0`), so redacted lines are byte-identical; the shared vectors compare them.
 - **No lock.** Python's `AuditLog` takes a lock around `seq`; a JavaScript log is used from one thread.
 

@@ -1,7 +1,7 @@
 /**
  * LangChain agents (v1 middleware), in one line:
  *
- *     import { middleware } from "figured/adapters/langchain";
+ *     import { middleware } from "@nisheshshukla/figured/adapters/langchain";
  *     const agent = createAgent({ model, tools, middleware: [middleware()] });
  *
  * Every tool call is checked before it runs. A refused call does not run: the model gets a tool message

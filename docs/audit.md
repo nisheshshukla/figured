@@ -1,6 +1,6 @@
 # Audit log format
 
-`figured.agents.AuditLog` (Python) and `AuditLog` from `figured` (TypeScript) write one JSON object per decision, one per line. Adapters write one for every checked call when given `audit=`; the MCP proxy does with `--audit PATH`. Files are opened for append and created with mode 0600. In TypeScript, `new AuditLog(sink)` takes a callback or anything with `write()` and runs anywhere; a file path goes through `openAuditLog(path, options)` from `figured/node`. Redaction uses a pure-JS SHA-256, so it works in browsers and edge runtimes and hashes exactly as Python does.
+`figured.agents.AuditLog` (Python) and `AuditLog` from `@nisheshshukla/figured` (TypeScript) write one JSON object per decision, one per line. Adapters write one for every checked call when given `audit=`; the MCP proxy does with `--audit PATH`. Files are opened for append and created with mode 0600. In TypeScript, `new AuditLog(sink)` takes a callback or anything with `write()` and runs anywhere; a file path goes through `openAuditLog(path, options)` from `@nisheshshukla/figured/node`. Redaction uses a pure-JS SHA-256, so it works in browsers and edge runtimes and hashes exactly as Python does.
 
 ```json
 {"figured": 1, "ts": "2026-12-08T10:00:00.000Z", "run": "5f0c...", "conversation": "a91e...", "seq": 3,

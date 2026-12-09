@@ -6,13 +6,13 @@
  *     tsc --noEmit --strict --target es2022 --module nodenext --moduleResolution nodenext --skipLibCheck --types node types_check.ts
  */
 import type { Options } from "@anthropic-ai/claude-agent-sdk";
-import { hooks } from "figured/adapters/claude-agent-sdk";
+import { hooks } from "@nisheshshukla/figured/adapters/claude-agent-sdk";
 import { Agent, tool } from "@openai/agents";
-import { protect } from "figured/adapters/openai-agents";
+import { protect } from "@nisheshshukla/figured/adapters/openai-agents";
 import { createAgent, tool as lcTool } from "langchain";
-import { middleware } from "figured/adapters/langchain";
+import { middleware } from "@nisheshshukla/figured/adapters/langchain";
 import { generateText, tool as aiTool, type ToolSet } from "ai";
-import { protectTools, toolApproval } from "figured/adapters/ai-sdk";
+import { protectTools, toolApproval } from "@nisheshshukla/figured/adapters/ai-sdk";
 import { z } from "zod";
 
 const claudeHooks: Options["hooks"] = hooks();

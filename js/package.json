@@ -1,5 +1,5 @@
 {
-  "name": "figured",
+  "name": "@nisheshshukla/figured",
   "version": "0.1.0",
   "description": "Show your work: deterministic checks that trace every number in an LLM answer, and every value an agent passes to a tool, to its source. TypeScript port of the Python library.",
   "license": "MIT",

@@ -1,7 +1,7 @@
 /**
  * OpenAI Agents SDK (`@openai/agents`), in one line:
  *
- *     import { protect } from "figured/adapters/openai-agents";
+ *     import { protect } from "@nisheshshukla/figured/adapters/openai-agents";
  *     protect(agent); // every function tool of the agent, and of the agents it hands off to
  *
  * Each function tool gets a tool input guardrail that checks the call and a tool output guardrail that

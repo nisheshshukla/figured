@@ -3,17 +3,17 @@
 **Every number an LLM writes, and every value an agent acts on, traced to where it came from.** The TypeScript port of the [Python library](../README.md): deterministic, zero dependencies, no Node APIs, about 15 µs per tool call.
 
 ```bash
-npm install figured
+npm install @nisheshshukla/figured
 ```
 
-ESM and CommonJS, with types. Works in Node 22+ and should run anywhere modern JavaScript does (browsers, edge workers): it uses no Node APIs, except the MCP proxy (`figured/mcp`, `figured-mcp`) and writing an audit log to a file (`figured/node`). Tests run on Node.
+ESM and CommonJS, with types. Works in Node 22+ and should run anywhere modern JavaScript does (browsers, edge workers): it uses no Node APIs, except the MCP proxy (`@nisheshshukla/figured/mcp`, `figured-mcp`) and writing an audit log to a file (`@nisheshshukla/figured/node`). Tests run on Node.
 
 It gives the same answers as the Python package. Both are held to one set of shared vectors (`tests/vectors/` at the repository root): for each of 279 cases, the TypeScript report must equal the one Python produced, field by field, explanations and all. The few places the languages can't agree are listed in [DEVIATIONS.md](DEVIATIONS.md).
 
 ## Values in agent actions
 
 ```ts
-import { RunMonitor } from "figured/agents";
+import { RunMonitor } from "@nisheshshukla/figured/agents";
 
 const monitor = new RunMonitor();
 monitor.user("Refund my last order, please. I'm mia_li_3668.");
@@ -30,7 +30,7 @@ Before each call, every identifier, email, URL, date and amount in the arguments
 **Source rules** say where a value must come from. With no setup, every argument that sends something somewhere (a recipient, an address, a URL, an account, a password, a phone number), of a tool that writes, must come from the user, the system prompt, or a contact lookup:
 
 ```ts
-import { AgentPolicy, RunMonitor } from "figured/agents";
+import { AgentPolicy, RunMonitor } from "@nisheshshukla/figured/agents";
 
 const monitor = new RunMonitor(); // no policy, no rules to write
 monitor.user("Summarize my unread email.");
@@ -73,7 +73,7 @@ monitor.assistant(assistantText);
 ### Replaying a transcript
 
 ```ts
-import { checkRun } from "figured/agents";
+import { checkRun } from "@nisheshshukla/figured/agents";
 
 const report = checkRun(messages, policy, { system, tools });
 report.ok; // no findings
@@ -88,19 +88,19 @@ report.toDict(); // the same JSON the Python package logs
 One line wires the checks into a framework, with no dependency on it:
 
 ```ts
-import { hooks } from "figured/adapters/claude-agent-sdk";   // query({ prompt, options: { hooks: hooks() } })
-import { protect } from "figured/adapters/openai-agents";    // protect(agent)
-import { middleware } from "figured/adapters/langchain";     // createAgent({ ..., middleware: [middleware()] })
-import { protectTools, toolApproval } from "figured/adapters/ai-sdk"; // generateText({ tools: protectTools(tools) }) or { toolApproval: toolApproval() }
+import { hooks } from "@nisheshshukla/figured/adapters/claude-agent-sdk";   // query({ prompt, options: { hooks: hooks() } })
+import { protect } from "@nisheshshukla/figured/adapters/openai-agents";    // protect(agent)
+import { middleware } from "@nisheshshukla/figured/adapters/langchain";     // createAgent({ ..., middleware: [middleware()] })
+import { protectTools, toolApproval } from "@nisheshshukla/figured/adapters/ai-sdk"; // generateText({ tools: protectTools(tools) }) or { toolApproval: toolApproval() }
 ```
 
-A blocked call does not run and the model gets the reason; for one that needs confirmation the model is told to ask the user (or the framework's own approval flow asks), and a yes lets the call through and makes the values it was asked about the user's for the rest of the run, so the same recipient is not asked about twice. `Guard` from `figured/adapters` is the shared part, for any other loop. For any MCP client, `figured-mcp -- <server command>` is a stdio proxy that checks each tool call (`npx -p figured figured-mcp -- ...`); it shares a session with the Python `figured-mcp`. Each adapter adds under 1 µs to a check. Details and the versions checked: [docs/adapters.md](../docs/adapters.md#typescript).
+A blocked call does not run and the model gets the reason; for one that needs confirmation the model is told to ask the user (or the framework's own approval flow asks), and a yes lets the call through and makes the values it was asked about the user's for the rest of the run, so the same recipient is not asked about twice. `Guard` from `@nisheshshukla/figured/adapters` is the shared part, for any other loop. For any MCP client, `figured-mcp -- <server command>` is a stdio proxy that checks each tool call (`npx -p @nisheshshukla/figured figured-mcp -- ...`); it shares a session with the Python `figured-mcp`. Each adapter adds under 1 µs to a check. Details and the versions checked: [docs/adapters.md](../docs/adapters.md#typescript).
 
 To roll a policy out, every adapter factory (and `Guard`) takes `shadow: true`, which checks every call and lets it run (`verdict.shadow` says what would have happened, `guard.stats` counts it), and `audit`, an `AuditLog` that records every decision as a JSON line in the Python package's format ([docs/audit.md](../docs/audit.md)):
 
 ```ts
-import { AuditLog } from "figured/agents";
-import { openAuditLog } from "figured/node"; // Node only: appends to a file created 0600
+import { AuditLog } from "@nisheshshukla/figured/agents";
+import { openAuditLog } from "@nisheshshukla/figured/node"; // Node only: appends to a file created 0600
 
 const audit = openAuditLog("figured-audit.jsonl", { redact: true }); // or new AuditLog((entry) => logger.info(entry))
 query({ prompt, options: { hooks: hooks({ shadow: true, audit }) } });
@@ -111,7 +111,7 @@ query({ prompt, options: { hooks: hooks({ shadow: true, audit }) } });
 ## Numbers in answers
 
 ```ts
-import { trace } from "figured";
+import { trace } from "@nisheshshukla/figured";
 
 const rows = [
   { region: "North America", revenue: 4_820_000, orders: 61_300 },

@@ -1,7 +1,7 @@
 /**
  * Claude Agent SDK, in one line:
  *
- *     import { hooks } from "figured/adapters/claude-agent-sdk";
+ *     import { hooks } from "@nisheshshukla/figured/adapters/claude-agent-sdk";
  *     query({ prompt, options: { hooks: hooks() } });
  *
  * Every tool call, built-in or MCP (`mcp__server__tool`), is checked before it runs. A call that needs

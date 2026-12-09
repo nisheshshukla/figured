@@ -4,7 +4,7 @@
 
 ```bash
 pip install figured
-npm install figured   # TypeScript, same checks and same results: js/README.md
+npm install @nisheshshukla/figured   # TypeScript, same checks and same results: js/README.md
 ```
 
 ## Stopping injected values

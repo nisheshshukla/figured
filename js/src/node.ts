@@ -1,9 +1,9 @@
 /// <reference types="node" />
 /**
- * Node-only helpers, kept out of the core entries so "figured" and "figured/agents" import nothing from
+ * Node-only helpers, kept out of the core entries so "@nisheshshukla/figured" and "@nisheshshukla/figured/agents" import nothing from
  * Node and run in browsers and edge runtimes.
  *
- *     import { openAuditLog } from "figured/node";
+ *     import { openAuditLog } from "@nisheshshukla/figured/node";
  *     const log = openAuditLog("figured-audit.jsonl", { redact: true });   // as Python's AuditLog(path)
  *     const guard = new Guard({ audit: log });
  *     ...

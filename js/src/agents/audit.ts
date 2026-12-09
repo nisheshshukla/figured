@@ -2,12 +2,12 @@
  * An audit trail of every decision: which value came from which source, under which rule, and what
  * happened to the call. One JSON object per line, so any log pipeline can read it.
  *
- *     import { AuditLog } from "figured/agents";
+ *     import { AuditLog } from "@nisheshshukla/figured/agents";
  *     const log = new AuditLog((entry) => myLogger.info(entry), { redact: true });
  *     const guard = new Guard({ audit: log });                   // adapters and the MCP proxy (--audit PATH)
  *     log.record("send_email", monitor.beforeCall("send_email", args));   // or by hand
  *
- *     import { openAuditLog } from "figured/node";               // a file, appended, created 0600 (Node only)
+ *     import { openAuditLog } from "@nisheshshukla/figured/node";               // a file, appended, created 0600 (Node only)
  *     const fileLog = openAuditLog("figured-audit.jsonl", { redact: true });
  *
  * Each line (format version 1, the same as the Python package's):
@@ -26,7 +26,7 @@
  * messages alike, so the log shows provenance without holding the addresses and amounts themselves.
  *
  * This module imports nothing from Node, so it runs in browsers and edge runtimes too: the hash is a
- * small pure-JavaScript SHA-256. Writing to a file path is Node only and lives in "figured/node".
+ * small pure-JavaScript SHA-256. Writing to a file path is Node only and lives in "@nisheshshukla/figured/node".
  */
 
 import { dumps, re, str } from "../py.ts";
@@ -52,7 +52,7 @@ export interface AuditEntry {
   findings: FindingDict[];
 }
 
-/** Anything with a write(text) method: a Node stream, a file sink from "figured/node", a buffer. */
+/** Anything with a write(text) method: a Node stream, a file sink from "@nisheshshukla/figured/node", a buffer. */
 export interface AuditWriter {
   write(text: string): unknown;
   close?(): unknown;
@@ -115,7 +115,7 @@ function cpLen(s: string): number {
 
 /**
  * Writes one entry per decision to a callback that receives each entry as an object, or to anything
- * with a write() method (a Node stream; `openAuditLog(path)` from "figured/node" for a file).
+ * with a write() method (a Node stream; `openAuditLog(path)` from "@nisheshshukla/figured/node" for a file).
  */
 export class AuditLog {
   readonly redact: boolean;
@@ -134,7 +134,7 @@ export class AuditLog {
     else if (sink !== null && typeof sink === "object" && typeof sink.write === "function") {
       this.emit = (entry) => void sink.write(dumps(entry, false) + "\n");
     } else if (typeof sink === "string") {
-      throw new TypeError('AuditLog takes a callback or a writer; for a file path use openAuditLog(path) from "figured/node"');
+      throw new TypeError('AuditLog takes a callback or a writer; for a file path use openAuditLog(path) from "@nisheshshukla/figured/node"');
     } else throw new TypeError("AuditLog takes a callback (entry) => void or an object with a write(text) method");
   }
 

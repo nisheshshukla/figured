@@ -1,7 +1,7 @@
 /**
  * Vercel AI SDK (`ai`), in one line, either of two ways:
  *
- *     import { toolApproval, protectTools } from "figured/adapters/ai-sdk";
+ *     import { toolApproval, protectTools } from "@nisheshshukla/figured/adapters/ai-sdk";
  *     generateText({ model, tools, toolApproval: toolApproval(), ... });   // ai 7: the SDK's approvals
  *     generateText({ model, tools: protectTools(tools), ... });            // any version with execute()
  *

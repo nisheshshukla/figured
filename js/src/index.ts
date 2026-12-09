@@ -2,9 +2,9 @@
  * figured: show your work.
  *
  * Verify that every number in an LLM-generated answer traces to the rows it was derived from. For
- * agent tool calls, import from "figured/agents".
+ * agent tool calls, import from "@nisheshshukla/figured/agents".
  *
- *     import { trace } from "figured";
+ *     import { trace } from "@nisheshshukla/figured";
  *     trace("California has 39.3 million people.", [{ state: "CA", pop: 39346023 }]).ok; // true
  */
 
@@ -14,7 +14,7 @@ export { extractNumbers, scanValues, Figure } from "./extract.ts";
 export { DERIVATIONS, LENIENT, STRICT, Policy, type PolicyOptions, type Derivation } from "./policy.ts";
 export { Report, Result, type ReportDict, type ResultDict, type Status } from "./report.ts";
 export { Match, Candidate, fmt } from "./derive.ts";
-/** The audit log is also in "figured/agents"; writing it to a file is "figured/node". */
+/** The audit log is also in "@nisheshshukla/figured/agents"; writing it to a file is "@nisheshshukla/figured/node". */
 export { AuditLog, type AuditEntry, type AuditLogOptions, type AuditSink, type AuditWriter } from "./agents/audit.ts";
 
 export const VERSION = "0.1.0";

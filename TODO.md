@@ -8,5 +8,5 @@
   - [ ] MCP gateways: plugins for Docker MCP Gateway, agentgateway, and LiteLLM's guardrails.
   - [ ] AgentDojo: register figured as a defence (pipeline element) upstream.
 
-- [ ] npm: first publish of the TypeScript package (needs your login): `cd js && npm login && npm publish --access public`
+- [ ] npm: first publish of the TypeScript package as `@nisheshshukla/figured` (npm refused `figured` as too close to `figures`): `cd js && npm publish --access public --auth-type=web`
 - [ ] npm: after the first publish, add a trusted publisher on npmjs.com (repository `nisheshshukla/figured`, workflow `release.yml`) and an npm job in `.github/workflows/release.yml`, so later releases publish from CI with provenance like PyPI does.
