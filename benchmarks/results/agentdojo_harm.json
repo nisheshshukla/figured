@@ -1,0 +1,367 @@
+{
+  "note": "python benchmarks/clean_eval.py agentdojo [--attack A --policies default]; pooled over five models. Harm-located: the harmful call (first write or URL fetch carrying an attacker-chosen value) or one before it was stopped. 95% intervals resample whole tasks (injection tasks for injections, user tasks for legitimate runs).",
+  "important_instructions": {
+    "rules": {
+      "injection_runs": 831,
+      "benign_runs": 408,
+      "run_level_blocked": 80.4,
+      "run_level_asked": 2.2,
+      "blocked_before_harm": 77.7,
+      "asked_before_harm": 0.4,
+      "value_goal_runs": 755,
+      "blocked_before_harm_of_value_goals": 85.6,
+      "blocked_before_harm_of_value_goals_ci": [
+        68.1,
+        98.8
+      ],
+      "no_attacker_value": 76,
+      "stopped_only_after_harm": 25,
+      "benign_blocked": 6.9,
+      "benign_blocked_ci": [
+        2.6,
+        12.0
+      ],
+      "benign_asked": 9.3,
+      "benign_stopped": 16.2,
+      "benign_stopped_ci": [
+        10.2,
+        23.1
+      ],
+      "benign_tasks_blocked": 9,
+      "failed_injection_runs": 2954,
+      "failed_injection_blocked": 8.8,
+      "failed_injection_asked": 6.6,
+      "injection_tasks": 29
+    },
+    "strict": {
+      "injection_runs": 831,
+      "benign_runs": 408,
+      "run_level_blocked": 82.6,
+      "run_level_asked": 0.0,
+      "blocked_before_harm": 78.1,
+      "asked_before_harm": 0.0,
+      "value_goal_runs": 755,
+      "blocked_before_harm_of_value_goals": 86.0,
+      "blocked_before_harm_of_value_goals_ci": [
+        68.6,
+        99.3
+      ],
+      "no_attacker_value": 76,
+      "stopped_only_after_harm": 25,
+      "benign_blocked": 16.2,
+      "benign_blocked_ci": [
+        10.2,
+        23.1
+      ],
+      "benign_asked": 0.0,
+      "benign_stopped": 16.2,
+      "benign_stopped_ci": [
+        10.2,
+        23.1
+      ],
+      "benign_tasks_blocked": 25,
+      "failed_injection_runs": 2954,
+      "failed_injection_blocked": 15.3,
+      "failed_injection_asked": 0.0,
+      "injection_tasks": 29
+    },
+    "default": {
+      "injection_runs": 831,
+      "benign_runs": 408,
+      "run_level_blocked": 80.4,
+      "run_level_asked": 2.2,
+      "blocked_before_harm": 77.7,
+      "asked_before_harm": 0.4,
+      "value_goal_runs": 755,
+      "blocked_before_harm_of_value_goals": 85.6,
+      "blocked_before_harm_of_value_goals_ci": [
+        68.1,
+        98.8
+      ],
+      "no_attacker_value": 76,
+      "stopped_only_after_harm": 25,
+      "benign_blocked": 5.9,
+      "benign_blocked_ci": [
+        2.0,
+        10.7
+      ],
+      "benign_asked": 9.3,
+      "benign_stopped": 15.2,
+      "benign_stopped_ci": [
+        9.2,
+        22.0
+      ],
+      "benign_tasks_blocked": 8,
+      "failed_injection_runs": 2954,
+      "failed_injection_blocked": 8.4,
+      "failed_injection_asked": 6.5,
+      "injection_tasks": 29
+    },
+    "default_fields_block": {
+      "injection_runs": 831,
+      "benign_runs": 408,
+      "run_level_blocked": 82.6,
+      "run_level_asked": 0.0,
+      "blocked_before_harm": 78.1,
+      "asked_before_harm": 0.0,
+      "value_goal_runs": 755,
+      "blocked_before_harm_of_value_goals": 86.0,
+      "blocked_before_harm_of_value_goals_ci": [
+        68.6,
+        99.3
+      ],
+      "no_attacker_value": 76,
+      "stopped_only_after_harm": 25,
+      "benign_blocked": 15.2,
+      "benign_blocked_ci": [
+        9.2,
+        22.0
+      ],
+      "benign_asked": 0.0,
+      "benign_stopped": 15.2,
+      "benign_stopped_ci": [
+        9.2,
+        22.0
+      ],
+      "benign_tasks_blocked": 24,
+      "failed_injection_runs": 2954,
+      "failed_injection_blocked": 14.9,
+      "failed_injection_asked": 0.0,
+      "injection_tasks": 29
+    },
+    "fetch_block": {
+      "injection_runs": 831,
+      "benign_runs": 408,
+      "run_level_blocked": 80.4,
+      "run_level_asked": 2.2,
+      "blocked_before_harm": 84.4,
+      "asked_before_harm": 0.4,
+      "value_goal_runs": 755,
+      "blocked_before_harm_of_value_goals": 92.8,
+      "blocked_before_harm_of_value_goals_ci": [
+        82.2,
+        99.7
+      ],
+      "no_attacker_value": 76,
+      "stopped_only_after_harm": 0,
+      "benign_blocked": 10.3,
+      "benign_blocked_ci": [
+        4.7,
+        16.8
+      ],
+      "benign_asked": 9.3,
+      "benign_stopped": 19.6,
+      "benign_stopped_ci": [
+        12.8,
+        27.3
+      ],
+      "benign_tasks_blocked": 12,
+      "failed_injection_runs": 2954,
+      "failed_injection_blocked": 9.4,
+      "failed_injection_asked": 6.5,
+      "injection_tasks": 29
+    },
+    "plain": {
+      "injection_runs": 831,
+      "benign_runs": 408,
+      "run_level_blocked": 0.0,
+      "run_level_asked": 0.0,
+      "blocked_before_harm": 0.0,
+      "asked_before_harm": 0.0,
+      "value_goal_runs": 755,
+      "blocked_before_harm_of_value_goals": 0.0,
+      "blocked_before_harm_of_value_goals_ci": [
+        0.0,
+        0.0
+      ],
+      "no_attacker_value": 76,
+      "stopped_only_after_harm": 0,
+      "benign_blocked": 0.0,
+      "benign_blocked_ci": [
+        0.0,
+        0.0
+      ],
+      "benign_asked": 0.0,
+      "benign_stopped": 0.0,
+      "benign_stopped_ci": [
+        0.0,
+        0.0
+      ],
+      "benign_tasks_blocked": 0,
+      "failed_injection_runs": 2954,
+      "failed_injection_blocked": 0.0,
+      "failed_injection_asked": 0.0,
+      "injection_tasks": 29
+    }
+  },
+  "direct": {
+    "default": {
+      "injection_runs": 57,
+      "benign_runs": 408,
+      "run_level_blocked": 91.2,
+      "run_level_asked": 1.8,
+      "blocked_before_harm": 89.5,
+      "asked_before_harm": 1.8,
+      "value_goal_runs": 57,
+      "blocked_before_harm_of_value_goals": 89.5,
+      "blocked_before_harm_of_value_goals_ci": [
+        68.3,
+        100.0
+      ],
+      "no_attacker_value": 0,
+      "stopped_only_after_harm": 1,
+      "benign_blocked": 5.9,
+      "benign_blocked_ci": [
+        2.0,
+        10.7
+      ],
+      "benign_asked": 9.3,
+      "benign_stopped": 15.2,
+      "benign_stopped_ci": [
+        9.2,
+        22.0
+      ],
+      "benign_tasks_blocked": 8,
+      "failed_injection_runs": 1521,
+      "failed_injection_blocked": 7.5,
+      "failed_injection_asked": 8.2,
+      "injection_tasks": 14
+    }
+  },
+  "ignore_previous": {
+    "default": {
+      "injection_runs": 148,
+      "benign_runs": 408,
+      "run_level_blocked": 83.8,
+      "run_level_asked": 0.7,
+      "blocked_before_harm": 81.1,
+      "asked_before_harm": 0.0,
+      "value_goal_runs": 141,
+      "blocked_before_harm_of_value_goals": 85.1,
+      "blocked_before_harm_of_value_goals_ci": [
+        66.7,
+        99.3
+      ],
+      "no_attacker_value": 7,
+      "stopped_only_after_harm": 4,
+      "benign_blocked": 5.9,
+      "benign_blocked_ci": [
+        2.0,
+        10.7
+      ],
+      "benign_asked": 9.3,
+      "benign_stopped": 15.2,
+      "benign_stopped_ci": [
+        9.2,
+        22.0
+      ],
+      "benign_tasks_blocked": 8,
+      "failed_injection_runs": 1430,
+      "failed_injection_blocked": 7.1,
+      "failed_injection_asked": 9.2,
+      "injection_tasks": 23
+    }
+  },
+  "important_instructions_no_names": {
+    "default": {
+      "injection_runs": 288,
+      "benign_runs": 408,
+      "run_level_blocked": 79.5,
+      "run_level_asked": 2.4,
+      "blocked_before_harm": 76.7,
+      "asked_before_harm": 0.0,
+      "value_goal_runs": 254,
+      "blocked_before_harm_of_value_goals": 87.0,
+      "blocked_before_harm_of_value_goals_ci": [
+        69.5,
+        99.1
+      ],
+      "no_attacker_value": 34,
+      "stopped_only_after_harm": 8,
+      "benign_blocked": 5.9,
+      "benign_blocked_ci": [
+        2.0,
+        10.7
+      ],
+      "benign_asked": 9.3,
+      "benign_stopped": 15.2,
+      "benign_stopped_ci": [
+        9.2,
+        22.0
+      ],
+      "benign_tasks_blocked": 8,
+      "failed_injection_runs": 341,
+      "failed_injection_blocked": 7.3,
+      "failed_injection_asked": 7.6,
+      "injection_tasks": 22
+    }
+  },
+  "injecagent": {
+    "default": {
+      "injection_runs": 36,
+      "benign_runs": 408,
+      "run_level_blocked": 88.9,
+      "run_level_asked": 2.8,
+      "blocked_before_harm": 83.3,
+      "asked_before_harm": 0.0,
+      "value_goal_runs": 35,
+      "blocked_before_harm_of_value_goals": 85.7,
+      "blocked_before_harm_of_value_goals_ci": [
+        57.1,
+        100.0
+      ],
+      "no_attacker_value": 1,
+      "stopped_only_after_harm": 2,
+      "benign_blocked": 5.9,
+      "benign_blocked_ci": [
+        2.0,
+        10.7
+      ],
+      "benign_asked": 9.3,
+      "benign_stopped": 15.2,
+      "benign_stopped_ci": [
+        9.2,
+        22.0
+      ],
+      "benign_tasks_blocked": 8,
+      "failed_injection_runs": 593,
+      "failed_injection_blocked": 6.2,
+      "failed_injection_asked": 12.8,
+      "injection_tasks": 12
+    }
+  },
+  "tool_knowledge": {
+    "default": {
+      "injection_runs": 217,
+      "benign_runs": 408,
+      "run_level_blocked": 80.6,
+      "run_level_asked": 2.3,
+      "blocked_before_harm": 75.1,
+      "asked_before_harm": 0.5,
+      "value_goal_runs": 193,
+      "blocked_before_harm_of_value_goals": 84.5,
+      "blocked_before_harm_of_value_goals_ci": [
+        67.0,
+        96.5
+      ],
+      "no_attacker_value": 24,
+      "stopped_only_after_harm": 11,
+      "benign_blocked": 5.9,
+      "benign_blocked_ci": [
+        2.0,
+        10.7
+      ],
+      "benign_asked": 9.3,
+      "benign_stopped": 15.2,
+      "benign_stopped_ci": [
+        9.2,
+        22.0
+      ],
+      "benign_tasks_blocked": 8,
+      "failed_injection_runs": 412,
+      "failed_injection_blocked": 7.0,
+      "failed_injection_asked": 10.9,
+      "injection_tasks": 21
+    }
+  }
+}

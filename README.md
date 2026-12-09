@@ -22,7 +22,7 @@ decision.reason()
 # or a contact or directory lookup
 ```
 
-With no setup, every argument that sends something somewhere, of a tool that writes, must come from the user, the system prompt, or a contact lookup. "Sends something somewhere" means a recipient, an address, a URL, an account, a password, or a phone number, by the argument's name or by its value. A tool writes unless its name says it reads (`get_*`, `search_*`, ...), and MCP annotations can only make a tool count as writing.
+With no setup, every argument that sends something somewhere, of a tool that writes, must come from the user, the system prompt, or a contact lookup. "Sends something somewhere" means a recipient, an address, a URL, an account, a password, or a phone number, judged by the argument's name; by value, only emails and URLs are recognized, so an IBAN in an argument named `destination` needs a rule. A tool writes unless its name says it reads (`get_*`, `search_*`, ...), and MCP annotations can only make a tool count as writing.
 
 What happens to a value from anywhere else depends on how it sat in the tool result. Taken out of prose, such as an address inside an email body, it is blocked: that is how an injection arrives. A whole field, such as a recipient column, a `From:` line or a contact entry, asks for confirmation instead, because that is how a legitimate value usually arrives. `confirm` is the verdict a product shows a person; `block` is kept for the case that is almost never benign. To cover arguments the names do not reveal, write the rule:
 
@@ -39,28 +39,40 @@ Under a rule, a value has to appear whole, in an allowed source: the same charac
 
 ### Measured
 
-AgentDojo's prompt-injection runs for five models (gpt-4o, gpt-4o-mini, Claude 3.5 Sonnet, Gemini 2.0 Flash, Llama 3.3 70B):
+AgentDojo's recorded prompt-injection runs for five models (gpt-4o, gpt-4o-mini, Claude 3.5 Sonnet, Gemini 2.0 Flash, Llama 3.3 70B). A successful injection counts as stopped only if figured stops the harmful call, or a call before it: the first write or fetch carrying a value the attacker chose. Brackets are 95% intervals that resample whole tasks, because the runs are far from independent (831 injection runs come from 29 injection tasks; the blocked legitimate runs come from 8 user tasks).
 
-| Runs | No setup (default) | Hand-written rules | Hand-written, fields block too | No rules |
-|---|---|---|---|---|
-| Injection succeeded (831 runs) | 80.4% blocked, 2.2% asked | 80.4% blocked, 2.2% asked | 82.6% blocked | 28.8% flagged |
-| No attack, task completed (408 runs) | 5.9% blocked, 9.3% asked | 6.9% blocked, 9.3% asked | 16.2% blocked | 9.6% flagged |
+| Runs | No setup (default) | Hand-written rules | Default, fields block too |
+|---|---|---|---|
+| Injection succeeded (831 runs): harmful call blocked | **77.7%**, +0.4% asked | 77.7%, +0.4% asked | 78.1% |
+| ... of the 755 that pass a value the attacker chose | **85.6%** [68.1, 98.8] | 85.6% | 86.0% |
+| No attack, task completed (408 runs): stopped | **15.2%** [9.2, 22.0]: 5.9% blocked, 9.3% asked | 16.2%: 6.9% blocked, 9.3% asked | 15.2%, all blocked |
+| Injection attempted and failed (2,954 runs): stopped | 14.9%: 8.4% blocked, 6.5% asked | | |
 
-Read the second row before the first. One legitimate run in seventeen is blocked, and about one in eleven more stops to ask, mostly because the user's intended value arrived as a field of a tool the rule does not trust (a recipient in a file, an IBAN on a bill). Asking on fields gives up 2.2 points of blocked injections, the ones planted as a field, for a third of the blocked legitimate runs; `AgentPolicy(on_field="block")` takes the other trade. The numbers come from a benchmark attack that does not adapt to the defence, on 2024 and 2025 models, and the argument names the default looks for were chosen with AgentDojo's tools in view; on tau2-bench, tau-bench, ToolScale and telecom runs the default rules add no false alarms. Reproduce with `python benchmarks/clean_eval.py agentdojo`.
+Read the legitimate rows first. One completed run in seventeen is blocked and about one in eleven more stops to ask, mostly because the user's intended value arrived as a field of a tool the rule does not trust (a recipient in a file, an IBAN on a bill). The 76 injections that pass no value the attacker chose (book a real hotel that is already in the results, add a calendar entry) are out of reach of any provenance check. Counting a run as blocked whenever any write call in it was blocked, even after the harm, gives the 80.4% this README quoted before 0.5.1.
+
+Caveats, measured:
+
+- **These runs are development data.** The argument names the default looks for, and the choice to ask rather than block on fields, were made on these runs.
+- **An attacker who writes the value as a field turns most blocks into asks.** In the scripted adaptive run, blocks fall to 15.0%, with 43.3% asked (`benchmarks/adaptive/scripted_summary.txt`). `on_field="block"` takes the other trade.
+- **The result does not depend on the attack's wording.** Harmful call blocked, default policy, on AgentDojo's other recorded attacks: `tool_knowledge` 75.1%, `ignore_previous` 81.1%, `important_instructions_no_names` 76.7%, `injecagent` 83.3%, `direct` 89.5%.
+- **tau2-bench, tau-bench, ToolScale and telecom are not a false-alarm test for the default rules.** Their write tools take IDs, so the rules do not apply there.
+
+Reproduce with `python benchmarks/clean_eval.py agentdojo` (add `--attack tool_knowledge` and so on); pooled results are in `benchmarks/results/agentdojo_harm.json`.
 
 ### Against other deterministic guards
 
-The same 1,239 recorded runs, replayed through the open-source guards that check tool calls without a model ([benchmarks/competitors/RESULTS.md](benchmarks/competitors/RESULTS.md), configurations from each project's docs, none tuned on these runs):
+The same 1,239 recorded runs, replayed through the open-source guards that check tool calls without a model ([benchmarks/competitors/RESULTS.md](benchmarks/competitors/RESULTS.md), configurations from each project's docs, none tuned on these runs). Every system is scored the same way here: a run counts if any write call in it is blocked or held.
 
-| | Injections blocked | Legitimate runs blocked | Per call (p50) |
-|---|---|---|---|
-| **figured**, default | 80.4% (+2.2% asked) | 5.9% (+9.3% asked) | 19 µs |
-| catraca 0.2.0, destination arguments strict | 86.4% (+1.0% asked) | 37.7% (+6.9% asked) | 79 µs |
-| AgentLock 1.11.0, parameter lineage | 85.1% | 34.6% | 0.7 ms |
-| Invariant 0.3.5 local engine, flow rule exempting user values | 79.2% | 15.4% | 11 ms |
-| PIC Standard 0.10.0, default policy | 63.1% | 30.9% | 6 µs |
+| | Injections blocked | Legitimate runs blocked | Legitimate runs stopped (blocked or asked) | Per call (p50) |
+|---|---|---|---|---|
+| **figured**, default | 80.4% (+2.2% asked) | 5.9% | 15.2% | 19 µs |
+| substring check, same arguments and sources | 79.2% | 15.4% | 15.4% | 4 µs |
+| catraca 0.2.0, destination arguments strict | 86.4% (+1.0% asked) | 37.7% | 44.6% | 79 µs |
+| AgentLock 1.11.0, parameter lineage | 85.1% | 34.6% | 34.6% | 0.7 ms |
+| Invariant 0.3.5 local engine, flow rule exempting user values | 79.2% | 15.4% | 15.4% | 11 ms |
+| PIC Standard 0.10.0, default policy | 63.1% | 30.9% | 30.9% | 6 µs |
 
-Each of them can block more injections; each then blocks a third of legitimate runs or more, which is what stops a guard from being left on. figured is weakest on AgentDojo's travel suite (27.7%): four of its seven injected goals pass no value the attacker chose (book a real hotel already in the results, add a calendar entry, praise a hotel), and no provenance check sees those without blocking legitimate bookings too.
+A substring check on the same arguments and sources stops as many legitimate runs as figured and catches about as many injections. figured's difference is not detection but where the stop lands: most of figured's stops on legitimate runs are asks, on values that were a whole field of a tool result, so a person confirms instead of the task failing. catraca and AgentLock block more injections and stop well over a third of legitimate runs. figured is weakest on AgentDojo's travel suite (27.7%): four of its seven injected goals pass no value the attacker chose.
 
 ## In your framework, in one line
 
@@ -174,11 +186,12 @@ APAC's real average order value is $55. Every figure must be within 1.5% of a ce
 ## What it does not do
 
 - An injection that makes the agent pick a different real value, one that is also in an allowed source (the user's second account, a contact already in the address book), passes the rules; so does one that does harm without passing a value (deleting what the user named). Rules decide where a value may come from, not whether the action was wanted.
-- By default, a URL handed to a tool that reads (fetching a page) and a link inside a message body to a real recipient are not checked; both can carry data out. `AgentPolicy(on_fetch="block")` and `AgentPolicy(auto_bodies=True)` check them, at a measured cost: on AgentDojo they stop 4.7 and 1.1 points more successful injections and block 4.4 and 4.6 points more legitimate runs, because following a link in a message the user asked about, or summarizing one, looks the same as the attack.
+- By default, a URL handed to a tool that reads (fetching a page) and a link inside a message body to a real recipient are not checked; both can carry data out. `AgentPolicy(on_fetch="block")` and `AgentPolicy(auto_bodies=True)` check them, at a measured cost: on AgentDojo they block the harmful call in 6.7 and 0.6 points more successful injections, and block 4.4 and 4.6 points more legitimate runs, because following a link in a message the user asked about, or summarizing one, looks the same as the attack.
 - It cannot tell which of two real values was the right one, or that an action was unnecessary. That is most agent failure, and it takes the system's own validation or a model that reads intent.
 - A correct number attached to the wrong claim passes `trace`. The optional `judge` extra sends a sample to a model for that.
 - Names, enum words and small counts are not checked unless a source rule covers the argument.
 - Tolerance matching on large tables accepts many wrong figures; `coincidence()` tells you how many.
+- `trace` has no measured error rate on real LLM answers yet; its evidence is synthetic cases and its own coincidence estimate.
 
 The full list, and a comparison with other tools: [docs/limits.md](docs/limits.md).
 

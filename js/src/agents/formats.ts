@@ -159,7 +159,9 @@ function one(m: Dict, names: Map<string, string>, out: [string, Dict][], keyOrde
       return;
     }
     const resultId = get(m, "tool_call_id") || get(m, "toolUseId") || get(m, "id");
-    const name = str(get(m, "name") || (names.get(str(resultId || "")) ?? "tool"));
+    const own = get(m, "tool_call"); // AgentDojo: the result carries its call, whose id may be empty
+    const ownName = isPlainObject(own) ? toolCall(own, false).name : null;
+    const name = str(get(m, "name") || ownName || (names.get(str(resultId || "")) ?? "tool"));
     out.push(["result", { name, output: text(content), id: resultId }]);
   } else if (r === "user") {
     const blocks: unknown[] | null = Array.isArray(content) ? content : null;

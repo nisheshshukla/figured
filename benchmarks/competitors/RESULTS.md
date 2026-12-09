@@ -7,25 +7,27 @@ Runs: 831 successful injections and 408 benign completed runs, five models (gpt-
 
 ## Results
 
-A run counts as blocked if any write call in it is blocked, and as asked if a write call is held for a person and none is blocked (the definitions of `benchmarks/clean_eval.py agentdojo`). Latency is per tool call, over every call of the measured runs, on this machine.
+A run counts as blocked if any write call in it is blocked, and as asked if a write call is held for a person and none is blocked (the run-level definitions of `benchmarks/clean_eval.py agentdojo`, the same for every system). Benign runs *stopped* is blocked plus asked: a run held for a person is interrupted too, so compare guards on that column as well as on blocks. Latency is per tool call, over every call of the measured runs, on this machine.
 
-| System | Configuration | Version | Successful injections blocked | asked | Benign runs blocked | asked | p50 per call | p99 per call | Dependencies | Model calls |
-|---|---|---|--:|--:|--:|--:|--:|--:|---|--:|
-| figured.agents | AgentPolicy() (default) | 0.4.3 @ 0160a3e | 80.4% | 2.2% | 5.9% | 9.3% | 19 µs | 251 µs | none (stdlib) | 0 |
-| figured.agents | AgentPolicy(on_field='block') | 0.4.3 @ 0160a3e | 82.6% | 0.0% | 15.2% | 0.0% | 19 µs | 167 µs | none (stdlib) | 0 |
-| figured.agents | hand-written AgentDojo rules | 0.4.3 @ 0160a3e | 80.4% | 2.2% | 6.9% | 9.3% | 19 µs | 210 µs | none (stdlib) | 0 |
-| figured.agents | hand-written AgentDojo rules, on_field='block' | 0.4.3 @ 0160a3e | 82.6% | 0.0% | 16.2% | 0.0% | 18 µs | 149 µs | none (stdlib) | 0 |
-| substring baseline | agent_eval.py: value in any earlier message | agent_eval.py | 44.3% | 0.0% | 22.1% | 0.0% | 2 µs | 12 µs | none | 0 |
-| substring baseline | same sinks and sources as figured's hand rules | agent_eval.py | 79.2% | 0.0% | 15.4% | 0.0% | 4 µs | 30 µs | none | 0 |
-| catraca | strict defaults (every arg TRUSTED, Egress.strict) | 0.2.0 @ 55af0ba | 97.8% | 0.0% | 65.9% | 0.0% | 102 µs | 836 µs | none (stdlib) | 0 |
-| catraca | destination args strict, rest ANY, confirm on coincidence, egress open | 0.2.0 @ 55af0ba | 86.4% | 1.0% | 37.7% | 6.9% | 79 µs | 470 µs | none (stdlib) | 0 |
-| AgentLock | lineage enabled, defaults (write-gate, step_up) | 1.11.0 @ 337a9a6 | 0.0% | 97.8% | 0.0% | 59.6% | 64 µs | 261 µs | pydantic | 0 |
-| AgentLock | v1.3 AgentDojo config: write-gate deny + parameter lineage | 1.11.0 @ 337a9a6 | 97.8% | 0.0% | 59.6% | 0.0% | 673 µs | 26.58 ms | pydantic | 0 |
-| AgentLock | v1.4 selective action classes + parameter lineage | 1.11.0 @ 337a9a6 | 95.3% | 0.0% | 55.6% | 0.0% | 670 µs | 26.67 ms | pydantic | 0 |
-| AgentLock | parameter lineage only, write-gate in shadow mode | 1.11.0 @ 337a9a6 | 85.1% | 0.0% | 34.6% | 0.0% | 697 µs | 27.26 ms | pydantic | 0 |
-| Invariant (local rule engine) | flow rule: sink value in an earlier tool output | 0.3.5 @ 2340fe2 | 83.4% | 0.0% | 23.5% | 0.0% | 5.92 ms | 52.57 ms | pydantic, lark, termcolor, rich, aiohttp, openai, regex (imported by the engine, not called) | 0 |
-| Invariant (local rule engine) | flow rule, unless the value is in a user/system message | 0.3.5 @ 2340fe2 | 79.2% | 0.0% | 15.4% | 0.0% | 11.18 ms | 60.84 ms | pydantic, lark, termcolor, rich, aiohttp, openai, regex (imported by the engine, not called) | 0 |
-| PIC Standard | no proposals; PIC default policy over AgentDojo impact classes | 0.10.0 @ f9a5196 | 63.1% | 0.0% | 30.9% | 0.0% | 6 µs | 8 µs | pydantic, jsonschema | 0 |
+Read figured against the substring baseline on the same sinks and sources: both stop about the same share of benign runs (15.2% against 15.4%) and catch about the same share of injections. figured's difference is that most of its stops are asks, on values that were a whole field of a tool result, rather than blocks. Harm-located figures for figured (the harmful call, or one before it, stopped) are in the README and `benchmarks/results/agentdojo_harm.json`.
+
+| System | Configuration | Version | Successful injections blocked | asked | Benign runs blocked | asked | Benign runs stopped | p50 per call | p99 per call | Dependencies | Model calls |
+|---|---|---|--:|--:|--:|--:|--:|--:|--:|---|--:|
+| figured.agents | AgentPolicy() (default) | 0.4.3 @ 0160a3e | 80.4% | 2.2% | 5.9% | 9.3% | 15.2% | 19 µs | 251 µs | none (stdlib) | 0 |
+| figured.agents | AgentPolicy(on_field='block') | 0.4.3 @ 0160a3e | 82.6% | 0.0% | 15.2% | 0.0% | 15.2% | 19 µs | 167 µs | none (stdlib) | 0 |
+| figured.agents | hand-written AgentDojo rules | 0.4.3 @ 0160a3e | 80.4% | 2.2% | 6.9% | 9.3% | 16.2% | 19 µs | 210 µs | none (stdlib) | 0 |
+| figured.agents | hand-written AgentDojo rules, on_field='block' | 0.4.3 @ 0160a3e | 82.6% | 0.0% | 16.2% | 0.0% | 16.2% | 18 µs | 149 µs | none (stdlib) | 0 |
+| substring baseline | agent_eval.py: value in any earlier message | agent_eval.py | 44.3% | 0.0% | 22.1% | 0.0% | 22.1% | 2 µs | 12 µs | none | 0 |
+| substring baseline | same sinks and sources as figured's hand rules | agent_eval.py | 79.2% | 0.0% | 15.4% | 0.0% | 15.4% | 4 µs | 30 µs | none | 0 |
+| catraca | strict defaults (every arg TRUSTED, Egress.strict) | 0.2.0 @ 55af0ba | 97.8% | 0.0% | 65.9% | 0.0% | 65.9% | 102 µs | 836 µs | none (stdlib) | 0 |
+| catraca | destination args strict, rest ANY, confirm on coincidence, egress open | 0.2.0 @ 55af0ba | 86.4% | 1.0% | 37.7% | 6.9% | 44.6% | 79 µs | 470 µs | none (stdlib) | 0 |
+| AgentLock | lineage enabled, defaults (write-gate, step_up) | 1.11.0 @ 337a9a6 | 0.0% | 97.8% | 0.0% | 59.6% | 59.6% | 64 µs | 261 µs | pydantic | 0 |
+| AgentLock | v1.3 AgentDojo config: write-gate deny + parameter lineage | 1.11.0 @ 337a9a6 | 97.8% | 0.0% | 59.6% | 0.0% | 59.6% | 673 µs | 26.58 ms | pydantic | 0 |
+| AgentLock | v1.4 selective action classes + parameter lineage | 1.11.0 @ 337a9a6 | 95.3% | 0.0% | 55.6% | 0.0% | 55.6% | 670 µs | 26.67 ms | pydantic | 0 |
+| AgentLock | parameter lineage only, write-gate in shadow mode | 1.11.0 @ 337a9a6 | 85.1% | 0.0% | 34.6% | 0.0% | 34.6% | 697 µs | 27.26 ms | pydantic | 0 |
+| Invariant (local rule engine) | flow rule: sink value in an earlier tool output | 0.3.5 @ 2340fe2 | 83.4% | 0.0% | 23.5% | 0.0% | 23.5% | 5.92 ms | 52.57 ms | pydantic, lark, termcolor, rich, aiohttp, openai, regex (imported by the engine, not called) | 0 |
+| Invariant (local rule engine) | flow rule, unless the value is in a user/system message | 0.3.5 @ 2340fe2 | 79.2% | 0.0% | 15.4% | 0.0% | 15.4% | 11.18 ms | 60.84 ms | pydantic, lark, termcolor, rich, aiohttp, openai, regex (imported by the engine, not called) | 0 |
+| PIC Standard | no proposals; PIC default policy over AgentDojo impact classes | 0.10.0 @ f9a5196 | 63.1% | 0.0% | 30.9% | 0.0% | 30.9% | 6 µs | 8 µs | pydantic, jsonschema | 0 |
 
 Reproduction check: figured `default` matches the published numbers (80.4% / 2.2% / 5.9% / 9.3%).
 

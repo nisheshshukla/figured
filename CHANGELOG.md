@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Measured honestly
+
+- AgentDojo is now scored harm-located: a successful injection counts as stopped only if the harmful call (the first write or fetch carrying a value the attacker chose), or a call before it, was stopped. The default blocks the harmful call in 77.7% of successful injections, and in 85.6% of the 755 that pass a value the attacker chose; the 80.4% quoted before counted any blocked write in the run, even after the harm. Legitimate runs are unchanged: 5.9% blocked, 9.3% asked. `clean_eval.py agentdojo` prints both scores, 95% intervals that resample whole tasks, and takes `--attack` to score AgentDojo's other recorded attacks (75.1% to 89.5% of harmful calls blocked); pooled results in `benchmarks/results/agentdojo_harm.json`.
+- `on_fetch="block"` blocks the harmful call in 6.7 points more successful injections (4.7 counted before) and `auto_bodies=True` in 0.6 points more (1.1 before), for the same 4.4 and 4.6 points more blocked legitimate runs.
+- README and `benchmarks/competitors/RESULTS.md`: a "stopped (blocked or asked)" column; a substring check on the same arguments stops as many legitimate runs as figured (15.4% against 15.2%), and the README now says so. The AgentDojo runs are labeled development data; the field-shaped adaptive result (15.0% blocked, 43.3% asked), the by-value limit (emails and URLs only), the tool-name trust and the absence of a `trace` accuracy benchmark are stated; "no false alarms" on tau2-bench and the others is replaced by the fact that the default rules do not apply there.
+- `docs/review-0.5.0.md`: an independent review of accuracy, benchmarks and the landscape, with the roadmap this release starts.
+
+### Fixed
+
+- Transcripts in AgentDojo's format with empty call ids (its Gemini and Llama runs) named every tool result `tool:tool`; the result's own `tool_call` now names it, so refusal reasons, audit logs and `tool:<name>` rules see the real tool. Python and TypeScript. On AgentDojo it changes only asks on failed-injection runs (6.8% to 6.5%).
+
 ## 0.5.0
 
 ### Compared

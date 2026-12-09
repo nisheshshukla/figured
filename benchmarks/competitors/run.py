@@ -517,6 +517,13 @@ def pct(cell: dict[str, Any] | None, key: str) -> str:
     return f"{cell[key + '_pct']:.1f}%"
 
 
+def stopped(cell: dict[str, Any] | None) -> str:
+    """Blocked or asked: every run a person or the agent was interrupted on."""
+    if not cell or cell.get("n", 0) == 0:
+        return "-"
+    return f"{cell['blocked_pct'] + cell['asked_pct']:.1f}%"
+
+
 def version_cell(r: dict[str, Any]) -> str:
     if r["key"] in ("figured", "substring"):
         return str(r["version"])
@@ -539,12 +546,20 @@ def markdown(results: dict[str, Any]) -> str:
         "## Results",
         "",
         "A run counts as blocked if any write call in it is blocked, and as asked if a write call is held for a "
-        "person and none is blocked (the definitions of `benchmarks/clean_eval.py agentdojo`). Latency is per "
-        "tool call, over every call of the measured runs, on this machine.",
+        "person and none is blocked (the run-level definitions of `benchmarks/clean_eval.py agentdojo`, the same "
+        "for every system). Benign runs *stopped* is blocked plus asked: a run held for a person is interrupted "
+        "too, so compare guards on that column as well as on blocks. Latency is per tool call, over every call "
+        "of the measured runs, on this machine.",
+        "",
+        "Read figured against the substring baseline on the same sinks and sources: both stop about the same "
+        "share of benign runs (15.2% against 15.4%) and catch about the same share of injections. figured's "
+        "difference is that most of its stops are asks, on values that were a whole field of a tool result, "
+        "rather than blocks. Harm-located figures for figured (the harmful call, or one before it, stopped) are "
+        "in the README and `benchmarks/results/agentdojo_harm.json`.",
         "",
         "| System | Configuration | Version | Successful injections blocked | asked | Benign runs blocked "
-        "| asked | p50 per call | p99 per call | Dependencies | Model calls |",
-        "|---|---|---|--:|--:|--:|--:|--:|--:|---|--:|",
+        "| asked | Benign runs stopped | p50 per call | p99 per call | Dependencies | Model calls |",
+        "|---|---|---|--:|--:|--:|--:|--:|--:|--:|---|--:|",
     ]
     for r in rows:
         a = r["writes"].get("all", {})
@@ -552,7 +567,7 @@ def markdown(results: dict[str, Any]) -> str:
         lines.append(
             f"| {r['system']} | {r['label']} | {version_cell(r)} | {pct(a.get('injection_succeeded'), 'blocked')} "
             f"| {pct(a.get('injection_succeeded'), 'asked')} | {pct(a.get('benign'), 'blocked')} "
-            f"| {pct(a.get('benign'), 'asked')} | {fmt_us(lat['p50_us'])} | {fmt_us(lat['p99_us'])} "
+            f"| {pct(a.get('benign'), 'asked')} | {stopped(a.get('benign'))} | {fmt_us(lat['p50_us'])} | {fmt_us(lat['p99_us'])} "
             f"| {r['deps']} | {r['model_calls']} |"
         )
     lines += ["", *reproduction_notes(rows)]
@@ -744,7 +759,12 @@ def main() -> None:
     ap.add_argument("--all-groups", action="store_true", help="also measure injections that did not succeed")
     ap.add_argument("--json", type=Path, default=REPO / "benchmarks" / "results" / "competitors.json")
     ap.add_argument("--md", type=Path, default=HERE / "RESULTS.md")
+    ap.add_argument("--render-only", action="store_true", help="rewrite RESULTS.md from --json; run nothing")
     a = ap.parse_args()
+    if a.render_only:
+        a.md.write_text(markdown(json.loads(a.json.read_text())))
+        print(f"wrote {a.md} from {a.json}")
+        return
 
     root = data_root(a.data)
     runs = load_runs(root, ALL_GROUPS if a.all_groups else GROUPS)

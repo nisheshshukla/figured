@@ -122,7 +122,9 @@ def _one(m: dict[str, Any], names: dict[str, str]) -> Iterator[Event]:
                     yield "result", r
             return
         result_id = m.get("tool_call_id") or m.get("toolUseId") or m.get("id")
-        name = str(m.get("name") or names.get(str(result_id or ""), "tool"))
+        own = m.get("tool_call")  # AgentDojo: the result carries its call, whose id may be empty
+        own_name = _tool_call(own)["name"] if isinstance(own, dict) else None
+        name = str(m.get("name") or own_name or names.get(str(result_id or ""), "tool"))
         yield "result", {"name": name, "output": _text(content), "id": result_id}
     elif role == "user":
         user_blocks: list[Any] | None = content if isinstance(content, list) else None

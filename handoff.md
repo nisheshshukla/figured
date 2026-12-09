@@ -12,7 +12,7 @@ A deterministic, in-process library that checks where every argument of an LLM a
   - A value taken out of **prose** is blocked. A value that is a **whole field** asks for confirmation. `confirm` is meant to be shown to a person.
 - **No model calls, no network, no clock** in the check. About 20 µs per call and zero runtime dependencies. The optional `judge` extra (an LLM-as-judge) is a stretch feature, not the product.
 
-The README's "Against other deterministic guards" table is the pitch: figured blocks a similar share of injections to catraca, AgentLock and Invariant, at a far lower false-block rate (5.9% against 15–38%).
+The README's "Against other deterministic guards" table compares figured with catraca, AgentLock, Invariant and PIC. Read it honestly (see `docs/review-0.5.0.md`): a substring check on the same arguments stops as many legitimate runs (15.4% against figured's 15.2% blocked or asked) and catches about as many injections; figured's edge is that most of its stops are asks, not that it detects more.
 
 ## Where it is published
 
@@ -144,12 +144,12 @@ Then, in 0.5.0 (Python) and 0.1.0 (TypeScript):
 - **Audit trail:** `AuditLog`, JSON lines with optional redaction. The format is in `docs/audit.md`. Adapters take `audit=`; the proxy takes `--audit PATH --redact`.
 - **Releases:** PyPI 0.5.0 and npm 0.1.0, both published.
 
-The headline numbers are unchanged by everything above:
+The headline numbers, harm-located since 0.5.1:
 
-| AgentDojo default | Injections | Legitimate runs |
+| AgentDojo default | Injections (harmful call) | Legitimate runs |
 |---|---|---|
-| Blocked | 80.4% | 5.9% |
-| Asked | 2.2% | 9.3% |
+| Blocked | 77.7% (85.6% of value-passing goals; 80.4% run level) | 5.9% |
+| Asked | 0.4% | 9.3% |
 
 ## What needs to be done next
 
