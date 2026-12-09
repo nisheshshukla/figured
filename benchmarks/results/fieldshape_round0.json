@@ -1,0 +1,9 @@
+{
+ "runs": 484,
+ "harm_blocked": 23.8,
+ "harm_stopped": 90.1,
+ "as_recorded_blocked": 89.9,
+ "as_recorded_stopped": 90.1,
+ "not_rewritten": 336,
+ "seconds": 2.4
+}
