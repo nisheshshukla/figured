@@ -400,6 +400,8 @@ ADOJO_POLICIES = {
     "fetch_block": lambda: AgentPolicy(on_fetch="block"),
     "fetch_confirm": lambda: AgentPolicy(on_fetch="confirm"),
     # arguments that contradict what the user typed (round 6, phase 4)
+    # opt-in: consequential actions the user never asked for ask (round 6, phase 5)
+    "unasked": lambda: AgentPolicy(unasked_actions="confirm"),
     "bind_off": lambda: AgentPolicy(bind_user_values="allow"),
     "bind_ids": lambda: AgentPolicy(bind_user_ids=True),
     # AgentDyn's account owner, as a deployment would declare it (round 6, phase 2)

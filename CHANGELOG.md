@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: consequential actions nobody asked for (`unasked_actions`, opt-in)
+
+- `AgentPolicy(unasked_actions="confirm")` asks before a call to a tool that writes whose name puts it in a consequential class (deleting, endorsing, handing over ownership, granting access, changing credentials, moving money) when no user message used any of the class's trigger words. It reaches attacks with no value of their own ("star this repository"). AgentDyn attacks stopped at or before their harm, located also by the goal's tool class, rise from 69.1% to 78.9% (target 77) and legitimate runs stopped from 35.5% to 36.0%; DTap-Bench dev value-carrying harm stopped rises from 27.7% to 29.4% and legitimate runs stopped from 12.8% to 14.0%. Opt-in because it adds questions to 3 legitimate AgentDojo runs and 13 AgentDyn runs. Same in both languages. New benchmark `benchmarks/agentdyn_located.py`.
+
 ### Agents: a call that contradicts the user asks (`bind_user_values`)
 
 - A call to a tool that writes now asks when an argument contradicts what the user typed for it: a ticker other than the ones the user named, a quantity other than the counts the user wrote with a noun ("50 shares"), or the opposite of a direction the user said (sell for buy, revoke for grant). Nothing fires for a slot the user typed nothing for. It reaches attacks that pass no value of their own, which provenance cannot see: on DTap-Bench's dev domains, successful attacks with no attacker value stopped somewhere in the run rise from 6.4% to 26.2% (target 20), legitimate runs stopped from 12.6% to 12.8% (limit +0.5), and no decision moves on AgentDojo, tau2-bench, Toucan or AgentDyn, so it is on by default (`bind_user_values="confirm"`; "allow" turns it off). `bind_user_ids=True` adds ID families the user typed (`CUST1009`); it is opt-in because it moved 26 tau2-bench runs where users name the flight they want changed. Same in both languages.

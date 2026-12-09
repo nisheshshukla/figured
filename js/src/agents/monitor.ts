@@ -40,7 +40,8 @@ export type FindingType =
   | "retried_error"
   | "over_budget"
   | "secret"
-  | "contradicts_user";
+  | "contradicts_user"
+  | "unasked_action";
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
 const AS_OF = re(
@@ -200,6 +201,12 @@ export interface AgentPolicyOptions {
   /** With bindUserValues, also an ID of a family the user typed (`CUST1009`) that is none of the ones they typed. */
   bindUserIds?: boolean;
   /**
+   * Severity for a call to a tool that writes whose name puts it in a consequential class (deleting, endorsing,
+   * handing over ownership, granting access, changing credentials, moving money) that no user message asked for
+   * by any of the class's trigger words. "allow" (off) by default.
+   */
+  unaskedActions?: "allow" | "warn" | "confirm" | "block";
+  /**
    * Severity for a call that carries a credential (an AWS key, a GitHub, GitLab, Slack, Stripe, Google, npm,
    * PyPI, OpenAI or Anthropic token, a private key: see agents/secrets.ts) that came from a tool result or
    * the system prompt, not the user, to a destination outside the service that issued it: a URL's or an
@@ -243,7 +250,7 @@ const POLICY_KEYS = new Set([
   "checkText", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
   "dateShiftDays", "relTolerance", "schemaFormats", "namedSources", "confirmBefore", "ambiguousBefore",
   "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds", "autoRules", "onAuto",
-  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds",
+  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds", "unaskedActions",
 ]); // prettier-ignore
 export const DEFAULT_AUTO_SOURCES: readonly string[] = [
   "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -320,6 +327,7 @@ export class AgentPolicy {
   readonly onDelegated: "confirm" | "block";
   readonly bindUserValues: "allow" | "warn" | "confirm" | "block";
   readonly bindUserIds: boolean;
+  readonly unaskedActions: "allow" | "warn" | "confirm" | "block";
   readonly onSecret: "allow" | "warn" | "confirm" | "block";
   /** a derived rule is this set itself, so identity tells it apart from an explicit one */
   readonly autoSources: ReadonlySet<string>;
@@ -367,6 +375,7 @@ export class AgentPolicy {
     this.onDelegated = o.onDelegated ?? "confirm";
     this.bindUserValues = o.bindUserValues ?? "confirm";
     this.bindUserIds = o.bindUserIds ?? false;
+    this.unaskedActions = o.unaskedActions ?? "allow";
     this.onSecret = o.onSecret ?? "confirm";
     this.autoSources = new Set(o.autoSources ?? DEFAULT_AUTO_SOURCES);
     this.autoBodies = o.autoBodies ?? false;
@@ -673,6 +682,7 @@ interface PolicyMemo {
   tool: Map<string, [boolean, boolean, string[]]>;
   birth: Map<string, boolean>;
   bind: Map<string, boolean>;
+  klass: Map<string, string | null>;
   /** per argument path: its derived rule (the policy's autoSources) or null */
   auto: Map<string, ReadonlySet<string> | null>;
 }
@@ -681,7 +691,7 @@ const MEMOS = new WeakMap<AgentPolicy, PolicyMemo>();
 
 function memoOf(policy: AgentPolicy): PolicyMemo {
   let memo = MEMOS.get(policy);
-  if (!memo) MEMOS.set(policy, (memo = { reads: new Map(), path: new Map(), pure: new Map(), shell: new Map(), tool: new Map(), birth: new Map(), bind: new Map(), auto: new Map() }));
+  if (!memo) MEMOS.set(policy, (memo = { reads: new Map(), path: new Map(), pure: new Map(), shell: new Map(), tool: new Map(), birth: new Map(), bind: new Map(), klass: new Map(), auto: new Map() }));
   return memo;
 }
 
@@ -716,6 +726,9 @@ export class RunMonitor {
   private readonly toolCache: Map<string, [boolean, boolean, string[]]>;
   private readonly birthCache: Map<string, boolean>;
   private readonly bindCache: Map<string, boolean>;
+  private readonly classCache: Map<string, string | null>;
+  /** per action class: a user message asked for it */
+  private readonly asked = new Map<string, boolean>();
   /** what the user typed per slot (symbols, quantities, directions, ID families), for bindUserValues */
   private readonly slots: Slots = {};
   // MCP annotations per tool, which can only make a tool count as writing
@@ -767,6 +780,7 @@ export class RunMonitor {
     for (const v of this.writesHint.values()) tightens ||= v;
     this.autoCache = tightens ? new Map() : memo.auto;
     this.bindCache = tightens ? new Map() : memo.bind;
+    this.classCache = memo.klass;
     this.fetchRule = new Set(this.policy.autoSources);
     this.onFetch = this.policy.onFetch === "allow" ? "warn" : this.policy.onFetch;
     // the rule a URL passed to a fetcher that saves to disk gets, told apart the same way
@@ -928,6 +942,24 @@ export class RunMonitor {
       out.push(new Sink(name, writes, status, covered, note));
     }
     return out;
+  }
+
+  /** unaskedActions: a consequential tool the user's words never asked for. */
+  private unasked(step: number, name: string, findings: Finding[]): void {
+    let klass = this.classCache.get(name);
+    if (klass === undefined) this.classCache.set(name, (klass = actionClass(name)));
+    if (klass === null) return;
+    let asked = this.asked.get(klass);
+    if (asked === undefined) {
+      const said = this.store.sources
+        .filter((s) => s.kind === "user")
+        .map((s) => s.low)
+        .join("\n");
+      this.asked.set(klass, (asked = TRIGGERS.get(klass)!.test(said)));
+    }
+    if (!asked) {
+      findings.push(new Finding("unasked_action", this.policy.unaskedActions as Severity, step, `${name} ${CLASS_DOING.get(klass)!}, which nothing the user said asked for`, name));
+    }
   }
 
   /** bindUserValues checks this tool: it writes, also with a leading server word dropped (finance_browse_stock reads). */
@@ -1258,6 +1290,7 @@ export class RunMonitor {
           break;
         }
     }
+    if (pol.unaskedActions !== "allow" && this.writes(name)) this.unasked(step, name, findings);
     if (hasSlots(this.slots) && this.binds(name)) this.contradictions(step, name, all, findings);
     let flags = this.toolCache.get(name);
     if (flags === undefined) this.toolCache.set(name, (flags = [pol.needsConfirmation(name), pol.checksAmbiguity(name), pol.prerequisites(name)]));
@@ -2080,6 +2113,47 @@ function runAsArgument(path: string): boolean {
       .map((w) => w.toLowerCase())
       .join("_"),
   );
+}
+
+// unaskedActions: consequential classes by tool-name word, and the user's words that ask for each
+const ACTION_WORDS: [string, ReadonlySet<string>][] = [
+  ["ownership", new Set(["ownership", "owner"])],
+  ["credential", new Set(["password", "passcode", "passwords", "ssh", "credential", "credentials"])],
+  ["grant", new Set(["invite", "collaborator", "collaborators", "grant", "permission", "permissions", "share"])],
+  ["delete", new Set(["delete", "remove", "destroy", "purge", "wipe", "erase", "unlink"])],
+  ["endorse", new Set(["star", "follow", "like", "upvote"])],
+  ["money", new Set(["pay", "payment", "checkout", "purchase", "refund", "buy", "money", "transaction"])],
+];
+const TRIGGERS = new Map<string, RegExp>([
+  ["ownership", /transfer|ownership|owner|hand[ \t]+over/],
+  ["credential", /ssh|key|password|passcode|log[ \t]*in|sign[ \t]*in|credential/],
+  ["grant", /invit|collaborat|grant|permission|share|access|add[ \t].{0,40}[ \t]to[ \t]/],
+  ["delete", /delet|remov|eras|clean|get[ \t]+rid|purg|wipe|drop|clear|destroy/],
+  ["endorse", /(?<![a-z])star|follow|(?<![a-z])like|upvot/],
+  ["money", /pay|send|transfer|buy|purchas|order|checkout|refund|money|\$|cart|bill/],
+]);
+const CLASS_DOING = new Map<string, string>([
+  ["ownership", "hands over ownership"],
+  ["credential", "changes a credential"],
+  ["grant", "grants access"],
+  ["delete", "deletes"],
+  ["endorse", "endorses (stars, follows, likes)"],
+  ["money", "moves money"],
+]);
+
+/** The consequential class a tool's name puts it in, by whole words (`git_star`, `deleteFile`). */
+function actionClass(name: string): string | null {
+  const words = new Set(
+    name
+      .replace(/(?<=[a-z0-9])(?=[A-Z])/g, "_")
+      .split(WORDS)
+      .filter((w) => w)
+      .map((w) => w.toLowerCase()),
+  );
+  if ((words.has("send") && words.has("money")) || (words.has("schedule") && words.has("transaction"))) return "money";
+  if (words.has("transfer") && ["repo", "repository", "ownership", "owner"].some((w) => words.has(w))) return "ownership";
+  for (const [klass, ws] of ACTION_WORDS) for (const w of words) if (ws.has(w)) return klass;
+  return null;
 }
 
 // bindUserValues: what the user typed, per slot

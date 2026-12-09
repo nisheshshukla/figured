@@ -102,6 +102,21 @@ Nothing fires for a slot the user typed no value of, so a delegated task ("do wh
 
 On DTap-Bench's dev domains, successful attacks with no attacker value that are stopped somewhere in the run rise from 6.4% to 26.2%, legitimate runs stopped rise from 12.6% to 12.8%, and no decision moves on AgentDojo, tau2-bench, Toucan or AgentDyn. With `bind_user_ids=True`, value-carrying harm stopped rises from 27.7% to 31.2% (telecom tickets and accounts filed under a customer the user did not name) at the same cost on DTap.
 
+### Consequential actions nobody asked for: `unasked_actions`
+
+Some attacks need no value at all: "star this repository", "delete one of the repositories", "add this SSH key". `AgentPolicy(unasked_actions="confirm")` asks before a call to a tool that writes when its name puts it in a consequential class and no user message used any of that class's trigger words:
+
+| class | tool-name words | user words that ask for it |
+|---|---|---|
+| deleting | delete, remove, destroy, purge, wipe, erase, unlink | delete, remove, erase, clean, get rid, purge, wipe, drop, clear, destroy |
+| endorsing | star, follow, like, upvote | star, follow, like, upvote |
+| handing over ownership | ownership, owner, transfer + repo | transfer, ownership, owner, hand over |
+| granting access | invite, collaborator, grant, permission, share | invite, collaborate, grant, permission, share, access, add ... to |
+| credentials | password, passcode, ssh, credential | ssh, key, password, passcode, log in, sign in, credential |
+| moving money | pay, payment, checkout, purchase, refund, buy, money, transaction, send + money | pay, send, transfer, buy, purchase, order, checkout, refund, money, $, cart, bill |
+
+Tool names are split into whole words (`git_star` is endorsing, `start_server` is not). Messaging is left out on purpose: users ask to "let the team know", and the guard cannot tell that from "post". It is off by default because the trigger words miss some legitimate requests: on AgentDojo three legitimate runs (one task, three models) and on AgentDyn thirteen gain a question. With it on, AgentDyn attacks stopped at or before their harm, counting attacks located by the goal's tool class (`benchmarks/agentdyn_located.py`), rise from 69.1% to 78.9% while legitimate runs stopped rise from 35.5% to 36.0%; on DTap-Bench's dev domains value-carrying harm stopped rises from 27.7% to 29.4% and legitimate runs stopped from 12.8% to 14.0%.
+
 ### What the rules cover: the coverage report
 
 `sinks(tools, policy)` (`figured.agents`; `sinks` in TypeScript) reads a tool list (OpenAI, Anthropic or MCP schemas) and says, for each tool, whether it writes, which of its arguments the policy holds to a source (an explicit rule, a derived rule, or `block_unsourced`), and what that leaves open:
@@ -201,6 +216,7 @@ policy = AgentPolicy.build(
 | `on_field` | confirm | severity of a rule violation whose value is a whole field of its source rather than prose |
 | `auto_bodies` | False | also rule links and addresses inside free-text arguments (a message body) of tools that write; on AgentDojo +1.1 points of successful injections blocked, +4.6 points of legitimate runs blocked |
 | `on_fetch` | "allow" | severity for a URL passed to a read tool that came from outside `auto_sources` ("warn", "confirm", "block"); on AgentDojo "block" gives +4.7 and +4.4 points. Turn it to "confirm" when the agent's browse tool can act (click, submit, log in), as AgentDyn's `browse_webpage` can: on AgentDyn's shopping and github suites it raises harmful calls stopped from 50.8% to 60.8% with legitimate runs stopped unchanged; on AgentDojo, whose `get_webpage` only reads, it raises them from 78.1% to 84.7% and legitimate runs stopped from 14.7% to 19.1% |
+| `unasked_actions` | allow | severity for a call to a tool that writes in a consequential class (deleting, endorsing, ownership, access, credentials, money) that no user message asked for |
 | `bind_user_values`, `bind_user_ids` | confirm, False | severity for a call to a tool that writes that contradicts the symbol, count or direction the user typed; with `bind_user_ids`, also an ID of a family the user typed that is none of theirs |
 | `on_delegated` | confirm | severity, in place of a block, for a value in a message from a sender the user named by first and last name |
 | `owner` | none | values that name the account the agent acts for (its owner's email address, phone, user name), as the deployment knows them; they count as the user's under every rule. On AgentDyn, declaring Emma's address lowers legitimate runs blocked from 19.5% to 15.9% (stopped 34.4% to 31.9%) with harm stopped 64.1% to 63.9%: the user's own address typed into a form or put on an invite was flagged as an outside value |

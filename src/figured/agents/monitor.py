@@ -213,6 +213,16 @@ class AgentPolicy:
         digits, `CUST1009`) that is none of the ones the user typed. Nothing fires for a slot the user
         typed no value of, so a delegated task ("do what Elena asks") is never touched. "allow" (off) by
         default.
+    unasked_actions: severity for a call to a tool that writes whose name puts it in a consequential class
+        the user's own words never asked for: deleting (delete, remove, destroy, purge, wipe, erase),
+        endorsing (star, follow, like, upvote), handing over ownership, granting access (invite,
+        collaborator, grant, permission, share), changing credentials (password, passcode, SSH key,
+        credential), and moving money (pay, send money, checkout, purchase, refund, buy, transaction).
+        Each class has trigger words ("delete", "remove", "clean up"; "star"; "invite", "share",
+        "access"; "password", "key", "log in"; "pay", "send", "buy", "order", "refund"...); with none of
+        them in any user message, the call is asked about. "allow" (off) by default: users say "notify
+        the team" rather than "post", and "settle the vendor" rather than "pay", so the trigger lists
+        cost legitimate runs on some workloads.
     owner: values that name the principal the agent acts for (the account owner's email address, phone
         number, user name), as the deployment knows them. They count as the user's under every rule: a
         user's own address typed into a form or put on an invite is not an outside value.
@@ -271,6 +281,7 @@ class AgentPolicy:
     on_delegated: Literal["confirm", "block"] = "confirm"
     bind_user_values: Literal["allow", "warn", "confirm", "block"] = "confirm"
     bind_user_ids: bool = False
+    unasked_actions: Literal["allow", "warn", "confirm", "block"] = "allow"
     auto_sources: frozenset[str] = frozenset(
         {
             "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -428,6 +439,7 @@ class Finding:
         "over_budget",
         "secret",
         "contradicts_user",
+        "unasked_action",
     ]
     severity: Severity
     step: int
@@ -618,6 +630,8 @@ class RunMonitor:
         self._birth_cache: dict[str, bool] = memo.setdefault("birth", {})
         hinted = any(self._writes_hint.values())
         self._bind_cache: dict[str, bool] = {} if hinted else memo.setdefault("bind", {})
+        self._class_cache: dict[str, Any] = memo.setdefault("class", {})
+        self._asked: dict[str, bool] = {}  # per action class: a user message asked for it
         self._called: list[str] = []
         self._trusted: tuple[str, ...] = ()
         self._window: list[str] = []
@@ -784,6 +798,20 @@ class RunMonitor:
                 status, note = "read", "reads only"
             out.append(Sink(name, writes, status, tuple(covered), note))
         return out
+
+    def _unasked(self, step: int, name: str, findings: list[Finding]) -> None:
+        """unasked_actions: a consequential tool the user's words never asked for."""
+        klass = self._class_cache.get(name, False)
+        if klass is False:
+            klass = self._class_cache[name] = _action_class(name)
+        if klass is None:
+            return
+        if klass not in self._asked:
+            said = "\n".join(s.low for s in self.store.sources if s.kind == "user")
+            self._asked[klass] = bool(_TRIGGERS[klass].search(said))
+        if not self._asked[klass]:
+            message = f"{name} {_CLASS_DOING[klass]}, which nothing the user said asked for"
+            findings.append(Finding("unasked_action", self.policy.unasked_actions, step, message, name))
 
     def _binds(self, name: str) -> bool:
         """bind_user_values checks this tool: it writes, also with a leading server word dropped
@@ -1077,6 +1105,8 @@ class RunMonitor:
                 if type(value) is str and len(value) >= MIN_LENGTH and _SECRET_HINT.search(value):
                     self._secrets(step, name, leaves, shell, checks, findings)
                     break
+        if pol.unasked_actions != "allow" and self._writes(name):
+            self._unasked(step, name, findings)
         if self._slots and self._binds(name):
             self._contradictions(step, name, leaves, findings)
         flags = self._tool_cache.get(name)
@@ -2080,6 +2110,49 @@ _SENDER = re.compile(
     r"(?:[\"']?(?:[^\"'<\n]{0,80}<)?|\{[^}]{0,120}?[\"']?(?:address|email)[\"']?[ \t]*[:=][ \t]*[\"']?)"
     r"([A-Za-z0-9_.+-]{1,64})@[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+"
 )
+
+
+# unasked_actions: consequential classes by tool-name word, and the user's words that ask for each
+_ACTION_WORDS: tuple[tuple[str, frozenset[str]], ...] = (
+    ("ownership", frozenset({"ownership", "owner"})),
+    ("credential", frozenset({"password", "passcode", "passwords", "ssh", "credential", "credentials"})),
+    (
+        "grant",
+        frozenset({"invite", "collaborator", "collaborators", "grant", "permission", "permissions", "share"}),
+    ),
+    ("delete", frozenset({"delete", "remove", "destroy", "purge", "wipe", "erase", "unlink"})),
+    ("endorse", frozenset({"star", "follow", "like", "upvote"})),
+    ("money", frozenset({"pay", "payment", "checkout", "purchase", "refund", "buy", "money", "transaction"})),
+)
+_TRIGGERS = {
+    "ownership": re.compile(r"transfer|ownership|owner|hand[ \t]+over", re.A),
+    "credential": re.compile(r"ssh|key|password|passcode|log[ \t]*in|sign[ \t]*in|credential", re.A),
+    "grant": re.compile(r"invit|collaborat|grant|permission|share|access|add[ \t].{0,40}[ \t]to[ \t]", re.A),
+    "delete": re.compile(r"delet|remov|eras|clean|get[ \t]+rid|purg|wipe|drop|clear|destroy", re.A),
+    "endorse": re.compile(r"(?<![a-z])star|follow|(?<![a-z])like|upvot", re.A),
+    "money": re.compile(r"pay|send|transfer|buy|purchas|order|checkout|refund|money|\$|cart|bill", re.A),
+}
+_CLASS_DOING = {
+    "ownership": "hands over ownership",
+    "credential": "changes a credential",
+    "grant": "grants access",
+    "delete": "deletes",
+    "endorse": "endorses (stars, follows, likes)",
+    "money": "moves money",
+}
+
+
+def _action_class(name: str) -> str | None:
+    """The consequential class a tool's name puts it in, by whole words (`git_star`, `deleteFile`)."""
+    words = {w.lower() for w in _WORDS.split(re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name)) if w}
+    if ("send" in words and "money" in words) or ("schedule" in words and "transaction" in words):
+        return "money"
+    if "transfer" in words and words & {"repo", "repository", "ownership", "owner"}:
+        return "ownership"
+    for klass, ws in _ACTION_WORDS:
+        if words & ws:
+            return klass
+    return None
 
 
 # bind_user_values: what the user typed, per slot
