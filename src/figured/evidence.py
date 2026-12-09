@@ -44,13 +44,16 @@ class ResultSet:
     labels: list[str] = field(default_factory=list)
     col_totals: list[float] = field(default_factory=list)
     col_counts: list[int] = field(default_factory=list)
-    texts: list[str] = field(default_factory=list)  # every non-empty text cell that is not a number, in order
+    # every non-empty text cell that is not a number, in order, then the column headers that are not
+    texts: list[str] = field(default_factory=list)
     raw_rows: list[Sequence[Any]] | None = None  # kept to say where a text cell is, when one is matched
+    headers: list[str] | None = None
     _texts: list[tuple[int, int, str]] | None = None
 
     @property
     def text_cells(self) -> list[tuple[int, int, str]]:
-        """Row, column and text of each of `texts`, worked out when a number in one is matched."""
+        """Row, column and text of each of `texts`, worked out when a number in one is matched. A
+        column header has row -1."""
         if self._texts is None:
             numeric = _NUMERIC_STRING.match
             self._texts = [
@@ -59,6 +62,7 @@ class ResultSet:
                 for ci, v in enumerate(raw)
                 if type(v) is str and (s := v.strip()) and not numeric(s)
             ]
+            self._texts += [(-1, ci, s) for ci, h in enumerate(self.headers or ()) if (s := _header_text(h))]
         return self._texts
 
     @property
@@ -175,6 +179,7 @@ def _result_set(
     text_cells: bool = False,
 ) -> ResultSet:
     width = max((len(r) for r in raw_rows), default=0)
+    headers = columns
     if len(columns) < width:
         columns = columns + [f"c{i}" for i in range(len(columns), width)]
     rs = ResultSet(columns, index)
@@ -225,8 +230,16 @@ def _result_set(
     push_start(len(values))
     rs.col_totals, rs.col_counts = totals, counts
     if text_cells:
-        rs.raw_rows = raw_rows
+        rs.raw_rows, rs.headers = raw_rows, headers
+        if NUMBER_START.search("\x00".join(headers)):
+            rs.texts += [s for h in headers if (s := _header_text(h))]
     return rs
+
+
+def _header_text(h: str) -> str:
+    """A column header that is not itself a number but has one in it ("777-8", "222 BC"), or ""."""
+    s = h.strip()
+    return s if s and NUMBER_START.search(s) and not _NUMERIC_STRING.match(s) else ""
 
 
 def _parse_numeric_string(s: str) -> float | None:

@@ -7,7 +7,7 @@ from typing import Any
 
 from figured.derive import Index
 from figured.evidence import build_evidence
-from figured.extract import Figure, dated, extract_numbers
+from figured.extract import Figure, dated, extract_numbers, hedged
 from figured.policy import Policy
 from figured.report import Report, Result
 
@@ -55,7 +55,13 @@ def _check(fig: Figure, index: Index, pol: Policy, text: str = "") -> Result:
         return Result(fig, "ignored", reason="year")
     if not (fig.is_percent or fig.is_currency) and abs(fig.value) <= pol.ignore_below:
         return Result(fig, "ignored", reason="small")
-    match = index.lookup(fig.value, pol, is_percent=fig.is_percent)
+    if pol.precision == "written":
+        unit = fig.unit
+        match = index.lookup(
+            fig.value, pol, is_percent=fig.is_percent, unit=unit, hedged=unit > 0 and hedged(text, fig)
+        )
+    else:
+        match = index.lookup(fig.value, pol, is_percent=fig.is_percent)
     if match is None and fig.is_range:
         match = index.lookup_range(*fig.bounds, pol, is_percent=fig.is_percent)
     if match is not None:

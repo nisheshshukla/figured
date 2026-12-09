@@ -15386,6 +15386,55 @@
    "ok": true,
    "ungrounded": []
   },
+  "core/header: a number in a column header is a source": {
+   "checked": 2,
+   "coincidence": 0.24,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "777",
+     "match": {
+      "error": 0.0,
+      "explanation": "column header reads \"777-8\"",
+      "kind": "text",
+      "value": 777.0
+     },
+     "span": [
+      4,
+      7
+     ],
+     "status": "grounded",
+     "value": 777.0
+    },
+    {
+     "literal": "8",
+     "reason": "small",
+     "span": [
+      8,
+      9
+     ],
+     "status": "ignored",
+     "value": 8.0
+    },
+    {
+     "literal": "365",
+     "match": {
+      "error": 0.0,
+      "explanation": "777-8[Seating] = 365",
+      "kind": "cell",
+      "value": 365.0
+     },
+     "span": [
+      16,
+      19
+     ],
+     "status": "grounded",
+     "value": 365.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
   "core/invented number is named": {
    "checked": 2,
    "coincidence": 0.0,
@@ -15690,6 +15739,90 @@
    "ok": true,
    "ungrounded": []
   },
+  "core/range: a hyphen from smaller to larger is still a range": {
+   "checked": 2,
+   "coincidence": 0.0,
+   "evidence_cells": 1,
+   "figures": [
+    {
+     "literal": "$466",
+     "match": {
+      "error": 0.0,
+      "explanation": "c1[a] = 500",
+      "kind": "cell",
+      "value": 500.0
+     },
+     "span": [
+      11,
+      15
+     ],
+     "status": "grounded",
+     "value": 466.0
+    },
+    {
+     "literal": "538",
+     "match": {
+      "error": 0.0,
+      "explanation": "c1[a] = 500",
+      "kind": "cell",
+      "value": 500.0
+     },
+     "span": [
+      17,
+      20
+     ],
+     "status": "grounded",
+     "value": 538.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/range: a larger number joined to a smaller one by a hyphen is a name": {
+   "checked": 2,
+   "coincidence": 0.0,
+   "evidence_cells": 1,
+   "figures": [
+    {
+     "literal": "777",
+     "span": [
+      4,
+      7
+     ],
+     "status": "ungrounded",
+     "value": 777.0
+    },
+    {
+     "literal": "8",
+     "reason": "small",
+     "span": [
+      8,
+      9
+     ],
+     "status": "ignored",
+     "value": 8.0
+    },
+    {
+     "literal": "365",
+     "match": {
+      "error": 0.0,
+      "explanation": "c1[Seating] = 365",
+      "kind": "cell",
+      "value": 365.0
+     },
+     "span": [
+      16,
+      19
+     ],
+     "status": "grounded",
+     "value": 365.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "777"
+   ]
+  },
   "core/ratio as percent and difference within a row": {
    "checked": 2,
    "coincidence": 0.115,
@@ -15955,6 +16088,142 @@
    "ok": true,
    "ungrounded": []
   },
+  "core/written precision: a coarser cell lends its precision": {
+   "checked": 1,
+   "coincidence": 0.015,
+   "evidence_cells": 1,
+   "figures": [
+    {
+     "literal": "13,936",
+     "match": {
+      "error": 0.00028694404591104734,
+      "explanation": "c1[777-9] = 13,940",
+      "kind": "cell",
+      "value": 13940.0
+     },
+     "span": [
+      13,
+      19
+     ],
+     "status": "grounded",
+     "value": 13936.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/written precision: a hedged figure takes its own precision": {
+   "checked": 1,
+   "coincidence": 0.095,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "$5M",
+     "match": {
+      "error": 0.03734439834024896,
+      "explanation": "c1[North America] = 4,820,000",
+      "kind": "cell",
+      "value": 4820000.0
+     },
+     "span": [
+      31,
+      34
+     ],
+     "status": "grounded",
+     "value": 5000000.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/written precision: an unhedged coarse figure is held to 1.5%": {
+   "checked": 1,
+   "coincidence": 0.095,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "$5M",
+     "span": [
+      25,
+      28
+     ],
+     "status": "ungrounded",
+     "value": 5000000.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "$5M"
+   ]
+  },
+  "core/written precision: decimals set the unit": {
+   "checked": 1,
+   "coincidence": 0.0,
+   "evidence_cells": 1,
+   "figures": [
+    {
+     "literal": "97.2 thousand",
+     "match": {
+      "error": 0.000514668039114771,
+      "explanation": "c1[Boise] = 97,150",
+      "kind": "cell",
+      "value": 97150.0
+     },
+     "span": [
+      11,
+      24
+     ],
+     "status": "grounded",
+     "value": 97200.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/written precision: relative policy restores the flat tolerance": {
+   "checked": 1,
+   "coincidence": 0.095,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "$4.75M",
+     "match": {
+      "error": 0.014522821576763486,
+      "explanation": "c1[North America] = 4,820,000",
+      "kind": "cell",
+      "value": 4820000.0
+     },
+     "span": [
+      25,
+      31
+     ],
+     "status": "grounded",
+     "value": 4750000.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/written precision: within 1.5% but past the written digit": {
+   "checked": 1,
+   "coincidence": 0.095,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "$4.75M",
+     "span": [
+      25,
+      31
+     ],
+     "status": "ungrounded",
+     "value": 4750000.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "$4.75M"
+   ]
+  },
   "probe/R42-D01": {
    "checked": 2,
    "coincidence": 0.105,
@@ -16132,22 +16401,18 @@
    "figures": [
     {
      "literal": "$100,064",
-     "match": {
-      "error": 0.010023114735896479,
-      "explanation": "sales..returns[Boise] summed = 99,071",
-      "kind": "row_sum",
-      "value": 99071.0
-     },
      "span": [
       19,
       27
      ],
-     "status": "grounded",
+     "status": "ungrounded",
      "value": 100064.0
     }
    ],
-   "ok": true,
-   "ungrounded": []
+   "ok": false,
+   "ungrounded": [
+    "$100,064"
+   ]
   },
   "probe/R42-D08": {
    "checked": 1,
@@ -16326,22 +16591,18 @@
    "figures": [
     {
      "literal": "$123,456",
-     "match": {
-      "error": 0.0024196560515760243,
-      "explanation": "revenue[2025-03] = 123,158",
-      "kind": "cell",
-      "value": 123158.0
-     },
      "span": [
       16,
       24
      ],
-     "status": "grounded",
+     "status": "ungrounded",
      "value": 123456.0
     }
    ],
-   "ok": true,
-   "ungrounded": []
+   "ok": false,
+   "ungrounded": [
+    "$123,456"
+   ]
   },
   "probe/R42-D15": {
    "checked": 1,
@@ -16398,22 +16659,18 @@
    "figures": [
     {
      "literal": "$4.75M",
-     "match": {
-      "error": 0.014522821576763486,
-      "explanation": "revenue[North America] = 4,820,000",
-      "kind": "cell",
-      "value": 4820000.0
-     },
      "span": [
       25,
       31
      ],
-     "status": "grounded",
+     "status": "ungrounded",
      "value": 4750000.0
     }
    ],
-   "ok": true,
-   "ungrounded": []
+   "ok": false,
+   "ungrounded": [
+    "$4.75M"
+   ]
   },
   "probe/T03-made-up-percent": {
    "checked": 1,

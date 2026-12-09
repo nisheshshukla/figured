@@ -179,9 +179,9 @@ UNGROUNDED · 6 checked · 1 untraceable · coincidence 10%
   ✗ $71              no cell, sum, difference, or ratio within tolerance
 ```
 
-APAC's real average order value is $55. Every figure must be within 1.5% of a cell (or a number written in a text cell, such as "110 m hurdles"), a column sum or mean, a cell's share of its column, or a row sum; pairwise arithmetic (differences, ratios, percent changes) is opt-in with `derivations="all"`. Rows can be a list of dicts, tuples, a DataFrame, or a DB-API cursor.
+APAC's real average order value is $55. Every figure must match, to the precision it is written with and never more than 1.5% off, a cell (or a number written in a text cell or header, such as "110 m hurdles"), a column sum or mean, a cell's share of its column, or a row sum; pairwise arithmetic (differences, ratios, percent changes) is opt-in with `derivations="all"`. Rows can be a list of dicts, tuples, a DataFrame, or a DB-API cursor.
 
-**Coincidence** is the number nobody else reports: the share of random figures, drawn between the smallest and largest cell, that this table would also have called grounded. 10% here; about 70% on a 12×5 table at the default tolerance, 99% with pairwise arithmetic on. Read it before trusting a green result. `trace` is a check for small result sets, and it says so. 93 µs on a 3-row table, 9 ms on 2,000 rows. Derivations, options, CLI, and pipeline use: [docs/numbers.md](docs/numbers.md).
+**Coincidence** is the number nobody else reports: the share of random figures, drawn between the smallest and largest cell, that this table would also have called grounded. 10% here; about 70% on a 12×5 table at the default tolerance, 99% with pairwise arithmetic on. Read it before trusting a green result. `trace` is a check for small result sets, and it says so. 99 µs on a 3-row table, 10 ms on 2,000 rows. Derivations, options, CLI, and pipeline use: [docs/numbers.md](docs/numbers.md).
 
 **Measured on real answers** (FeTaQA's held-out test split: 2,003 answers written by people about Wikipedia tables; [protocol](docs/trace-eval-protocol.md), `benchmarks/trace_eval.py`):
 

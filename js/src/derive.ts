@@ -6,7 +6,7 @@
 
 import { NUMBER_START, type Cell, type Evidence } from "./evidence.ts";
 import type { Policy } from "./policy.ts";
-import { scanValuesAt } from "./extract.ts";
+import { scanValuesAt, valueUnit } from "./extract.ts";
 import { bisectLeft, bisectRight, general, fixed, intCommas } from "./py.ts";
 
 export const RANK: Readonly<Record<string, number>> = {
@@ -63,7 +63,8 @@ export function fmt(v: number): string {
 }
 
 type Scorer = (d: number) => number | null;
-type Agg = [number, string, string];
+/** |value|, kind, value, result set, column, count; explained only on a match */
+type Agg = [number, string, number, number, number, number];
 
 function sortIndex(n: number, key: (i: number) => number): number[] {
   const idx = Array.from({ length: n }, (_, i) => i);
@@ -149,14 +150,43 @@ export class Index {
     return this.ev.results[s]!.cell(g - this.setStart[s]!);
   }
 
-  lookup(value: number, policy: Policy, isPercent = false): Match | null {
+  /**
+   * The best candidate for `value`. With a written `unit` (the figure's precision), the tolerance is that
+   * unit, or a cell's coarser one, capped at relTolerance; `hedged` lifts the cap.
+   */
+  lookup(value: number, policy: Policy, isPercent = false, unit = 0, hedged = false): Match | null {
     const v = Math.abs(value);
-    const tol = Math.max(v * policy.relTolerance, policy.absTolerance);
-    const score: Scorer = (d) => {
-      if (!policy.close(v, d)) return null;
-      return d ? Math.abs(v - d) / d : Math.abs(v - d);
+    const rel = policy.relTolerance;
+    const absolute = policy.absTolerance;
+    // no written precision, or one coarser than relTolerance everywhere in the window: the tolerance is
+    // relTolerance either way
+    if (unit <= 0 || (!hedged && unit >= v * rel * 1.02)) {
+      const tol = Math.max(v * rel, absolute);
+      const score: Scorer = (d) => {
+        if (!policy.close(v, d)) return null;
+        return d ? Math.abs(v - d) / d : Math.abs(v - d);
+      };
+      return this.search(v - tol, v + tol, score, isPercent);
+    }
+    const slack = 1 + 1e-9;
+    const byFigure: Scorer = (d) => {
+      const t = hedged ? Math.max(unit, d * rel) : Math.min(unit, d * rel);
+      const err = Math.abs(v - d);
+      if (err > Math.max(t, absolute) * slack) return null;
+      return d ? err / d : err;
     };
-    return this.search(v - tol, v + tol, score, isPercent);
+    // min(max(unit, cell unit), cap): the cell's own unit is read only when the figure's misses
+    const byCell: Scorer = (d) => {
+      const err = Math.abs(v - d);
+      const cap = d * rel;
+      if (err > Math.max(Math.min(unit, cap), absolute) * slack) {
+        const u = valueUnit(d);
+        if (u <= unit || err > Math.max(Math.min(u, cap), absolute) * slack) return null;
+      }
+      return d ? err / d : err;
+    };
+    const tol = Math.max(v * rel * 1.02, absolute, hedged ? unit : 0);
+    return this.search(v - tol, v + tol, byFigure, isPercent, hedged ? byFigure : byCell);
   }
 
   lookupRange(lo: number, hi: number, policy: Policy, isPercent = false): Match | null {
@@ -169,13 +199,15 @@ export class Index {
     return this.search(loT, hiT, score, isPercent);
   }
 
-  private search(lo: number, hi: number, score: Scorer, isPercent: boolean): Match | null {
+  /** Candidates in order; `cellScore`, when given, scores cells and text numbers (which carry a written precision). */
+  private search(lo: number, hi: number, score: Scorer, isPercent: boolean, cellScore: Scorer | null = null): Match | null {
     const allowed = this.allowed;
+    const direct = cellScore ?? score;
     let m: Match | null;
-    if (this.cellKeys.length && (m = bestSorted(this.cellKeys, lo, hi, score, (i) => this.cellCandidate(i))))
+    if (this.cellKeys.length && (m = bestSorted(this.cellKeys, lo, hi, direct, (i) => this.cellCandidate(i))))
       return m;
     if (!this.textsBuilt) this.textKeys();
-    if (this.textKeyList.length && (m = bestSorted(this.textKeyList, lo, hi, score, (i) => this.textCandidate(i))))
+    if (this.textKeyList.length && (m = bestSorted(this.textKeyList, lo, hi, direct, (i) => this.textCandidate(i))))
       return m;
     if (this.aggKeys.length && (m = bestSorted(this.aggKeys, lo, hi, score, (i) => this.aggCandidate(i))))
       return m;
@@ -232,12 +264,15 @@ export class Index {
       pos += s.length + 1;
     }
     const [row, col, cell] = rs.textCells[bisectRight(starts, offset) - 1]!;
-    return new Candidate(value, "text", `${rs.columns[col]}[${rs.labels[row]}] reads "${cell.slice(0, 40)}"`);
+    const where = row < 0 ? "column header" : `${rs.columns[col]}[${rs.labels[row]}]`;
+    return new Candidate(value, "text", `${where} reads "${cell.slice(0, 40)}"`);
   }
 
   private aggCandidate(i: number): Candidate {
-    const [a, kind, text] = this.aggItems[i]!;
-    return new Candidate(a, kind, text);
+    const [a, kind, v, si, c, n] = this.aggItems[i]!;
+    const name = this.ev.results[si]!.columns[c];
+    const what = kind === "column_sum" ? "sum" : "mean";
+    return new Candidate(a, kind, `${what} of ${name} over ${n} rows = ${fmt(v)}`);
   }
 
   private rowCandidate(i: number): Candidate {
@@ -260,26 +295,26 @@ export class Index {
 
   private columnMeans(): Agg[] {
     const out: Agg[] = [];
-    for (const rs of this.ev.results) {
+    this.ev.results.forEach((rs, si) => {
       rs.colTotals.forEach((total, c) => {
         const n = rs.colCounts[c]!;
         if (n >= 2) {
           const mean = total / n;
-          out.push([Math.abs(mean), "column_mean", `mean of ${rs.columns[c]} over ${n} rows = ${fmt(mean)}`]);
+          out.push([Math.abs(mean), "column_mean", mean, si, c, n]);
         }
       });
-    }
+    });
     return out;
   }
 
   private columnSums(): Agg[] {
     const out: Agg[] = [];
-    for (const rs of this.ev.results) {
+    this.ev.results.forEach((rs, si) => {
       rs.colTotals.forEach((total, c) => {
         const n = rs.colCounts[c]!;
-        if (n >= 2) out.push([Math.abs(total), "column_sum", `sum of ${rs.columns[c]} over ${n} rows = ${fmt(total)}`]);
+        if (n >= 2) out.push([Math.abs(total), "column_sum", total, si, c, n]);
       });
-    }
+    });
     return out;
   }
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import math
 import re
 from dataclasses import dataclass
@@ -58,7 +59,15 @@ _NUMBER = re.compile(
 # (each branch checks which of the three it began with). Starting with a character class lets the regex
 # engine jump to the next candidate instead of trying every position, about twice as fast on prose.
 _START = re.compile(r"[-−$€£¥\d](?:(?<=[-−])\s?[$€£¥]?\d|(?<=[$€£¥])\d|(?<=\d))")
-_RANGE_JOIN = re.compile(r"^\s*(?:to|and|or|-|–|—)\s*$", re.IGNORECASE)
+# Words before a figure that say it is approximate: its written precision then applies even where it is
+# looser than `rel_tolerance` ("about $5M" for 4.82M). A figure is hedged when one of these, with the
+# spaces after it, ends exactly where the figure (with its sign and currency) starts.
+_HEDGE = re.compile(
+    r"\b(?:about|around|approximately|nearly|almost|roughly|some|over|under|more\ than|less\ than"
+    r"|up\ to|at\ least|close\ to)\s+|~\s*",
+    re.IGNORECASE,
+)
+_RANGE_JOIN = re.compile(r"^\s*(?:to|and|or|-|–|—)\s*[$€£¥]?$", re.IGNORECASE)
 _BETWEEN = re.compile(r"\bbetween\s*$", re.IGNORECASE)
 
 
@@ -83,6 +92,9 @@ class Figure:
     is_currency: bool = False
     has_scale: bool = False
     range_partner: float | None = None
+    # the place value of the last digit written, in the figure's own units: "4.82M" is 10,000, "1,200"
+    # is 100 (trailing zeros of an integer are rounding), "48.7%" is 0.1; 0 when unknown
+    unit: float = 0.0
 
     @property
     def is_range(self) -> bool:
@@ -96,8 +108,39 @@ class Figure:
 
     @property
     def looks_like_year(self) -> bool:
+        """Four digits, no decimals, scale or percent, from 1000 ("0999" is not a year)."""
+        if not 1000 <= abs(self.value) <= 9999 or self.is_percent or self.has_scale:
+            return False
         body = self.literal.lstrip("-−$€£¥ ").strip()
-        return body.isdigit() and len(body) == 4 and not self.is_percent and not self.has_scale
+        return body.isdigit() and len(body) == 4
+
+
+def hedged(text: str, fig: Figure) -> bool:
+    """A word such as "about", "nearly" or "over" comes right before the figure."""
+    return fig.start in _hedge_ends(text)
+
+
+@functools.lru_cache(maxsize=16)
+def _hedge_ends(text: str) -> frozenset[int]:
+    """Where each hedge in the text ends: one scan per text, however many figures it has."""
+    return frozenset(m.end() for m in _HEDGE.finditer(text))
+
+
+def value_unit(d: float) -> float:
+    """The place value of the last significant digit of a table value: 13940 is 10, 4.82 is 0.01."""
+    a = abs(d)
+    if not 1e-4 <= a < 1e15:  # (also 0, inf, nan) shortest float text is plain decimal in this range
+        return 0.0
+    if a == int(a):
+        n, u = int(a), 1.0
+        while n % 10 == 0:
+            n //= 10
+            u *= 10
+        return u
+    r = repr(a)
+    if "e" in r or "." not in r:
+        return 0.0
+    return 10.0 ** -len(r.split(".")[1])
 
 
 def dated(text: str, fig: Figure) -> bool:
@@ -137,8 +180,17 @@ def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:
             word, end, literal = raw_word.lower() if raw_word else "", m.end(), m.group(0).strip()
         pct = bool(m.group("pct")) or word in PERCENT_WORDS
         scale = SCALES.get(word)
+        # the place value of the last digit written: "4.82" is 0.01, "1200" is 100, "1e5" unknown (0)
+        if "e" in body or "E" in body:
+            unit = 0.0
+        elif (dot := body.find(".")) >= 0:
+            unit = 1.0 / 10.0 ** (len(body) - dot - 1)
+        else:
+            zeros = len(body) - len(body.rstrip("0"))
+            unit = 10.0**zeros if zeros < len(body) else 1.0
         if scale:
             value *= scale
+            unit *= scale
         sign = m.group("sign")
         if sign:
             value = -value
@@ -151,6 +203,7 @@ def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:
                 is_percent=pct,
                 is_currency=bool(currency),
                 has_scale=scale is not None,
+                unit=unit,
             )
         )
     return _apply_ranges(text, out)
@@ -209,16 +262,21 @@ def _apply_ranges(text: str, figures: list[Figure]) -> list[Figure]:
         a, b = fixed[i], fixed[i + 1]
         if not _joined(text, a.start, a.end, b.start):
             continue
+        if text[a.end : b.start].rstrip("$€£¥") == "-" and abs(b.value) < abs(a.value):
+            continue  # "777-8", "15-10": a name or a score, not a range
         if b.has_scale and not a.has_scale and not a.is_percent:
-            a = Figure(a.literal, a.value * _scale_of(b), a.start, a.end, False, a.is_currency, True)
+            scale = _scale_of(b)
+            a = Figure(
+                a.literal, a.value * scale, a.start, a.end, False, a.is_currency, True, None, a.unit * scale
+            )
         elif b.is_percent and not a.is_percent and not a.has_scale:
-            a = Figure(a.literal, a.value, a.start, a.end, True, a.is_currency, False)
+            a = Figure(a.literal, a.value, a.start, a.end, True, a.is_currency, False, None, a.unit)
         if a.is_percent == b.is_percent and a.looks_like_year == b.looks_like_year and not a.looks_like_year:
             fixed[i] = Figure(
-                a.literal, a.value, a.start, a.end, a.is_percent, a.is_currency, a.has_scale, b.value
+                a.literal, a.value, a.start, a.end, a.is_percent, a.is_currency, a.has_scale, b.value, a.unit
             )
             fixed[i + 1] = Figure(
-                b.literal, b.value, b.start, b.end, b.is_percent, b.is_currency, b.has_scale, a.value
+                b.literal, b.value, b.start, b.end, b.is_percent, b.is_currency, b.has_scale, a.value, b.unit
             )
         else:
             fixed[i] = a

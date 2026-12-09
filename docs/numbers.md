@@ -3,7 +3,7 @@
 
 ## What counts as grounded
 
-Every substantive number in the text must be within a tolerance (default 1.5 percent) of something the rows could legitimately produce:
+Every substantive number in the text must match something the rows could legitimately produce, to the precision the number is written with: "4.82M" must be within 10,000 of it, "13,936" within 1, "48.7%" within 0.1 points, and never more than 1.5 percent away. A cell written more coarsely than the figure ("13,940" for "13,936") lends its own precision. After "about", "around", "nearly", "roughly", "over", "under", "more than", "up to" and the like, the figure's own precision applies even when it is looser than 1.5 percent ("about $5M" for 4.82M). `precision="relative"` turns this off and allows 1.5 percent for every figure, as before 0.6.
 
 Default derivations are cells, numbers written inside text cells, column sums and means, a cell's share of its column total (for percentages), and adjacent-cell row sums. The pairwise kinds below need `derivations="all"`.
 
@@ -19,9 +19,9 @@ Default derivations are cells, numbers written inside text cells, column sums an
 | percent | "Europe is 65% of North America" | `revenue[Europe] ÷ revenue[North America] = 65.35%` |
 | percent change | "grew 53%" | `(revenue[North America] − revenue[Europe]) ÷ revenue[Europe] = 53.02%` |
 
-With `derivations="all"`, sums, differences, ratios, and percentages are searched within a row and across rows. A stated range such as "between $9 and $10 million" is grounded when a candidate lies inside it. Plain numbers at or below 100 and bare four-digit years are ignored by default, because "top 5 regions in 2024" is not a claim about the data; a figure with a currency symbol or a percent sign is always checked. Years from 1900 to 2100 are skipped anywhere; earlier ones only after a month ("July 4, 1861") or "in", "born", "since", "from" or "until", since "the 1500 m" is not a year.
+With `derivations="all"`, sums, differences, ratios, and percentages are searched within a row and across rows. A stated range such as "between $9 and $10 million" or "$466-$538" is grounded when a candidate lies inside it; a hyphen from a larger number to a smaller one ("the 777-8", "won 15-10") is a name or a score, not a range. Plain numbers at or below 100 and bare four-digit years are ignored by default, because "top 5 regions in 2024" is not a claim about the data; a figure with a currency symbol or a percent sign is always checked. Years from 1900 to 2100 are skipped anywhere; earlier ones only after a month ("July 4, 1861") or "in", "born", "since", "from" or "until", since "the 1500 m" is not a year.
 
-A number written inside a text cell ("110 m hurdles", "966 days", "3 / 111") can ground the same number in the answer, but never feeds a sum, mean or ratio: text cells hold names and units as often as quantities. Leave `"text"` out of `derivations` to turn it off. A lowercase "m", "mm", "b" or "t" after a number is a unit ("100 m", "155 mm") unless a currency sign comes first ("$4m"); capitals ("50M units") are always a scale.
+A number written inside a text cell ("110 m hurdles", "966 days", "3 / 111") or a column header ("777-8", "222 BC") can ground the same number in the answer, but never feeds a sum, mean or ratio: text cells hold names and units as often as quantities. Leave `"text"` out of `derivations` to turn it off. A lowercase "m", "mm", "b" or "t" after a number is a unit ("100 m", "155 mm") unless a currency sign comes first ("$4m"); capitals ("50M units") are always a scale.
 
 Two rules keep the search honest. A figure written as a percentage is searched as `a ÷ b × 100`, and a plain figure as `a ÷ b`, never both, so "150" cannot pass by coincidentally matching a 150% share. And the pairwise and adjacent-cell derivations cover the first `max_rows` rows (12 by default), which is the part of a result a model has usually read; cells and column sums cover every row. Raise `max_rows` if your prompt includes more.
 
@@ -59,7 +59,8 @@ trace(answer, rows, ignore_below=0, ignore_years=False)
 
 | Option | Default | Meaning |
 |---|---|---|
-| `rel_tolerance` | 0.015 | relative error allowed, covers rounding to three significant figures |
+| `rel_tolerance` | 0.015 | the most relative error allowed, covers rounding to three significant figures |
+| `precision` | "written" | match each figure to the precision it is written with, capped at `rel_tolerance`; "relative" allows `rel_tolerance` for every figure |
 | `abs_tolerance` | 0 | absolute error allowed in addition |
 | `ignore_below` | 100 | plain figures at or below this are counts of things, not claims; currency and percent figures are always checked |
 | `ignore_years` | True | bare four-digit integers in `year_range` are skipped, and earlier ones after a month or "in", "born", "since", "from", "until" |

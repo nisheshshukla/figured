@@ -2,7 +2,7 @@
 
 import { Index } from "./derive.ts";
 import { buildEvidence } from "./evidence.ts";
-import { dated, extractNumbers, type Figure } from "./extract.ts";
+import { dated, extractNumbers, hedged, type Figure } from "./extract.ts";
 import { Policy, type PolicyOptions } from "./policy.ts";
 import { decodeBytes, isBytes, str } from "./py.ts";
 import { Report, Result } from "./report.ts";
@@ -42,7 +42,11 @@ function check(fig: Figure, index: Index, pol: Policy, text = ""): Result {
   if (isYear(fig, pol, text)) return new Result(fig, "ignored", null, "year");
   if (!(fig.isPercent || fig.isCurrency) && Math.abs(fig.value) <= pol.ignoreBelow)
     return new Result(fig, "ignored", null, "small");
-  let match = index.lookup(fig.value, pol, fig.isPercent);
+  let match: ReturnType<Index["lookup"]>;
+  if (pol.precision === "written") {
+    const unit = fig.unit;
+    match = index.lookup(fig.value, pol, fig.isPercent, unit, unit > 0 && hedged(text, fig));
+  } else match = index.lookup(fig.value, pol, fig.isPercent);
   if (match === null && fig.isRange) match = index.lookupRange(...fig.bounds, pol, fig.isPercent);
   if (match !== null) return new Result(fig, "grounded", match);
   if (fig.isPercent && pol.unmatchedPercent === "pass")

@@ -555,5 +555,217 @@
         "1500"
       ]
     }
+  },
+  {
+    "name": "written precision: a hedged figure takes its own precision",
+    "text": "North America brought in about $5M.",
+    "rows": [
+      [
+        "North America",
+        4820000,
+        61300
+      ],
+      [
+        "Europe",
+        3150000,
+        47900
+      ],
+      [
+        "APAC",
+        1930000,
+        35100
+      ]
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": [],
+      "kinds": {
+        "$5M": "cell"
+      }
+    }
+  },
+  {
+    "name": "written precision: an unhedged coarse figure is held to 1.5%",
+    "text": "North America brought in $5M.",
+    "rows": [
+      [
+        "North America",
+        4820000,
+        61300
+      ],
+      [
+        "Europe",
+        3150000,
+        47900
+      ],
+      [
+        "APAC",
+        1930000,
+        35100
+      ]
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "$5M"
+      ],
+      "kinds": {}
+    }
+  },
+  {
+    "name": "written precision: within 1.5% but past the written digit",
+    "text": "North America brought in $4.75M.",
+    "rows": [
+      [
+        "North America",
+        4820000,
+        61300
+      ],
+      [
+        "Europe",
+        3150000,
+        47900
+      ],
+      [
+        "APAC",
+        1930000,
+        35100
+      ]
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "$4.75M"
+      ],
+      "kinds": {}
+    }
+  },
+  {
+    "name": "written precision: a coarser cell lends its precision",
+    "text": "The range is 13,936 km.",
+    "rows": [
+      [
+        "777-9",
+        13940
+      ]
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": [],
+      "kinds": {
+        "13,936": "cell"
+      }
+    }
+  },
+  {
+    "name": "written precision: relative policy restores the flat tolerance",
+    "text": "North America brought in $4.75M.",
+    "rows": [
+      [
+        "North America",
+        4820000,
+        61300
+      ],
+      [
+        "Europe",
+        3150000,
+        47900
+      ],
+      [
+        "APAC",
+        1930000,
+        35100
+      ]
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": [],
+      "kinds": {
+        "$4.75M": "cell"
+      }
+    },
+    "policy": {
+      "precision": "relative"
+    }
+  },
+  {
+    "name": "written precision: decimals set the unit",
+    "text": "Boise sold 97.2 thousand dollars of goods.",
+    "rows": [
+      [
+        "Boise",
+        97150
+      ]
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": [],
+      "kinds": {
+        "97.2 thousand": "cell"
+      }
+    }
+  },
+  {
+    "name": "range: a larger number joined to a smaller one by a hyphen is a name",
+    "text": "The 777-8 seats 365.",
+    "rows": [
+      [
+        "Seating",
+        365
+      ]
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "777"
+      ],
+      "kinds": {
+        "365": "cell"
+      }
+    }
+  },
+  {
+    "name": "range: a hyphen from smaller to larger is still a range",
+    "text": "Prices ran $466-$538.",
+    "rows": [
+      [
+        "a",
+        500
+      ]
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": [],
+      "kinds": {
+        "$466": "cell",
+        "538": "cell"
+      }
+    }
+  },
+  {
+    "name": "header: a number in a column header is a source",
+    "text": "The 777-8 seats 365.",
+    "rows": {
+      "columns": [
+        "Model",
+        "777-8",
+        "777-9"
+      ],
+      "rows": [
+        [
+          "Seating",
+          "365",
+          "414"
+        ]
+      ]
+    },
+    "expect": {
+      "ok": true,
+      "ungrounded": [],
+      "kinds": {
+        "777": "text",
+        "365": "cell"
+      }
+    }
   }
 ]

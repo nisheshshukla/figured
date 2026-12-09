@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from itertools import accumulate
 
 from figured.evidence import NUMBER_START, Cell, Evidence
-from figured.extract import scan_values_at
+from figured.extract import scan_values_at, value_unit
 from figured.policy import Policy
 
 RANK = {
@@ -109,13 +109,13 @@ class Index:
         self._text_keys: list[float] = []
         self.text_items: list[tuple[float, float, int, int]] = []  # |value|, value, result set, offset
 
-        agg: list[tuple[float, str, str]] = []
+        agg: list[tuple[float, str, float, int, int, int]] = []  # |v|, kind, v, set, column, count
         if "column_sum" in allowed:
             agg.extend(self._column_sums())
         if "column_mean" in allowed:
             agg.extend(self._column_means())
         agg.sort(key=lambda t: t[0])
-        self.agg_keys = [a for a, _, _ in agg]
+        self.agg_keys = [t[0] for t in agg]
         self.agg_items = agg
         self._shares_built = "share" not in allowed
         self.share_keys: list[float] = []
@@ -144,16 +144,51 @@ class Index:
         rs_i = bisect_right(self.set_start, g) - 1
         return self.ev.results[rs_i].cell(g - self.set_start[rs_i])
 
-    def lookup(self, value: float, policy: Policy, *, is_percent: bool = False) -> Match | None:
+    def lookup(
+        self,
+        value: float,
+        policy: Policy,
+        *,
+        is_percent: bool = False,
+        unit: float = 0.0,
+        hedged: bool = False,
+    ) -> Match | None:
+        """The best candidate for `value`. With a written `unit` (the figure's precision), the tolerance
+        is that unit, or a cell's coarser one, capped at `rel_tolerance`; `hedged` lifts the cap."""
         v = abs(value)
-        tol = max(v * policy.rel_tolerance, policy.abs_tolerance)
+        rel, absolute = policy.rel_tolerance, policy.abs_tolerance
+        if unit <= 0 or (not hedged and unit >= v * rel * 1.02):
+            # no written precision, or one coarser than rel_tolerance everywhere in the window: the
+            # tolerance is rel_tolerance either way
 
-        def score(d: float) -> float | None:
-            if not policy.close(v, d):
+            def score(d: float) -> float | None:
+                if not policy.close(v, d):
+                    return None
+                return abs(v - d) / d if d else abs(v - d)
+
+            tol = max(v * rel, absolute)
+            return self._search(v - tol, v + tol, v, score, is_percent)
+
+        slack = 1 + 1e-9
+
+        def by_figure(d: float) -> float | None:
+            t = max(unit, d * rel) if hedged else min(unit, d * rel)
+            err = abs(v - d)
+            if err > max(t, absolute) * slack:
                 return None
-            return abs(v - d) / d if d else abs(v - d)
+            return err / d if d else err
 
-        return self._search(v - tol, v + tol, v, score, is_percent)
+        def by_cell(d: float) -> float | None:
+            # min(max(unit, cell unit), cap): the cell's own unit is read only when the figure's misses
+            err, cap = abs(v - d), d * rel
+            if err > max(min(unit, cap), absolute) * slack:
+                u = value_unit(d)
+                if u <= unit or err > max(min(u, cap), absolute) * slack:
+                    return None
+            return err / d if d else err
+
+        tol = max(v * rel * 1.02, absolute, unit if hedged else 0.0)
+        return self._search(v - tol, v + tol, v, by_figure, is_percent, by_figure if hedged else by_cell)
 
     def lookup_range(self, lo: float, hi: float, policy: Policy, *, is_percent: bool = False) -> Match | None:
         lo_t = min(lo * (1 - policy.rel_tolerance), lo - policy.abs_tolerance)
@@ -166,16 +201,27 @@ class Index:
 
         return self._search(lo_t, hi_t, (lo + hi) / 2, score, is_percent)
 
-    def _search(self, lo: float, hi: float, v: float, score: Scorer, is_percent: bool) -> Match | None:
+    def _search(
+        self,
+        lo: float,
+        hi: float,
+        v: float,
+        score: Scorer,
+        is_percent: bool,
+        cell_score: Scorer | None = None,
+    ) -> Match | None:
+        """Candidates in order: cells, numbers in text cells, aggregates, shares, row sums, pairwise.
+        `cell_score`, when given, scores cells and text numbers (which carry a written precision)."""
         allowed = self.allowed
+        direct = cell_score or score
         if self.cell_keys:
-            m = self._best_sorted(self.cell_keys, lo, hi, score, self._cell_candidate)
+            m = self._best_sorted(self.cell_keys, lo, hi, direct, self._cell_candidate)
             if m:
                 return m
         if not self._texts_built:
             self.text_keys()
         if self._text_keys:
-            m = self._best_sorted(self._text_keys, lo, hi, score, self._text_candidate)
+            m = self._best_sorted(self._text_keys, lo, hi, direct, self._text_candidate)
             if m:
                 return m
         if self.agg_keys:
@@ -250,11 +296,14 @@ class Index:
         rs = self.ev.results[si]
         starts = list(accumulate((len(s) + 1 for s in rs.texts), initial=0))
         row, col, cell = rs.text_cells[bisect_right(starts, offset) - 1]
-        return Candidate(value, "text", f'{rs.columns[col]}[{rs.labels[row]}] reads "{cell[:40]}"')
+        where = "column header" if row < 0 else f"{rs.columns[col]}[{rs.labels[row]}]"
+        return Candidate(value, "text", f'{where} reads "{cell[:40]}"')
 
     def _agg_candidate(self, i: int) -> Candidate:
-        a, kind, text = self.agg_items[i]
-        return Candidate(a, kind, text)
+        a, kind, v, si, c, n = self.agg_items[i]
+        name = self.ev.results[si].columns[c]
+        what = "sum" if kind == "column_sum" else "mean"
+        return Candidate(a, kind, f"{what} of {name} over {n} rows = {fmt(v)}")
 
     def _row_candidate(self, i: int) -> Candidate:
         assert self._row_sums is not None
@@ -271,15 +320,14 @@ class Index:
         col = rs.columns[rs.col_of[k]]
         return Candidate(pct, "share", f"{col}[{rs.labels[r]}] ÷ sum of {col} = {fmt(pct)}%")
 
-    def _column_means(self) -> list[tuple[float, str, str]]:
-        out: list[tuple[float, str, str]] = []
-        for rs in self.ev.results:
+    def _column_means(self) -> list[tuple[float, str, float, int, int, int]]:
+        """Column means, explained only on a match."""
+        out: list[tuple[float, str, float, int, int, int]] = []
+        for si, rs in enumerate(self.ev.results):
             for c, (total, n) in enumerate(zip(rs.col_totals, rs.col_counts, strict=True)):
                 if n >= 2:
                     mean = total / n
-                    out.append(
-                        (abs(mean), "column_mean", f"mean of {rs.columns[c]} over {n} rows = {fmt(mean)}")
-                    )
+                    out.append((abs(mean), "column_mean", mean, si, c, n))
         return out
 
     def _share_index(self) -> list[float]:
@@ -301,14 +349,13 @@ class Index:
             self._shares_built = True
         return self.share_keys
 
-    def _column_sums(self) -> list[tuple[float, str, str]]:
-        out: list[tuple[float, str, str]] = []
-        for rs in self.ev.results:
+    def _column_sums(self) -> list[tuple[float, str, float, int, int, int]]:
+        """Column sums, explained only on a match."""
+        out: list[tuple[float, str, float, int, int, int]] = []
+        for si, rs in enumerate(self.ev.results):
             for c, (total, n) in enumerate(zip(rs.col_totals, rs.col_counts, strict=True)):
                 if n >= 2:
-                    out.append(
-                        (abs(total), "column_sum", f"sum of {rs.columns[c]} over {n} rows = {fmt(total)}")
-                    )
+                    out.append((abs(total), "column_sum", total, si, c, n))
         return out
 
     def _row_sum_index(self) -> list[tuple[float, int, int, int, int]]:

@@ -51,9 +51,11 @@
   ],
   "policy": {},
   "expect_ok": false,
-  "ok": true,
-  "ungrounded": [],
-  "outcome": "known_wrong"
+  "ok": false,
+  "ungrounded": [
+   "$4.75M"
+  ],
+  "outcome": "correct"
  },
  {
   "id": "T03-made-up-percent",
@@ -993,9 +995,11 @@
   ],
   "policy": {},
   "expect_ok": false,
-  "ok": true,
-  "ungrounded": [],
-  "outcome": "known_wrong"
+  "ok": false,
+  "ungrounded": [
+   "$100,064"
+  ],
+  "outcome": "correct"
  },
  {
   "id": "R42-D08",
@@ -1482,9 +1486,11 @@
   ],
   "policy": {},
   "expect_ok": false,
-  "ok": true,
-  "ungrounded": [],
-  "outcome": "known_wrong"
+  "ok": false,
+  "ungrounded": [
+   "$123,456"
+  ],
+  "outcome": "correct"
  },
  {
   "id": "R42-D15",

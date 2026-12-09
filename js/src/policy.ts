@@ -13,6 +13,13 @@ export interface PolicyOptions {
   relTolerance?: number;
   /** Absolute error allowed in addition to the relative one. */
   absTolerance?: number;
+  /**
+   * "written" (the default) matches a figure to the precision it is written with: "4.82M" must be within
+   * 10,000 of the source, "13,936" within 1, never looser than relTolerance. A source cell written more
+   * coarsely ("13,940") lends its own precision. After "about", "nearly", "over" and the like, the
+   * figure's precision applies even when looser. "relative" uses relTolerance alone, as before 0.6.
+   */
+  precision?: "written" | "relative";
   /** Plain figures at or below this are not checked; currency and percent figures always are. */
   ignoreBelow?: number;
   /**
@@ -39,7 +46,7 @@ export interface PolicyOptions {
 }
 
 const FIELDS = [
-  "relTolerance", "absTolerance", "ignoreBelow", "ignoreYears", "yearRange", "unmatchedPercent",
+  "relTolerance", "absTolerance", "precision", "ignoreBelow", "ignoreYears", "yearRange", "unmatchedPercent",
   "maxRows", "maxCells", "derivations", "parseStrings", "flagWithoutEvidenceAbove",
 ] as const; // prettier-ignore
 
@@ -47,6 +54,7 @@ const FIELDS = [
 export class Policy {
   readonly relTolerance: number = 0.015;
   readonly absTolerance: number = 0;
+  readonly precision: "written" | "relative" = "written";
   readonly ignoreBelow: number = 100;
   readonly ignoreYears: boolean = true;
   readonly yearRange: readonly [number, number] = [1900, 2100];
@@ -87,4 +95,4 @@ export class Policy {
 }
 
 export const STRICT = new Policy({ relTolerance: 0.005, unmatchedPercent: "flag", ignoreBelow: 10 });
-export const LENIENT = new Policy({ relTolerance: 0.05, unmatchedPercent: "pass" });
+export const LENIENT = new Policy({ relTolerance: 0.05, unmatchedPercent: "pass", precision: "relative" });

@@ -19,6 +19,11 @@ class Policy:
 
     rel_tolerance: relative error allowed between a figure and a candidate (0.015 is 1.5%).
     abs_tolerance: absolute error allowed in addition to the relative one.
+    precision: "written" (the default) matches a figure to the precision it is written with: "4.82M"
+        must be within 10,000 of the source, "13,936" within 1, never looser than `rel_tolerance`. A
+        source cell written more coarsely than the figure ("13,940") lends its own precision. After a
+        word such as "about", "nearly" or "over", the figure's precision applies even when looser
+        ("about $5M" grounds 4.82M). "relative" uses `rel_tolerance` alone, as before 0.6.
     ignore_below: plain figures at or below this value are not checked (counts of items, rankings);
         currency and percent figures are always checked.
     ignore_years: treat bare four-digit integers between year_range as years and skip them, and
@@ -38,6 +43,7 @@ class Policy:
 
     rel_tolerance: float = 0.015
     abs_tolerance: float = 0.0
+    precision: Literal["written", "relative"] = "written"
     ignore_below: float = 100.0
     ignore_years: bool = True
     year_range: tuple[int, int] = (1900, 2100)
@@ -70,4 +76,4 @@ class Policy:
 
 
 STRICT = Policy(rel_tolerance=0.005, unmatched_percent="flag", ignore_below=10.0)
-LENIENT = Policy(rel_tolerance=0.05, unmatched_percent="pass")
+LENIENT = Policy(rel_tolerance=0.05, unmatched_percent="pass", precision="relative")

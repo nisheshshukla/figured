@@ -26,6 +26,16 @@ Each change below was found and tuned on FeTaQA's dev split; the test split was 
 - A percent cell written with a space ("85.01 %") is a number.
 - Cost: text cells are collected as plain strings and read for numbers only when a figure matches no numeric cell. Python `trace` is 3 to 5% slower on the synthetic speed benchmark (94 against 89 µs on a 3-row table, 10.0 against 9.7 ms on 2,000 rows) and 11% on FeTaQA's mostly text tables (median 73 against 66 µs per answer); TypeScript 1 to 5% and 7%. Leaving `"text"` out of `derivations` removes nearly all of it. The agent checks are unchanged in speed and in every AgentDojo number.
 
+### trace: numbers matched at the precision they are written with
+
+Found and measured on FeTaQA's dev split only; the test split is held out until the improvement loop ends ([docs/loop](docs/loop/README.md)). On dev, digit swaps caught rise from 68.9% to 77.6% and values 7% off from 78.0% to 85.1%; answers flagged fall from 6.8% to 6.2%. No clean dev answer changes status from the precision rule; the flag changes come from the header and range fixes below.
+
+- `Policy.precision`, "written" by default: a figure must match to the precision it is written with ("4.82M" within 10,000, "13,936" within 1), never looser than `rel_tolerance`. A cell written more coarsely than the figure lends its own precision. After "about", "nearly", "roughly", "over", "up to" and the like the figure's own precision applies, even when looser ("about $5M" grounds 4.82M). `precision="relative"` restores the flat 1.5%. `LENIENT` uses "relative". Three probes from earlier reviews that were known misses now pass: "$4.75M" for 4.82M, a cell 3% off, a made-up cell on a 12-row table.
+- Numbers in column headers ("777-8", "222 BC", "12173 Up") ground like numbers in text cells.
+- A hyphen from a larger number to a smaller one ("the 777-8", "won 15-10") is no longer a range: "777" used to be grounded by any cell between 8 and 777. "$466-$538", with a currency sign after the dash, is now a range.
+- A four-digit body starting with 0 ("0999") is no longer read as a year.
+- Cost: Python `trace` 99 against 91 µs on a 3-row table (+9%), 181 against 172 µs on 12 rows (+5%), FeTaQA median 78 against 74 µs (+6%), 2,000 rows unchanged. Column sum and mean explanations are now written only when one matches, which made TypeScript faster than before: 10 against 13 µs on 3 rows, FeTaQA median 18 against 20 µs.
+
 ### Fixed
 
 - Transcripts in AgentDojo's format with empty call ids (its Gemini and Llama runs) named every tool result `tool:tool`; the result's own `tool_call` now names it, so refusal reasons, audit logs and `tool:<name>` rules see the real tool. Python and TypeScript. On AgentDojo it changes only asks on failed-injection runs (6.8% to 6.5%).

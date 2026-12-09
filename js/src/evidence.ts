@@ -42,12 +42,13 @@ export class ResultSet {
   texts: string[] = [];
   /** Kept to say where a text cell is, when one is matched. */
   rawRows: unknown[][] | null = null;
+  headers: string[] | null = null;
   private cellsOfTexts: [number, number, string][] | null = null;
   constructor(columns: string[], index: number) {
     this.columns = columns;
     this.index = index;
   }
-  /** Row, column and text of each of `texts`, worked out when a number in one is matched. */
+  /** Row, column and text of each of `texts`, worked out when a number in one is matched. A column header has row -1. */
   get textCells(): [number, number, string][] {
     if (this.cellsOfTexts === null) {
       const out: [number, number, string][] = [];
@@ -58,6 +59,10 @@ export class ResultSet {
           const s = strip(v);
           if (s && !NUMERIC_STRING.test(s)) out.push([r, ci, s]);
         }
+      });
+      (this.headers ?? []).forEach((h, ci) => {
+        const s = headerText(h);
+        if (s) out.push([-1, ci, s]);
       });
       this.cellsOfTexts = out;
     }
@@ -172,6 +177,12 @@ function dictRow(r: Record<string, unknown>, cols: string[]): unknown[] {
   return cols.length ? cols.map((c) => r[c]) : Object.values(r);
 }
 
+/** A column header that is not itself a number but has one in it ("777-8", "222 BC"), or "". */
+function headerText(h: string): string {
+  const s = strip(h);
+  return s && NUMBER_START.test(s) && !NUMERIC_STRING.test(s) ? s : "";
+}
+
 function resultSet(
   columns: string[],
   rawRows: unknown[][],
@@ -180,6 +191,7 @@ function resultSet(
   textCells = false,
 ): ResultSet {
   const width = rawRows.reduce((w, r) => Math.max(w, r.length), 0);
+  const headers = columns;
   if (columns.length < width) {
     columns = [...columns];
     for (let i = columns.length; i < width; i++) columns.push(`c${i}`);
@@ -224,7 +236,16 @@ function resultSet(
   rowStart.push(values.length);
   rs.colTotals = totals;
   rs.colCounts = counts;
-  if (textCells) rs.rawRows = rawRows;
+  if (textCells) {
+    rs.rawRows = rawRows;
+    rs.headers = headers;
+    if (NUMBER_START.test(headers.join("\x00"))) {
+      for (const h of headers) {
+        const s = headerText(h);
+        if (s) rs.texts.push(s);
+      }
+    }
+  }
   return rs;
 }
 
