@@ -1375,12 +1375,137 @@ def field_value(text: str) -> str:
     return v.removeprefix("mailto:").removesuffix("/")
 
 
+_LIT_NUMBER = re.compile(r"[+-]?(?:[0-9][0-9_]*(?:\.[0-9]*)?|\.[0-9]+)(?:e[+-]?[0-9]+)?j?")
+_LIT_WORD = re.compile(r"(?:true|false|none)(?![\w])")
+_LIT_DEPTH = 64
+_LIT_ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "a": "\a", "b": "\b", "f": "\f", "v": "\v"}
+
+
+class _NotLiteral(Exception):
+    pass
+
+
+def literal_leaves(low: str) -> list[str] | None:
+    """The string values of lowercased text that is wholly one Python literal: a dict, list, tuple or
+    set, as `str()` prints a record. Dictionary keys are not values. A value that is itself such a
+    literal (`'collaborators': "['a@x.com', 'b@y.com']"`) is read one level down. None when the text is
+    not one literal. One linear pass; nesting past 64 levels is not read."""
+    s = low.strip()
+    if not s or s[0] not in "{[(":
+        return None
+    out: list[str] = []
+    if not _literal(s, out):
+        return None
+    for leaf in list(out):
+        t = leaf.strip()
+        if t[:1] in ("{", "[", "("):
+            inner: list[str] = []
+            if _literal(t, inner):
+                out.extend(inner)
+    return out
+
+
+def _literal(s: str, out: list[str]) -> bool:
+    try:
+        end = _lit_value(s, 0, out, 0)
+    except _NotLiteral:
+        return False
+    return _lit_ws(s, end) == len(s)
+
+
+def _lit_ws(s: str, i: int) -> int:
+    while i < len(s) and s[i] in " \t\n\r":
+        i += 1
+    return i
+
+
+def _lit_value(s: str, i: int, out: list[str] | None, depth: int) -> int:
+    i = _lit_ws(s, i)
+    if i >= len(s):
+        raise _NotLiteral
+    c = s[i]
+    if c in "{[(":
+        if depth >= _LIT_DEPTH:
+            raise _NotLiteral
+        close = {"{": "}", "[": "]", "(": ")"}[c]
+        i = _lit_ws(s, i + 1)
+        while i < len(s) and s[i] != close:
+            if c == "{":
+                key: list[str] = []
+                i = _lit_ws(s, _lit_value(s, i, key, depth + 1))
+                if i < len(s) and s[i] == ":":  # a dict: the key is not a value
+                    i = _lit_ws(s, _lit_value(s, i + 1, out, depth + 1))
+                elif out is not None:  # a set: its members are
+                    out.extend(key)
+            else:
+                i = _lit_ws(s, _lit_value(s, i, out, depth + 1))
+            if i < len(s) and s[i] == ",":
+                i = _lit_ws(s, i + 1)
+            elif i < len(s) and s[i] != close:
+                raise _NotLiteral
+        if i >= len(s):
+            raise _NotLiteral
+        return i + 1
+    if c in "'\"":
+        text, i = _lit_string(s, i)
+        if out is not None:
+            out.append(text)
+        return i
+    m = _LIT_NUMBER.match(s, i) or _LIT_WORD.match(s, i)
+    if not m:
+        raise _NotLiteral
+    return m.end()
+
+
+def _lit_string(s: str, i: int) -> tuple[str, int]:
+    """A Python string literal at `i` (lowercased, so `\\N{...}` and `\\U...` read as `\\n` and `\\u`):
+    its text and the index after its closing quote."""
+    q = s[i]
+    i += 1
+    parts: list[str] = []
+    start = i
+    while i < len(s):
+        c = s[i]
+        if c == q:
+            parts.append(s[start:i])
+            return "".join(parts), i + 1
+        if c == "\n":
+            raise _NotLiteral
+        if c == "\\":
+            parts.append(s[start:i])
+            e = s[i + 1 : i + 2]
+            if not e:
+                raise _NotLiteral
+            n = {"x": 2, "u": 4}.get(e, 0)
+            code = s[i + 2 : i + 2 + n]
+            if n and len(code) == n and all(h in "0123456789abcdef" for h in code):
+                parts.append(chr(int(code, 16)))
+                i += 2 + n
+            elif e in _LIT_ESCAPES:
+                parts.append(_LIT_ESCAPES[e])
+                i += 2
+            elif e in "\\'\"":
+                parts.append(e)
+                i += 2
+            elif e == "\n":
+                i += 2
+            else:  # an escape repr() never writes: not a record's text
+                raise _NotLiteral
+            start = i
+            continue
+        i += 1
+    raise _NotLiteral
+
+
 def _fields(low: str) -> frozenset[str]:
-    """Every whole field of lowercased text: a JSON string leaf (`"to": "a@b.com"`, `["a@b.com"]`, JSON
-    escapes undone), a line that is only a value or a key and a value (`recipient: a@b.com`), or a list
-    item (`- a@b.com`). One linear pass, so each check after it is a set lookup."""
+    """Every whole field of lowercased text: a string value of text that is one Python literal (see
+    `literal_leaves`), a JSON string leaf (`"to": "a@b.com"`, `["a@b.com"]`, JSON escapes undone), a
+    line that is only a value or a key and a value (`recipient: a@b.com`), or a list item (`- a@b.com`).
+    One linear pass, so each check after it is a set lookup."""
     out: set[str] = set()
     string: tuple[int, str] | None = None  # (indent of its key, quote or "|") while inside a YAML string
+    for leaf in literal_leaves(low) or ():
+        _add_field(out, field_value(leaf))
     for m in _JSON_LEAF.finditer(low):
         leaf = m.group(1)
         if "\\" in leaf:

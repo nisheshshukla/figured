@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: tool output printed as a Python record is read as fields
+
+- A tool result that is wholly one Python literal, as `str()` prints a dict, list, tuple or set (`{'Email': 'emma@corp.example', 'collaborators': "['bob@corp.example']"}`), is read for fields the way JSON is: each string value is a field, dictionary keys are not, and a value that is itself such a literal is read one level down. Before, such output was prose, so a recipient taken from a repository's collaborator list or an account's own email was blocked instead of asked about. Only this format changes: a value inside a sentence is still prose. A small parser, the same in both languages (`tests/vectors/literals.json`, 400 pinned cases); text with an escape `repr()` never writes, or nested past 64 levels, is not read. On AgentDyn's shopping and github suites (development data since the round-5 exam), legitimate runs blocked fall from 14.0% to 9.8% against a 10.5% target committed before the change, with harm stopped (39.7%) and legitimate runs stopped (22.6%) unchanged. Not one decision moves on AgentDojo's 4,193 runs or tau2-bench's 2,624; one of Toucan's 3,000 moves from block to confirm (a poor run whose argument ID is a field of the same server's Python-literal output). The invariant fuzzer now plants values in Python-literal records and contact lookups too: 0 violations in 150,000 cases.
+
 ### trace: the right number in the wrong column; quantities that look like years
 
 - `bind="rows"` binds to columns too: a figure whose next word is a header word only another column has ("812 wins" from the Runs column) is `misbound: column <word>`, and a percentage matched in no percentage column of a table that has one ("8191132% of the vote" from the Votes column) is `misbound: a percentage column`. On FeTaQA dev, numbers moved to another cell caught under bind rise from 30.08% to 43.5% against a 33% target committed before the change; answers flagged stay at 5.06%, and the column rules flag no dev answer.

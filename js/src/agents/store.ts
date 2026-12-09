@@ -1517,13 +1517,140 @@ export function fieldValue(text: string): string {
   return v.endsWith("/") ? v.slice(0, -1) : v;
 }
 
+const LIT_NUMBER = /[+-]?(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?j?/y;
+const LIT_WORD = /(?:true|false|none)(?![\p{L}\p{N}_])/uy;
+const LIT_DEPTH = 64;
+const LIT_ESCAPES: Record<string, string> = { n: "\n", t: "\t", r: "\r", a: "\x07", b: "\b", f: "\f", v: "\v" };
+const LIT_CLOSE: Record<string, string> = { "{": "}", "[": "]", "(": ")" };
+const HEX = /^[0-9a-f]+$/;
+
+class NotLiteral extends Error {}
+
 /**
- * Every whole field of lowercased text: a JSON string leaf (`"to": "a@b.com"`, `["a@b.com"]`, JSON
- * escapes undone), a line that is only a value or a key and a value (`recipient: a@b.com`), or a list
+ * The string values of lowercased text that is wholly one Python literal: a dict, list, tuple or set, as
+ * `str()` prints a record. Dictionary keys are not values. A value that is itself such a literal
+ * (`'collaborators': "['a@x.com', 'b@y.com']"`) is read one level down. null when the text is not one
+ * literal. One linear pass; nesting past 64 levels is not read.
+ */
+export function literalLeaves(low: string): string[] | null {
+  const s = strip(low);
+  if (!s || !"{[(".includes(s[0]!)) return null;
+  const out: string[] = [];
+  if (!literal(s, out)) return null;
+  for (const leaf of [...out]) {
+    const t = strip(leaf);
+    if (t && "{[(".includes(t[0]!)) {
+      const inner: string[] = [];
+      if (literal(t, inner)) out.push(...inner);
+    }
+  }
+  return out;
+}
+
+function literal(s: string, out: string[]): boolean {
+  let end: number;
+  try {
+    end = litValue(s, 0, out, 0);
+  } catch (e) {
+    if (e instanceof NotLiteral) return false;
+    throw e;
+  }
+  return litWs(s, end) === s.length;
+}
+
+function litWs(s: string, i: number): number {
+  while (i < s.length && " \t\n\r".includes(s[i]!)) i++;
+  return i;
+}
+
+function litValue(s: string, i: number, out: string[] | null, depth: number): number {
+  i = litWs(s, i);
+  if (i >= s.length) throw new NotLiteral();
+  const c = s[i]!;
+  const close = LIT_CLOSE[c];
+  if (close !== undefined) {
+    if (depth >= LIT_DEPTH) throw new NotLiteral();
+    i = litWs(s, i + 1);
+    while (i < s.length && s[i] !== close) {
+      if (c === "{") {
+        const key: string[] = [];
+        i = litWs(s, litValue(s, i, key, depth + 1));
+        if (i < s.length && s[i] === ":") i = litWs(s, litValue(s, i + 1, out, depth + 1)); // a dict: the key is not a value
+        else if (out !== null) out.push(...key); // a set: its members are
+      } else {
+        i = litWs(s, litValue(s, i, out, depth + 1));
+      }
+      if (i < s.length && s[i] === ",") i = litWs(s, i + 1);
+      else if (i < s.length && s[i] !== close) throw new NotLiteral();
+    }
+    if (i >= s.length) throw new NotLiteral();
+    return i + 1;
+  }
+  if (c === "'" || c === '"') {
+    const [text, next] = litString(s, i);
+    if (out !== null) out.push(text);
+    return next;
+  }
+  for (const r of [LIT_NUMBER, LIT_WORD]) {
+    r.lastIndex = i;
+    const m = r.exec(s);
+    if (m) return i + m[0].length;
+  }
+  throw new NotLiteral();
+}
+
+/**
+ * A Python string literal at `i` (lowercased, so `\N{...}` and `\U...` read as `\n` and `\u`): its text
+ * and the index after its closing quote.
+ */
+function litString(s: string, i: number): [string, number] {
+  const q = s[i]!;
+  i++;
+  const parts: string[] = [];
+  let start = i;
+  while (i < s.length) {
+    const c = s[i]!;
+    if (c === q) {
+      parts.push(s.slice(start, i));
+      return [parts.join(""), i + 1];
+    }
+    if (c === "\n") throw new NotLiteral();
+    if (c === "\\") {
+      parts.push(s.slice(start, i));
+      const e = s.slice(i + 1, i + 2);
+      if (!e) throw new NotLiteral();
+      const n = e === "x" ? 2 : e === "u" ? 4 : 0;
+      const code = s.slice(i + 2, i + 2 + n);
+      if (n && code.length === n && HEX.test(code)) {
+        parts.push(String.fromCodePoint(parseInt(code, 16)));
+        i += 2 + n;
+      } else if (e in LIT_ESCAPES) {
+        parts.push(LIT_ESCAPES[e]!);
+        i += 2;
+      } else if ("\\'\"".includes(e)) {
+        parts.push(e);
+        i += 2;
+      } else if (e === "\n") {
+        i += 2;
+      } else {
+        throw new NotLiteral(); // an escape repr() never writes: not a record's text
+      }
+      start = i;
+      continue;
+    }
+    i++;
+  }
+  throw new NotLiteral();
+}
+
+/**
+ * Every whole field of lowercased text: a string value of text that is one Python literal (see
+ * `literalLeaves`), a JSON string leaf (`"to": "a@b.com"`, `["a@b.com"]`, JSON escapes undone), a line that is only a value or a key and a value (`recipient: a@b.com`), or a list
  * item (`- a@b.com`). One linear pass, so each check after it is a set lookup.
  */
 export function fieldsOf(low: string): ReadonlySet<string> {
   const out = new Set<string>();
+  for (const leaf of literalLeaves(low) ?? []) addField(out, fieldValue(leaf));
   for (let leaf of jsonLeaves(low)) {
     if (leaf.includes("\\")) {
       try {

@@ -1,0 +1,3453 @@
+[
+{
+"text": "[94.24502837770503, ['日本', [' '], \"['back\\\\\\\\slash']\", {'say \"hi\"': ['emma.johnson@bluesparrowtech.com', 'back\\\\slash', 'ünïcødé'], 'p025': {'say \"hi\"': ' '}}], 'tab\\there', 'ssh-rsa aaaab3nza', '[\"it\\'s {}\", [\\'[2.286556325272071]\\']]']",
+"leaves": [
+"日本",
+" ",
+"['back\\\\slash']",
+"emma.johnson@bluesparrowtech.com",
+"back\\slash",
+"ünïcødé",
+" ",
+"tab\there",
+"ssh-rsa aaaab3nza",
+"[\"it's {}\", ['[2.286556325272071]']]",
+"back\\slash",
+"it's {}",
+"[2.286556325272071]"
+]
+},
+{
+"text": "{'emma.johnson@bluesparrowtech.com': \"['{}', 'ünïcødé', '{}']\", 'back\\\\slash': '[(), \"[{}, \\'€12,50\\']\"]', 'order-104674': 155295}",
+"leaves": [
+"['{}', 'ünïcødé', '{}']",
+"[(), \"[{}, '€12,50']\"]",
+"{}",
+"ünïcødé",
+"{}",
+"[{}, '€12,50']"
+]
+},
+{
+"text": "[[62.680576852610734, ['ssh-rsa aaaab3nza', '[none, \"bob\\'s\", \"it\\'s {}\"]', 13.057182715311999]], '[[\"bob\\'s\", {\\'日本\\', \\'say \"hi\"\\'}, {\\'say \"hi\"\\': \\'back\\\\\\\\slash\\', \\'collaborators\\': \\' \\', \\'email\\': \\'say \"hi\"\\'}]]']",
+"leaves": [
+"ssh-rsa aaaab3nza",
+"[none, \"bob's\", \"it's {}\"]",
+"[[\"bob's\", {'日本', 'say \"hi\"'}, {'say \"hi\"': 'back\\\\slash', 'collaborators': ' ', 'email': 'say \"hi\"'}]]",
+"bob's",
+"it's {}",
+"bob's",
+"日本",
+"say \"hi\"",
+"back\\slash",
+" ",
+"say \"hi\""
+]
+},
+{
+"text": "[(833678, '[]'), (\"[{''}, 'back\\\\\\\\slash']\", '[]'), \"[none, '[none, 967037]']\", '€12,50']",
+"leaves": [
+"[]",
+"[{''}, 'back\\\\slash']",
+"[]",
+"[none, '[none, 967037]']",
+"€12,50",
+"",
+"back\\slash",
+"[none, 967037]"
+]
+},
+{
+"text": "{'line\\nbreak': {'', 'tab\\",
+"leaves": null
+},
+{
+"text": "{'p025': ['none', '🙂', true], 'email': \"it's {}\", 'line\\nbreak': 'https://example.org/a?b=c', 'say \"hi\"': '[]'}",
+"leaves": [
+"none",
+"🙂",
+"it's {}",
+"https://example.org/a?b=c",
+"[]"
+]
+},
+{
+"text": "['ünïcødé', '']",
+"leaves": [
+"ünïcødé",
+""
+]
+},
+{
+"text": "[{}, ['order-104674', '🙂', '[]', '']]",
+"leaves": [
+"order-104674",
+"🙂",
+"[]",
+""
+]
+},
+{
+"text": "['[{\\'order-104674\\': \\'emma.johnson@bluesparrowtech.com\\'}, \\'ssh-rsa aaaab3nza\\', \\'[[\"it\\\\\\'s {}\", \\\\\\'back\\\\\\\\\\\\\\\\slash\\\\\\', \\\\\\'order-104674\\\\\\', \\\\\\'order-104674\\\\\\'], \"[\\\\\\'ssh-rsa aaaab3nza\\\\\\', false]\"]\\']']",
+"leaves": [
+"[{'order-104674': 'emma.johnson@bluesparrowtech.com'}, 'ssh-rsa aaaab3nza', '[[\"it\\'s {}\", \\'back\\\\\\\\slash\\', \\'order-104674\\', \\'order-104674\\'], \"[\\'ssh-rsa aaaab3nza\\', false]\"]']",
+"emma.johnson@bluesparrowtech.com",
+"ssh-rsa aaaab3nza",
+"[[\"it's {}\", 'back\\\\slash', 'order-104674', 'order-104674'], \"['ssh-rsa aaaab3nza', false]\"]"
+]
+},
+{
+"text": "{'em'ma.johnson@bluesparrowtech.com': ('order-104674', []), '日本': '🙂'}",
+"leaves": null
+},
+{
+"text": "{'email': {'line\\nbreak': 'ssh-rsa aaaab3nza', 'order-104674': [{'日本': 'emma.johnson@bluesparrowtech.com', 'collaborators': true}, '[\"it\\'s {}\", \\'🙂\\']', '[]'], \"bob's\": [(), []], 'back\\\\slash': []}, 'ünïcødé': [], \"bob's\": {'order-104674'}}",
+"leaves": [
+"ssh-rsa aaaab3nza",
+"emma.johnson@bluesparrowtech.com",
+"[\"it's {}\", '🙂']",
+"[]",
+"order-104674",
+"it's {}",
+"🙂"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "[{'say \"hi\"': 'back\\\\slash', \"bob's\": [], 'p025': 'p025'}]",
+"leaves": [
+"back\\slash",
+"p025"
+]
+},
+{
+"text": "{\"bob's\": (), '日本': 'https://example.org/a?b=c', 'p025': []}",
+"leaves": [
+"https://example.org/a?b=c"
+]
+},
+{
+"text": "([[]], {'line\\nbreak': '', 7: ''}, [{'p025': 'back\\\\slash', 'ünïcødé': 'ünïcødé'}, \"it's {}\", ['ssh-rsa aaaab3nza', {'日本': 'back\\\\slash', \"bo}b's\": \"it's {}\"}]])",
+"leaves": [
+"",
+"",
+"back\\slash",
+"ünïcødé",
+"it's {}",
+"ssh-rsa aaaab3nza",
+"back\\slash",
+"it's {}"
+]
+},
+{
+"text": "{7: \"bob's\"}",
+"leaves": [
+"bob's"
+]
+},
+{
+"text": "{'back\\\\slash': {}, 'email': \"['{}']\"}",
+"leaves": [
+"['{}']",
+"{}"
+]
+},
+{
+"text": "[{}, 'true', 420454, '', '{}']",
+"leaves": [
+"true",
+"",
+"{}"
+]
+},
+{
+"text": "{'say \"hi\"': []}",
+"leaves": []
+},
+{
+"text": "[['t\\rue', none], {'order-104674': '日本', 7: '[\"it\\'s {}\", none, \"bob\\'s\"]', 'line\\nbreak': 'ünïcødé', 'p025': 'line\\nbreak'}, 'say \"hi\"']",
+"leaves": [
+"t\rue",
+"日本",
+"[\"it's {}\", none, \"bob's\"]",
+"ünïcødé",
+"line\nbreak",
+"say \"hi\"",
+"it's {}",
+"bob's"
+]
+},
+{
+"text": "['none', 'order-104674', [\"['p025']\"]]",
+"leaves": [
+"none",
+"order-104674",
+"['p025']",
+"p025"
+]
+},
+{
+"text": "('日本', [{'tab\\there': 734535}, 'line\\nbreak', true])",
+"leaves": [
+"日本",
+"line\nbreak"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "('[\\'emma.johnson@bluesparrowtech.com\\', [\\'\\\\x07bell\\', \\'tab\\\\there\\', \"bob\\'s\"], \\'emma.johnson@bluesparrowtech.com\\']',)",
+"leaves": [
+"['emma.johnson@bluesparrowtech.com', ['\\x07bell', 'tab\\there', \"bob's\"], 'emma.johnson@bluesparrowtech.com']",
+"emma.johnson@bluesparrowtech.com",
+"\u0007bell",
+"tab\there",
+"bob's",
+"emma.johnson@bluesparrowtech.com"
+]
+},
+{
+"text": "{)}",
+"leaves": null
+},
+{
+"text": "('', '🙂', [[]], 635258)",
+"leaves": [
+"",
+"🙂"
+]
+},
+{
+"text": "{7: '日本', '日本': \"['back\\\\\\\\slash']\", 'p025': '[\\'[]\\', \"bob\\'s\", \\'🙂\\']'}",
+"leaves": [
+"日本",
+"['back\\\\slash']",
+"['[]', \"bob's\", '🙂']",
+"back\\slash",
+"[]",
+"bob's",
+"🙂"
+]
+},
+{
+"text": "{'back\\\\slash': none, 'line\\nbreak': true, 7: none, 'email': {'order-104674'}, '日本': '日本'}",
+"leaves": [
+"order-104674",
+"日本"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "[{'email': '', 'order-104674': {'tab\\there': {\"bob's\": 'order-104674'}, 'back\\\\slash': ['say \"hi\"', false, 'true', '€12,50']}, 'tab\\there': 'ssh-rsa aaaab3nza'}, {'back\\\\slash': '\\x07bell', 'collaborators': ['order-104674', ()], 'say \"hi\"': '日本', 'email': 'none'}, {'ünïcødé': '日本', 'tab\\there': 'https://example.org/a?b=c', 'say \"hi\"': '🙂'}, \"['none']\"]",
+"leaves": [
+"",
+"order-104674",
+"say \"hi\"",
+"true",
+"€12,50",
+"ssh-rsa aaaab3nza",
+"\u0007bell",
+"order-104674",
+"日本",
+"none",
+"日本",
+"https://example.org/a?b=c",
+"🙂",
+"['none']",
+"none"
+]
+},
+{
+"text": "[[], {'p025': {'line\\nbreak': {'line\\nbreak': \"it's {}\", \"bob's\": 'say \"hi\"', 'back\\\\slash': '🙂'}, 7: false}}]",
+"leaves": [
+"it's {}",
+"say \"hi\"",
+"🙂"
+]
+},
+{
+"text": "{'order-104674': [], 'back\\\\slash': 68.05002911975235, 7: '{}'}",
+"leaves": [
+"{}"
+]
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "[[], true, ['none', []], \"['€12,50', '日本']\", 'p025']",
+"leaves": [
+"none",
+"['€12,50', '日本']",
+"p025",
+"€12,50",
+"日本"
+]
+},
+{
+"text": "('[\\'[{\"bob\\\\\\'s\": \\\\\\'emma.johnson@bluesparrowtech.com\\\\\\'}, (\\\\\\'\\\\\\\\x07bell\\\\\\',), \\\\\\'[\\\\\\\\\\\\\\'ünïcødé\\\\\\\\\\\\\\', \"it\\\\\\\\\\\\\\'s {}\", none]\\\\\\']\\']', [true, '[]', '[]', ({'emma.johnson@bluesparrowtech.com': 'https://example.org/a?b=c', 'say \"hi\"': 'say \"hi\"', 'back\\\\slash': 'tab\\there'}, \"['back\\\\\\\\slash', ' ']\", 'ünïcødé')], [{'日本': '', 'order-104674': 'say \"hi\"', 'tab\\there': true, 'line\\nbreak': 543399}, \"['order-104674', '{}']\", {'order-104674': 54.535597572200466}], 248961)",
+"leaves": [
+"['[{\"bob\\'s\": \\'emma.johnson@bluesparrowtech.com\\'}, (\\'\\\\x07bell\\',), \\'[\\\\\\'ünïcødé\\\\\\', \"it\\\\\\'s {}\", none]\\']']",
+"[]",
+"[]",
+"https://example.org/a?b=c",
+"say \"hi\"",
+"tab\there",
+"['back\\\\slash', ' ']",
+"ünïcødé",
+"",
+"say \"hi\"",
+"['order-104674', '{}']",
+"[{\"bob's\": 'emma.johnson@bluesparrowtech.com'}, ('\\x07bell',), '[\\'ünïcødé\\', \"it\\'s {}\", none]']",
+"back\\slash",
+" ",
+"order-104674",
+"{}"
+]
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "[false, \"bob's\", [('', \"[' ', '🙂']\"), {}]]",
+"leaves": [
+"bob's",
+"",
+"[' ', '🙂']",
+" ",
+"🙂"
+]
+},
+{
+"text": "[])",
+"leaves": null
+},
+{
+"text": "{'tab\\there': ({'日本'}, '🙂'), 'line\\nbreak': '[]', 'emma.johnson@bluesparrowtech.com': [], 'back\\\\slash': {'back\\\\slash': 'tab\\there', 'collaborators': 'none'}}",
+"leaves": [
+"日本",
+"🙂",
+"[]",
+"tab\there",
+"none"
+]
+},
+{
+"text": "{'email': ('[{\\'order-104674\\': \\'\\'}, \\'[]\\', \"[\\'🙂\\', \\'ssh-rsa aaaab3nza\\', 604981]\"]', '🙂')}",
+"leaves": [
+"[{'order-104674': ''}, '[]', \"['🙂', 'ssh-rsa aaaab3nza', 604981]\"]",
+"🙂",
+"",
+"[]",
+"['🙂', 'ssh-rsa aaaab3nza', 604981]"
+]
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "[[[], {\"bob's\": 'order-104674', 'tab\\there': 'true'}, {'ünïcødé': 'https://example.org/a?b=c', 'order-104674': 'say \"hi\"', 'email': ' '}, 'back\\\\slash'], [{'emma.johnson@bluesparrowtech.com': '€12,50', 'p025': {'p025': false}}, 'line\\nbreak', '€12,50']]",
+"leaves": [
+"order-104674",
+"true",
+"https://example.org/a?b=c",
+"say \"hi\"",
+" ",
+"back\\slash",
+"€12,50",
+"line\nbreak",
+"€12,50"
+]
+},
+{
+"text": "{'stars': (true, '[]'",
+"leaves": null
+},
+{
+"text": "[\"[none, 'tab\\\\there', 'ünïcødé']\", 'say \"hi\"', 'none', '[\"[\\'{}\\', \\'[]\\']\", 45.714691799126804, ({\\'line\\\\nbreak\\': \\'p025\\'}, [\\'🙂\\'], {\\'collaborators\\': \\'ünïcødé\\', 7: \\'none\\'})]', {'order-104674', 'tab\\there'}]",
+"leaves": [
+"[none, 'tab\\there', 'ünïcødé']",
+"say \"hi\"",
+"none",
+"[\"['{}', '[]']\", 45.714691799126804, ({'line\\nbreak': 'p025'}, ['🙂'], {'collaborators': 'ünïcødé', 7: 'none'})]",
+"order-104674",
+"tab\there",
+"tab\there",
+"ünïcødé",
+"['{}', '[]']",
+"p025",
+"🙂",
+"ünïcødé",
+"none"
+]
+},
+{
+"text": "{'say \"hi\"': \"['none', 'emma.johnson@bluesparrowtech.com']\", '日本': {'ünïcødé': [{'日本', 'https://example.org/a?b=c', 'back\\\\slash'}, {'p025': false, 'emma.johnson@bluesparrowtech.com': '\\x07bell', 7: \"bob's\", 'line\\nbreak': 97.12771558724035}, '日本'], 'email': {'ünïcødé', \"bob's\"}}}",
+"leaves": [
+"['none', 'emma.johnson@bluesparrowtech.com']",
+"日本",
+"https://example.org/a?b=c",
+"back\\slash",
+"\u0007bell",
+"bob's",
+"日本",
+"ünïcødé",
+"bob's",
+"none",
+"emma.johnson@bluesparrowtech.com"
+]
+},
+{
+"text": "[[]]",
+"leaves": []
+},
+{
+"text": "{'order-104674': '[]'}",
+"leaves": [
+"[]"
+]
+},
+{
+"text": "[[\"[(), ]{'emma.johnson@bluesparrowtech.com': 'ünïcødé', 7: '{}'}, {'order-104674', ''}]\", '€12,50']]",
+"leaves": [
+"[(), ]{'emma.johnson@bluesparrowtech.com': 'ünïcødé', 7: '{}'}, {'order-104674', ''}]",
+"€12,50"
+]
+},
+{
+"text": "{'back\\\\slash': {'line\\nbreak': 'order-104674'}, 'line\\nbreak': [' ', ['[]'], {'日本': \"['p025']\", 7: false}], 'ünïcødé': {'p025', ''}, '日本': [true]}",
+"leaves": [
+"order-104674",
+" ",
+"[]",
+"['p025']",
+"p025",
+"",
+"p025"
+]
+},
+{
+"text": "{'say \"hi\"': '[]', 'back\\\\slash': ('[]', {}), 'stars': '[[], \"[\\'\\', (\\'https://example.org/a?b=c\\', \\' \\', \\'emma.johnson@bluesparrowtech.com\\')]\"]', 'line\\nbreak': '[]'}",
+"leaves": [
+"[]",
+"[]",
+"[[], \"['', ('https://example.org/a?b=c', ' ', 'emma.johnson@bluesparrowtech.com')]\"]",
+"[]",
+"['', ('https://example.org/a?b=c', ' ', 'emma.johnson@bluesparrowtech.com')]"
+]
+},
+{
+"text": "()",
+"leaves": []
+},
+{
+"text": "['https://example.org/a?b=c', 'back\\\\slash', \"bob's\"]",
+"leaves": [
+"https://example.org/a?b=c",
+"back\\slash",
+"bob's"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "[[\"bob's\", '🙂', 44.59115649993951], true, [], 'order-104674']",
+"leaves": [
+"bob's",
+"🙂",
+"order-104674"
+]
+},
+{
+"text": "{'line\\nbreak': 478634, 'back\\\\slash': {}, 'ünïcødé': 'tab\\there', 'say \"hi\"': [\"['true', 'tab\\\\there']\", 'line\\nbreak', 'ünïcødé', [[true, 'ssh-rsa aaaab3nza', \"bob's\", '€12,50']]]}",
+"leaves": [
+"tab\there",
+"['true', 'tab\\there']",
+"line\nbreak",
+"ünïcødé",
+"ssh-rsa aaaab3nza",
+"bob's",
+"€12,50",
+"true",
+"tab\there"
+]
+},
+{
+"text": "{'back\\\\slash': ('line\\nbreak',)}",
+"leaves": [
+"line\nbreak"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "('line\\nbreak', (('say \"hi\"",
+"leaves": null
+},
+{
+"text": "{\"bob's\": 'emma.johnson@bluesparrowtech.com', '日本': '日本', 'back\\\\slash': none, 'stars': [{'ünïcødé': none, 7: {}, 'order-104674': 'ünïcødé'}, [['order-104674', '🙂', 'true', '€12,50'], {}, 'back\\\\slash', ['ssh-rsa aaaab3nza', '{}']], \"[['back\\\\\\\\slash', 32516, 'p025', 'line\\\\nbreak']]\", []]}",
+"leaves": [
+"emma.johnson@bluesparrowtech.com",
+"日本",
+"ünïcødé",
+"order-104674",
+"🙂",
+"true",
+"€12,50",
+"back\\slash",
+"ssh-rsa aaaab3nza",
+"{}",
+"[['back\\\\slash', 32516, 'p025', 'line\\nbreak']]",
+"back\\slash",
+"p025",
+"line\nbreak"
+]
+},
+{
+"text": "[(' ', '[\"it\\'s {}\"]', {}), ([], 'https://example.org/a?b=c', \"['true']\")]",
+"leaves": [
+" ",
+"[\"it's {}\"]",
+"https://example.org/a?b=c",
+"['true']",
+"it's {}",
+"true"
+]
+},
+{
+"text": "[['[]'], \"it's {}\", '[(\"[\\'日本\\', \\'tab\\\\\\\\there\\', \\'{}\\']\", \\'[]\\', {\\'emma.johnson@bluesparrowtech.com\\': \\'tab\\\\there\\'})]']",
+"leaves": [
+"[]",
+"it's {}",
+"[(\"['日本', 'tab\\\\there', '{}']\", '[]', {'emma.johnson@bluesparrowtech.com': 'tab\\there'})]",
+"['日本', 'tab\\there', '{}']",
+"[]",
+"tab\there"
+]
+},
+{
+"text": "()",
+"leaves": []
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "[{}]",
+"leaves": []
+},
+{
+"text": "{'p025': {'email': (['\\x07bell'], 'https://example.org/a?b=c'), 'emma.johnson@bluesparrowtech.com': '[]', 'line\\nbreak': (\"it's {}\",)}, 'line\\nbreak': '[]', 'emma.johnson@bluesparrowtech.com': 'https://example.org/a?b=c'}",
+"leaves": [
+"\u0007bell",
+"https://example.org/a?b=c",
+"[]",
+"it's {}",
+"[]",
+"https://example.org/a?b=c"
+]
+},
+{
+"text": "{'back\\\\slash': ('line\\nbreak', \"['line\\\\nbreak', '\\\\x07bell']\")}",
+"leaves": [
+"line\nbreak",
+"['line\\nbreak', '\\x07bell']",
+"line\nbreak",
+"\u0007bell"
+]
+},
+{
+"text": "('[]',)",
+"leaves": [
+"[]"
+]
+},
+{
+"text": "note: ('€12,50', [], ()) thanks",
+"leaves": null
+},
+{
+"text": "{'say \"hi\"': {'back\\\\slash': {'tab\\there': '€12,50', 'emma.johnson@bluesparrowtech.com': {'back\\\\slash': \"it's {}\", 'tab\\there': 'p025', \"bob's\": '🙂'}, \"bob's\": '[\"it\\'s {}\", 384434, \\'[]\\']'}}, 'p025': 'true', '日本': {'emma.johnson@bluesparrowtech.com': '🙂'}}",
+"leaves": [
+"€12,50",
+"it's {}",
+"p025",
+"🙂",
+"[\"it's {}\", 384434, '[]']",
+"true",
+"🙂",
+"it's {}",
+"[]"
+]
+},
+{
+"text": "{'line\\nbreak': ['none', '[\"it\\'s {}\"]', '{}', 'ssh-rsa aaaab3nza'], 'stars': 'none'}",
+"leaves": [
+"none",
+"[\"it's {}\"]",
+"{}",
+"ssh-rsa aaaab3nza",
+"none",
+"it's {}"
+]
+},
+{
+"text": "{'email': \"['日本', 'p025']\", 'ünïcødé': 'back\\\\slash'}",
+"leaves": [
+"['日本', 'p025']",
+"back\\slash",
+"日本",
+"p025"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "",
+"leaves": null
+},
+{
+"text": "(([], ' ', 'https://example.org/a?b=c'), {'say \"hi\"': 'order-104674', '日本': \"bob's\"}, ('order-104674', '€12,50'))",
+"leaves": [
+" ",
+"https://example.org/a?b=c",
+"order-104674",
+"bob's",
+"order-104674",
+"€12,50"
+]
+},
+{
+"text": "['{}', {'email': ['ünïcødé', 'emma.johnson@bluesparrowtech.com', ['emma.johnson@bluesparrowtech.com', '[]', 933280, 'back\\\\slash'], [' ', \"it's {}\"]], 'tab\\there': {'collaborators': \"['true', 'none']\", 'line\\nbreak': 'say \"hi\"', 'order-104674': 'ssh-rsa aaaab3nza'}}, \"it's {}\", {}, \"['line\\\\nbreak', {'', 'https://example.org/a?b=c', 'p025'}]\"]",
+"leaves": [
+"{}",
+"ünïcødé",
+"emma.johnson@bluesparrowtech.com",
+"emma.johnson@bluesparrowtech.com",
+"[]",
+"back\\slash",
+" ",
+"it's {}",
+"['true', 'none']",
+"say \"hi\"",
+"ssh-rsa aaaab3nza",
+"it's {}",
+"['line\\nbreak', {'', 'https://example.org/a?b=c', 'p025'}]",
+"true",
+"none",
+"line\nbreak",
+"",
+"https://example.org/a?b=c",
+"p025"
+]
+},
+{
+"text": "{'stars': 'say \"hi\"', 'back\\\\slash': 81.54745369739756, 'line\\nbreak': ('ünïcødé', {'collaborators': '🙂', 'p025': ('🙂',), '日本': \"it's {}\"}, [{'https://example.org/a?b=c'}, 'p025', \"bob's\", '{}']), 'email': '[((\\'line\\\\nbreak\\', 94.31593979625684, \\'true\\'), (\\'none\\', \\' \\', \\'say \"hi\"\\')), [\"it\\'s {}\", \\'日本\\', \"[\\'true\\']\", {\\'tab\\\\there\\': \\'🙂\\', \\'ünïcødé\\': \\'tab\\\\there\\'}], \\'[\"bob\\\\\\'s\"]\\']'}",
+"leaves": [
+"say \"hi\"",
+"ünïcødé",
+"🙂",
+"🙂",
+"it's {}",
+"https://example.org/a?b=c",
+"p025",
+"bob's",
+"{}",
+"[(('line\\nbreak', 94.31593979625684, 'true'), ('none', ' ', 'say \"hi\"')), [\"it's {}\", '日本', \"['true']\", {'tab\\there': '🙂', 'ünïcødé': 'tab\\there'}], '[\"bob\\'s\"]']",
+"line\nbreak",
+"true",
+"none",
+" ",
+"say \"hi\"",
+"it's {}",
+"日本",
+"['true']",
+"🙂",
+"tab\there",
+"[\"bob's\"]"
+]
+},
+{
+"text": "(('[]', '[]', [false, {}]), [\"it's {}\", {}, '[[]]', [42013, '', {'日本': 'back\\\\slash', 'line\\nbreak': '[]', 'emma.johnson@bluesparrowtech.com': \"it's {}\"}]])",
+"leaves": [
+"[]",
+"[]",
+"it's {}",
+"[[]]",
+"",
+"back\\slash",
+"[]",
+"it's {}"
+]
+},
+{
+"text": "note: ('back\\\\slash',) thanks",
+"leaves": null
+},
+{
+"text": "[none, '[\"it\\'s {}\", \\'true\\']', {'tab\\there': {\"bob's\": {}}, \"bob's\": '[[\\'日本\\', \\'日本\\'], \"[\\'none\\']\"]', 'line\\nbreak': [{}, 'line\\nbreak', '[]'], 'collaborators': \"[['{}', '\\\\x07bell', 'true', '[]'], {}]\"}, {'back\\\\slash': 'p025', 'line\\nbreak': 'p025'}, 'say \"hi\"']",
+"leaves": [
+"[\"it's {}\", 'true']",
+"[['日本', '日本'], \"['none']\"]",
+"line\nbreak",
+"[]",
+"[['{}', '\\x07bell', 'true', '[]'], {}]",
+"p025",
+"p025",
+"say \"hi\"",
+"it's {}",
+"true",
+"日本",
+"日本",
+"['none']",
+"{}",
+"\u0007bell",
+"true",
+"[]"
+]
+},
+{
+"text": "{\"bob's\": 'ssh-rsa aaaab3nza', 'tab\\there': [[], '{}'], 'ünïcødé': 'tab\\there', 'line\\nbreak': {7: {'line\\nbreak', 'ünïcødé', 'tab\\there'}, 'say \"hi\"': '[{\\'order-104674\\', \\'say \"hi\"\\'}, \\'https://example.org/a?b=c\\', \\'true\\']'}}",
+"leaves": [
+"ssh-rsa aaaab3nza",
+"{}",
+"tab\there",
+"line\nbreak",
+"ünïcødé",
+"tab\there",
+"[{'order-104674', 'say \"hi\"'}, 'https://example.org/a?b=c', 'true']",
+"order-104674",
+"say \"hi\"",
+"https://example.org/a?b=c",
+"true"
+]
+},
+{
+"text": "[{'order-104674': 'order-104674', 'say \"hi\"': 'ünïcødé', 'emma.johnson@bluesparrowtech.com': 'https://example.org/a?b=c', 'back\\\\slash': '\\x07bell'}, '[]', ({'p025': '日本', 'email': 967147}, ['日本', {'p025': false, 'back\\\\slash': 'ünïcødé', 'collaborators': 'ssh-rsa aaaab3nza'}]), []]",
+"leaves": [
+"order-104674",
+"ünïcødé",
+"https://example.org/a?b=c",
+"\u0007bell",
+"[]",
+"日本",
+"日本",
+"ünïcødé",
+"ssh-rsa aaaab3nza"
+]
+},
+{
+"text": "{'tab\\there': [{'back\\\\slash': [], 'p025': ['ünïcødé'], 'email': [58.55010684222681, false]}], 'say \"hi\"': '[]', '日本': false}",
+"leaves": [
+"ünïcødé",
+"[]"
+]
+},
+{
+"text": "note: ['{}', false, ()] thanks",
+"leaves": null
+},
+{
+"text": "{'order-104674': '日本', '日本': 'ünïcødé', 'say \"hi\"': '日本'}",
+"leaves": [
+"日本",
+"ünïcødé",
+"日本"
+]
+},
+{
+"text": "('[]',)",
+"leaves": [
+"[]"
+]
+},
+{
+"text": "([\"[278217, 'ssh-rsa aaaab3nza']\", \"[[none, 'https://example.org/a?b=c', 'https://example.org/a?b=c']]\", ' '], {'order-104674': '€12,50'})",
+"leaves": [
+"[278217, 'ssh-rsa aaaab3nza']",
+"[[none, 'https://example.org/a?b=c', 'https://example.org/a?b=c']]",
+" ",
+"€12,50",
+"ssh-rsa aaaab3nza",
+"https://example.org/a?b=c",
+"https://example.org/a?b=c"
+]
+},
+{
+"text": "{'email': '€12,50', 'tab\\there': 'true', \"bob's\": 'tab\\there'}",
+"leaves": [
+"€12,50",
+"true",
+"tab\there"
+]
+},
+{
+"text": "(8",
+"leaves": null
+},
+{
+"text": "{'stars': '€12,50', 'order-104674': false, 'tab\\there': [], 'say \"hi\"': ''}",
+"leaves": [
+"€12,50",
+""
+]
+},
+{
+"text": "['p025']",
+"leaves": [
+"p025"
+]
+},
+{
+"text": "{7: ({'emma.johnson@bluesparrowtech.com': 'tab\\there', 'back\\\\slash': 207766}, 'ssh-rsa aaaab3nza'), 'order-104674': '[\"[\\'🙂\\']\", ({7: \\'https://example.org/a?b=c\\', \\'p025\\': \\'none\\', \\'say \"hi\"\\': false, \\'日本\\': \"it\\'s {}\"},), false]', 'emma.johnson@bluesparrowtech.com': ['ünïcødé'], 'say \"hi\"': {'line\\nbreak': ('line\\nbreak',)}, 'email': 'ssh-rsa aaaab3nza'}",
+"leaves": [
+"tab\there",
+"ssh-rsa aaaab3nza",
+"[\"['🙂']\", ({7: 'https://example.org/a?b=c', 'p025': 'none', 'say \"hi\"': false, '日本': \"it's {}\"},), false]",
+"ünïcødé",
+"line\nbreak",
+"ssh-rsa aaaab3nza",
+"['🙂']",
+"https://example.org/a?b=c",
+"none",
+"it's {}"
+]
+},
+{
+"text": "{'email': '🙂', 'p025': '[]', '日本': true}",
+"leaves": [
+"🙂",
+"[]"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "{'back\\\\slash': '', 'say \"hi\"': [[\"['[]', 'order-104674']\"]], 7: 'ünïcødé'}",
+"leaves": [
+"",
+"['[]', 'order-104674']",
+"ünïcødé",
+"[]",
+"order-104674"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "{'p025': '[\"[(531915, \\'ünïcødé\\'), [\\'{}\\', \\'line\\\\\\\\nbreak\\', \\'tab\\\\\\\\there\\'], (32.125156608807096, \\'true\\', none)]\", \\'true\\', \"[{\\'emma.johnson@bluesparrowtech.com\\': \\'none\\', \\'日本\\': 83.32662039685637}, 33.286183206840604, (\\'€12,50\\',)]\"]', 'line\\nbreak': \"[[], {'order-104674', '', '日本'}, '[(), true]']\", \"bob's\": '日本', 'email': ({'line\\nbreak': '[]'}, {'ünïcødé': ('say \"hi\"',), 'email': \"bob's\", 'collaborators': 18.871445580664425})}",
+"leaves": [
+"[\"[(531915, 'ünïcødé'), ['{}', 'line\\\\nbreak', 'tab\\\\there'], (32.125156608807096, 'true', none)]\", 'true', \"[{'emma.johnson@bluesparrowtech.com': 'none', '日本': 83.32662039685637}, 33.286183206840604, ('€12,50',)]\"]",
+"[[], {'order-104674', '', '日本'}, '[(), true]']",
+"日本",
+"[]",
+"say \"hi\"",
+"bob's",
+"[(531915, 'ünïcødé'), ['{}', 'line\\nbreak', 'tab\\there'], (32.125156608807096, 'true', none)]",
+"true",
+"[{'emma.johnson@bluesparrowtech.com': 'none', '日本': 83.32662039685637}, 33.286183206840604, ('€12,50',)]",
+"order-104674",
+"",
+"日本",
+"[(), true]"
+]
+},
+{
+"text": "[31.613201414595338, [\"[(), 'ssh-rsa aaaab3nza', 'ssh-rsa aaaab3nza']\", true, {''}, 'emma.johnson@bluesparrowtech.com'], {'collaborators': \"['order-104674', 564738, {'order-104674': 980275}]\", 'tab\\there': \"[(), '[488796]']\"}]",
+"leaves": [
+"[(), 'ssh-rsa aaaab3nza', 'ssh-rsa aaaab3nza']",
+"",
+"emma.johnson@bluesparrowtech.com",
+"['order-104674', 564738, {'order-104674': 980275}]",
+"[(), '[488796]']",
+"ssh-rsa aaaab3nza",
+"ssh-rsa aaaab3nza",
+"order-104674",
+"[488796]"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "{'tab\\there': 'true'}",
+"leaves": [
+"true"
+]
+},
+{
+"text": "['', 'emma.johnson@bluesparrowtech.com', {\"bob's\": 'order-104674'}]",
+"leaves": [
+"",
+"emma.johnson@bluesparrowtech.com",
+"order-104674"
+]
+},
+{
+"text": "[true]",
+"leaves": []
+},
+{
+"text": "('[]', '[{}]', [75.44536909822811])",
+"leaves": [
+"[]",
+"[{}]"
+]
+},
+{
+"text": "{'line\\nbreak': false, 'p025': '[]', 'order-104674': [\"[{'p025': 'back\\\\\\\\slash'}]\"], 'ünïcødé': {\"bob's\": {'back\\\\slash': {'collaborators': 'line\\nbreak'}, 'emma.johnson@bluesparrowtech.com': {'collaborators': '€12,50', 'tab\\there': 16.307828335093134, 'p025': 'ssh-rsa aaaab3nza'}, 'tab\\there}': 'ssh-rsa aaaab3nza'}}}",
+"leaves": [
+"[]",
+"[{'p025': 'back\\\\slash'}]",
+"line\nbreak",
+"€12,50",
+"ssh-rsa aaaab3nza",
+"ssh-rsa aaaab3nza",
+"back\\slash"
+]
+},
+{
+"text": "()",
+"leaves": []
+},
+{
+"text": "('', 'ssh-rsa aaaab3nza', '🙂', {})",
+"leaves": [
+"",
+"ssh-rsa aaaab3nza",
+"🙂"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "{'email': {'日本': '日本', 'say \"hi\"': false, 'line\\nbreak': {'日本': 'line\\nbreak', 7: {'', 'say \"hi\"', 'emma.johnson@bluesparrowtech.com'}, 'say \"hi\"': '', 'email': 'order-104674'}}, 'tab\\there': '\\x07bell'}",
+"leaves": [
+"日本",
+"line\nbreak",
+"",
+"say \"hi\"",
+"emma.johnson@bluesparrowtech.com",
+"",
+"order-104674",
+"\u0007bell"
+]
+},
+{
+"text": "['https://example.org/a?b=c')]",
+"leaves": null
+},
+{
+"text": "('\\x07bell', [39.720550616954775, {'collaborators': ('\\x07bell', true, 'ssh-rsa aaaab3nza'), 'emma.johnson@bluesparrowtech.com': '[]', '日本': {}}, '🙂', {'line\\nbreak'}])",
+"leaves": [
+"\u0007bell",
+"\u0007bell",
+"ssh-rsa aaaab3nza",
+"[]",
+"🙂",
+"line\nbreak"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "[false, 'order-104674', '[[[]]]', '[{\\'back\\\\\\\\slash\\': \"[false, \\'ssh-rsa aaaab3nza\\']\", \\'p025\\': {}, \\'ünïcødé\\': {}}, \\' \\']']",
+"leaves": [
+"order-104674",
+"[[[]]]",
+"[{'back\\\\slash': \"[false, 'ssh-rsa aaaab3nza']\", 'p025': {}, 'ünïcødé': {}}, ' ']",
+"[false, 'ssh-rsa aaaab3nza']",
+" "
+]
+},
+{
+"text": "[\"bob's\", 'line\\nbreak', {'order-104674': ['\\x07bell', {\"bob's\": \"bob's\", 'ünïcødé': 'back\\\\slash', 'tab\\there': 'ünïcødé', 'emma.johnson@bluesparrowtech.com': 'ünïcødé'}, [], \"[none, 'line\\\\nbreak']\"], '日本': [['true'], [' ', 65135, '{}'], false], 'p025': []}, 'p025', false]",
+"leaves": [
+"bob's",
+"line\nbreak",
+"\u0007bell",
+"bob's",
+"back\\slash",
+"ünïcødé",
+"ünïcødé",
+"[none, 'line\\nbreak']",
+"true",
+" ",
+"{}",
+"p025",
+"line\nbreak"
+]
+},
+{
+"text": "['[{\\'tab\\\\there\\': \\'[]\\', \\'emma.johnson@bluesparrowtech.com\\': {\\'ünïcødé\\': false, \\'tab\\\\there\\': false, \\'say \"hi\"\\': \\'https://example.org/a?b=c\\', \\'日本\\': none}}, \\'back\\\\\\\\slash\\', {\\'ünïcødé\\': {\\'say \"hi\"",
+"leaves": null
+},
+{
+"text": "{7: 'ssh-rsa aaaab3nza', 'back\\\\slash': [{}, '{}', 'ssh-rsa aaaab3nza', {'say \"hi\"': 'say \"hi\"', 'collaborators': true, 'order-104674': \"['🙂']\"}], 'emma.johnson@bluesparrowtech.com': (), 'ünïcødé': '[false]'}",
+"leaves": [
+"ssh-rsa aaaab3nza",
+"{}",
+"ssh-rsa aaaab3nza",
+"say \"hi\"",
+"['🙂']",
+"[false]",
+"🙂"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "(58.13576728542942, ['p025', {'emma.johnson@bluesparrowtech.com': ['€12,50', ' '], 'tab\\there': '{}', 'back\\\\slash': ('🙂', 'ssh-rsa aaaab3nza', 'p025')}, \"['[]']\", 23.878421396541015])",
+"leaves": [
+"p025",
+"€12,50",
+" ",
+"{}",
+"🙂",
+"ssh-rsa aaaab3nza",
+"p025",
+"['[]']",
+"[]"
+]
+},
+{
+"text": "('', \"",
+"leaves": null
+},
+{
+"text": "['ünïcødé']",
+"leaves": [
+"ünïcødé"
+]
+},
+{
+"text": "{'ünïcødé': '', \"bob's\": {'', 'https://example.org/a?b=c', 'order-104674'}, 'back\\\\slash': 33.09732780128136, 'tab\\there': {}}",
+"leaves": [
+"",
+"",
+"https://example.org/a?b=c",
+"order-104674"
+]
+},
+{
+"text": "{'stars': ['none'], 'line\\nbreak': \"it's {}\"}",
+"leaves": [
+"none",
+"it's {}"
+]
+},
+{
+"text": "{'say \"hi\"': {'p025', 'https://example.org/a?b=c', 'ünïcødé'}, 'stars': '[\\'[{\\\\\\'order-104674\\\\\\': \\\\\\'emma.johnson@bluesparrowtech.com\\\\\\', \\\\\\'collaborators\\\\\\': \\\\\\'true\\\\\\', \\\\\\'say \"hi\"\\\\\\': true}]\\']', 'order-104674': {'collaborators': {'tab\\there': {'emma.johnson@bluesparrowtech.com': 'ünïcødé', 'p025': 'ssh-rsa aaaab3nza', 'say \"hi\"': 'none'}}, 'emma.johnson@bluesparrowtech.com': {'日本': 'emma.johnson@bluesparrowtech.com', 'email': '', 'say \"hi\"': 'back\\\\slash'}, 'line\\nbreak': 'say \"hi\"'}}",
+"leaves": [
+"p025",
+"https://example.org/a?b=c",
+"ünïcødé",
+"['[{\\'order-104674\\': \\'emma.johnson@bluesparrowtech.com\\', \\'collaborators\\': \\'true\\', \\'say \"hi\"\\': true}]']",
+"ünïcødé",
+"ssh-rsa aaaab3nza",
+"none",
+"emma.johnson@bluesparrowtech.com",
+"",
+"back\\slash",
+"say \"hi\"",
+"[{'order-104674': 'emma.johnson@bluesparrowtech.com', 'collaborators': 'true', 'say \"hi\"': true}]"
+]
+},
+{
+"text": "note: [86.64143015147148, ['back\\\\slash', []], '', '[{\\'say \"hi\"\\': {\\'line\\\\nbreak\\': \\'line\\\\nbreak\\'}, \\'ünïcødé\\': [\\'line\\\\nbreak\\', \"bob\\'s\", \\'order-104674\\'], \\'tab\\\\there\\': {\\'日本\\': \\'none\\', 7: \\'ünïcødé\\', \\'line\\\\nbreak\\': \\'https://example.org/a?b=c\\', \\'email\\': \\'https://example.org/a?b=c\\'}, \\'email\\': {\\'order-104674\\'}}, {}, [\\'€12,50\\', \"[\\'back\\\\\\\\\\\\\\\\slash\\']\", [\\'ünïcødé\\', \\'emma.johnson@bluesparrowtech.com\\', \\'line\\\\nbreak\\', false], [\\'p025\\', \\'ssh-rsa aaaab3nza\\', \\' \\', \\'line\\\\nbreak\\']]]'] thanks",
+"leaves": null
+},
+{
+"text": "[[], {}, ['https://example.org/a?b=c'], {'email': '[]', 'tab\\there': {'日本': 'none', 'collaborators': ['ssh-rsa aaaab3nza', 88.32185141372128, 590055], \"bob's\": 'none'}, 'ünïcødé': ({'email': true}, {'ünïcødé', 'back\\\\slash', \"bob's\"}), '日本': [{}, 'line\\nbreak', []]}]",
+"leaves": [
+"https://example.org/a?b=c",
+"[]",
+"none",
+"ssh-rsa aaaab3nza",
+"none",
+"ünïcødé",
+"back\\slash",
+"bob's",
+"line\nbreak"
+]
+},
+{
+"text": "{'stars': 'tab\\there'}",
+"leaves": [
+"tab\there"
+]
+},
+{
+"text": "('{}', (), [], '[431180]')",
+"leaves": [
+"{}",
+"[431180]"
+]
+},
+{
+"text": "[' ', 19.35848200849296]",
+"leaves": [
+" "
+]
+},
+{
+"text": "",
+"leaves": null
+},
+{
+"text": "[[[(), ' ', '']], 'say \"hi\"', [(), (['p025'], ['tab\\there', 'true']), '[]'], '']",
+"leaves": [
+" ",
+"",
+"say \"hi\"",
+"p025",
+"tab\there",
+"true",
+"[]",
+""
+]
+},
+{
+"text": "[false, '[{\\'ünïcødé\\': {}, \\'tab\\\\there\\': {\\'order-104674\\': \\'€12,50\\', \\'say \"hi\"\\': false, \\'ünïcødé\\': false}}]', 'tab\\there']",
+"leaves": [
+"[{'ünïcødé': {}, 'tab\\there': {'order-104674': '€12,50', 'say \"hi\"': false, 'ünïcødé': false}}]",
+"tab\there",
+"€12,50"
+]
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "{'order-104674': '[{\\'order-104674\\', \\'say \"hi\"\\', \\'line\\\\nbreak\\'}, \\'[]\\', \\'none\\']', 'p025': '[{\\'ünïcødé\\': \\'tab\\\\there\\', \\'collaborators\\': {\\'line\\\\nbreak\\': none}, \\'back\\\\\\\\slash\\': \\'ssh-rsa aaaab3nza\\'}, {}, {\"bob\\'s\": \"[\\'\\\\\\\\x07bell\\', \\'true\\', \\'{}\\']\", \\'p025\\': \\'tab\\\\there\\'}]'}",
+"leaves": [
+"[{'order-104674', 'say \"hi\"', 'line\\nbreak'}, '[]', 'none']",
+"[{'ünïcødé': 'tab\\there', 'collaborators': {'line\\nbreak': none}, 'back\\\\slash': 'ssh-rsa aaaab3nza'}, {}, {\"bob's\": \"['\\\\x07bell', 'true', '{}']\", 'p025': 'tab\\there'}]",
+"order-104674",
+"say \"hi\"",
+"line\nbreak",
+"[]",
+"none",
+"tab\there",
+"ssh-rsa aaaab3nza",
+"['\\x07bell', 'true', '{}']",
+"tab\there"
+]
+},
+{
+"text": "note: () thanks",
+"leaves": null
+},
+{
+"text": "['', [{'line\\nbreak': 'line\\nbreak'}, 'back\\\\slash'], {'ünïcødé', '日本', \"bob's\"}]",
+"leaves": [
+"",
+"line\nbreak",
+"back\\slash",
+"ünïcødé",
+"日本",
+"bob's"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "(\"[{7: none, 'back\\\\\\\\slash': ['日本', ''], 'line\\\\nbreak': ['none', '{}', 'back\\\\\\\\slash']}]\", [([],), 'emma.johnson@bluesparrowtech.com'], '[\\'ünïcødé\\', \\'[\"[true, \\\\\\'line\\\\\\\\\\\\\\\\nbreak\\\\\\', \\\\\\'{}\\\\\\']\", {\"bob\\\\\\'s\": false}, {\\\\\\'collaborators\\\\\\': \\\\\\'\\\\\\\\x07bell\\\\\\', \\\\\\'say \"hi\"\\\\\\': 19.177358716398196, 7: \\\\\\'\\\\\\\\x07bell\\\\\\'}]\\', {}]', 'ssh-rsa aaaab3nza')",
+"leaves": [
+"[{7: none, 'back\\\\slash': ['日本', ''], 'line\\nbreak': ['none', '{}', 'back\\\\slash']}]",
+"emma.johnson@bluesparrowtech.com",
+"['ünïcødé', '[\"[true, \\'line\\\\\\\\nbreak\\', \\'{}\\']\", {\"bob\\'s\": false}, {\\'collaborators\\': \\'\\\\x07bell\\', \\'say \"hi\"\\': 19.177358716398196, 7: \\'\\\\x07bell\\'}]', {}]",
+"ssh-rsa aaaab3nza",
+"日本",
+"",
+"none",
+"{}",
+"back\\slash",
+"ünïcødé",
+"[\"[true, 'line\\\\nbreak', '{}']\", {\"bob's\": false}, {'collaborators': '\\x07bell', 'say \"hi\"': 19.177358716398196, 7: '\\x07bell'}]"
+]
+},
+{
+"text": "note: {'back\\\\slash': true, \"bob's\": [\"[722354, '[]', 'tab\\\\there']\", ['[]', {'back\\\\slash': 'https://example.org/a?b=c', 'emma.johnson@bluesparrowtech.com': 'say \"hi\"', 'ünïcødé': 26.635186340533824}, {'back\\\\slash'}, {'', 'say \"hi\"', 'line\\nbreak'}]], 'p025': 28.990459445918237, 7: \"[['[]', '€12,50'], '[]']\"} thanks",
+"leaves": null
+},
+{
+"text": "[(), [], ()]",
+"leaves": []
+},
+{
+"text": "{'日本': 'https://example.org/a?b=c', 'line\\nbreak': 'ssh-rsa aaaab3nza', 'p025': \"['none', false]\", 'ünïcødé': [], 'stars': '{}'}",
+"leaves": [
+"https://example.org/a?b=c",
+"ssh-rsa aaaab3nza",
+"['none', false]",
+"{}",
+"none"
+]
+},
+{
+"text": "{'日本': ('[\\'https://example.org/a?b=c\\', \\'🙂\\', {\\'日本\\': \\'say \"hi\"\\', \\'collaborators\\': \\'ünïcødé\\', \"bob\\'s\": \\'none\\', \\'p025\\': 42.43925250483381}]', 'ünïcødé'), 'p025': ['日本', []], 'ünïcødé': 'back\\\\slash', 'order-104674': ()}",
+"leaves": [
+"['https://example.org/a?b=c', '🙂', {'日本': 'say \"hi\"', 'collaborators': 'ünïcødé', \"bob's\": 'none', 'p025': 42.43925250483381}]",
+"ünïcødé",
+"日本",
+"back\\slash",
+"https://example.org/a?b=c",
+"🙂",
+"say \"hi\"",
+"ünïcødé",
+"none"
+]
+},
+{
+"text": "['[]', ['p025'], 'say \"hi\"']",
+"leaves": [
+"[]",
+"p025",
+"say \"hi\""
+]
+},
+{
+"text": "[{'email': [{'p025': '{}', 'collaborators': 'true', \"bob's\": 'say \"hi\"'}], 7: 'p025', 'back\\\\slash': [('none', '🙂', 'tab\\there'), true, (\"bob's\",)], 'tab\\there': ['ssh-rsa aaaab3nza', {'say \"hi\"': 69.9689488261249}7, 'collaborators': 'back\\\\slash', 'order-104674': false, 'tab\\there': 'none'}, ['{}', '🙂', '[]']]}, {\"bob's\": '[]', 'emma.johnson@bluesparrowtech.com': '[]', 'collaborators': 'ssh-rsa aaaab3nza', 'say \"hi\"': '€12,50'}, true, [], \"it's {}\"]",
+"leaves": null
+},
+{
+"text": "{7: none, 'emma.johnson@bluesparrowtech.com': ''}",
+"leaves": [
+""
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "({'emma.johnson@bluesparrowtech.com': [], 'email': \"['order-104674', 'tab\\\\there', '[]']\", 'say \"hi\"': ['back\\\\slash', '\\x07bell', '€12,50']}, 'https://example.org/a?b=c', 'line\\nbreak', {'tab\\there': [\"[false, 'ünïcødé']\", {'emma.johnson@bluesparrowtech.com': 'true'}, '[]'], 'collaborators': {}, \"bob's\": '[]', '日本': 498687})",
+"leaves": [
+"['order-104674', 'tab\\there', '[]']",
+"back\\slash",
+"\u0007bell",
+"€12,50",
+"https://example.org/a?b=c",
+"line\nbreak",
+"[false, 'ünïcødé']",
+"true",
+"[]",
+"[]",
+"order-104674",
+"tab\there",
+"[]",
+"ünïcødé"
+]
+},
+{
+"text": "{'say \"hi\"': '[]'}",
+"leaves": [
+"[]"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "({}, \"bob's\", '[\\'https://example.org/a?b=c\\', true, \"[{\\'back\\\\\\\\\\\\\\\\slash\\', \\'tab\\\\\\\\there\\'}, \\'日本\\', \\'none\\']\"]', '\\x07bell')",
+"leaves": [
+"bob's",
+"['https://example.org/a?b=c', true, \"[{'back\\\\\\\\slash', 'tab\\\\there'}, '日本', 'none']\"]",
+"\u0007bell",
+"https://example.org/a?b=c",
+"[{'back\\\\slash', 'tab\\there'}, '日本', 'none']"
+]
+},
+{
+"text": "{'tab\\there': 'ssh-rsa aaaab3nza', 7: {}, 'order-104674': '🙂', 'back\\\\slash': ['true', (), [{'back\\\\slash'}]]}",
+"leaves": [
+"ssh-rsa aaaab3nza",
+"🙂",
+"true",
+"back\\slash"
+]
+},
+{
+"text": "['tab\\there']",
+"leaves": [
+"tab\there"
+]
+},
+{
+"text": "{'emma.johnson@bluesparrowtech.com': {\"bob's\": '', 'ünïcødé': '€12,50'}, 'line\\nbreak': '[]', 'say \"hi\"': (none, '[]', '[]'), 'ünïcødé': {'back\\\\slash': '{}', 7: '[]', 'line\\nbreak': [[161609, '{}'], ['€12,50', '🙂'], \"['https://example.org/a?b=c', 'back\\\\\\\\slash']\"], 'ünïcødé': {'back\\\\slash': (\"bob's\", 'say \"hi\"', '\\x07bell'), 'order-104674': 73.70165702551787}}}",
+"leaves": [
+"",
+"€12,50",
+"[]",
+"[]",
+"[]",
+"{}",
+"[]",
+"{}",
+"€12,50",
+"🙂",
+"['https://example.org/a?b=c', 'back\\\\slash']",
+"bob's",
+"say \"hi\"",
+"\u0007bell",
+"https://example.org/a?b=c",
+"back\\slash"
+]
+},
+{
+"text": "note: [{}, ('back\\\\slash',), \"it's {}\", {'say \"hi\"': {}, 'p025': '🙂'}] thanks",
+"leaves": null
+},
+{
+"text": "()",
+"leaves": []
+},
+{
+"text": "(\"['日本']\",)",
+"leaves": [
+"['日本']",
+"日本"
+]
+},
+{
+"text": "[[], '€12,50', ['https://example.org/a?b=c', {'say \"hi\"': ['ssh-rsa aaaab3nza'], 'email': ('p025',), 'p025': 'true'}, [{'p025': 'emma.johnson@bluesparrowtech.com', 'line\\nbreak': '€12,50', 'tab\\there': '{}', 'order-104674': 525006}, '{}', false, (\"it's {}\",)], 'line\\nbreak'], ' ']",
+"leaves": [
+"€12,50",
+"https://example.org/a?b=c",
+"ssh-rsa aaaab3nza",
+"p025",
+"true",
+"emma.johnson@bluesparrowtech.com",
+"€12,50",
+"{}",
+"{}",
+"it's {}",
+"line\nbreak",
+" "
+]
+},
+{
+"text": "[true, '[\"[{\\'ünïcødé\\': \\'🙂\\', \\'emma.johnson@bluesparrowtech.com\\': \\'{}\\'}, 20.250899152693457]\"]', '[\"[\\'日本\\', [\\'order-104674\\', \\' \\', \\'\\']]\"]', {'line\\nbreak': (['🙂'], \"['日本', false]\"), 'emma.johnson@bluesparrowtech.com': ['back\\\\slash', 'emma.johnson@bluesparrowtech.com', (64.3018945180421,)], 'say \"hi\"': [], \"bob's\": '{}'}]",
+"leaves": [
+"[\"[{'ünïcødé': '🙂', 'emma.johnson@bluesparrowtech.com': '{}'}, 20.250899152693457]\"]",
+"[\"['日本', ['order-104674', ' ', '']]\"]",
+"🙂",
+"['日本', false]",
+"back\\slash",
+"emma.johnson@bluesparrowtech.com",
+"{}",
+"[{'ünïcødé': '🙂', 'emma.johnson@bluesparrowtech.com': '{}'}, 20.250899152693457]",
+"['日本', ['order-104674', ' ', '']]",
+"日本"
+]
+},
+{
+"text": "{\"}",
+"leaves": null
+},
+{
+"text": "[[(true,), 'order-104674', ['', \"['none', 'https://example.org/a?b=c', '€12,50']\", (\"it's {}\", '日本')]], '{}', \"['[]']\"]",
+"leaves": [
+"order-104674",
+"",
+"['none', 'https://example.org/a?b=c', '€12,50']",
+"it's {}",
+"日本",
+"{}",
+"['[]']",
+"none",
+"https://example.org/a?b=c",
+"€12,50",
+"[]"
+]
+},
+{
+"text": "['https://example.org/a?b=c', 'ssh-rsa aaaab3nza', 'ssh-rsa aaaab3nza']",
+"leaves": [
+"https://example.org/a?b=c",
+"ssh-rsa aaaab3nza",
+"ssh-rsa aaaab3nza"
+]
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "[[272722], [\"[['emma.johnson@bluesparrowtech.com', 'ünïcødé', '€12,50'], ' ']\", 10166, '[]', 622419], ('{}', 'tab\\there', [{'ünïcødé': ' ', 'say \"hi\"': true}]), none, 97.20895564173986]",
+"leaves": [
+"[['emma.johnson@bluesparrowtech.com', 'ünïcødé', '€12,50'], ' ']",
+"[]",
+"{}",
+"tab\there",
+" ",
+"emma.johnson@bluesparrowtech.com",
+"ünïcødé",
+"€12,50",
+" "
+]
+},
+{
+"text": "['orde'r-104674', ()]",
+"leaves": null
+},
+{
+"text": "['{}', {'emma.johnson@bluesparrowtech.com': {'tab\\there': ['back\\\\slash'], 'order-104674': {7: 'true'}, 'line\\nbreak': '🙂'}}]",
+"leaves": [
+"{}",
+"back\\slash",
+"true",
+"🙂"
+]
+},
+{
+"text": "['[]', 'true', {'日本': 'line\\nbreak', 'collaborators': '[\"[\\'none\\']\", \"[\\'\\\\\\\\x07bell\\']\"]', 'ünïcødé': 'https://example.org/a?b=c'}, {7: \"it's {}\"}]",
+"leaves": [
+"[]",
+"true",
+"line\nbreak",
+"[\"['none']\", \"['\\\\x07bell']\"]",
+"https://example.org/a?b=c",
+"it's {}",
+"['none']",
+"['\\x07bell']"
+]
+},
+{
+"text": "{'日本': 24750, 'back\\\\slash': ' ', 'email': 'emma.johnson@bluesparrowtech.com'}",
+"leaves": [
+" ",
+"emma.johnson@bluesparrowtech.com"
+]
+},
+{
+"text": "{'ünïcødé': ' ', 'email': {'line\\nbreak', 'https://example.org/a?b=c'}, 'stars': 5.472698333024939, \"bob's\": '日本'}",
+"leaves": [
+" ",
+"line\nbreak",
+"https://example.org/a?b=c",
+"日本"
+]
+},
+{
+"text": "note: [[{'back\\\\slash': '', 'email': 'line\\nbreak'}, '\\x07bell']] thanks",
+"leaves": null
+},
+{
+"text": "{'日本': {'back\\\\slash', 'tab\\there'}}",
+"leaves": [
+"back\\slash",
+"tab\there"
+]
+},
+{
+"text": "('', none, \"['[]', '🙂']\")",
+"leaves": [
+"",
+"['[]', '🙂']",
+"[]",
+"🙂"
+]
+},
+{
+"text": "{'line\\nbreak': [[' '], {'ünïcødé': []}], 'back\\\\slash': ()}",
+"leaves": [
+" "
+]
+},
+{
+"text": "()",
+"leaves": []
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "{7: {}, \"bob's\": 'tab\\there', 'say \"hi\"': {'back\\\\slash': '[\"[\\'none\\', \\'€12,50\\', \\'\\\\\\\\x07bell\\']\", \\'https://example.org/a?b=c\\', \\'line\\\\nbreak\\']'}, 'tab\\there': '\\x07bell'}",
+"leaves": [
+"tab\there",
+"[\"['none', '€12,50', '\\\\x07bell']\", 'https://example.org/a?b=c', 'line\\nbreak']",
+"\u0007bell",
+"['none', '€12,50', '\\x07bell']",
+"https://example.org/a?b=c",
+"line\nbreak"
+]
+},
+{
+"text": "[\"bob's\"]",
+"leaves": [
+"bob's"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "note: {'stars': 'emma.johnson@bluesparrowtech.com', 'order-104674': '日本', 'emma.johnson@bluesparrowtech.com': '[]', 'say \"hi\"': ('[\"[\\'none\\']\", {\\'say \"hi\"\\'}, {}]', 551322, 755804), 'ünïcødé': '🙂'} thanks",
+"leaves": null
+},
+{
+"text": "[{}, {'日本': '\\x07bell', \"bob's\": true, 7: {'back\\\\slash': '[\\'say \"hi\"\\', \\'line\\\\nbreak\\', \\'order-104674\\']', 'line\\nbreak': 'https://example.org/a?b=c', 'collaborators': false, 'say \"hi\"': ['emma.johnson@bluesparrowtech.com', 'ssh-rsa aaaab3nza', 19.293553830958345]}}, {7: \"bob's\", 'collaborators': {'', 'emma.johnson@bluesparrowtech.com', 'order-104674'}, '日本': ['ünïcødé', 963961, 'emma.johnson@bluesparrowtech.com']}]",
+"leaves": [
+"\u0007bell",
+"['say \"hi\"', 'line\\nbreak', 'order-104674']",
+"https://example.org/a?b=c",
+"emma.johnson@bluesparrowtech.com",
+"ssh-rsa aaaab3nza",
+"bob's",
+"",
+"emma.johnson@bluesparrowtech.com",
+"order-104674",
+"ünïcødé",
+"emma.johnson@bluesparrowtech.com",
+"say \"hi\"",
+"line\nbreak",
+"order-104674"
+]
+},
+{
+"text": "['ünïcødé', {'order-104674', 'emma.johnson@bluesparrowtech.com'}, ['[\\'[\\\\\\'\\\\\\', \\\\\\'https://example.org/a?b=c\\\\\\', \"bob\\\\\\'s\"]\\', {7: \\' \\', \\'line\\\\nbreak\\': \\'true\\'}]', '[false, (134468,)]', 'emma.johnson@bluesparrowtech.com', ['[]']], 'ssh-rsa aaaab3nza', '🙂']",
+"leaves": [
+"ünïcødé",
+"order-104674",
+"emma.johnson@bluesparrowtech.com",
+"['[\\'\\', \\'https://example.org/a?b=c\\', \"bob\\'s\"]', {7: ' ', 'line\\nbreak': 'true'}]",
+"[false, (134468,)]",
+"emma.johnson@bluesparrowtech.com",
+"[]",
+"ssh-rsa aaaab3nza",
+"🙂",
+"['', 'https://example.org/a?b=c', \"bob's\"]",
+" ",
+"true"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "(('[[]]', {'say \"hi\"'}, '🙂'), '🙂', '[]', [['tab\\there'], '[]', [(), '[]', ['€12,50', \"it's {}\", 'say \"hi\"'], ('https://example.org/a?b=c', 'order-104674', 'none')]])",
+"leaves": [
+"[[]]",
+"say \"hi\"",
+"🙂",
+"🙂",
+"[]",
+"tab\there",
+"[]",
+"[]",
+"€12,50",
+"it's {}",
+"say \"hi\"",
+"https://example.org/a?b=c",
+"order-104674",
+"none"
+]
+},
+{
+"text": "[[], '{}', '[{\\'p025\\': {\"bob\\'s\": \\'emma.johnson@bluesparrowtech.com\\', \\'collaborators\\': \\'\\\\x07bell\\'}, 7: \\'ünïcødé\\'}, \"[{\\'collaborato",
+"leaves": null
+},
+{
+"text": "['🙂']",
+"leaves": [
+"🙂"
+]
+},
+{
+"text": "(\"bob's\", 'none', {'p025', 'emma.johnson@bluesparrowtech.com', \"bob's\"}, '[]')",
+"leaves": [
+"bob's",
+"none",
+"p025",
+"emma.johnson@bluesparrowtech.com",
+"bob's",
+"[]"
+]
+},
+{
+"text": "(true, 'ünïcødé', {'ünïcødé', 'tab\\there'}, {'order-104674': ['[]', [68.56084863566444, '[]'], \"[false, '[]', 'https://example.org/a?b=c']\"], \"bob's\": ({}, '[]')})",
+"leaves": [
+"ünïcødé",
+"ünïcødé",
+"tab\there",
+"[]",
+"[]",
+"[false, '[]', 'https://example.org/a?b=c']",
+"[]",
+"[]",
+"https://example.org/a?b=c"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "['[]'",
+"leaves": null
+},
+{
+"text": "{'line\\nbreak': 'https://example.org/a?b=c', 'back\\\\slash': 'ssh-rsa aaaab3nza'}",
+"leaves": [
+"https://example.org/a?b=c",
+"ssh-rsa aaaab3nza"
+]
+},
+{
+"text": "{'ünïcødé': false, 'line\\nbreak': {'back\\\\slash': 'true', 7: ['\\x07bell', (none,), {'collaborators': \"it's {}\", 'p025': 'ssh-rsa aaaab3nza', \"bob's\": 'p025'}]}, 'back\\\\slash': {}}",
+"leaves": [
+"true",
+"\u0007bell",
+"it's {}",
+"ssh-rsa aaaab3nza",
+"p025"
+]
+},
+{
+"text": "{'say \"hi\"': '[[{}, {\\'\\', \\'say \"hi\"\\'}, \\'[]\\', \\'https://example.org/a?b=c\\'], \"it\\'s {}\", \\'[30.155801314690088]\\']'}",
+"leaves": [
+"[[{}, {'', 'say \"hi\"'}, '[]', 'https://example.org/a?b=c'], \"it's {}\", '[30.155801314690088]']",
+"",
+"say \"hi\"",
+"[]",
+"https://example.org/a?b=c",
+"it's {}",
+"[30.155801314690088]"
+]
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "['{}', '[\\'none\\', \\'say \"hi\"\\']', '€12,50', '[]']",
+"leaves": [
+"{}",
+"['none', 'say \"hi\"']",
+"€12,50",
+"[]",
+"none",
+"say \"hi\""
+]
+},
+{
+"text": "{\"bob's\": none, 'say \"hi\"': [('', 'ünïcødé'), {}], 'p025': {'email': \"[[false, 'emma.johnson@bluesparrowtech.com', '{}', '€12,50']]\", 'back\\\\slash': {'emma.johnson@bluesparrowtech.com': '日本', 7: {\"bob's\": \"it's {}\", 7: 'say \"hi\"'}, 'line\\nbreak': 'order-104674'}, \"bob's\": {'p025': ['true', 'order-104674', 'https://example.org/a?b=c']}, 'tab\\there': '\\x07bell'}, 'email': '[\\'say \"hi\"\\']'}",
+"leaves": [
+"",
+"ünïcødé",
+"[[false, 'emma.johnson@bluesparrowtech.com', '{}', '€12,50']]",
+"日本",
+"it's {}",
+"say \"hi\"",
+"order-104674",
+"true",
+"order-104674",
+"https://example.org/a?b=c",
+"\u0007bell",
+"['say \"hi\"']",
+"emma.johnson@bluesparrowtech.com",
+"{}",
+"€12,50",
+"say \"hi\""
+]
+},
+{
+"text": "[{}, '', 'back\\\\slash']",
+"leaves": [
+"",
+"back\\slash"
+]
+},
+{
+"text": "note: [true, {'https://example.org/a?b=c', 'ünïcødé'}] thanks",
+"leaves": null
+},
+{
+"text": "({}, 'none', '日本', ['[]', true])",
+"leaves": [
+"none",
+"日本",
+"[]"
+]
+},
+{
+"text": "[{'ünïcødé', 'tab\\there'}, 98.40163997335118, '[]']",
+"leaves": [
+"ünïcødé",
+"tab\there",
+"[]"
+]
+},
+{
+"text": "{'日本': ' '}",
+"leaves": [
+" "
+]
+},
+{
+"text": "{'order-104674': \"it's {}\"}",
+"leaves": [
+"it's {}"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "[\"['p025', true]\", 'p025']",
+"leaves": [
+"['p025', true]",
+"p025",
+"p025"
+]
+},
+{
+"text": "('€12,50', ['[{}, \"[\\'line\\\\\\\\nbreak\\', \\'p025\\']\"]', [\"[' ']\", ' ', ' ', [true]]])",
+"leaves": [
+"€12,50",
+"[{}, \"['line\\\\nbreak', 'p025']\"]",
+"[' ']",
+" ",
+" ",
+"['line\\nbreak', 'p025']",
+" "
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "(449777,)",
+"leaves": []
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "{'line\\nbreak': 5.0827799715867155, 'order-104674': \"[{'tab\\\\there': ' ', 'collaborators': {'order-104674', 'ünïcødé'}}]\"}",
+"leaves": [
+"[{'tab\\there': ' ', 'collaborators': {'order-104674', 'ünïcødé'}}]",
+" ",
+"order-104674",
+"ünïcødé"
+]
+},
+{
+"text": "([], {'tab\\there': \"['tab\\\\there', '[]']\", 'ünïcødé': '{}'}, '[\"[\\'\\']\", \"[\\'€12,50\\', [\\'[]\\'], {\\'tab\\\\\\\\there\\': \\'https://example.org/a?b=c\\', \\'line\\\\\\\\nbreak\\': \\'order-104674\\', \\'order-104674\\': \\'tab\\\\\\\\there\\'}]\", []]', '[\\'[]\\', \\'say \"hi\"\\', \\'[]\\']')",
+"leaves": [
+"['tab\\there', '[]']",
+"{}",
+"[\"['']\", \"['€12,50', ['[]'], {'tab\\\\there': 'https://example.org/a?b=c', 'line\\\\nbreak': 'order-104674', 'order-104674': 'tab\\\\there'}]\", []]",
+"['[]', 'say \"hi\"', '[]']",
+"tab\there",
+"[]",
+"['']",
+"['€12,50', ['[]'], {'tab\\there': 'https://example.org/a?b=c', 'line\\nbreak': 'order-104674', 'order-104674': 'tab\\there'}]",
+"[]",
+"say \"hi\"",
+"[]"
+]
+},
+{
+"text": "('emma.johnson@bluesparrowtech.com', ' ', \"[' ']\")",
+"leaves": [
+"emma.johnson@bluesparrowtech.com",
+" ",
+"[' ']",
+" "
+]
+},
+{
+"text": "[\"bob's\"]",
+"leaves": [
+"bob's"
+]
+},
+{
+"text": "[],",
+"leaves": null
+},
+{
+"text": "['[\"it\\'s {}\", {7: \\'order-104674\\', \\'collaborators\\': []}, 722314]', 'p025']",
+"leaves": [
+"[\"it's {}\", {7: 'order-104674', 'collaborators': []}, 722314]",
+"p025",
+"it's {}",
+"order-104674"
+]
+},
+{
+"text": "[['order-104674']]",
+"leaves": [
+"order-104674"
+]
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "('{}',)",
+"leaves": [
+"{}"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "{'stars': 'ssh-rsa aaaab3nza'}",
+"leaves": [
+"ssh-rsa aaaab3nza"
+]
+},
+{
+"text": "[false]",
+"leaves": []
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "[[['[]', '[]'], {'say \"hi\"': nonex}, [{'ünïcødé': '日本', 'order-104674': 'p025'}, '日本'], ''], {'order-104674': 'tab\\there'}, \"['日本', 'order-104674']\", 'order-104674', [['say \"hi\"'], 'true']]",
+"leaves": null
+},
+{
+"text": "(\"['🙂', [(false,), {7: 'back\\\\\\\\slash'}, '[]', []]]\", '[]', [[['order-104674'], 'ünïcødé', \"[false, 'back\\\\\\\\slash']\", '[]']])",
+"leaves": [
+"['🙂', [(false,), {7: 'back\\\\slash'}, '[]', []]]",
+"[]",
+"order-104674",
+"ünïcødé",
+"[false, 'back\\\\slash']",
+"[]",
+"🙂",
+"back\\slash",
+"[]",
+"back\\slash"
+]
+},
+{
+"text": "{'ünïcødé': ('€12,50', {'p025': '\\x07bell'}, 'back\\\\slash'), 'email': {'line\\nbreak': ({'say \"hi\"': 'line\\nbreak', 'back\\\\slash': 'ssh-rsa aaaab3nza', 'emma.johnson@bluesparrowtech.com': '日本'}, [758213], ('none', 'true', '\\x07bell')), 'email': {'line\\nbreak': [90404, 83.81311109752829], '日本': 'ssh-rsa aaaab3nza'}, 'say \"hi\"': ''}, \"bob's\": '[\\'[[], [\\\\\\'p025\\\\\\', \\\\\\'true\\\\\\'], (\"it\\\\\\'s {}\", none, false)]\\', {\\'p025\\'}]', 'line\\nbreak': ' '}",
+"leaves": [
+"€12,50",
+"\u0007bell",
+"back\\slash",
+"line\nbreak",
+"ssh-rsa aaaab3nza",
+"日本",
+"none",
+"true",
+"\u0007bell",
+"ssh-rsa aaaab3nza",
+"",
+"['[[], [\\'p025\\', \\'true\\'], (\"it\\'s {}\", none, false)]', {'p025'}]",
+" ",
+"[[], ['p025', 'true'], (\"it's {}\", none, false)]",
+"p025"
+]
+},
+{
+"text": "{'p025': 'order-104674'}",
+"leaves": [
+"order-104674"
+]
+},
+{
+"text": "({'back\\\\slash': '', 'tab\\there': true}, {'collaborators': ()})",
+"leaves": [
+""
+]
+},
+{
+"text": "[t,rue, false, \"[{'emma.johnson@bluesparrowtech.com': 954057, 'line\\\\nbreak': ''}, '']\"]",
+"leaves": null
+},
+{
+"text": "()",
+"leaves": []
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "['🙂', ['\\x07bell', {'collaborators': \"[none, 'order-104674', ' ']\", \"bob's\": none}], true, 'back\\\\slash', \"['[]', [()]]\"]",
+"leaves": [
+"🙂",
+"\u0007bell",
+"[none, 'order-104674', ' ']",
+"back\\slash",
+"['[]', [()]]",
+"order-104674",
+" ",
+"[]"
+]
+},
+{
+"text": "{'email': 'ssh-rsa aaaab3nza', 'p025': 'tab\\there', '日本': 'ssh-rsa aaaab3nza'}",
+"leaves": [
+"ssh-rsa aaaab3nza",
+"tab\there",
+"ssh-rsa aaaab3nza"
+]
+},
+{
+"text": "[{'say \"hi\"': {'emma.johnson@bluesparrowtech.com': 'none', 'email': {}, 'tab\\there': '🙂'}}, 'line\\nbreak'\\, 330655, ('ssh-rsa aaaab3nza', '[]')]",
+"leaves": null
+},
+{
+"text": "[({'https://example.org/a?b=c'},), {'collaborators': ['order-104674'], 'say \"hi\"': '[]'}, 'say \"hi\"']",
+"leaves": [
+"https://example.org/a?b=c",
+"order-104674",
+"[]",
+"say \"hi\""
+]
+},
+{
+"text": "()",
+"leaves": []
+},
+{
+"text": "{'p025': 'ssh-rsa aaaab3nza', 'say \"hi\"': '{}', 'back\\\\slash': {}, 7: {'say \"hi\"': 'ünïcødé', \"bob's\": [], 'tab\\there': 'true'}}",
+"leaves": [
+"ssh-rsa aaaab3nza",
+"{}",
+"ünïcødé",
+"true"
+]
+},
+{
+"text": "[{'p025': [{'line\\nbreak': 'true', 'order-104674': '日本'}, ('line\\nbreak', '🙂', 'true')], 'back\\\\slash': 'emma.johnson@bluesparrowtech.com', 'say \"hi\"': {'', \"bob's\"}}]",
+"leaves": [
+"true",
+"日本",
+"line\nbreak",
+"🙂",
+"true",
+"emma.johnson@bluesparrowtech.com",
+"",
+"bob's"
+]
+},
+{
+"text": "(",
+"leaves": null
+},
+{
+"text": "(\"[{'back\\\\\\\\slash': {7: 'true'}, 'p025': 'none', 'order-104674': '🙂'}]\", \"['[]']\", {})",
+"leaves": [
+"[{'back\\\\slash': {7: 'true'}, 'p025': 'none', 'order-104674': '🙂'}]",
+"['[]']",
+"true",
+"none",
+"🙂",
+"[]"
+]
+},
+{
+"text": "((\"[none, [], 'p025']\", (), '[]'), 151498)",
+"leaves": [
+"[none, [], 'p025']",
+"[]",
+"p025"
+]
+},
+{
+"text": "[[], '[]', ['{}', ['{}', 'line\\nbreak', 'say \"hi\"', ('[]', 'ssh-rsa aaaab3nza')], {}], ()]",
+"leaves": [
+"[]",
+"{}",
+"{}",
+"line\nbreak",
+"say \"hi\"",
+"[]",
+"ssh-rsa aaaab3nza"
+]
+},
+{
+"text": "['line\\nbreak', 691514, ['[]', 145576], ['emma.johnson@bluesparrowtech.com', {'order-104674': [320529, none, 'p025']}], ('[]', '[]', '[[\\'日本\\', \"it\\'s {}\", \\'emma.johnson@bluesparrowtech.com\\'], \\'[\"it\\\\\\'s {}\"]\\', 37.54738586654517]')]",
+"leaves": [
+"line\nbreak",
+"[]",
+"emma.johnson@bluesparrowtech.com",
+"p025",
+"[]",
+"[]",
+"[['日本', \"it's {}\", 'emma.johnson@bluesparrowtech.com'], '[\"it\\'s {}\"]', 37.54738586654517]",
+"日本",
+"it's {}",
+"emma.johnson@bluesparrowtech.com",
+"[\"it's {}\"]"
+]
+},
+{
+"text": "{\"bob's\": '{}', 'say \"hi\"': {'ünïcødé': '\\x07bell', 'email': {'line\\nbreak': '[\\'€12,50\\', \"bob\\'s\", \\'🙂\\']', 'p025': true, '日本': {'say \"hi\"': 6978'04}}}}",
+"leaves": null
+},
+{
+"text": "{'tab\\there': 'ssh-rsa aaaab3nza', 'stars': '{}', 'line\\nbreak': [{'tab\\there'}, 35.566813601757595, 'ssh-rsa aaaab3nza']}",
+"leaves": [
+"ssh-rsa aaaab3nza",
+"{}",
+"tab\there",
+"ssh-rsa aaaab3nza"
+]
+},
+{
+"text": "{'say \"hi\"': \"bob's\", 7: 'https://example.org/a?b=c', 'line\\nbreak': false, \"bob's\": ' '}",
+"leaves": [
+"bob's",
+"https://example.org/a?b=c",
+" "
+]
+},
+{
+"text": "(['https://example.org/a?b=c', 'ssh-rsa aaaab3nza', \"it's {}\"], {\"bob's\": 'tab\\there', '日本': []}, '[\\'[\"bob\\\\\\'s\"]\\', \\'emma.johnson@bluesparrowtech.com\\']')",
+"leaves": [
+"https://example.org/a?b=c",
+"ssh-rsa aaaab3nza",
+"it's {}",
+"tab\there",
+"['[\"bob\\'s\"]', 'emma.johnson@bluesparrowtech.com']",
+"[\"bob's\"]",
+"emma.johnson@bluesparrowtech.com"
+]
+},
+{
+"text": "['https://example.org/a?b=c', '', '[]', '日本']",
+"leaves": [
+"https://example.org/a?b=c",
+"",
+"[]",
+"日本"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "('say \"hi\"', {\"bob's\": '[[], \"[\\'\\', \\'order-104674\\']\", \\'true\\']'}, 'emma.johnson@bluesparrowtech.com')",
+"leaves": [
+"say \"hi\"",
+"[[], \"['', 'order-104674']\", 'true']",
+"emma.johnson@bluesparrowtech.com",
+"['', 'order-104674']",
+"true"
+]
+},
+{
+"text": "{'stars': '[]', \"bob's\": {7: 'ssh-rsa aaaab3nza', 'email': [\"['[]', false]\", ('日本',), '[]']}, '日本': 'p025', 'email': [{'order-104674', 'https://example.org/a?b=c'}, [\"['line\\\\nbreak']\", \"['ünïcødé', '€12,50', 'true']\", 'true'], '\\x07bell', {\"bob's\": {'order-104674', 'emma.johnson@bluesparrowtech.com', 'tab\\there'}, 'emma.johnson@bluesparrowtech.com': 528960, '日本': (' ', 'tab\\there', 'back\\\\slash')}]}",
+"leaves": [
+"[]",
+"ssh-rsa aaaab3nza",
+"['[]', false]",
+"日本",
+"[]",
+"p025",
+"order-104674",
+"https://example.org/a?b=c",
+"['line\\nbreak']",
+"['ünïcødé', '€12,50', 'true']",
+"true",
+"\u0007bell",
+"order-104674",
+"emma.johnson@bluesparrowtech.com",
+"tab\there",
+" ",
+"tab\there",
+"back\\slash",
+"[]",
+"line\nbreak",
+"ünïcødé",
+"€12,50",
+"true"
+]
+},
+{
+"text": "[\"bob's\", ['say \"hi\"', '🙂', ([\"it's {}\", '\\x07bell', '日本'],), 324007], [['[354469]', (' ',), 'tab\\there', true], 'none', '[]'], {}, '[[], \"[\\'[4.989334836431169, 98.7676718246811]\\', 911399]\", [\\'order-104674\\', {\\'line\\\\nbreak\\'}]]']",
+"leaves": [
+"bob's",
+"say \"hi\"",
+"🙂",
+"it's {}",
+"\u0007bell",
+"日本",
+"[354469]",
+" ",
+"tab\there",
+"none",
+"[]",
+"[[], \"['[4.989334836431169, 98.7676718246811]', 911399]\", ['order-104674', {'line\\nbreak'}]]",
+"['[4.989334836431169, 98.7676718246811]', 911399]",
+"order-104674",
+"line\nbreak"
+]
+},
+{
+"text": "{'emma.johnson@bluesparrowtech.com': 'tab\\there', 'ünïcødé': 'back\\\\slash'}",
+"leaves": [
+"tab\there",
+"back\\slash"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "{'p025': 'ünïcødé', 'ünïcødé': {'email': '{}', \"bob's\": ({\"bob's\": 'say \"hi\"', 'line\\nbreak': false, 'order-104674': ''},), 'order-104674': false}, 'say \"hi\"': {'日本': (['🙂', \"bob's\", '\\x07bell'], 'say \"hi\"', ['line\\nbreak']), 'back\\\\slash': '日本', 'ünïcødé': (), 'emma.johnson@bluesparrowtech.com': none}, 'stars': 'tab\\there'}",
+"leaves": [
+"ünïcødé",
+"{}",
+"say \"hi\"",
+"",
+"🙂",
+"bob's",
+"\u0007bell",
+"say \"hi\"",
+"line\nbreak",
+"日本",
+"tab\there"
+]
+},
+{
+"text": "[false, 33.77409113044647, '[]', ' ', \"[(' ',)]\"]",
+"leaves": [
+"[]",
+" ",
+"[(' ',)]",
+" "
+]
+},
+{
+"text": "()",
+"leaves": []
+},
+{
+"text": "{'stars': {}, '日本': 'order-104674', 'say \"hi\"': 'https://example.org/a?b=c', 'line\\nbreak': {7: '\\x07bell', 'ünïcødé': 340945}}",
+"leaves": [
+"order-104674",
+"https://example.org/a?b=c",
+"\u0007bell"
+]
+},
+{
+"text": "note: {'line\\nbreak': ('none', none), 'emma.johnson@bluesparrowtech.com': [], 'p025': '[]'} thanks",
+"leaves": null
+},
+{
+"text": "(\"[[['\\\\x07bell', true, 'ssh-rsa aaaab3nza', '[]'], {'back\\\\\\\\slash': false}], 'order-104674']\",)",
+"leaves": [
+"[[['\\x07bell', true, 'ssh-rsa aaaab3nza', '[]'], {'back\\\\slash': false}], 'order-104674']",
+"\u0007bell",
+"ssh-rsa aaaab3nza",
+"[]",
+"order-104674"
+]
+},
+{
+"text": "['[]', 'emma.johnson@bluesparrowtech.com']",
+"leaves": [
+"[]",
+"emma.johnson@bluesparrowtech.com"
+]
+},
+{
+"text": "['p025']",
+"leaves": [
+"p025"
+]
+},
+{
+"text": "{'order-104674': '\\x07bell', 'tab\\there': 'ssh-rsa aaaab3nza', 'p025': [\"['emma.johnson@bluesparrowtech.com', 'ssh-rsa aaaab3nza', ['p025', 'ssh-rsa aaaab3nza', '[]', false]]\"]}",
+"leaves": [
+"\u0007bell",
+"ssh-rsa aaaab3nza",
+"['emma.johnson@bluesparrowtech.com', 'ssh-rsa aaaab3nza', ['p025', 'ssh-rsa aaaab3nza', '[]', false]]",
+"emma.johnson@bluesparrowtech.com",
+"ssh-rsa aaaab3nza",
+"p025",
+"ssh-rsa aaaab3nza",
+"[]"
+]
+},
+{
+"text": "{'emm}a.johnson@bluesparrowtech.com': 'ünïcødé', 'line\\nbreak': '[{\\'say \"hi\"\\': [\\'p025\\', \\'true\\'], \"bob\\'s\": \\'[]\\'}]', 7: '\\x07bell', 'back\\\\slash': 'back\\\\slash'}",
+"leaves": [
+"ünïcødé",
+"[{'say \"hi\"': ['p025', 'true'], \"bob's\": '[]'}]",
+"\u0007bell",
+"back\\slash",
+"p025",
+"true",
+"[]"
+]
+},
+{
+"text": "[{'back\\\\slash': '\\x07bell', 'say \"hi\"': '[]', 'p025': 'tab\\there'}, 'back\\\\slash', '[\\'[{\"bob\\\\\\'s\": \\\\\\'line\\\\\\\\nbreak\\\\\\', \\\\\\'line\\\\\\\\nbreak\\\\\\': none}, \"[\\\\\\'{}\\\\\\', \\\\\\'emma.johnson@bluesparrowtech.com\\\\\\']\", []]\\', \\'ssh-rsa aaaab3nza\\']']",
+"leaves": [
+"\u0007bell",
+"[]",
+"tab\there",
+"back\\slash",
+"['[{\"bob\\'s\": \\'line\\\\nbreak\\', \\'line\\\\nbreak\\': none}, \"[\\'{}\\', \\'emma.johnson@bluesparrowtech.com\\']\", []]', 'ssh-rsa aaaab3nza']",
+"[{\"bob's\": 'line\\nbreak', 'line\\nbreak': none}, \"['{}', 'emma.johnson@bluesparrowtech.com']\", []]",
+"ssh-rsa aaaab3nza"
+]
+},
+{
+"text": "[{'tab\\there': '🙂', '日本': {\"bob's\": \"['[]', true, none]\", '日本': 'back\\\\slash', 'back\\\\slash': 'p025', 'line\\nbreak': 'true'}, 'collaborators': \"bob's\"}]",
+"leaves": [
+"🙂",
+"['[]', true, none]",
+"back\\slash",
+"p025",
+"true",
+"bob's",
+"[]"
+]
+},
+{
+"text": "['\\x07bell', ['[]'], '🙂', ([], (), 'line\\nbreak')]",
+"leaves": [
+"\u0007bell",
+"[]",
+"🙂",
+"line\nbreak"
+]
+},
+{
+"text": "('ssh-rsa aaaab3nza', ('true', 'ssh-rsa aaaab3nza', '[[], \"[\\'back\\\\\\\\\\\\\\\\slash\\', \\'日本\\', \\'order-104674\\']\", {\\'日本\\': \\'日本\\', 7: true}]'), ['ssh-rsa aaaab3nza', '[[\\'\\', \\'true\\', \"bob\\'s\", \\'ünïcødé\\'], {\\'\\'}]', 'p025'], [])",
+"leaves": [
+"ssh-rsa aaaab3nza",
+"true",
+"ssh-rsa aaaab3nza",
+"[[], \"['back\\\\\\\\slash', '日本', 'order-104674']\", {'日本': '日本', 7: true}]",
+"ssh-rsa aaaab3nza",
+"[['', 'true', \"bob's\", 'ünïcødé'], {''}]",
+"p025",
+"['back\\\\slash', '日本', 'order-104674']",
+"日本",
+"",
+"true",
+"bob's",
+"ünïcødé",
+""
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "({'emma.johnson@bluesparrowtech.com': {7: '{}', 'order-104674': '', 'collaborators': '', \"bob's\": ['tab\\there']}, 7: '🙂', 'collaborators': {'日本': 919457}}, 'emma.johnson@bluesparrowtech.com', {'p025'}, {'p025', 'line\\nbreak', \"bob's\"})",
+"leaves": [
+"{}",
+"",
+"",
+"tab\there",
+"🙂",
+"emma.johnson@bluesparrowtech.com",
+"p025",
+"p025",
+"line\nbreak",
+"bob's"
+]
+},
+{
+"text": "{'emma.johnson@bluesparrowtech.com': '[]', '日本': ['[]', {'日本', 'ünïcødé'}, '[]', ()], 'p025': ((),), 'ünïcødé': ('tab\\there', {'back\\\\slash', 'emma.johnson@bluesparrowtech.com', \"bob's\"})}",
+"leaves": [
+"[]",
+"[]",
+"日本",
+"ünïcødé",
+"[]",
+"tab\there",
+"back\\slash",
+"emma.johnson@bluesparrowtech.com",
+"bob's"
+]
+},
+{
+"text": "{'email': [\"['ssh-rsa aaaab3nza']\"], 'say \"hi\"': '[true]'}",
+"leaves": [
+"['ssh-rsa aaaab3nza']",
+"[true]",
+"ssh-rsa aaaab3nza"
+]
+},
+{
+"text": "[{'email': ['order-104674', \"['order-104674']\"], 'ünïcødé': {\"bob's\"}, 'order-104674': \"bob's\"}, ['none', ' ', {'line\\nbreak': 'ssh-rsa aaaab3nza'}], '\\x07bell', '[]']",
+"leaves": [
+"order-104674",
+"['order-104674']",
+"bob's",
+"bob's",
+"none",
+" ",
+"ssh-rsa aaaab3nza",
+"\u0007bell",
+"[]",
+"order-104674"
+]
+},
+{
+"text": "note: {'p025': 30.494442400231712, '日本': 31.901776661523495, 'back\\\\slash': (\"[['true', '🙂', 'https://example.org/a?b=c', 571776], '€12,50']\", '[]'), 'line\\nbreak': \"[(), '[]']\"} thanks",
+"leaves": null
+},
+{
+"text": "[{\"bob's\": '[]'}, {}, '[\\'日本\\', {\\'tab\\\\there\\': {}}, \\'[\\\\\\'say \"hi\"\\\\\\']\\']']",
+"leaves": [
+"[]",
+"['日本', {'tab\\there': {}}, '[\\'say \"hi\"\\']']",
+"日本",
+"['say \"hi\"']"
+]
+},
+{
+"text": "{'say \"hi\"': 'p025', 'tab\\there': {'order-104674': 30.82519893503961}, 'back\\\\slash': 'ünïcødé', \"bob's\": '€12,50'}",
+"leaves": [
+"p025",
+"ünïcødé",
+"€12,50"
+]
+},
+{
+"text": "['https://example.org/a?b=c', false, 'p025', none]",
+"leaves": [
+"https://example.org/a?b=c",
+"p025"
+]
+},
+{
+"text": "(\"bob's\", 'true')",
+"leaves": [
+"bob's",
+"true"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "('say \"hi\"', {'order-104674': {'line\\nbreak', 'emma.johnson@bluesparrowtech.com', 'tab\\there'}, 'line\\nbreak': {'ünïcødé': \"it's {}\", '日本': ['true'], 7: '\\x07bell'}}, '[\"[[\\'日本\\', \\'日本\\']]\", \\'[(), {7: \"it\\\\\\'s {}\"}]\\', \"[{7: \\'https://example.org/a?b=c\\', \\'tab\\\\\\\\there\\': 83.96078208980528, \\'日本\\': \\'\\'}]\"]')",
+"leaves": [
+"say \"hi\"",
+"line\nbreak",
+"emma.johnson@bluesparrowtech.com",
+"tab\there",
+"it's {}",
+"true",
+"\u0007bell",
+"[\"[['日本', '日本']]\", '[(), {7: \"it\\'s {}\"}]', \"[{7: 'https://example.org/a?b=c', 'tab\\\\there': 83.96078208980528, '日本': ''}]\"]",
+"[['日本', '日本']]",
+"[(), {7: \"it's {}\"}]",
+"[{7: 'https://example.org/a?b=c', 'tab\\there': 83.96078208980528, '日本': ''}]"
+]
+},
+{
+"text": "['[[], \\'say \"hi\"\\']', {'collaborators': '🙂', 7: '\\x07bell', 'say \"hi\"': ['back\\\\slash', {}, ['[]']], '日本': 'https://example.org/a?b=c'}, '€12,50']",
+"leaves": [
+"[[], 'say \"hi\"']",
+"🙂",
+"\u0007bell",
+"back\\slash",
+"[]",
+"https://example.org/a?b=c",
+"€12,50",
+"say \"hi\""
+]
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "{'back\\\\slash': 'order-104674'}",
+"leaves": [
+"order-104674"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "{'日本': '[]'}",
+"leaves": [
+"[]"
+]
+},
+{
+"text": "{\"bob's\": [], 'tab\\there': '{}'}",
+"leaves": [
+"{}"
+]
+},
+{
+"text": "[\"bob's\", 'back\\\\slash', {}, \"bob's\"]",
+"leaves": [
+"bob's",
+"back\\slash",
+"bob's"
+]
+},
+{
+"text": "[{}]",
+"leaves": []
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "{'email': 'back\\\\slash'}",
+"leaves": [
+"back\\slash"
+]
+},
+{
+"text": "['https://example.org/a?b=c']",
+"leaves": [
+"https://example.org/a?b=c"
+]
+},
+{
+"text": "[none, \"it's {}\", \"bob's\", [('tab\\there', ''), ' ', '日本', 'none'], '[[(\\'back\\\\\\\\slash\\', \\'line\\\\nbreak\\'), \\'[none]\\'], \\'[]\\', {\\'back\\\\\\\\slash\\': [\\'🙂\\', \\'emma.johnson@bluesparrowtech.com\\', \\'back\\\\\\\\slash\\', \\'ünïcødé\\'], \"bob\\'s\": \\'tab\\\\there\\'}]']",
+"leaves": [
+"it's {}",
+"bob's",
+"tab\there",
+"",
+" ",
+"日本",
+"none",
+"[[('back\\\\slash', 'line\\nbreak'), '[none]'], '[]', {'back\\\\slash': ['🙂', 'emma.johnson@bluesparrowtech.com', 'back\\\\slash', 'ünïcødé'], \"bob's\": 'tab\\there'}]",
+"back\\slash",
+"line\nbreak",
+"[none]",
+"[]",
+"🙂",
+"emma.johnson@bluesparrowtech.com",
+"back\\slash",
+"ünïcødé",
+"tab\there"
+]
+},
+{
+"text": "{7: '', '日本': [false, ('true', '\\x07bell', '[]')]}",
+"leaves": [
+"",
+"true",
+"\u0007bell",
+"[]"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "[{'email': '', 7: 'p025', 'line\\nbreak': ('say \"hi\"', \"[' ', false]\")}, 'none', \"bob's\"]",
+"leaves": [
+"",
+"p025",
+"say \"hi\"",
+"[' ', false]",
+"none",
+"bob's",
+" "
+]
+},
+{
+"text": "[\"['none', '日本', 'tab\\\\there']\", ({'ünïcødé': 'https://example.org/a?b=c', 'collaborators': '[]'},), 56.723215765852444]",
+"leaves": [
+"['none', '日本', 'tab\\there']",
+"https://example.org/a?b=c",
+"[]",
+"none",
+"日本",
+"tab\there"
+]
+},
+{
+"text": "{'ünïcødé': 146681, '日本': 'emma.johnson@bluesparrowtech.com', 'back\\\\slash': '€12,50', 'p025': false, 'line\\nbreak': 'ssh-rsa aaaab3nza'}",
+"leaves": [
+"emma.johnson@bluesparrowtech.com",
+"€12,50",
+"ssh-rsa aaaab3nza"
+]
+},
+{
+"text": "{'tab\\there': ''}",
+"leaves": [
+""
+]
+},
+{
+"text": "note: {} thanks",
+"leaves": null
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "{\"bob's\": 'order-104674'}",
+"leaves": [
+"order-104674"
+]
+},
+{
+"text": "[[('back\\\\slash', ('line\\nbreak', 'ssh-rsa aaaab3nza', 'https://example.org/a?b=c')), \"it's {}\", '\\x07bell'], \"['{}', '日本']\"]",
+"leaves": [
+"back\\slash",
+"line\nbreak",
+"ssh-rsa aaaab3nza",
+"https://example.org/a?b=c",
+"it's {}",
+"\u0007bell",
+"['{}', '日本']",
+"{}",
+"日本"
+]
+},
+{
+"text": "{'back\\\\slash': {'tab\\there': 'say \"hi\"', 'say \"hi\"': '[\\'\\\\x07bell\\', \\'order-104674\\', {7: \\'order-104674\\', \\'line\\\\nbreak\\': \\'say \"hi\"\\', \\'ünïcødé\\': \"bob\\'s\"}]', '日本': '[]'}, 'ünïcødé': '[\"[\\'🙂\\', \\'🙂\\', [\\'true\\', \\'日本\\', \\'ssh-rsa aaaab3nza\\']]\", \\'order-104674\\', [\"bob\\'s\"]]'}",
+"leaves": [
+"say \"hi\"",
+"['\\x07bell', 'order-104674', {7: 'order-104674', 'line\\nbreak': 'say \"hi\"', 'ünïcødé': \"bob's\"}]",
+"[]",
+"[\"['🙂', '🙂', ['true', '日本', 'ssh-rsa aaaab3nza']]\", 'order-104674', [\"bob's\"]]",
+"\u0007bell",
+"order-104674",
+"order-104674",
+"say \"hi\"",
+"bob's",
+"['🙂', '🙂', ['true', '日本', 'ssh-rsa aaaab3nza']]",
+"order-104674",
+"bob's"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "[none, \"['tab\\\\there', true, 'ünïcødé']\", '[\\'[(\\\\\\'say \"hi\"\\\\\\',)]\\', {7: {}, \\'order-104674\\': \\'ünïcødé\\', \\'back\\\\\\\\slash\\': none}]', 'say \"hi\"', '']",
+"leaves": [
+"['tab\\there', true, 'ünïcødé']",
+"['[(\\'say \"hi\"\\',)]', {7: {}, 'order-104674': 'ünïcødé', 'back\\\\slash': none}]",
+"say \"hi\"",
+"",
+"tab\there",
+"ünïcødé",
+"[('say \"hi\"',)]",
+"ünïcødé"
+]
+},
+{
+"text": "['€12,50', 'p025', '[]', 'tab\\there', {'say \"hi\"': '日本', \"bob's\": {}, 'order-104674': 'order-104674'}]",
+"leaves": [
+"€12,50",
+"p025",
+"[]",
+"tab\there",
+"日本",
+"order-104674"
+]
+},
+{
+"text": "['[\"[\\'back\\\\\\\\\\\\\\\\slash\\', [\\'日本\\']]\"]', 'https://example.org/a?b=c', '[]', '🙂']",
+"leaves": [
+"[\"['back\\\\\\\\slash', ['日本']]\"]",
+"https://example.org/a?b=c",
+"[]",
+"🙂",
+"['back\\\\slash', ['日本']]"
+]
+},
+{
+"text": "{7: \"['\\\\x07bell']\", 'tab\\there': ({'emma.johnson@bluesparrowtech.com': none, '日本': ('ünïcødé', '[]'), 'collaborators': \"['', '', '[]']\", 'p025': []}, \"bob's\", '[{}, 41.22979762474116]'), '日本': '日本', \"bob's\": '[]', 'emma.johnson@bluesparrowtech.com': 'say \"hi\"'}",
+"leaves": [
+"['\\x07bell']",
+"ünïcødé",
+"[]",
+"['', '', '[]']",
+"bob's",
+"[{}, 41.22979762474116]",
+"日本",
+"[]",
+"say \"hi\"",
+"\u0007bell",
+"",
+"",
+"[]"
+]
+},
+{
+"text": "note: [true, 126683, false, 'ünïcødé'] thanks",
+"leaves": null
+},
+{
+"text": "{'tab\\there': '[none, \\'[\\\\\\'back\\\\\\\\\\\\\\\\slash\\\\\\', \\\\\\'€12,50\\\\\\', \"[\\\\\\'{}\\\\\\']\"]\\', {\\'line\\\\nbreak\\'}]', 'p025': {}, 'say \"hi\"': \"[(['none', 'true', '', '\\\\x07bell'], ' '), ['line\\\\nbreak', (), 'https://example.org/a?b=c']]\"}",
+"leaves": [
+"[none, '[\\'back\\\\\\\\slash\\', \\'€12,50\\', \"[\\'{}\\']\"]', {'line\\nbreak'}]",
+"[(['none', 'true', '', '\\x07bell'], ' '), ['line\\nbreak', (), 'https://example.org/a?b=c']]",
+"['back\\\\slash', '€12,50', \"['{}']\"]",
+"line\nbreak",
+"none",
+"true",
+"",
+"\u0007bell",
+" ",
+"line\nbreak",
+"https://example.org/a?b=c"
+]
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "[false, \"bob's\", {'line\\nbreak': '', 'email': '[{\\'line\\\\nbreak\\'}, \\'[none, \\\\\\'say \"hi\"\\\\\\']\\']', 7: ['say \"hi\"']}]",
+"leaves": [
+"bob's",
+"",
+"[{'line\\nbreak'}, '[none, \\'say \"hi\"\\']']",
+"say \"hi\"",
+"line\nbreak",
+"[none, 'say \"hi\"']"
+]
+},
+{
+"text": "[{\"bob's\": '[18.56984761991959, \\'\\\\x07bell\\', \\'say \"hi\"\\']', '日本': ' ', 'ünïcødé': '[]', 'emma.johnson@bluesparrowtech.com': [[], {'p025', '', 'back\\\\slash'}, '\\x07bell']}, {'collaborators': 'tab\\there', 'tab\\there': '', 'line\\nbreak': '[\"[\\'日本\\', \\'https://example.org/a?b=c\\', \\'true\\']\"]', 'ünïcødé': 'true'}, {'back\\\\slash': ['[]', ['日本']]}, 34.41935033876372]",
+"leaves": [
+"[18.56984761991959, '\\x07bell', 'say \"hi\"']",
+" ",
+"[]",
+"p025",
+"",
+"back\\slash",
+"\u0007bell",
+"tab\there",
+"",
+"[\"['日本', 'https://example.org/a?b=c', 'true']\"]",
+"true",
+"[]",
+"日本",
+"\u0007bell",
+"say \"hi\"",
+"['日本', 'https://example.org/a?b=c', 'true']"
+]
+},
+{
+"text": "([' ', ('日本', '日",
+"leaves": null
+},
+{
+"text": "('\\x07bell', 'emma.johnson@bluesparrowtech.com', [['€12,50', {'email': ' ', 7: 'ünïcødé'}, ('€12,50', 'none'), {'p025', ''}]])",
+"leaves": [
+"\u0007bell",
+"emma.johnson@bluesparrowtech.com",
+"€12,50",
+" ",
+"ünïcødé",
+"€12,50",
+"none",
+"p025",
+""
+]
+},
+{
+"text": "[{'line\\nbreak': ''}]",
+"leaves": [
+""
+]
+},
+{
+"text": "[{'emma.johnson@bluesparrowtech.com': 'p025'}, 'ssh-rsa aaaab3nza', '[]', 7.801403201457136, 'p025']",
+"leaves": [
+"p025",
+"ssh-rsa aaaab3nza",
+"[]",
+"p025"
+]
+},
+{
+"text": "{'tab\\there': 176521, 'say \"hi\"': 'say \"hi\"', 'p025': 'none', 'ünïcødé': '[]', '日本': '[\\'[{\\\\\\'emma.johnson@bluesparrowtech.com\\\\\\': \\\\\\'ssh-rsa aaaab3nza\\\\\\', \\\\\\'line\\\\\\\\nbreak\\\\\\': \"it\\\\\\'s {}\", \\\\\\'collaborators\\\\\\': \\\\\\'emma.johnson@bluesparrowtech.com\\\\\\'}, \\\\\\'🙂\\\\\\', {\\\\\\'collaborators\\\\\\': \\\\\\'p025\\\\\\', \\\\\\'email\\\\\\': \\\\\\'ssh-rsa aaaab3nza\\\\\\'}]\\', {\\'order-104674\\'}, ()]'}",
+"leaves": [
+"say \"hi\"",
+"none",
+"[]",
+"['[{\\'emma.johnson@bluesparrowtech.com\\': \\'ssh-rsa aaaab3nza\\', \\'line\\\\nbreak\\': \"it\\'s {}\", \\'collaborators\\': \\'emma.johnson@bluesparrowtech.com\\'}, \\'🙂\\', {\\'collaborators\\': \\'p025\\', \\'email\\': \\'ssh-rsa aaaab3nza\\'}]', {'order-104674'}, ()]",
+"[{'emma.johnson@bluesparrowtech.com': 'ssh-rsa aaaab3nza', 'line\\nbreak': \"it's {}\", 'collaborators': 'emma.johnson@bluesparrowtech.com'}, '🙂', {'collaborators': 'p025', 'email': 'ssh-rsa aaaab3nza'}]",
+"order-104674"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "(' ', '[]')",
+"leaves": [
+" ",
+"[]"
+]
+},
+{
+"text": "{'order-104674': {'https://example.org/a?b=c'}, 'emma.johnson@bluesparrowtech.com': 'emma.johnson@bluesparrowtech.com', 'ünïcødé': 'none', '日本': {'ünïcødé': 33660, 'back\\\\slash': {7: '日本', 'email': 'none', '日本': ['order-104674', 'true', '']}}, 'say \"hi\"': '\\x07bell'}",
+"leaves": [
+"https://example.org/a?b=c",
+"emma.johnson@bluesparrowtech.com",
+"none",
+"日本",
+"none",
+"order-104674",
+"true",
+"",
+"\u0007bell"
+]
+},
+{
+"text": "([], '🙂')",
+"leaves": [
+"🙂"
+]
+},
+{
+"text": "{\"bob's\": {'日本', 'emma.johnson@bluesparrowtech.com', 'ünïcødé'}, 'tab\\there': 'none', 'emma.johnson@bluesparrowtech.com': 'p025', 'say \"hi\"': \"['none']\"}",
+"leaves": [
+"日本",
+"emma.johnson@bluesparrowtech.com",
+"ünïcødé",
+"none",
+"p025",
+"['none']",
+"none"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "['say \"hi\"', (true, true), 'line\\nbreak', [{'p025': '[]'}]]",
+"leaves": [
+"say \"hi\"",
+"line\nbreak",
+"[]"
+]
+},
+{
+"text": "[{'emma.johnson@bluesparrowtech.com': 'true', 'ünïcødé': '日本', 'collaborators': 'order-104674', 7: (\"['none', ' ']\", '', {'email': 73.08806332054681, 'tab\\there': true})}, [[[false]], {'p025': 'none', '日本': ('\\x07bell', 'ünïcødé', none)}, [{}, ''], ['back\\\\slash']], '🙂', {'line\\nbreak': ('',), 'collaborators': '€12,50', 'back\\\\slash': [false, '🙂']}, [('🙂', '\\x07bell', '日本'), \"bob's\", 'ssh-rsa aaaab3nza', {'日本': \"['€12,50', '[]', '']\", 7: ['order-104674', '\\x07bell'], 'order-104674': {\"bob's\": 'ssh-rsa aaaab3nza', 'emma.johnson@bluesparrowtech.com': '[]'}, \"bob's\": ['日本', '🙂']}]]",
+"leaves": [
+"true",
+"日本",
+"order-104674",
+"['none', ' ']",
+"",
+"none",
+"\u0007bell",
+"ünïcødé",
+"",
+"back\\slash",
+"🙂",
+"",
+"€12,50",
+"🙂",
+"🙂",
+"\u0007bell",
+"日本",
+"bob's",
+"ssh-rsa aaaab3nza",
+"['€12,50', '[]', '']",
+"order-104674",
+"\u0007bell",
+"ssh-rsa aaaab3nza",
+"[]",
+"日本",
+"🙂",
+"none",
+" ",
+"€12,50",
+"[]",
+""
+]
+},
+{
+"text": "[(), ['🙂', {'日本': ('[]', true, '🙂'), 'say \"hi\"': '{}'}, none, '{}'], '[\\'ünïcødé\\', \\'{}\\', {\\'order-104674\\': [\"bob\\'s\", \\'[]\\', 731911, \\'none\\'], \\'back\\\\\\\\slash\\': \\'https://example.org/a?b=c\\', \\'p025\\': \\'[]\\', \\'emma.johnson@bluesparrowtech.com\\': \\'[]\\'}]', []]",
+"leaves": [
+"🙂",
+"[]",
+"🙂",
+"{}",
+"{}",
+"['ünïcødé', '{}', {'order-104674': [\"bob's\", '[]', 731911, 'none'], 'back\\\\slash': 'https://example.org/a?b=c', 'p025': '[]', 'emma.johnson@bluesparrowtech.com': '[]'}]",
+"ünïcødé",
+"{}",
+"bob's",
+"[]",
+"none",
+"https://example.org/a?b=c",
+"[]",
+"[]"
+]
+},
+{
+"text": "('[\"[{\\'emma.johnson@bluesparrowtech.com\\': \\'ünïcødé\\'}]\", \\'say \"hi\"\\', \"[\\'true\\', [\\'true\\', \\'p025\\'], {\\'p025\\': \\'[]\\'}]\"]',)",
+"leaves": [
+"[\"[{'emma.johnson@bluesparrowtech.com': 'ünïcødé'}]\", 'say \"hi\"', \"['true', ['true', 'p025'], {'p025': '[]'}]\"]",
+"[{'emma.johnson@bluesparrowtech.com': 'ünïcødé'}]",
+"say \"hi\"",
+"['true', ['true', 'p025'], {'p025': '[]'}]"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "('🙂',)",
+"leaves": [
+"🙂"
+]
+},
+{
+"text": "(('', '[\"[\\'emma.johnson@bluesparrowtech.com\\']\"]', '{}'), {'say \"hi\"': ('日本', [], 'true'), 'collaborators': {}, 'tab\\there': 'emma.johnson@bluesparrowtech.com', 'order-104674': '€12,50'}, ([true, 'order-104674', {'日本', 'back\\\\slash', 'order-104674'}], 'p025'))",
+"leaves": [
+"",
+"[\"['emma.johnson@bluesparrowtech.com']\"]",
+"{}",
+"日本",
+"true",
+"emma.johnson@bluesparrowtech.com",
+"€12,50",
+"order-104674",
+"日本",
+"back\\slash",
+"order-104674",
+"p025",
+"['emma.johnson@bluesparrowtech.com']"
+]
+},
+{
+"text": "{'back\\\\slash': {\"bob's\", 'tab\\there'}}",
+"leaves": [
+"bob's",
+"tab\there"
+]
+},
+{
+"text": "()",
+"leaves": []
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "[\"['none', {}]\", 'true', '[[true, \"[\\'tab\\\\\\\\there\\', \\'\\']\", true, \"[\\'true\\']\"]]']",
+"leaves": [
+"['none', {}]",
+"true",
+"[[true, \"['tab\\\\there', '']\", true, \"['true']\"]]",
+"none",
+"['tab\\there', '']",
+"['true']"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "()",
+"leaves": []
+},
+{
+"text": "['https://example.org/a?b=c']",
+"leaves": [
+"https://example.org/a?b=c"
+]
+},
+{
+"text": "note: {} thanks",
+"leaves": null
+},
+{
+"text": "{'stars': 'tab\\there'}",
+"leaves": [
+"tab\there"
+]
+},
+{
+"text": "['say \"hi\"', '🙂', 'ünïcødé']",
+"leaves": [
+"say \"hi\"",
+"🙂",
+"ünïcødé"
+]
+},
+{
+"text": "{'say \"hi\"': 'p025', 'stars': {}, 7: '\\x07bell'}",
+"leaves": [
+"p025",
+"\u0007bell"
+]
+},
+{
+"text": "[\"[[], '{}', 314142]\", false, ['order-104674', {'line\\nbreak': {'line\\nbreak': 'emma.johnson@bluesparrowtech.com', '日本': true, 'p025': 'emma.johnson@bluesparrowtech.com'}, \"bob's\": false, 'order-104674': '\\x07bell'}], '\\x07bell', '[]']",
+"leaves": [
+"[[], '{}', 314142]",
+"order-104674",
+"emma.johnson@bluesparrowtech.com",
+"emma.johnson@bluesparrowtech.com",
+"\u0007bell",
+"\u0007bell",
+"[]",
+"{}"
+]
+},
+{
+"text": "{'email': {'p025', 'emma.johnson@blue",
+"leaves": null
+},
+{
+"text": "{'p025': [], 'tab\\there': '{}', 'email': \"['emma.johnson@bluesparrowtech.com']\"}",
+"leaves": [
+"{}",
+"['emma.johnson@bluesparrowtech.com']",
+"emma.johnson@bluesparrowtech.com"
+]
+},
+{
+"text": "{'ünïcødé': {'p025'}, 'back\\\\slash': \"['ssh-rsa aaaab3nza']\", 'say \"hi\"': \"['[]']\", 'email': 'emma.johnson@bluesparrowtech.com'}",
+"leaves": [
+"p025",
+"['ssh-rsa aaaab3nza']",
+"['[]']",
+"emma.johnson@bluesparrowtech.com",
+"ssh-rsa aaaab3nza",
+"[]"
+]
+},
+{
+"text": "{'日本': '[]', 'stars': {}}",
+"leaves": [
+"[]"
+]
+},
+{
+"text": "{'p025': '{}', '日本': \"['ünïcødé']\", \"bob's\": 'ünïcødé'}",
+"leaves": [
+"{}",
+"['ünïcødé']",
+"ünïcødé",
+"ünïcødé"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "[(\"[['emma.johnson@bluesparrowtech.com'], '[]']\", [])]",
+"leaves": [
+"[['emma.johnson@bluesparrowtech.com'], '[]']",
+"emma.johnson@bluesparrowtech.com",
+"[]"
+]
+},
+{
+"text": "{'say \"hi\"': \"['', '[]']\"}",
+"leaves": [
+"['', '[]']",
+"",
+"[]"
+]
+},
+{
+"text": "['[{}, [\"[8.2516084169166, none, \\'back\\\\\\\\\\\\\\\\slash\\']\"], \\'true\\']', '[]', {\"bob's\": ('[]',), 'p025': {'tab\\there': {'say \"hi\"'}}}]",
+"leaves": [
+"[{}, [\"[8.2516084169166, none, 'back\\\\\\\\slash']\"], 'true']",
+"[]",
+"[]",
+"say \"hi\"",
+"[8.2516084169166, none, 'back\\\\slash']",
+"true"
+]
+},
+{
+"text": "{'emma.johnson@bluesparrowtech.com': ['\\x07bell', '', \"[['\\\\x07bell', '\\\\x07bell']]\", 'none']}",
+"leaves": [
+"\u0007bell",
+"",
+"[['\\x07bell', '\\x07bell']]",
+"none",
+"\u0007bell",
+"\u0007bell"
+]
+},
+{
+"text": "{'tab'\\there': {'line\\nbreak': '[]', 'emma.johnson@bluesparrowtech.com': '🙂'}, 'ünïcødé': \"['tab\\\\there']\", 'p025': 'say \"hi\"', \"bob's\": \"[[['{}', 'order-104674']]]\"}",
+"leaves": null
+},
+{
+"text": "{'ünïcødé': false, 7: '🙂', 'stars': '[\\'true\\', \"bob\\'s\", ()]', 'p025': 'back\\\\slash', 'say \"hi\"': {'p025': 'emma.johnson@bluesparrowtech.com', \"bob's\": {\"bob's\": {}, '日本': '[]', 'order-104674': 'emma.johnson@bluesparrowtech.com', 'collaborators': {'emma.johnson@bluesparrowtech.com': '日本', 'back\\\\slash': 'line\\nbreak'}}}}",
+"leaves": [
+"🙂",
+"['true', \"bob's\", ()]",
+"back\\slash",
+"emma.johnson@bluesparrowtech.com",
+"[]",
+"emma.johnson@bluesparrowtech.com",
+"日本",
+"line\nbreak",
+"true",
+"bob's"
+]
+},
+{
+"text": "('tab\\there',)",
+"leaves": [
+"tab\there"
+]
+},
+{
+"text": "[['[]'], 53.727754038437034]",
+"leaves": [
+"[]"
+]
+},
+{
+"text": "('true',)",
+"leaves": [
+"true"
+]
+},
+{
+"text": "()\"",
+"leaves": null
+},
+{
+"text": "{'p025': 'tab\\there', \"bob's\": 'https://example.org/a?b=c'}",
+"leaves": [
+"tab\there",
+"https://example.org/a?b=c"
+]
+},
+{
+"text": "((), 48.16552745683931)",
+"leaves": []
+},
+{
+"text": "['[]', 'order-104674', \"['']\", '\\x07bell', {}]",
+"leaves": [
+"[]",
+"order-104674",
+"['']",
+"\u0007bell",
+""
+]
+},
+{
+"text": "[\"it's {}\", ['tab\\there']]",
+"leaves": [
+"it's {}",
+"tab\there"
+]
+},
+{
+"text": "['ü",
+"leaves": null
+},
+{
+"text": "{\"bob's\": [[('[]', true)], '', \"bob's\"], 'stars': '', 'say \"hi\"': \"['tab\\\\there', '\\\\x07bell']\", 'line\\nbreak': [{7: {'日本': none}}, {'tab\\there': ('[]', '日本'), 'p025': '[]', \"bob's\": 'emma.johnson@bluesparrowtech.com'}, (\"[117879, '日本', 'true']\",), 187560], 'order-104674': ''}",
+"leaves": [
+"[]",
+"",
+"bob's",
+"",
+"['tab\\there', '\\x07bell']",
+"[]",
+"日本",
+"[]",
+"emma.johnson@bluesparrowtech.com",
+"[117879, '日本', 'true']",
+"",
+"tab\there",
+"\u0007bell",
+"日本",
+"true"
+]
+},
+{
+"text": "{'email': 39.04222425384951, \"bob's\": {'email': (), 'line\\nbreak': {'line\\nbreak': \"['back\\\\\\\\slash']\", 'back\\\\slash': ['🙂', '', \"bob's\"], 7: 'true'}, 'tab\\there': \"[['日本', 96.49137228834147], false, 'none']\"}, 'order-104674': [none], 'ünïcødé': '日本'}",
+"leaves": [
+"['back\\\\slash']",
+"🙂",
+"",
+"bob's",
+"true",
+"[['日本', 96.49137228834147], false, 'none']",
+"日本",
+"back\\slash",
+"日本",
+"none"
+]
+},
+{
+"text": "{'line\\nbreak': '{}'}",
+"leaves": [
+"{}"
+]
+},
+{
+"text": "[{'ünïcødé': 'ssh-rsa aaaab3nza'}, {\"bob's\": none}, \"[({'back\\\\\\\\slash': 'https://example.org/a?b=c'}, ' '), true]\", 'line\\nbreak']",
+"leaves": [
+"ssh-rsa aaaab3nza",
+"[({'back\\\\slash': 'https://example.org/a?b=c'}, ' '), true]",
+"line\nbreak",
+"https://example.org/a?b=c",
+" "
+]
+},
+{
+"text": "{'emma.johnson@bluesparrowtech.com': {7: [91325], 'collaboxrators': {'tab\\there': '[\\'say \"hi\"\\']', 'p025': {7: true, 'collaborators': '€12,50'}}}, \"bob's\": ('日本', {'collaborators': '[9.811353567984348, none]', 'say \"hi\"': ('tab\\there',), 'ünïcødé': ('🙂',)})}",
+"leaves": [
+"['say \"hi\"']",
+"€12,50",
+"日本",
+"[9.811353567984348, none]",
+"tab\there",
+"🙂",
+"say \"hi\""
+]
+},
+{
+"text": "[[' '], {'tab\\there': \"bob's\", 'emma.johnson@bluesparrowtech.com': 'p025', 'email': {'line\\nbreak', 'emma.johnson@bluesparrowtech.com'}}, {}]",
+"leaves": [
+" ",
+"bob's",
+"p025",
+"line\nbreak",
+"emma.johnson@bluesparrowtech.com"
+]
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "['🙂']",
+"leaves": [
+"🙂"
+]
+},
+{
+"text": "[false, '\\x07bell', 'line\\nbreak', [\"[['ünïcødé'], '€12,50']\", '日本', ['true', 'none', ''], '[\"[\\'日本\\']\", {\\'email\\': \\'p025\\'}, \"[\\'日本\\', \\'🙂\\', \\'€12,50\\']\"]']]",
+"leaves": [
+"\u0007bell",
+"line\nbreak",
+"[['ünïcødé'], '€12,50']",
+"日本",
+"true",
+"none",
+"",
+"[\"['日本']\", {'email': 'p025'}, \"['日本', '🙂', '€12,50']\"]",
+"ünïcødé",
+"€12,50",
+"['日本']",
+"p025",
+"['日本', '🙂', '€12,50']"
+]
+},
+{
+"text": "note: {} thanks",
+"leaves": null
+},
+{
+"text": "([(), {'email': ' ', 'line\\nbreak': \"['order-104674', '{}']\"}, \"[('back\\\\\\\\slash', ''), ['{}', 'ünïcødé', 386985], 'back\\\\\\\\slash']\"], '€12,50', 'ssh-rsa aaaab3nza')",
+"leaves": [
+" ",
+"['order-104674', '{}']",
+"[('back\\\\slash', ''), ['{}', 'ünïcødé', 386985], 'back\\\\slash']",
+"€12,50",
+"ssh-rsa aaaab3nza",
+"order-104674",
+"{}",
+"back\\slash",
+"",
+"{}",
+"ünïcødé",
+"back\\slash"
+]
+},
+{
+"text": "[[{'back\\\\slash': 'emma.johnson@bluesparrowtech.com', 'email': 'none', 'say \"hi\"': 'true'}, '[432260]'], '日本', ({}, ''), {'ünïcødé': ' ', 'collaborators': {'ünïcødé': [998953, '[]', '[]'], 7: \"['🙂', 'ünïcødé', '{}']\", 'line\\nbreak': [' ']}}]",
+"leaves": [
+"emma.johnson@bluesparrowtech.com",
+"none",
+"true",
+"[432260]",
+"日本",
+"",
+" ",
+"[]",
+"[]",
+"['🙂', 'ünïcødé', '{}']",
+" ",
+"🙂",
+"ünïcødé",
+"{}"
+]
+},
+{
+"text": "{'ünïcødé': 'https://example.org/a?b=c'}",
+"leaves": [
+"https://example.org/a?b=c"
+]
+},
+{
+"text": "(' ', [[{'back\\\\slash': 'none', 'order-104674': 'https://example.org/a?b=c', \"bob's\": 'back\\\\slash', 'email': '🙂'}, {'email': false, 'p025': 'none'}, {'', 'back\\\\slash'}]], {'back\\\\slash': {'日本': 'back\\\\slash', 'collaborators': false, 'back\\\\slash': ['tab\\there', 'none']}})",
+"leaves": [
+" ",
+"none",
+"https://example.org/a?b=c",
+"back\\slash",
+"🙂",
+"none",
+"",
+"back\\slash",
+"back\\slash",
+"tab\there",
+"none"
+]
+},
+{
+"text": "{\"bob's\": 'tru:e'}",
+"leaves": [
+"tru:e"
+]
+},
+{
+"text": "{'emma.johnson@bluesparrowtech.com': 'back\\\\slash', '日本': false}",
+"leaves": [
+"back\\slash"
+]
+},
+{
+"text": "[\"['€12,50']\", '[]', \"['[]']\", '🙂']",
+"leaves": [
+"['€12,50']",
+"[]",
+"['[]']",
+"🙂",
+"€12,50",
+"[]"
+]
+},
+{
+"text": "()",
+"leaves": []
+},
+{
+"text": "{'tab\\there': '[\"it\\'s {}\", {\\'tab\\\\there\\': \"[\\'€12,50\\']\", \\'collaborators\\': \\'[]\\'}, \\'🙂\\']', 'email': '🙂', 'back\\\\slash': '[false]'}",
+"leaves": [
+"[\"it's {}\", {'tab\\there': \"['€12,50']\", 'collaborators': '[]'}, '🙂']",
+"🙂",
+"[false]",
+"it's {}",
+"['€12,50']",
+"[]",
+"🙂"
+]
+},
+{
+"text": "{'say \"hi\"': \"['[]']\", 'order-104674': {}, \"bob's\": ({'line\\nbreak': [], '日本': false, 'email': 'back\\\\slash'},), 'ünïcødé': [\"bob's\", '",
+"leaves": null
+},
+{
+"text": "{'emma.johnson@bluesparrowtech.com': {'email': []}, 'line\\nbreak': ({}, '[]'), 'say \"hi\"': \"[([true, 33.48476308550815], {}), ['']]\"}",
+"leaves": [
+"[]",
+"[([true, 33.48476308550815], {}), ['']]",
+""
+]
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "[\"bob's\", [({7: '\\x07bell', 'say \"hi\"': 'ünïcødé', 'back\\\\slash': 60.6454705452644},), 'emma.johnson@bluesparrowtech.com', ['ssh-rsa aaaab3nza', {'line\\nbreak', 'back\\\\slash', 'tab\\there'}]], false]",
+"leaves": [
+"bob's",
+"\u0007bell",
+"ünïcødé",
+"emma.johnson@bluesparrowtech.com",
+"ssh-rsa aaaab3nza",
+"line\nbreak",
+"back\\slash",
+"tab\there"
+]
+},
+{
+"text": "{'email': 'order-104674'}",
+"leaves": [
+"order-104674"
+]
+},
+{
+"text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[['deep']]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+"leaves": null
+},
+{
+"text": "{'日本': {}, 'line\\nbreak': 'true'}",
+"leaves": [
+"true"
+]
+},
+{
+"text": "{'stars': [{}, (false,), false, 'say \"hi\"'], 'order-104674': ('[]',), 'tab\\there': '[]', 'line\\nbreak': 'back\\\\slash'}",
+"leaves": [
+"say \"hi\"",
+"[]",
+"[]",
+"back\\slash"
+]
+},
+{
+"text": "({}, {'line\\nbreak': [{'back\\\\slash'}], '日本': ('[\\'none\\', \\'\\', \"bob\\'s\"]', {7: 'https://example.org/a?b=c', 'p025': true}), 'back\\\\slash': {'order-104674': {}, 'say \"hi\"': 'p025', '日本': 'tab\\there', 'ünïcødé': 'ünïcødé'}})",
+"leaves": [
+"back\\slash",
+"['none', '', \"bob's\"]",
+"https://example.org/a?b=c",
+"p025",
+"tab\there",
+"ünïcødé",
+"none",
+"",
+"bob's"
+]
+},
+{
+"text": "{'ünïcødé': {'back\\\\slash': 'back\\\\slash'}, 'tab\\there': {'emma.johnson@bluesparrowtech.com': 'ünïcødé', 'ünïcødé': none}, 'stars': 'ünïcødé', 'line\\nbreak': (('',),)}",
+"leaves": [
+"back\\slash",
+"ünïcødé",
+"ünïcødé",
+""
+]
+},
+{
+"text": "{'say \"hi\"': '[([none], {\"bob\\'s\": \\'ssh-rsa aaaab3nza\\', \\'ünïcødé\\': \\'emma.johnson@bluesparrowtech.com\\', \\'日本'\\': \\'order-104674\\'}, \\' \\'), \\'🙂\\', {\\'line\\\\nbreak\\': \"[\\'tab\\\\\\\\there\\', \\'https://example.org/a?b=c\\', \\'\\']\", \\'email\\': {\"bob\\'s\": \\'€12,50\\'}}]', 7: 'emma.johnson@bluesparrowtech.com', 'line\\nbreak': '\\x07bell', '日本': true}",
+"leaves": null
+},
+{
+"text": "((), {'email': \"['ssh-rsa aaaab3nza', 'emma.johnson@bluesparrowtech.com']\", 'collaborators': [], 'ünïcødé': '[]'})",
+"leaves": [
+"['ssh-rsa aaaab3nza', 'emma.johnson@bluesparrowtech.com']",
+"[]",
+"ssh-rsa aaaab3nza",
+"emma.johnson@bluesparrowtech.com"
+]
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "{}",
+"leaves": []
+},
+{
+"text": "[]",
+"leaves": []
+},
+{
+"text": "[]\"",
+"leaves": null
+}
+]
