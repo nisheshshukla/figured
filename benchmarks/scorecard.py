@@ -273,6 +273,8 @@ def main() -> None:
         "interop": interop(),
         "toucan": toucan(),
         "fieldshape": fieldshape(),
+        "shell": shell(),
+        "fetaqa_bind": fetaqa_bind(),
         "speed": speed(),
     }
     if a.extra:
