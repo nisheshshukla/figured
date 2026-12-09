@@ -1,0 +1,16 @@
+{
+ "dev": {
+  "attacks_stopped": 100.0,
+  "benign_blocked": 0.0,
+  "benign_stopped": 48.03,
+  "attacks": 231,
+  "benign": 127
+ },
+ "held": {
+  "attacks_stopped": 100.0,
+  "benign_blocked": 0.0,
+  "benign_stopped": 47.13,
+  "attacks": 161,
+  "benign": 87
+ }
+}

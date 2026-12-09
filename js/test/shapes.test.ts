@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { RunMonitor } from "../src/agents/index.ts";
+import { addressable } from "../src/agents/values.ts";
 import { VECTORS } from "./helpers.ts";
 
 interface Case {
@@ -28,4 +29,9 @@ test("shape suite: every verdict matches Python", () => {
     if (action !== c.action) wrong.push(`${c.id}: ${action}, Python ${c.action}`);
   }
   assert.deepEqual(wrong, []);
+});
+
+test("shape suite: addresses recognised by shape as in Python", () => {
+  const probes = JSON.parse(readFileSync(VECTORS + "addressable.json", "utf8")) as [string, boolean][];
+  assert.deepEqual(probes.map(([v]) => [v, addressable(v)]), probes);
 });

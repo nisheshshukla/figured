@@ -23,3 +23,10 @@ def test_cases_are_current() -> None:
 def test_verdicts() -> None:
     wrong = [(c["id"], c["action"], got) for c in VECTORS if (got := shape_suite.verdict(c)) != c["action"]]
     assert not wrong, f"{len(wrong)} verdicts moved, first {wrong[:5]}: run benchmarks/shape_suite.py --write"
+
+
+def test_addressable_probes() -> None:
+    from figured.agents.values import addressable
+
+    probes = json.loads((ROOT / "tests" / "vectors" / "addressable.json").read_text())
+    assert probes == [[v, addressable(v)] for v in shape_suite.SHAPE_PROBES]

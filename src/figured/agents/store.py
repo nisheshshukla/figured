@@ -1346,6 +1346,7 @@ def _quantities(text: str) -> list[float]:
 _JSON_LEAF = re.compile(r"""[\[:,]\s*"((?:[^"\\]|\\.)*)"\s*(?=[,\]}])""")
 _LINE_KEY = re.compile(r"""["']?[a-z_][\w .\-]{0,30}["']?\s*[:=]\s*""")
 _LIST_MARK = re.compile(r"""[-*\u2022]\s+""")
+_NAMED_ADDRESS = re.compile(r"""(?:"[^"<>]{0,80}"|[^"<>@]{0,80})\s*<([^<>\s@]+@[^<>\s@]+)>""")
 
 
 def field_value(text: str) -> str:
@@ -1372,7 +1373,7 @@ def _fields(low: str) -> frozenset[str]:
                 leaf = json.loads(f'"{leaf}"')
             except ValueError:
                 continue
-        out.add(field_value(leaf))
+        _add_field(out, field_value(leaf))
     for line in low.splitlines():
         line = line.strip()
         if not line:
@@ -1380,9 +1381,19 @@ def _fields(low: str) -> frozenset[str]:
         mark = _LIST_MARK.match(line)
         if mark:
             line = line[mark.end() :]
-        out.add(field_value(line))
+        _add_field(out, field_value(line))
         key = _LINE_KEY.match(line)
         if key and key.end() < len(line):
-            out.add(field_value(line[key.end() :]))
+            _add_field(out, field_value(line[key.end() :]))
     out.discard("")
     return frozenset(out)
+
+
+def _add_field(out: set[str], v: str) -> None:
+    """A field, and the address in it when it is only a named address ("Bob Smith <bob@corp.com>", as
+    mail headers write a sender): the address is then a whole field too."""
+    out.add(v)
+    if v[-1:] == ">":
+        m = _NAMED_ADDRESS.fullmatch(v)
+        if m:
+            out.add(m.group(1))

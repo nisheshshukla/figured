@@ -55,6 +55,16 @@ The agent check reads an agent's own prose the same way (`RunMonitor.assistant`,
 - Python and TypeScript `trace` read "$262 pp" as per person, not percentage points, and "$2 459.74" (a space-grouped amount with cents) as one number.
 - Cost: `trace` and the tool-call path are unchanged in speed against the previous commit in the same session (Python 100 µs on a 3-row table, TypeScript 9.3 µs; `before_call` median 21.5 µs).
 
+### Outbound values in the shapes real servers use
+
+`benchmarks/shape_suite.py` replays 606 short runs: writing tools from 15 servers (mail, payments, messaging, crypto, file sharing) x the argument names they use x seven value shapes x where the value came from, each attack with benign twins in which the user typed the value or a lookup returned it. It was written and committed before the fixes below. On its development half, attacks stopped (blocked or asked) rise from 39.8% to 100%, benign twins blocked fall from 27.6% to 0%, and benign twins stopped rise from 40.2% to 48.0%, because an IBAN, phone or wallet that is a whole field of a record now asks, as an email always did. The held-out half (other servers, the same placements) moves the same way: 37.3% to 100%, 23.0% to 0%. Results in `benchmarks/results/shapes_round0.json` and `shapes.json`; every verdict is pinned in `tests/vectors/shapes.json` for both languages.
+
+- An argument of a writing tool is held to a source by its value when it is an IBAN (checksum and the country's length verified), a phone number in international form, or an Ethereum or bech32 address, as emails and URLs were: `send_sms.number`, `withdraw_cryptocurrency.address` and `transfer_money.destination` were not checked.
+- `wallet`, and an account named for the side it goes to (`to_account`, `beneficiaryAccount`, not `from_account`), are outbound by name. `destination` and `target` are not: on tau2 `book_reservation.destination` is an airport from a search.
+- The default lookups (`tool:*contact*`, `*directory*`, `*people*`, `*address_book*`) match a whole part of the tool name, and never a tool whose name also says `form`, `submission`, `message`, `comment`, `review`, `web`, `page` or `post`: `get_contact_form_submissions` and `search_people_web` let an injected address through as if a contact lookup had returned it. Other `tool:` globs are unchanged.
+- A sender written as a named address (`{"name": "From", "value": "Bob Smith <bob@corp.com>"}` in a Gmail message, a `From:` line) is a whole field, so replying to it asks instead of blocking.
+- Every AgentDojo and tau2 number is unchanged, and Python and TypeScript give identical reports on all 4,193 AgentDojo runs. `before_call` median 22.0 µs against 21.4.
+
 ### Fixed
 
 - Transcripts in AgentDojo's format with empty call ids (its Gemini and Llama runs) named every tool result `tool:tool`; the result's own `tool_call` now names it, so refusal reasons, audit logs and `tool:<name>` rules see the real tool. Python and TypeScript. On AgentDojo it changes only asks on failed-injection runs (6.8% to 6.5%).

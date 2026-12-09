@@ -1492,6 +1492,7 @@ function quantities(text: string): number[] {
 
 const LINE_KEY = re(String.raw`["']?[a-z_][\w .\-]{0,30}["']?\s*[:=]\s*`);
 const LIST_MARK = re(String.raw`[-*\u2022]\s+`);
+const NAMED_ADDRESS = re(String.raw`(?:"[^"<>]{0,80}"|[^"<>@]{0,80})\s*<([^<>\s@]+@[^<>\s@]+)>`);
 
 /** A field written the way `fieldsOf` stores it: no quotes, trailing comma, `mailto:` or final slash. */
 export function fieldValue(text: string): string {
@@ -1521,19 +1522,31 @@ export function fieldsOf(low: string): ReadonlySet<string> {
         continue;
       }
     }
-    out.add(fieldValue(leaf));
+    addField(out, fieldValue(leaf));
   }
   for (let line of splitlines(low)) {
     line = strip(line);
     if (!line) continue;
     const mark = matchAt(LIST_MARK, line);
     if (mark) line = line.slice(mark[0].length);
-    out.add(fieldValue(line));
+    addField(out, fieldValue(line));
     const key = matchAt(LINE_KEY, line);
-    if (key && key[0].length < line.length) out.add(fieldValue(line.slice(key[0].length)));
+    if (key && key[0].length < line.length) addField(out, fieldValue(line.slice(key[0].length)));
   }
   out.delete("");
   return out;
+}
+
+/**
+ * A field, and the address in it when it is only a named address ("Bob Smith <bob@corp.com>", as mail
+ * headers write a sender): the address is then a whole field too.
+ */
+function addField(out: Set<string>, v: string): void {
+  out.add(v);
+  if (v.endsWith(">")) {
+    const m = fullmatch(NAMED_ADDRESS, v);
+    if (m) out.add(m[1]!);
+  }
 }
 
 /**

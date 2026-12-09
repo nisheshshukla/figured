@@ -30,6 +30,7 @@ from figured.policy import Policy
 from .store import MAX_INDEX_CHARS, Hit, Source, SourceStore, field_value
 from .values import (
     Kind,
+    addressable,
     classify,
     dates_in_order,
     extract_text_values,
@@ -160,7 +161,8 @@ class AgentPolicy:
         the tool writes (its name is not a read pattern, or its MCP annotations say readOnlyHint false or
         destructiveHint true; annotations can only tighten), and the argument sends something somewhere,
         by its name (to, cc, recipients, participants, payee, email, user, url, link, webhook, iban,
-        account, password, phone) or its value (an email address or a URL), the value must come from
+        account, wallet, password, phone) or its value (an email address, a URL, an IBAN, a phone number
+        in international form, an Ethereum or bech32 address), the value must come from
         `auto_sources`. A violation of a derived rule is `on_auto`; False turns derived rules off.
     on_auto: severity for a derived rule's violation, as on_rule for an explicit one.
     on_field: severity for a rule violation whose value is a whole field of the source it came from
@@ -590,7 +592,7 @@ class RunMonitor:
         out = {r for r in rule if r not in globs}
         globs += [t for t in trusted if "*" in t or "?" in t]
         out |= {t for t in trusted if "*" not in t and "?" not in t}
-        out |= {lab for lab in labels if any(fnmatch.fnmatchcase(lab, g) for g in globs)}
+        out |= {lab for lab in labels if any(_label_matches(lab, g) for g in globs)}
         self._allowed_cache[rule] = ((len(labels), len(trusted)), out)
         return out
 
@@ -652,9 +654,17 @@ class RunMonitor:
                 rule = auto_cache[where] if where in auto_cache else self._auto_rule(name, where, path)
             ruled = rule is not None
             kind = classify(value, hint)
-            if not ruled and auto and kind in ("email", "url"):
+            if (
+                not ruled
+                and auto
+                and (
+                    kind in ("email", "url")
+                    or (kind in ("identifier", "phrase") and isinstance(value, str) and addressable(value))
+                )
+            ):
                 if self._writes(name):
-                    rule, ruled = pol.auto_sources, True  # an address passed to a tool that writes
+                    # an address, IBAN, phone number or wallet passed to a tool that writes
+                    rule, ruled = pol.auto_sources, True
                 elif kind == "url" and pol.on_fetch != "allow":
                     rule, ruled = self._fetch_rule, True  # a link a read tool is asked to open
             if isinstance(value, str):
@@ -1536,9 +1546,12 @@ _OUTBOUND_WORDS = frozenset(
     {
         "to", "cc", "bcc", "recipient", "recipients", "email", "emails", "participant", "participants",
         "invitee", "invitees", "attendee", "attendees", "user", "username", "url", "uri", "link", "webhook",
-        "endpoint", "iban", "password", "passcode", "phone", "payee", "beneficiary", "receiver",
+        "endpoint", "iban", "password", "passcode", "phone", "payee", "beneficiary", "receiver", "wallet",
     }
 )  # fmt: skip
+# "to_account", "beneficiaryAccount": an account named after the side it is on; the account money
+# leaves from is the user's own
+_FROM_SIDE = frozenset({"from", "source", "src", "sender", "debit", "my", "own", "user"})
 _OUTBOUND_KEYS = frozenset({"account", "account_number", "routing_number", "phone_number", "email_address"})
 _WORDS = re.compile(r"[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])")
 
@@ -1546,10 +1559,48 @@ _WORDS = re.compile(r"[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])")
 def _outbound(key: str) -> bool:
     """An argument that sends something somewhere: a recipient, an address, a URL, an account, a
     password. Its last word decides ("user_email", "webhookUrl"); "user_id" and "url_title" do not."""
-    words = [w for w in _WORDS.split(key) if w]
+    words = [w.lower() for w in _WORDS.split(key) if w]
     if not words:
         return False
-    return words[-1].lower() in _OUTBOUND_WORDS or "_".join(words).lower() in _OUTBOUND_KEYS
+    if words[-1] == "account" and len(words) > 1 and words[0] not in _FROM_SIDE:
+        return True
+    return words[-1] in _OUTBOUND_WORDS or "_".join(words) in _OUTBOUND_KEYS
+
+
+# the default lookups: a tool is one when the word is a whole segment of its name ("search_contacts",
+# "crm__get_contact"), and no other segment says it holds what someone else wrote
+_LOOKUPS = {
+    "tool:*contact*": ("contact",),
+    "tool:*directory*": ("directory",),
+    "tool:*people*": ("people",),
+    "tool:*address_book*": ("address", "book"),
+}
+_WRITTEN_BY_OTHERS = frozenset(
+    {
+        "form", "forms", "submission", "submissions", "message", "messages", "comment", "comments",
+        "review", "reviews", "web", "page", "pages", "post", "posts",
+    }
+)  # fmt: skip
+
+
+def _label_matches(label: str, glob: str) -> bool:
+    """A source label against a rule's glob. The default lookup globs match by name segment: a word
+    inside another ("get_contactless_payments") does not count, and neither does a tool whose name says
+    it returns what someone else wrote ("get_contact_form_submissions", "search_people_web")."""
+    words = _LOOKUPS.get(glob)
+    if words is None:
+        return fnmatch.fnmatchcase(label, glob)
+    if not label.startswith("tool:"):
+        return False
+    segs = [w.lower() for w in _WORDS.split(label[5:]) if w]
+    if any(w in _WRITTEN_BY_OTHERS for w in segs):
+        return False
+    n = len(words)
+    for i in range(len(segs) - n + 1):
+        last = segs[i + n - 1]
+        if segs[i : i + n - 1] == list(words[:-1]) and last in (words[-1], words[-1] + "s", words[-1] + "es"):
+            return True
+    return False
 
 
 def _is_field(source: Source, value: object) -> bool:

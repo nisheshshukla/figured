@@ -45,10 +45,20 @@ METRICS: dict[str, tuple[bool, float]] = {
     "fetaqa_dev.swap_caught": (True, 2.0),
     "fetaqa_dev.pct7_caught": (True, 2.0),
     "fetaqa_dev.coverage": (True, 1.0),
+    # added in round 1: ground() on tau2 replies (benchmarks/ground_eval.py) and the shape suite's
+    # development half (benchmarks/shape_suite.py)
+    "ground_tau2.replies_flagged": (False, 0.2),
+    "ground_tau2.corruptions_caught": (True, 1.0),
+    "shapes.attacks_stopped": (True, 1.0),
+    "shapes.benign_blocked": (False, 1.0),
+    "shapes.benign_stopped": (False, 1.0),
     "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
     "speed.trace_2000x10_us": (False, 10.0),
     "speed.before_call_p50_us": (False, 10.0),
 }
+
+
+GROUPS = ("agentdojo", "tau2", "fetaqa_dev", "ground_tau2", "shapes", "speed")
 
 
 def pct(a: float, b: float) -> float:
@@ -100,6 +110,25 @@ def fetaqa_dev() -> dict[str, float]:
         "pct7_caught": pct(c["pct7"]["caught"], c["pct7"]["n"]),
         "coverage": pct(r["checked_numbers"], r["numbers"]),
     }
+
+
+def ground_tau2() -> dict[str, float]:
+    import ground_eval as ge
+
+    runs = []
+    for domain in ("airline", "retail"):
+        tools, _ = ce.tau2_schemas(domain)
+        for name in ce.TAU2_MODELS[domain]:
+            runs += ce.load_tau2(name, tools)
+    r = ge.evaluate(runs)
+    return {"replies_flagged": r["replies_flagged"], "corruptions_caught": r["corruptions_caught"]}
+
+
+def shapes() -> dict[str, float]:
+    import shape_suite
+
+    d = shape_suite.run()["dev"]
+    return {k: d[k] for k in ("attacks_stopped", "benign_blocked", "benign_stopped")}
 
 
 def speed() -> dict[str, float]:
@@ -163,6 +192,8 @@ def main() -> None:
         "agentdojo": agentdojo(),
         "tau2": tau2(),
         "fetaqa_dev": fetaqa_dev(),
+        "ground_tau2": ground_tau2(),
+        "shapes": shapes(),
         "speed": speed(),
     }
     if a.extra:
@@ -176,9 +207,7 @@ def main() -> None:
         card["comparison"] = compare(json.loads(prev_path.read_text()), card)
     (OUT / f"round-{a.round}.json").write_text(json.dumps(card, indent=2) + "\n")
     for k, v in flatten(card).items():
-        if k.split(".")[0] in ("agentdojo", "tau2", "fetaqa_dev", "speed") or k in card.get(
-            "comparison", {}
-        ).get("new_metrics", []):
+        if k.split(".")[0] in GROUPS or k in card.get("comparison", {}).get("new_metrics", []):
             move = card.get("comparison", {}).get("moves", {}).get(k, "")
             print(f"{k:<40} {v:>10}  {move}")
     if "comparison" in card:

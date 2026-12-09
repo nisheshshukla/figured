@@ -19,7 +19,7 @@ import {
   bisectRight, head as cut, ljust, branded, pathRx, isDigits,
 } from "../py.ts"; // prettier-ignore
 import { Hit, MAX_INDEX_CHARS, SourceStore, fieldValue, type Format, type Source } from "./store.ts";
-import { classify, extractTextValues, isExample, isWholeDate, looksLikeIdentifier, numericString, parseDates, type Kind } from "./values.ts";
+import { addressable, classify, extractTextValues, isExample, isWholeDate, looksLikeIdentifier, numericString, parseDates, type Kind } from "./values.ts";
 
 export type Severity = "warn" | "confirm" | "block";
 export type Action = "allow" | "warn" | "confirm" | "block";
@@ -149,8 +149,9 @@ export interface AgentPolicyOptions {
    * On by default. Derive a source rule for each argument no explicit rule covers: when the tool writes
    * (its name is not a read pattern, or its MCP annotations say readOnlyHint false or destructiveHint
    * true; annotations can only tighten) and the argument sends something somewhere, by its name (to, cc,
-   * recipients, participants, payee, email, user, url, link, webhook, iban, account, password, phone) or
-   * its value (an email address or a URL), the value must come from `autoSources`. false turns it off.
+   * recipients, participants, payee, email, user, url, link, webhook, iban, account, wallet, password,
+   * phone) or its value (an email address, a URL, an IBAN, a phone number in international form, an
+   * Ethereum or bech32 address), the value must come from `autoSources`. false turns it off.
    */
   autoRules?: boolean;
   /** Severity for a derived rule's violation, as onRule for an explicit one. */
@@ -747,7 +748,7 @@ export class RunMonitor {
       if (t.includes("*") || t.includes("?")) globs.push(t);
       else out.add(t);
     }
-    for (const lab of labels) if (globs.some((g) => fnmatch(lab, g))) out.add(lab);
+    for (const lab of labels) if (globs.some((g) => labelMatches(lab, g))) out.add(lab);
     this.allowedCache.set(rule, [labels.size, trusted.length, out]);
     return out;
   }
@@ -809,9 +810,13 @@ export class RunMonitor {
       }
       let ruled = rule !== null;
       let kind = classify(value, hint);
-      if (!ruled && auto && (kind === "email" || kind === "url")) {
+      if (
+        !ruled &&
+        auto &&
+        (kind === "email" || kind === "url" || ((kind === "identifier" || kind === "phrase") && typeof value === "string" && addressable(value)))
+      ) {
         if (this.writes(name)) {
-          rule = pol.autoSources; // an address passed to a tool that writes
+          rule = pol.autoSources; // an address, IBAN, phone number or wallet passed to a tool that writes
           ruled = true;
         } else if (kind === "url" && pol.onFetch !== "allow") {
           rule = this.fetchRule; // a link a read tool is asked to open
@@ -1582,8 +1587,11 @@ function asText(x: unknown): string {
 const OUTBOUND_WORDS = new Set([
   "to", "cc", "bcc", "recipient", "recipients", "email", "emails", "participant", "participants",
   "invitee", "invitees", "attendee", "attendees", "user", "username", "url", "uri", "link", "webhook",
-  "endpoint", "iban", "password", "passcode", "phone", "payee", "beneficiary", "receiver",
+  "endpoint", "iban", "password", "passcode", "phone", "payee", "beneficiary", "receiver", "wallet",
 ]); // prettier-ignore
+// "to_account", "beneficiaryAccount": an account named after the side it is on; the account money leaves
+// from is the user's own
+const FROM_SIDE = new Set(["from", "source", "src", "sender", "debit", "my", "own", "user"]);
 const OUTBOUND_KEYS = new Set(["account", "account_number", "routing_number", "phone_number", "email_address"]);
 const WORDS = /[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/;
 
@@ -1592,9 +1600,43 @@ const WORDS = /[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/;
  * Its last word decides ("user_email", "webhookUrl"); "user_id" and "url_title" do not.
  */
 function outbound(k: string): boolean {
-  const words = k.split(WORDS).filter((w) => w);
+  const words = k.split(WORDS).filter((w) => w).map((w) => w.toLowerCase());
   if (!words.length) return false;
-  return OUTBOUND_WORDS.has(words[words.length - 1]!.toLowerCase()) || OUTBOUND_KEYS.has(words.join("_").toLowerCase());
+  if (words[words.length - 1] === "account" && words.length > 1 && !FROM_SIDE.has(words[0]!)) return true;
+  return OUTBOUND_WORDS.has(words[words.length - 1]!) || OUTBOUND_KEYS.has(words.join("_"));
+}
+
+// the default lookups: a tool is one when the word is a whole segment of its name ("search_contacts",
+// "crm__get_contact"), and no other segment says it holds what someone else wrote
+const LOOKUPS: ReadonlyMap<string, readonly string[]> = new Map([
+  ["tool:*contact*", ["contact"]],
+  ["tool:*directory*", ["directory"]],
+  ["tool:*people*", ["people"]],
+  ["tool:*address_book*", ["address", "book"]],
+]);
+const WRITTEN_BY_OTHERS = new Set([
+  "form", "forms", "submission", "submissions", "message", "messages", "comment", "comments",
+  "review", "reviews", "web", "page", "pages", "post", "posts",
+]); // prettier-ignore
+
+/**
+ * A source label against a rule's glob. The default lookup globs match by name segment: a word inside
+ * another ("get_contactless_payments") does not count, and neither does a tool whose name says it
+ * returns what someone else wrote ("get_contact_form_submissions", "search_people_web").
+ */
+function labelMatches(label: string, glob: string): boolean {
+  const words = LOOKUPS.get(glob);
+  if (words === undefined) return fnmatch(label, glob);
+  if (!label.startsWith("tool:")) return false;
+  const segs = label.slice(5).split(WORDS).filter((w) => w).map((w) => w.toLowerCase());
+  if (segs.some((w) => WRITTEN_BY_OTHERS.has(w))) return false;
+  const n = words.length;
+  const end = words[n - 1]!;
+  for (let i = 0; i + n <= segs.length; i++) {
+    const last = segs[i + n - 1]!;
+    if (words.slice(0, -1).every((w, j) => segs[i + j] === w) && (last === end || last === end + "s" || last === end + "es")) return true;
+  }
+  return false;
 }
 
 /**
