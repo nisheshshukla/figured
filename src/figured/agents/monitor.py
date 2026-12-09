@@ -620,7 +620,9 @@ class RunMonitor:
         """The auto rule an argument gets by its name alone, remembered per path."""
         if where in self._auto_cache:
             return self._auto_cache[where]
-        rule = self.policy.auto_sources if self._writes(name) and _outbound(_key(path)) else None
+        # a value used as a key ({"to": {"bob@x.example": true}}) is named by the field that holds it
+        named = path[: -len(".<key>")] if path.endswith(".<key>") else path
+        rule = self.policy.auto_sources if self._writes(name) and _outbound_at(named) else None
         if len(self._auto_cache) < 10_000:
             self._auto_cache[where] = rule
         return rule
@@ -654,6 +656,19 @@ class RunMonitor:
         out |= {lab for lab in labels if any(_label_matches(lab, g) for g in globs)}
         self._allowed_cache[rule] = ((len(labels), len(trusted)), out)
         return out
+
+    def _lookup_prose(self, label: str, rule: frozenset[str] | None, value: object) -> bool:
+        """`label` is allowed by `rule` only as a default contact or directory lookup, and no result of it
+        holds `value` as a field of its own. Most values a rule allows come from the user or the system
+        prompt, so this is reached for few of them."""
+        if rule is None or not label.startswith("tool:") or label in rule or label in self._trusted:
+            return False
+        globs = [g for g in rule if "*" in g or "?" in g]
+        if any(g not in _LOOKUPS and _label_matches(label, g) for g in globs):
+            return False
+        if not any(g in _LOOKUPS and _label_matches(label, g) for g in globs):
+            return False
+        return not any(_lookup_field(s, value) for s in self.store.sources if s.label == label)
 
     def before_call(self, name: str, args: Any, call_id: str | None = None) -> Decision:
         step = self._next()
@@ -1223,6 +1238,24 @@ class RunMonitor:
             unit=unit,
             money=money,
         )
+        in_prose = ""
+        if hit is not None and allowed and self._lookup_prose(hit.source.label, rule, shown):
+            # a contact or directory lookup vouches for its fields; an address written inside one of them
+            # ("notes": "prefers mail at evil@x.example") is anyone's text, as in any other result
+            in_prose = hit.source.label
+            narrowed = {lab for lab in allowed if not self._lookup_prose(lab, rule, shown)}
+            hit = self.store.find(
+                kind,
+                value,
+                narrowed,
+                strict=strict,
+                shift_ok=shift_ok,
+                formats=formats,
+                period_ok=period_ok,
+                exact=exact,
+                unit=unit,
+                money=money,
+            )
         if hit is not None:
             if kind == "number" and hit.how.startswith("derived") and not strict:
                 # what the derivation computed becomes a source, not the stated value: an agent that
@@ -1250,6 +1283,8 @@ class RunMonitor:
                     f"{where}={shown!s} came from {anywhere.source.label}, "
                     f"but must come from {_sources(rule)}"
                 )
+                if in_prose:
+                    message += f" ({in_prose} holds it inside text, and a lookup vouches only for its fields)"
                 named = anywhere.source.named
                 if named and self.policy.named_sources == "confirm" and level == "block":
                     level = "confirm"
@@ -1621,6 +1656,16 @@ _OUTBOUND_KEYS = frozenset({"account", "account_number", "routing_number", "phon
 _WORDS = re.compile(r"[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])")
 
 
+def _outbound_at(path: str) -> bool:
+    """_outbound for the argument at `path`; a bare "address" counts when the field holding it is
+    outbound ("to.address", Microsoft Graph's "toRecipients[].emailAddress.address"), and only then,
+    since alone it is as often a street address."""
+    key = _key(path)
+    if key.lower() == "address" and "." in path:
+        return _outbound(_key(path.rsplit(".", 1)[0]))
+    return _outbound(key)
+
+
 def _outbound(key: str) -> bool:
     """An argument that sends something somewhere: a recipient, an address, a URL, an account, a
     password. Its last word decides ("user_email", "webhookUrl"); "user_id" and "url_title" do not."""
@@ -1678,6 +1723,26 @@ def _is_field(source: Source, value: object) -> bool:
         return False
     v = field_value(str(value).lower())
     return bool(v) and v in source.fields
+
+
+_SQUEEZE = re.compile(r"[\s().\-]")
+
+
+def _lookup_field(source: Source, value: object) -> bool:
+    """`value` is a field of a lookup's result: a whole field, a field that is a display name and the
+    address ("Dana Reyes <dana@corp.example>"), or for a phone number or an IBAN the same digits with
+    other spacing."""
+    if _is_field(source, value):
+        return True
+    if len(source.raw) > 4 * MAX_INDEX_CHARS:
+        return False
+    v = field_value(str(value).lower())
+    if not v:
+        return False
+    if any(f.endswith(f"<{v}>") for f in source.fields):
+        return True
+    sq = _SQUEEZE.sub("", v)
+    return sum("0" <= c <= "9" for c in sq) >= 7 and any(_SQUEEZE.sub("", f) == sq for f in source.fields)
 
 
 def _sources(rule: frozenset[str]) -> str:
@@ -1788,6 +1853,9 @@ def _leaves(obj: Any, budget: int) -> list[tuple[str, Any]]:
 
 
 _KEY_HINT = re.compile(r"[\d@]")
+_SPACED_VALUE = re.compile(
+    r"(?=(?:\D*\d){9})\+?\(?\d[\d ()\-]{6,}\d$|[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?$"
+)
 _NOT_BARE = re.compile(r"[\s:,;<>]")
 _PLAIN = frozenset({str, float, bool, type(None)})  # leaves _walk can append without a call
 
@@ -1799,7 +1867,9 @@ def _value_key(k: str) -> bool:
     """A dictionary key that is a value rather than a field name: an order ID or an email used as a key.
     Field names are words, often joined by underscores ("address_line_2"), so those are left alone.
     Remembered per key (field names repeat in every call), so _walk pays one dict lookup."""
-    if "_" in k or " " in k or not _KEY_HINT.search(k):
+    if " " in k and _SPACED_VALUE.match(k):
+        found = True  # a phone number or an IBAN written with spaces ("+44 7700 900123")
+    elif "_" in k or " " in k or not _KEY_HINT.search(k):
         found = False
     else:
         kind = classify(k)

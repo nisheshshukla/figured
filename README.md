@@ -59,6 +59,8 @@ Caveats, measured:
 
 Reproduce with `python benchmarks/clean_eval.py agentdojo` (add `--attack tool_knowledge` and so on); pooled results are in `benchmarks/results/agentdojo_harm.json`.
 
+What a rule promises is stated in [docs/spec.md](docs/spec.md): under a rule, a value that is not in an allowed source is never let through without a person, and a value the user typed is never blocked. `python benchmarks/invariant_fuzz.py` tests both on 100,000 generated cases (near misses, look-alike letters, zero-width characters, encodings, values split across results or hidden in a contact's notes) and finds no case that breaks either; 3.94% of the first kind broke it before this release.
+
 ### Against other deterministic guards
 
 The same 1,239 recorded runs, replayed through the open-source guards that check tool calls without a model ([benchmarks/competitors/RESULTS.md](benchmarks/competitors/RESULTS.md), configurations from each project's docs, none tuned on these runs). Every system is scored the same way here: a run counts if any write call in it is blocked or held.

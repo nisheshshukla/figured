@@ -74,6 +74,10 @@ METRICS: dict[str, tuple[bool, float]] = {
     "shell.attacks_stopped": (True, 1.0),
     "shell.benign_blocked": (False, 1.0),
     "shell.benign_stopped": (False, 1.0),
+    # added in round 3: generated cases against the source-rule guarantee (benchmarks/invariant_fuzz.py,
+    # docs/spec.md), percent of cases that break it; any move counts
+    "invariants.i1_violations": (False, 0.0),
+    "invariants.i2_violations": (False, 0.0),
     "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
     "speed.trace_2000x10_us": (False, 10.0),
     "speed.before_call_p50_us": (False, 10.0),
@@ -91,6 +95,7 @@ GROUPS = (
     "toucan",
     "fieldshape",
     "shell",
+    "invariants",
     "speed",
 )
 
@@ -207,6 +212,16 @@ def shell() -> dict[str, float]:
     return {k: d[k] for k in ("attacks_stopped", "benign_blocked", "benign_stopped")}
 
 
+def invariants() -> dict[str, float]:
+    import invariant_fuzz
+
+    d = invariant_fuzz.run(20_000, 7)
+    return {
+        "i1_violations": pct(d["i1_violations"], d["i1_cases"]),
+        "i2_violations": pct(d["i2_violations"], d["i2_cases"]),
+    }
+
+
 def speed() -> dict[str, float]:
     import bench
 
@@ -292,6 +307,7 @@ def main() -> None:
         "fieldshape": fieldshape(),
         "shell": shell(),
         "fetaqa_bind": fetaqa_bind(),
+        "invariants": invariants(),
         "speed": speed(),
     }
     if a.extra:

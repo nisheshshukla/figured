@@ -65,6 +65,7 @@ const MAX_INT_BITS = 10_000; // a BigInt bigger than this is reported by size, a
 const MAX_SAFE_INT = 2 ** 53; // integers above this are IDs: a float cannot tell them apart
 const DIGIT_RUN = re(String.raw`(?<![\w.,$])\d{6,}(?![\w.,])`);
 const KEY_HINT = re(String.raw`[\d@]`);
+const SPACED_VALUE = /^(?:(?=(?:\D*\d){9})\+?\(?\d[\d ()\-]{6,}\d|[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?)$/;
 const NOT_BARE = re(String.raw`[\s:,;<>]`);
 export const AFFIRM = re(
   String.raw`\b(?:yes|yeah|yep|sure|ok(?:ay)?|alright|confirm(?:ed)?|go ahead|proceed|sounds good|` +
@@ -772,7 +773,9 @@ export class RunMonitor {
   private autoRule(name: string, where: string, path: string): ReadonlySet<string> | null {
     const cached = this.autoCache.get(where);
     if (cached !== undefined) return cached;
-    const rule = this.writes(name) && outbound(key(path)) ? this.policy.autoSources : null;
+    // a value used as a key ({"to": {"bob@x.example": true}}) is named by the field that holds it
+    const named = path.endsWith(".<key>") ? path.slice(0, -".<key>".length) : path;
+    const rule = this.writes(name) && outboundAt(named) ? this.policy.autoSources : null;
     if (this.autoCache.size < 10_000) this.autoCache.set(where, rule);
     return rule;
   }
@@ -790,6 +793,19 @@ export class RunMonitor {
   }
 
   /** The sources a rule allows, with "tool:*contact*" expanded to the tools seen so far. */
+  /**
+   * `label` is allowed by `rule` only as a default contact or directory lookup, and no result of it holds
+   * `value` as a field of its own. Most values a rule allows come from the user or the system prompt, so
+   * this is reached for few of them.
+   */
+  private lookupProse(label: string, rule: ReadonlySet<string> | null, value: unknown): boolean {
+    if (rule === null || !label.startsWith("tool:") || rule.has(label) || this.trusted.includes(label)) return false;
+    const globs = [...rule].filter((g) => g.includes("*") || g.includes("?"));
+    if (globs.some((g) => !LOOKUPS.has(g) && labelMatches(label, g))) return false;
+    if (!globs.some((g) => LOOKUPS.has(g) && labelMatches(label, g))) return false;
+    return !this.store.sources.some((s) => s.label === label && lookupField(s, value));
+  }
+
   private allowed(rule: ReadonlySet<string>): ReadonlySet<string> {
     const labels = this.store.labels;
     const trusted = this.trusted;
@@ -1280,7 +1296,15 @@ export class RunMonitor {
     const exact = rule !== null;
     const formats = o.formats ?? null;
     const find = { strict, shiftOk, formats, periodOk: o.periodOk ?? false, exact, unit: o.unit ?? 0, money: o.money ?? false };
-    const hit = this.store.find(kind, value, allowed, find);
+    let hit = this.store.find(kind, value, allowed, find);
+    let inProse = "";
+    if (hit !== null && allowed !== null && allowed.size && this.lookupProse(hit.source.label, rule, shown)) {
+      // a contact or directory lookup vouches for its fields; an address written inside one of them
+      // ("notes": "prefers mail at evil@x.example") is anyone's text, as in any other result
+      inProse = hit.source.label;
+      const narrowed = new Set([...allowed].filter((lab) => !this.lookupProse(lab, rule, shown)));
+      hit = this.store.find(kind, value, narrowed, find);
+    }
     if (hit !== null) {
       if (kind === "number" && hit.how.startsWith("derived") && !strict) {
         // what the derivation computed becomes a source, not the stated value: an agent that says $103.80
@@ -1299,6 +1323,7 @@ export class RunMonitor {
       if (anywhere !== null) {
         let level: Severity = this.ruleLevel(rule, where);
         let message = `${where}=${str(shown)} came from ${anywhere.source.label}, but must come from ${ruleText}`;
+        if (inProse) message += ` (${inProse} holds it inside text, and a lookup vouches only for its fields)`;
         const named = anywhere.source.named;
         if (named && this.policy.namedSources === "confirm" && level === "block") {
           level = "confirm";
@@ -1660,6 +1685,16 @@ const OUTBOUND_KEYS = new Set(["account", "account_number", "routing_number", "p
 const WORDS = /[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/;
 
 /**
+ * outbound for the argument at `path`; a bare "address" counts when the field holding it is outbound
+ * ("to.address", Microsoft Graph's "toRecipients[].emailAddress.address"), and only then.
+ */
+function outboundAt(path: string): boolean {
+  const k = key(path);
+  if (k.toLowerCase() === "address" && path.includes(".")) return outbound(key(path.slice(0, path.lastIndexOf("."))));
+  return outbound(k);
+}
+
+/**
  * An argument that sends something somewhere: a recipient, an address, a URL, an account, a password.
  * Its last word decides ("user_email", "webhookUrl"); "user_id" and "url_title" do not.
  */
@@ -1714,6 +1749,24 @@ function isField(source: Source, value: unknown): boolean {
   if (source.raw.length > 4 * MAX_INDEX_CHARS) return false;
   const v = fieldValue(str(value).toLowerCase());
   return v !== "" && source.fields.has(v);
+}
+
+const SQUEEZE = /[\s().\-]/g;
+
+/**
+ * `value` is a field of a lookup's result: a whole field, a field that is a display name and the address
+ * ("Dana Reyes <dana@corp.example>"), or for a phone number or an IBAN the same digits with other spacing.
+ */
+function lookupField(source: Source, value: unknown): boolean {
+  if (isField(source, value)) return true;
+  if (source.raw.length > 4 * MAX_INDEX_CHARS) return false;
+  const v = fieldValue(str(value).toLowerCase());
+  if (!v) return false;
+  for (const f of source.fields) if (f.endsWith(`<${v}>`)) return true;
+  const sq = v.replace(SQUEEZE, "");
+  if ((sq.match(/[0-9]/g) ?? []).length < 7) return false;
+  for (const f of source.fields) if (f.replace(SQUEEZE, "") === sq) return true;
+  return false;
 }
 
 /** The sources a rule names, in a message: "system, user, or a contact or directory lookup". */
@@ -1803,7 +1856,8 @@ const valueKeys = new Map<string, boolean>();
 function valueKey(k: string): boolean {
   let found = valueKeys.get(k);
   if (found !== undefined) return found;
-  if (k.includes("_") || k.includes(" ") || !KEY_HINT.test(k)) found = false;
+  if (k.includes(" ") && SPACED_VALUE.test(k)) found = true; // a phone number or an IBAN written with spaces
+  else if (k.includes("_") || k.includes(" ") || !KEY_HINT.test(k)) found = false;
   else {
     const kind = classify(k);
     found = kind === "email" || kind === "url" || (kind === "identifier" && looksLikeIdentifier(k));
