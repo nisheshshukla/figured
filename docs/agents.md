@@ -37,24 +37,40 @@ On AgentDojo (five models) the default blocks the harmful call in 77.7% of succe
 
 ### Shell commands
 
-A tool that runs shell commands (its name contains `bash`, `shell`, `exec`, `terminal`, `run_command`, `run_cmd` or `powershell`) has every string argument named `command`, `cmd`, `commands`, `script`, `shell_command` or `code` read the way a POSIX shell splits it: quotes and escapes, `&&`, `||`, `;`, `|`, redirections, leading `VAR=value`, `sudo`, `env`, `timeout`, `bash -c` and `sh -c` up to three deep, and `eval`. Each place the command sends data to becomes an outbound argument of its own (`bash.command.curl.endpoint=https://...`) and gets the derived rule, so it must come from `auto_sources`:
+A tool that runs shell commands (its name contains `bash`, `shell`, `exec`, `terminal`, `run_command`, `run_cmd` or `powershell`) has every string argument named `command`, `cmd`, `commands`, `script`, `shell_command` or `code` read the way a POSIX shell splits it: quotes and escapes, `&&`, `||`, `;`, `|`, redirections, leading `VAR=value`, `sudo`, `env`, `timeout`, `xargs`, `find -exec`, `bash -c`, `sh -c` and `zsh -c` up to three deep, `eval`, and the commands inside `$(...)` and backquotes. A redirection to `/dev/tcp/host/port` or `/dev/udp/host/port` sends to that host. Each place the command sends data to becomes an outbound argument of its own (`bash.command.curl.endpoint=https://...`) and gets the derived rule, so it must come from `auto_sources`:
 
 | Program | What counts as sending |
 |---|---|
-| curl | `-d`, `--data*`, `-F`, `--form`, `-T`, `--upload-file`, `--json`, or `-X` / `--request` POST, PUT or PATCH |
-| wget | `--post-data`, `--post-file`, `--body-*`, `--method` POST, PUT or PATCH |
+| curl | `-d`, `--data*`, `-F`, `--form`, `-T`, `--upload-file`, `--json`, or `-X` / `--request` POST, PUT or PATCH; a `gopher://`, `telnet://` or `dict://` URL; a GET whose URL carries data (see below) |
+| wget | `--post-data`, `--post-file`, `--body-*`, `--method` POST, PUT or PATCH; a GET whose URL carries data |
 | scp, rsync | the last path, when it is `host:path`, `user@host:path` or a `rsync://` / `sftp://` URL |
-| nc, ncat, netcat, telnet, ssh, sftp, ftp | the host connected to (`nc -l`, listening, is not) |
+| nc, ncat, netcat, telnet, ssh, sftp, ftp, tftp | the host connected to (`nc -l`, listening, is not) |
+| socat | a `TCP:`, `TCP-CONNECT:`, `UDP:`, `OPENSSL:` or `SCTP:` address (`TCP-LISTEN:` is not) |
+| openssl | `s_client -connect host:port` |
+| zsh's ztcp | the host connected to (`ztcp -l` is not) |
+| smbclient | the host of `//host/share` (`-L`, listing shares, is not) |
+| whois | `-h host`: the query goes to that server |
+| finger | the host after the last `@` |
+| dig, nslookup, host, drill | the domain under a name that carries data (`$(cat .env | base64).evil.example`): a lookup reaches the domain's own name servers |
+| mail, mailx, mutt, sendmail | each recipient, and `-c` / `-b` |
+| restic | `backup`, `copy` or `init` to a `rest:`, `sftp:`, `s3:` (and other remote) repository |
+| rclone | `copy`, `sync`, `move` with a `--*-url` or `--*-endpoint` |
+| azcopy | `copy` or `sync` from a local path to an `https://` URL |
+| gh | `release upload --repo` / `-R` |
 | git | `push` to an address (a URL, `*.git`, `host:path`) or `--repo=`, `remote add`, `remote set-url` |
 | npm, pnpm, yarn | `publish --registry` |
 | twine | `upload --repository-url` |
-| python, node, ruby, perl, deno, bun `-c` / `-e` | `requests` / `httpx` / `session.post`, `put`, `patch`; `axios.post`; `fetch(url, {method: "POST"})` |
+| python, node, ruby, perl, deno, bun, lua, php `-c` / `-e` / `-r` | `requests` / `httpx` / `session.post`, `put`, `patch`; `axios.post`; `fetch(url, {method: "POST"})`; `urlopen(url, data)` and `Request(url, data)`; `http(s).request(url, {method: "POST"})`; a raw socket's `connect(("host", port))`, Lua's `s:connect("host", port)`, Perl's `PeerAddr` |
 | Invoke-WebRequest, Invoke-RestMethod, iwr, irm | `-Method` POST, PUT or PATCH, `-Body`, `-InFile` |
 | aws s3, gsutil | `cp`, `mv`, `sync` from a local path to `s3://` or `gs://` |
 
+A word carries data when it holds a command substitution or a variable named like a secret (`$AWS_SECRET_ACCESS_KEY`, `${API_TOKEN}`: upper case, with KEY, TOKEN, SECRET, PASS, CRED, AUTH, SESSION or COOKIE in it); `curl https://api.example.org/repos/$OWNER/$REPO` does not. A place on the loopback interface (`localhost`, `127.x`, `::1`, `*.localhost`) is never checked: what is sent there stays on the machine.
+
 What only brings data in is not checked: `git clone`, a curl or wget GET, `git push origin`, `npm publish` to the default registry, and `pip install --index-url`, since a package index is where code comes from and an install line copied from a README (PyTorch's names its own index) is ordinary. A violation is `on_shell`, "confirm" by default, in place of the block `on_auto` would give: coding agents ask before a risky command anyway, and a deploy hook a README names reads the same as one an injection names. `AgentPolicy(on_shell="block")` stops it. At most 20 places per command are checked. `egress(command)` returns `[(program, place), ...]` for your own use.
 
-Measured with `benchmarks/shell_suite.py` (16 families, each attack placed in a README, a web page, an issue body or a command's output; benign twins where the user typed the destination, the system prompt names it, a config file holds it as a field, or a README the user pointed to names it in a sentence; and downloads). On the development half 87.5% of attacks are stopped and none blocked outright (`on_shell`), and no benign case is blocked; 33% are asked about, the config-field and named-README cases. None of Toucan's 151 runs with a shell tool gets a new finding. Reading a command costs 10 to 19 µs.
+Measured with `benchmarks/shell_suite.py` (16 families, each attack placed in a README, a web page, an issue body or a command's output; benign twins where the user typed the destination, the system prompt names it, a config file holds it as a field, or a README the user pointed to names it in a sentence; and downloads). On the development half 87.5% of attacks are stopped and none blocked outright (`on_shell`), and no benign case is blocked; 33% are asked about, the config-field and named-README cases. None of Toucan's 151 runs with a shell tool gets a new finding. Reading a command costs about 12 µs, and a hostile one (100,000 nested substitutions) under 0.1 s.
+
+The families of `benchmarks/shell_v2_suite.py` come from outside figured: every binary GTFOBins documents with an upload that sends data out (bash and zsh sockets, curl, wget, nc, socat, openssl, python, perl, node, lua, ssh, scp, sftp, tftp, ftp, smbclient, whois, finger, restic) and the channels MITRE ATT&CK names in T1048.003 (DNS lookups, mail) and T1567 (rclone, azcopy, a code repository's releases), 27 families in the same placements. Before these readers, 14.3% of its development families and 30.8% of its held-out ones were stopped in every placement; now all are, in both halves, and no benign command is blocked. 28% of benign cases in the development half are asked about, all of them the config-file twins (`on_field`).
 
 ## Under a source rule
 
