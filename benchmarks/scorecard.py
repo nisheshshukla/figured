@@ -84,6 +84,10 @@ METRICS: dict[str, tuple[bool, float]] = {
     "shell_v2.attacks_stopped": (True, 1.0),
     "shell_v2.benign_blocked": (False, 1.0),
     "shell_v2.benign_stopped": (False, 1.0),
+    # added in round 4: numbers as CLDR writes them, rendered by Node's ICU from FeTaQA dev cells
+    # (benchmarks/numfmt_suite.py), development half
+    "numfmt.correct_grounded": (True, 1.0),
+    "numfmt.corrupt_caught": (True, 1.0),
     "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
     "speed.trace_2000x10_us": (False, 10.0),
     "speed.before_call_p50_us": (False, 10.0),
@@ -102,6 +106,7 @@ GROUPS = (
     "fieldshape",
     "shell",
     "shell_v2",
+    "numfmt",
     "invariants",
     "speed",
 )
@@ -229,6 +234,13 @@ def shell_v2() -> dict[str, float]:
     }
 
 
+def numfmt() -> dict[str, float]:
+    import numfmt_suite
+
+    d = numfmt_suite.run("dev")
+    return {"correct_grounded": d["correct_grounded"], "corrupt_caught": d["corrupt_caught"]}
+
+
 def invariants() -> dict[str, float]:
     import invariant_fuzz
 
@@ -273,6 +285,10 @@ TARGETS: dict[str, tuple[int, float, float]] = {
     # from GTFOBins' upload entries and ATT&CK T1048.003 / T1567, development half
     "shell_v2.families_stopped": (3, 14.29, 85.0),
     "shell_v2.benign_blocked": (3, 0.0, 0.0),
+    # round 4, phase 2, committed before the fix with the suite (benchmarks/numfmt_suite.py): renderings by
+    # ICU 77.1 / CLDR 47, development half. corrupt_caught (baseline 98.48) is a limit, not a target: it
+    # must stay at or above 97.5
+    "numfmt.correct_grounded": (4, 92.23, 97.0),
 }
 STRICT_FROM = 3
 

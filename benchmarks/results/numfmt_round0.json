@@ -1,0 +1,59 @@
+{
+  "source": {
+    "node": "24.4.1",
+    "icu": "77.1",
+    "cldr": "47.0"
+  },
+  "half": "dev",
+  "cases": 605,
+  "corruptions": 1183,
+  "correct_grounded": 92.23,
+  "corrupt_caught": 98.48,
+  "by_style": {
+    "compact_currency": {
+      "cases": 70,
+      "correct_grounded": 82.86,
+      "corrupt_caught": 98.5
+    },
+    "compact_long": {
+      "cases": 61,
+      "correct_grounded": 85.25,
+      "corrupt_caught": 98.28
+    },
+    "compact_short": {
+      "cases": 72,
+      "correct_grounded": 76.39,
+      "corrupt_caught": 93.48
+    },
+    "currency_eur": {
+      "cases": 77,
+      "correct_grounded": 96.1,
+      "corrupt_caught": 100.0
+    },
+    "currency_gbp": {
+      "cases": 68,
+      "correct_grounded": 100.0,
+      "corrupt_caught": 100.0
+    },
+    "currency_inr": {
+      "cases": 65,
+      "correct_grounded": 98.46,
+      "corrupt_caught": 98.46
+    },
+    "currency_usd": {
+      "cases": 77,
+      "correct_grounded": 98.7,
+      "corrupt_caught": 100.0
+    },
+    "decimal": {
+      "cases": 74,
+      "correct_grounded": 94.59,
+      "corrupt_caught": 100.0
+    },
+    "percent": {
+      "cases": 41,
+      "correct_grounded": 100.0,
+      "corrupt_caught": 95.95
+    }
+  }
+}
