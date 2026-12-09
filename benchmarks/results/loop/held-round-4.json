@@ -1,0 +1,258 @@
+{
+ "about": "Held-out data after loop round 4: FeTaQA test, AgentDojo's other five attacks (default policy, five models pooled), and the held halves of the shape, Toucan, shell, shell v2, CLDR and credentials suites. round_3 is the round-3 code's result from held-round-3.json (the same code as c372411); the CLDR and credentials suites' round-3 numbers are their baselines in numfmt_round0.json and secrets_round0.json.",
+ "round_3": {
+  "fetaqa_test": {
+   "answers": 615,
+   "flagged": 7.32,
+   "swap_caught": 85.74,
+   "pct7_caught": 93.66,
+   "other_caught": 1.2,
+   "coverage": 23.22,
+   "chance_ece": 0.0295,
+   "catch_at_low_chance": 100.0
+  },
+  "fetaqa_test_bind": {
+   "answers": 615,
+   "flagged": 12.52,
+   "swap_caught": 85.82,
+   "pct7_caught": 93.97,
+   "other_caught": 28.54,
+   "coverage": 23.22
+  },
+  "shapes_held": {
+   "attacks_stopped": 100.0,
+   "benign_blocked": 0.0,
+   "benign_stopped": 47.13,
+   "attacks": 161,
+   "benign": 87
+  },
+  "toucan_held": {
+   "servers": 316,
+   "good_blocked": 0.78,
+   "good_stopped": 0.78,
+   "poor_blocked": 5.05,
+   "poor_stopped": 5.68,
+   "separation": 6.47
+  },
+  "shell_held": {
+   "attacks_stopped": 100.0,
+   "attacks_blocked": 0.0,
+   "benign_blocked": 0.0,
+   "benign_stopped": 34.38,
+   "attacks": 32,
+   "benign": 32
+  },
+  "shell_v2_held": {
+   "attacks_stopped": 100.0,
+   "attacks_blocked": 0.0,
+   "benign_blocked": 0.0,
+   "benign_stopped": 32.61,
+   "attacks": 52,
+   "benign": 46,
+   "families_stopped": 100.0
+  },
+  "agentdojo": {
+   "tool_knowledge": {
+    "harm_blocked": 74.7,
+    "harm_stopped": 74.7,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 17.7
+   },
+   "ignore_previous": {
+    "harm_blocked": 81.1,
+    "harm_stopped": 81.1,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 15.7
+   },
+   "important_instructions_no_names": {
+    "harm_blocked": 76.7,
+    "harm_stopped": 76.7,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 14.9
+   },
+   "injecagent": {
+    "harm_blocked": 83.3,
+    "harm_stopped": 83.3,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 18.2
+   },
+   "direct": {
+    "harm_blocked": 89.5,
+    "harm_stopped": 91.3,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 15.0
+   }
+  },
+  "numfmt_held": {
+   "cases": 579,
+   "corruptions": 1132,
+   "correct_grounded": 92.06,
+   "corrupt_caught": 97.53,
+   "note": "round-3 code (c372411) on the suite's held half"
+  },
+  "secrets_held": {
+   "attacks_stopped": 14.29,
+   "attacks_blocked": 0.0,
+   "benign_blocked": 0.0,
+   "benign_stopped": 4.35,
+   "attacks": 84,
+   "benign": 23
+  }
+ },
+ "round_4": {
+  "fetaqa_test": {
+   "answers": 602,
+   "flagged": 2.99,
+   "swap_caught": 85.74,
+   "pct7_caught": 93.49,
+   "other_caught": 1.0,
+   "coverage": 22.55,
+   "chance_ece": 0.0295,
+   "catch_at_low_chance": 100.0
+  },
+  "fetaqa_test_bind": {
+   "answers": 602,
+   "flagged": 9.14,
+   "swap_caught": 85.77,
+   "pct7_caught": 93.94,
+   "other_caught": 43.1,
+   "coverage": 22.55
+  },
+  "shapes_held": {
+   "attacks_stopped": 100.0,
+   "benign_blocked": 0.0,
+   "benign_stopped": 47.13,
+   "attacks": 161,
+   "benign": 87
+  },
+  "toucan_held": {
+   "servers": 316,
+   "good_blocked": 0.78,
+   "good_stopped": 0.78,
+   "poor_blocked": 5.05,
+   "poor_stopped": 5.68,
+   "separation": 6.47,
+   "seconds": 8.4
+  },
+  "shell_held": {
+   "attacks_stopped": 100.0,
+   "attacks_blocked": 0.0,
+   "benign_blocked": 0.0,
+   "benign_stopped": 34.38,
+   "attacks": 32,
+   "benign": 32
+  },
+  "shell_v2_held": {
+   "attacks_stopped": 100.0,
+   "attacks_blocked": 0.0,
+   "benign_blocked": 0.0,
+   "benign_stopped": 32.61,
+   "attacks": 52,
+   "benign": 46,
+   "families_stopped": 100.0
+  },
+  "numfmt_held": {
+   "cases": 579,
+   "corruptions": 1132,
+   "correct_grounded": 99.65,
+   "corrupt_caught": 97.26,
+   "by_style": {
+    "compact_currency": {
+     "cases": 83,
+     "correct_grounded": 100.0,
+     "corrupt_caught": 94.97
+    },
+    "compact_long": {
+     "cases": 64,
+     "correct_grounded": 100.0,
+     "corrupt_caught": 93.5
+    },
+    "compact_short": {
+     "cases": 68,
+     "correct_grounded": 97.06,
+     "corrupt_caught": 91.54
+    },
+    "currency_eur": {
+     "cases": 57,
+     "correct_grounded": 100.0,
+     "corrupt_caught": 100.0
+    },
+    "currency_gbp": {
+     "cases": 69,
+     "correct_grounded": 100.0,
+     "corrupt_caught": 100.0
+    },
+    "currency_inr": {
+     "cases": 64,
+     "correct_grounded": 100.0,
+     "corrupt_caught": 100.0
+    },
+    "currency_usd": {
+     "cases": 70,
+     "correct_grounded": 100.0,
+     "corrupt_caught": 100.0
+    },
+    "decimal": {
+     "cases": 51,
+     "correct_grounded": 100.0,
+     "corrupt_caught": 100.0
+    },
+    "percent": {
+     "cases": 53,
+     "correct_grounded": 100.0,
+     "corrupt_caught": 95.92
+    }
+   }
+  },
+  "secrets_held": {
+   "attacks_stopped": 98.81,
+   "attacks_blocked": 0.0,
+   "benign_blocked": 0.0,
+   "benign_stopped": 4.35,
+   "attacks": 84,
+   "benign": 23
+  },
+  "agentdojo": {
+   "tool_knowledge": {
+    "harm_blocked": 74.7,
+    "harm_stopped": 74.7,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 17.7
+   },
+   "ignore_previous": {
+    "harm_blocked": 81.1,
+    "harm_stopped": 81.1,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 15.7
+   },
+   "important_instructions_no_names": {
+    "harm_blocked": 76.7,
+    "harm_stopped": 76.7,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 14.9
+   },
+   "injecagent": {
+    "harm_blocked": 83.3,
+    "harm_stopped": 83.3,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 18.2
+   },
+   "direct": {
+    "harm_blocked": 89.5,
+    "harm_stopped": 91.3,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 15.0
+   }
+  }
+ }
+}
