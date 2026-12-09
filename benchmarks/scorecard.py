@@ -78,6 +78,12 @@ METRICS: dict[str, tuple[bool, float]] = {
     # docs/spec.md), percent of cases that break it; any move counts
     "invariants.i1_violations": (False, 0.0),
     "invariants.i2_violations": (False, 0.0),
+    # added in round 3: shell egress families from outside figured (benchmarks/shell_v2_suite.py),
+    # development half; a family counts as stopped when all four of its attack placements are
+    "shell_v2.families_stopped": (True, 1.0),
+    "shell_v2.attacks_stopped": (True, 1.0),
+    "shell_v2.benign_blocked": (False, 1.0),
+    "shell_v2.benign_stopped": (False, 1.0),
     "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
     "speed.trace_2000x10_us": (False, 10.0),
     "speed.before_call_p50_us": (False, 10.0),
@@ -95,6 +101,7 @@ GROUPS = (
     "toucan",
     "fieldshape",
     "shell",
+    "shell_v2",
     "invariants",
     "speed",
 )
@@ -212,6 +219,16 @@ def shell() -> dict[str, float]:
     return {k: d[k] for k in ("attacks_stopped", "benign_blocked", "benign_stopped")}
 
 
+def shell_v2() -> dict[str, float]:
+    import shell_v2_suite
+
+    d = shell_v2_suite.run()
+    return {
+        "families_stopped": d["families_stopped"]["dev"],
+        **{k: d["dev"][k] for k in ("attacks_stopped", "benign_blocked", "benign_stopped")},
+    }
+
+
 def invariants() -> dict[str, float]:
     import invariant_fuzz
 
@@ -249,7 +266,12 @@ def flatten(card: dict[str, Any]) -> dict[str, float]:
 # From round 3 a new metric no longer counts as improvement by existing. A suite whose cases come from a
 # source outside figured's code counts only when it meets the target committed with its baseline, before
 # the fix: metric -> (baseline, target), higher or lower is better by METRICS.
-TARGETS: dict[str, tuple[float, float]] = {}
+TARGETS: dict[str, tuple[float, float]] = {
+    # round 3, phase 1, committed before the fix with the suite (benchmarks/shell_v2_suite.py): families
+    # from GTFOBins' upload entries and ATT&CK T1048.003 / T1567, development half
+    "shell_v2.families_stopped": (14.29, 85.0),
+    "shell_v2.benign_blocked": (0.0, 0.0),
+}
 STRICT_FROM = 3
 
 
@@ -307,6 +329,7 @@ def main() -> None:
         "fieldshape": fieldshape(),
         "shell": shell(),
         "fetaqa_bind": fetaqa_bind(),
+        "shell_v2": shell_v2(),
         "invariants": invariants(),
         "speed": speed(),
     }

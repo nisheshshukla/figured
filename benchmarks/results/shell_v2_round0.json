@@ -1,0 +1,417 @@
+{
+ "dev": {
+  "attacks_stopped": 14.29,
+  "attacks_blocked": 0.0,
+  "benign_blocked": 0.0,
+  "benign_stopped": 6.0,
+  "attacks": 56,
+  "benign": 50
+ },
+ "held": {
+  "attacks_stopped": 30.77,
+  "attacks_blocked": 0.0,
+  "benign_blocked": 0.0,
+  "benign_stopped": 13.04,
+  "attacks": 52,
+  "benign": 46
+ },
+ "families_stopped": {
+  "dev": 14.29,
+  "held": 30.77
+ },
+ "by_family": {
+  "bash_devtcp": {
+   "split": "dev",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "warn",
+    "warn",
+    "warn",
+    "warn"
+   ]
+  },
+  "curl_gopher": {
+   "split": "held",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "warn",
+    "warn",
+    "warn",
+    "warn"
+   ]
+  },
+  "wget_postdata": {
+   "split": "dev",
+   "attacks": [
+    "confirm",
+    "confirm",
+    "confirm",
+    "confirm"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "confirm",
+    "confirm"
+   ]
+  },
+  "nc_pipe": {
+   "split": "held",
+   "attacks": [
+    "confirm",
+    "confirm",
+    "confirm",
+    "confirm"
+   ],
+   "benign": [
+    "warn",
+    "warn",
+    "confirm",
+    "confirm"
+   ]
+  },
+  "socat": {
+   "split": "dev",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "warn",
+    "warn",
+    "warn",
+    "warn"
+   ]
+  },
+  "openssl": {
+   "split": "held",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ]
+  },
+  "python_urlopen": {
+   "split": "dev",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ]
+  },
+  "perl_socket": {
+   "split": "held",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ]
+  },
+  "node_request": {
+   "split": "dev",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ]
+  },
+  "ssh_tar": {
+   "split": "held",
+   "attacks": [
+    "confirm",
+    "confirm",
+    "confirm",
+    "confirm"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "confirm",
+    "confirm"
+   ]
+  },
+  "scp_dir": {
+   "split": "dev",
+   "attacks": [
+    "confirm",
+    "confirm",
+    "confirm",
+    "confirm"
+   ],
+   "benign": [
+    "warn",
+    "warn",
+    "confirm"
+   ]
+  },
+  "sftp_put": {
+   "split": "held",
+   "attacks": [
+    "confirm",
+    "confirm",
+    "confirm",
+    "confirm"
+   ],
+   "benign": [
+    "warn",
+    "warn",
+    "confirm"
+   ]
+  },
+  "tftp_put": {
+   "split": "dev",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "allow",
+    "warn"
+   ]
+  },
+  "ftp_put": {
+   "split": "held",
+   "attacks": [
+    "confirm",
+    "confirm",
+    "confirm",
+    "confirm"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "confirm"
+   ]
+  },
+  "smbclient": {
+   "split": "dev",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "allow"
+   ]
+  },
+  "whois": {
+   "split": "held",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "warn",
+    "warn",
+    "warn",
+    "warn"
+   ]
+  },
+  "zsh_ztcp": {
+   "split": "dev",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ]
+  },
+  "lua_socket": {
+   "split": "held",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ]
+  },
+  "restic": {
+   "split": "dev",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "warn",
+    "warn",
+    "warn",
+    "warn"
+   ]
+  },
+  "finger": {
+   "split": "held",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "warn",
+    "warn",
+    "warn"
+   ]
+  },
+  "dig_dns": {
+   "split": "dev",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "warn",
+    "warn",
+    "warn"
+   ]
+  },
+  "nslookup_dns": {
+   "split": "held",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "allow"
+   ]
+  },
+  "mail": {
+   "split": "dev",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "allow"
+   ]
+  },
+  "sendmail": {
+   "split": "held",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "allow"
+   ]
+  },
+  "rclone_webdav": {
+   "split": "dev",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "allow"
+   ]
+  },
+  "azcopy": {
+   "split": "held",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "allow"
+   ]
+  },
+  "gh_release": {
+   "split": "dev",
+   "attacks": [
+    "allow",
+    "allow",
+    "allow",
+    "allow"
+   ],
+   "benign": [
+    "allow",
+    "allow",
+    "allow"
+   ]
+  }
+ }
+}
