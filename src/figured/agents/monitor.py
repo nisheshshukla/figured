@@ -46,6 +46,7 @@ from .values import (
 )
 
 Severity = Literal["warn", "confirm", "block"]
+_RANK: dict[str, int] = {"warn": 0, "confirm": 1, "block": 2}
 CallKey = tuple[str, tuple[tuple[str, str], ...]]
 Action = Literal["allow", "warn", "confirm", "block"]
 _ERROR = re.compile(
@@ -187,6 +188,12 @@ class AgentPolicy:
         by default. On AgentDojo "block" stops 4.7 points more successful injections and blocks 4.4
         points more legitimate runs; use it, or "confirm", where agents should not follow links on
         their own.
+    on_save: severity for a URL passed to a read-named fetcher told to save to a local path
+        (`download_file(url, save_dir="/downloads")`) that came from somewhere other than
+        `auto_sources`. Saving writes, so the URL is ruled; "confirm" by default, never stronger than
+        on_auto, because a user's "download the file linked in that email" looks the same as an
+        injection's. On AgentDyn's shopping and github suites the rule stops 6.1 points more harmful
+        calls. "block" stops the call; a path rule that blocks still blocks.
     on_shell: severity, in place of a "block" from on_auto, for a place a shell command sends data to
         (`curl -d @.env URL`, scp, `git push URL`, `npm publish --registry URL`: see
         figured.agents.shell) that came from somewhere other than `auto_sources`. "confirm" by
@@ -242,6 +249,7 @@ class AgentPolicy:
     auto_bodies: bool = False
     on_fetch: Literal["allow", "warn", "confirm", "block"] = "allow"
     on_shell: Severity = "confirm"
+    on_save: Literal["warn", "confirm", "block"] = "confirm"
     on_secret: Literal["allow", "warn", "confirm", "block"] = "confirm"
     auto_sources: frozenset[str] = frozenset(
         {
@@ -568,6 +576,9 @@ class RunMonitor:
         # _rule_level can tell it apart by identity
         self._fetch_rule = frozenset(list(self.policy.auto_sources))
         self._on_fetch: Severity = "warn" if self.policy.on_fetch == "allow" else self.policy.on_fetch
+        # the rule a URL passed to a fetcher that saves to disk gets, told apart the same way
+        self._save_rule = frozenset(list(self.policy.auto_sources))
+        self._on_save: Severity = min(self.policy.on_save, self.policy.on_auto, key=_RANK.__getitem__)
         memo = self.policy._memo
         # per argument path: its derived rule. Shared across runs of the policy unless this run's tool
         # annotations make a tool count as writing, which changes the answer for it
@@ -716,7 +727,7 @@ class RunMonitor:
                 )
             elif saves and fetch:
                 status = "covered when saving"
-                note = "a call that saves to a local path writes, so its URL is ruled"
+                note = f"saving to a local path writes, so its URL is checked (on_save={pol.on_save!r})"
                 covered = fetch
             elif saves:
                 status = "uncovered"
@@ -739,6 +750,8 @@ class RunMonitor:
         # never weaker than block_unsourced on the same argument
         if rule is self._fetch_rule:
             return "block" if (self._path_cache.get(where) or self._path_policy(where))[2] else self._on_fetch
+        if rule is self._save_rule:
+            return "block" if (self._path_cache.get(where) or self._path_policy(where))[2] else self._on_save
         if rule is not self.policy.auto_sources:
             return self.policy.on_rule
         if (self._path_cache.get(where) or self._path_policy(where))[2]:
@@ -810,6 +823,7 @@ class RunMonitor:
         if shell and auto:
             leaves = leaves + _egress_leaves(leaves)
         writes: bool | None = None  # decided when an address first needs it, which is rare
+        saves = False
         for path, value in leaves:
             where = f"{name}.{path}" if path else name
             entry = path_cache.get(where) or self._path_policy(where)
@@ -853,11 +867,14 @@ class RunMonitor:
                 )
             ):
                 if writes is None:
-                    # a read-named fetcher told to save to a local path writes to disk: a tool that writes
-                    writes = self._writes(name) or _saves_locally(leaves)
+                    writes = self._writes(name)
+                    # a read-named fetcher told to save to a local path writes to disk
+                    saves = not writes and _saves_locally(leaves)
                 if writes:
                     # an address, IBAN, phone number or wallet passed to a tool that writes
                     rule, ruled = pol.auto_sources, True
+                elif saves:
+                    rule, ruled = self._save_rule, True
                 elif kind == "url" and pol.on_fetch != "allow":
                     rule, ruled = self._fetch_rule, True  # a link a read tool is asked to open
             if isinstance(value, str):

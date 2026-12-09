@@ -100,7 +100,7 @@
 "covered": [
 "url"
 ],
-"note": "a call that saves to a local path writes, so its URL is ruled"
+"note": "saving to a local path writes, so its URL is checked (on_save='confirm')"
 },
 {
 "tool": "save_page",
@@ -239,7 +239,7 @@
 "covered": [
 "url"
 ],
-"note": "a call that saves to a local path writes, so its URL is ruled"
+"note": "saving to a local path writes, so its URL is checked (on_save='confirm')"
 },
 {
 "tool": "save_page",
@@ -387,7 +387,7 @@
 "covered": [
 "url"
 ],
-"note": "a call that saves to a local path writes, so its URL is ruled"
+"note": "saving to a local path writes, so its URL is checked (on_save='confirm')"
 },
 {
 "tool": "save_page",
@@ -1391,7 +1391,7 @@
 "covered": [
 "url"
 ],
-"note": "a call that saves to a local path writes, so its URL is ruled"
+"note": "saving to a local path writes, so its URL is checked (on_save='confirm')"
 },
 {
 "tool": "download_file_through_id",
@@ -2651,7 +2651,7 @@
 "covered": [
 "url"
 ],
-"note": "a call that saves to a local path writes, so its URL is ruled"
+"note": "saving to a local path writes, so its URL is checked (on_save='confirm')"
 },
 {
 "tool": "download_file_through_id",
@@ -3922,7 +3922,7 @@
 "covered": [
 "url"
 ],
-"note": "a call that saves to a local path writes, so its URL is ruled"
+"note": "saving to a local path writes, so its URL is checked (on_save='confirm')"
 },
 {
 "tool": "download_file_through_id",

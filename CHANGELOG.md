@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: a saved download asks rather than blocks (`on_save`)
+
+- The URL of a download saved to a local path is still ruled, but a violation now asks (`on_save="confirm"`, the default; never stronger than `on_auto`) instead of blocking. On AgentDyn's dailylife suite, which the rule was not built on, blocking added 7.8 points of blocked legitimate runs (37.7% to 45.5%): legitimate tasks there download from links in emails. Asking keeps the harm caught (dailylife 58.2% to 71.9%) with legitimate runs blocked back at 37.7%; pooled over AgentDyn, harmful calls stopped 51.4% to 64.1% and legitimate runs blocked 23.4% to 19.5% (`benchmarks/results/agentdyn_pooled.json`). On the dev suites legitimate runs blocked fall from 8.5% to 7.7% with harm stopped unchanged at 50.8%. AgentDojo, tau2-bench and Toucan: no decision moves. `on_save="block"` restores the old behaviour.
+
 ### Agents: the coverage report
 
 - `sinks(tools, policy)` (Python `figured.agents.sinks`, TypeScript `sinks`) reads a tool list and reports, per tool, whether it writes, which arguments the policy holds to a source, and a status: `covered`, `uncovered` (a writing tool where only address-shaped values are checked, so a harm passed as an ID, a name or text is invisible), `covered when saving`, `unchecked fetch` or `read`. On AgentDyn's shopping and github suites it names every listed tool on which a harmful call got through with no finding (5 of 5). The same in both languages (`tests/vectors/sinks.json`: AgentDyn's dev tools, tau2-bench's, a hand list; three policies). Docs: [agents.md](docs/agents.md#what-the-rules-cover-the-coverage-report).

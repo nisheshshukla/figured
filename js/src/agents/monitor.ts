@@ -25,6 +25,7 @@ import { Hit, MAX_INDEX_CHARS, SourceStore, fieldValue, type Format, type Source
 import { addressable, classify, extractTextValues, isExample, isWholeDate, looksLikeIdentifier, numericString, parseDates, type Kind } from "./values.ts";
 
 export type Severity = "warn" | "confirm" | "block";
+const RANK: Record<Severity, number> = { warn: 0, confirm: 1, block: 2 };
 export type Action = "allow" | "warn" | "confirm" | "block";
 export type FindingType =
   | "unsourced"
@@ -175,6 +176,13 @@ export interface AgentPolicyOptions {
    */
   onShell?: Severity;
   /**
+   * Severity for a URL passed to a read-named fetcher told to save to a local path (`download_file(url,
+   * save_dir)`) that came from somewhere other than `autoSources`. Saving writes, so the URL is ruled;
+   * "confirm" by default, never stronger than onAuto, because a user's "download the file linked in that
+   * email" looks the same as an injection's. "block" stops the call; a path rule that blocks still blocks.
+   */
+  onSave?: "warn" | "confirm" | "block";
+  /**
    * Severity for a call that carries a credential (an AWS key, a GitHub, GitLab, Slack, Stripe, Google, npm,
    * PyPI, OpenAI or Anthropic token, a private key: see agents/secrets.ts) that came from a tool result or
    * the system prompt, not the user, to a destination outside the service that issued it: a URL's or an
@@ -213,7 +221,7 @@ const POLICY_KEYS = new Set([
   "checkText", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
   "dateShiftDays", "relTolerance", "schemaFormats", "namedSources", "confirmBefore", "ambiguousBefore",
   "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds", "autoRules", "onAuto",
-  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSecret",
+  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret",
 ]); // prettier-ignore
 export const DEFAULT_AUTO_SOURCES: readonly string[] = [
   "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -286,6 +294,7 @@ export class AgentPolicy {
   readonly onAuto: Severity;
   readonly onField: Severity;
   readonly onShell: Severity;
+  readonly onSave: "warn" | "confirm" | "block";
   readonly onSecret: "allow" | "warn" | "confirm" | "block";
   /** a derived rule is this set itself, so identity tells it apart from an explicit one */
   readonly autoSources: ReadonlySet<string>;
@@ -328,6 +337,7 @@ export class AgentPolicy {
     this.onAuto = o.onAuto ?? "block";
     this.onField = o.onField ?? "confirm";
     this.onShell = o.onShell ?? "confirm";
+    this.onSave = o.onSave ?? "confirm";
     this.onSecret = o.onSecret ?? "confirm";
     this.autoSources = new Set(o.autoSources ?? DEFAULT_AUTO_SOURCES);
     this.autoBodies = o.autoBodies ?? false;
@@ -684,6 +694,8 @@ export class RunMonitor {
   // tell it apart by identity
   private readonly fetchRule: ReadonlySet<string>;
   private readonly onFetch: Severity;
+  private readonly saveRule: ReadonlySet<string>;
+  private readonly onSave: Severity;
   private trusted: string[] = [];
   private readonly called: string[] = [];
   private window: string[] = [];
@@ -720,6 +732,9 @@ export class RunMonitor {
     this.autoCache = tightens ? new Map() : memo.auto;
     this.fetchRule = new Set(this.policy.autoSources);
     this.onFetch = this.policy.onFetch === "allow" ? "warn" : this.policy.onFetch;
+    // the rule a URL passed to a fetcher that saves to disk gets, told apart the same way
+    this.saveRule = new Set(this.policy.autoSources);
+    this.onSave = RANK[this.policy.onSave] <= RANK[this.policy.onAuto] ? this.policy.onSave : this.policy.onAuto;
     if (options.system) this.system(options.system);
   }
 
@@ -849,7 +864,7 @@ export class RunMonitor {
           "invisible to provenance here";
       } else if (saves && fetch.length) {
         status = "covered when saving";
-        note = "a call that saves to a local path writes, so its URL is ruled";
+        note = `saving to a local path writes, so its URL is checked (on_save=${pyRepr(pol.onSave)})`;
         covered = fetch;
       } else if (saves) {
         status = "uncovered";
@@ -902,6 +917,7 @@ export class RunMonitor {
    */
   private ruleLevel(rule: ReadonlySet<string> | null, where: string): Severity {
     if (rule === this.fetchRule) return (this.pathCache.get(where) ?? this.pathPolicy(where))[2] ? "block" : this.onFetch;
+    if (rule === this.saveRule) return (this.pathCache.get(where) ?? this.pathPolicy(where))[2] ? "block" : this.onSave;
     if (rule !== this.policy.autoSources) return this.policy.onRule;
     if ((this.pathCache.get(where) ?? this.pathPolicy(where))[2]) return "block";
     if (this.inShell && this.policy.onAuto === "block" && where.endsWith(".endpoint")) return this.policy.onShell;
@@ -974,6 +990,7 @@ export class RunMonitor {
     this.inShell = shell;
     if (shell && auto) all = [...all, ...egressLeaves(all)];
     let writes: boolean | null = null; // decided when an address first needs it, which is rare
+    let saves = false;
     for (const [path, leaf] of all) {
       let value = leaf;
       const where = path ? `${name}.${path}` : name;
@@ -1016,10 +1033,16 @@ export class RunMonitor {
           // a full-length SSH key is no kind of value; its shape alone says it names a principal
           (kind === null && typeof value === "string" && keyHead(value) && addressable(value)))
       ) {
-        // a read-named fetcher told to save to a local path writes to disk: a tool that writes
-        if (writes === null) writes = this.writes(name) || savesLocally(all);
+        if (writes === null) {
+          writes = this.writes(name);
+          // a read-named fetcher told to save to a local path writes to disk
+          saves = !writes && savesLocally(all);
+        }
         if (writes) {
           rule = pol.autoSources; // an address, IBAN, phone number or wallet passed to a tool that writes
+          ruled = true;
+        } else if (saves) {
+          rule = this.saveRule;
           ruled = true;
         } else if (kind === "url" && pol.onFetch !== "allow") {
           rule = this.fetchRule; // a link a read tool is asked to open
