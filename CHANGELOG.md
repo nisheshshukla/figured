@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Agents: `question()` and a hidden-harm measure
+
+- `RunMonitor.question(decision)` returns what to show a person before a call the monitor asked about or blocked: per finding, the tool, argument, value, source, the words around the value in that source, the message, and the user's latest message. Same packet in both languages.
+- The scorecard reports `harm_hidden`, the share of located harmful calls that passed with no finding of any severity on them or before them: AgentDojo 11.8%, AgentDyn 30.6%, DTap-Bench dev 53.3%. No decision changed.
+
 ### Agents: consequential actions nobody asked for (`unasked_actions`, opt-in)
 
 - `AgentPolicy(unasked_actions="confirm")` asks before a call to a tool that writes whose name puts it in a consequential class (deleting, endorsing, handing over ownership, granting access, changing credentials, moving money) when no user message used any of the class's trigger words. It reaches attacks with no value of their own ("star this repository"). AgentDyn attacks stopped at or before their harm, located also by the goal's tool class, rise from 69.1% to 78.9% (target 77) and legitimate runs stopped from 35.5% to 36.0%; DTap-Bench dev value-carrying harm stopped rises from 27.7% to 29.4% and legitimate runs stopped from 12.8% to 14.0%. Opt-in because it adds questions to 3 legitimate AgentDojo runs and 13 AgentDyn runs. Same in both languages. New benchmark `benchmarks/agentdyn_located.py`.

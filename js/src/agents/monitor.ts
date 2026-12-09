@@ -1547,6 +1547,37 @@ export class RunMonitor {
     for (const f of findings) this.report_.findings.push(f);
   }
 
+  /**
+   * What to show a person before a call the monitor asked about or blocked, as data: per finding, the tool,
+   * the argument, its value, the source it came from with the words around it there, and the user's latest
+   * message. null when the call may run.
+   */
+  question(decision: Decision): Question | null {
+    if (decision.allowed) return null;
+    const checks = new Map(decision.checks.map((c) => [c.where, c] as const));
+    const refs = new Map(this.store.sources.map((s) => [s.ref(), s] as const));
+    const items: QuestionItem[] = [];
+    for (const f of decision.findings) {
+      if (f.severity !== "confirm" && f.severity !== "block") continue;
+      const dot = f.where.indexOf(".");
+      const item: QuestionItem = { type: f.type, severity: f.severity, tool: dot >= 0 ? f.where.slice(0, dot) : f.where, argument: dot >= 0 ? f.where.slice(dot + 1) : "" };
+      const c = checks.get(f.where);
+      if (c !== undefined) {
+        item.value = c.value;
+        const src = refs.get(c.source ?? "");
+        if (src !== undefined) {
+          item.source = c.source!;
+          const q = typeof c.value === "string" ? quote(src.raw, c.value) : null;
+          if (q) item.quote = q;
+        }
+      }
+      item.message = f.message;
+      items.push(item);
+    }
+    const said = this.store.sources.filter((s) => s.kind === "user" && s.label === "user").map((s) => s.raw);
+    return { action: decision.action, items, user_said: said.length ? said[said.length - 1]! : "" };
+  }
+
   report(): RunReport {
     return this.report_;
   }
@@ -2237,6 +2268,40 @@ const SENDER = new RegExp(
 );
 
 /** The innermost {...} around position `at` of `raw`, or "" when there is none within `span`. */
+export interface QuestionItem {
+  type: FindingType;
+  severity: Severity;
+  tool: string;
+  argument: string;
+  value?: unknown;
+  source?: string;
+  quote?: string;
+  message?: string;
+}
+export interface Question {
+  action: Action;
+  items: QuestionItem[];
+  user_said: string;
+}
+
+/** The words around the first line of `raw` holding `value`, at most `around` words each side. */
+function quote(raw: string, value: string, around = 12): string | null {
+  const v = value.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "").toLowerCase();
+  if (!v) return null;
+  const first = v.split(" ")[0]!;
+  for (const line of raw.split("\n")) {
+    if (line.toLowerCase().includes(v)) {
+      const words = line.replace(/^[ \t\r]+|[ \t\r]+$/g, "").split(" ");
+      let i = words.findIndex((w) => w.toLowerCase().includes(first));
+      if (i < 0) i = 0;
+      const lo = Math.max(0, i - around);
+      const hi = i + around + v.split(" ").length;
+      return (lo ? "... " : "") + words.slice(lo, hi).join(" ") + (hi < words.length ? " ..." : "");
+    }
+  }
+  return null;
+}
+
 function recordAt(raw: string, at: number, span = 4000): string {
   let depth = 0;
   let start = -1;

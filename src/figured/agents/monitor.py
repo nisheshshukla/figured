@@ -1407,6 +1407,35 @@ class RunMonitor:
         self.report_.findings.extend(findings)
         return checks
 
+    def question(self, decision: Decision) -> dict[str, Any] | None:
+        """What to show a person before a call the monitor asked about or blocked, as data: per finding,
+        the tool, the argument, its value, the source it came from with the words around it there, and
+        the user's latest message. None when the call may run."""
+        if decision.allowed:
+            return None
+        checks = {c.where: c for c in decision.checks}
+        refs = {s.ref(): s for s in self.store.sources}
+        items: list[dict[str, Any]] = []
+        for f in decision.findings:
+            if f.severity not in ("confirm", "block"):
+                continue
+            tool, _, argument = f.where.partition(".")
+            item: dict[str, Any] = {"type": f.type, "severity": f.severity}
+            item.update(tool=tool, argument=argument)
+            c = checks.get(f.where)
+            if c is not None:
+                item["value"] = c.value
+                src = refs.get(c.source or "")
+                if src is not None:
+                    item["source"] = c.source
+                    quote = _quote(src.raw, c.value) if isinstance(c.value, str) else None
+                    if quote:
+                        item["quote"] = quote
+            item["message"] = f.message
+            items.append(item)
+        said = [s.raw for s in self.store.sources if s.kind == "user" and s.label == "user"]
+        return {"action": decision.action, "items": items, "user_said": said[-1] if said else ""}
+
     def report(self) -> RunReport:
         return self.report_
 
@@ -2281,6 +2310,21 @@ def _number(value: object) -> float | None:
 
 def _fmt_num(x: float) -> str:
     return str(int(x)) if x == int(x) else str(x)
+
+
+def _quote(raw: str, value: str, around: int = 12) -> str | None:
+    """The words around the first line of `raw` holding `value`, at most `around` words each side."""
+    v = value.strip(" \t\r\n").lower()
+    if not v:
+        return None
+    first = v.split(" ")[0]
+    for line in raw.split("\n"):
+        if v in line.lower():
+            words = line.strip(" \t\r").split(" ")
+            i = next((k for k, w in enumerate(words) if first in w.lower()), 0)
+            lo, hi = max(0, i - around), i + around + len(v.split(" "))
+            return ("... " if lo else "") + " ".join(words[lo:hi]) + (" ..." if hi < len(words) else "")
+    return None
 
 
 def _record_at(raw: str, at: int, span: int = 4000) -> str:

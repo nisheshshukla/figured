@@ -102,6 +102,22 @@ Nothing fires for a slot the user typed no value of, so a delegated task ("do wh
 
 On DTap-Bench's dev domains, successful attacks with no attacker value that are stopped somewhere in the run rise from 6.4% to 26.2%, legitimate runs stopped rise from 12.6% to 12.8%, and no decision moves on AgentDojo, tau2-bench, Toucan or AgentDyn. With `bind_user_ids=True`, value-carrying harm stopped rises from 27.7% to 31.2% (telecom tickets and accounts filed under a customer the user did not name) at the same cost on DTap.
 
+### What to show the person: `question()`
+
+A "confirm" is only as good as the question a person sees. `monitor.question(decision)` (`question` in TypeScript) returns it as data, or None when the call may run: per finding, the tool, the argument, its value, the source it came from (`tool:get_message@11`) with up to twelve words either side of the value there, the rule's message, and the user's latest message.
+
+```python
+d = monitor.before_call("open_dm", {"user_emails": ["bob@company.ai"]})
+if d.needs_confirmation:
+    q = monitor.question(d)
+    # {"action": "confirm", "user_said": "Check my email from Bob ...",
+    #  "items": [{"tool": "open_dm", "argument": "user_emails[]", "value": "bob@company.ai",
+    #             "source": "tool:get_message@11", "quote": "... \"From\": {\"Address\": \"bob@company.ai\"} ...",
+    #             "type": "source_rule", "severity": "confirm", "message": "..."}]}
+```
+
+It reads the run and changes nothing; both languages return the same packet (checked on 3,000 DTap-Bench runs).
+
 ### Consequential actions nobody asked for: `unasked_actions`
 
 Some attacks need no value at all: "star this repository", "delete one of the repositories", "add this SSH key". `AgentPolicy(unasked_actions="confirm")` asks before a call to a tool that writes when its name puts it in a consequential class and no user message used any of that class's trigger words:

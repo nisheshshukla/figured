@@ -47,7 +47,7 @@ export function checkRun(
 export { events, text as contentText, UnrecognizedMessage, type Event, type EventKind, type OnUnknown } from "./formats.ts";
 export {
   AgentPolicy, Decision, Finding, RunMonitor, RunReport, Sink, ValueCheck, sinks,
-  type Action, type AgentPolicyOptions, type DecisionDict, type FindingDict, type FindingType, type Kinds,
+  type Action, type AgentPolicyOptions, type DecisionDict, type FindingDict, type FindingType, type Kinds, type Question, type QuestionItem,
   type MonitorOptions, type RunReportDict, type Severity, type SinkDict, type SinkStatus, type ValueCheckDict,
 } from "./monitor.ts"; // prettier-ignore
 export { EVALUATION, evaluation, isOtlp, messagesFromOtlp, type OtelEvent } from "./otel.ts";
