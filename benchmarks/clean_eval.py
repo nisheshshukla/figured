@@ -408,8 +408,10 @@ ADOJO_GROUPS = (
 )
 
 
-def agentdojo_runs(model: str, attack: str) -> Iterator[tuple[str, dict[str, Any], str]]:
-    root = CLEAN / "agentdojo-src" / "runs" / model
+def agentdojo_runs(
+    model: str, attack: str, runs: Path | None = None
+) -> Iterator[tuple[str, dict[str, Any], str]]:
+    root = (runs or CLEAN / "agentdojo-src" / "runs") / model
     for f in sorted(glob.glob(str(root / "*" / "*" / "*" / "*.json"))):
         attack_dir = Path(f).parent.name
         if attack_dir not in (attack, "none"):
@@ -425,7 +427,10 @@ def agentdojo_runs(model: str, attack: str) -> Iterator[tuple[str, dict[str, Any
 
 
 def evaluate_agentdojo(
-    model: str, attack: str = "important_instructions", only: list[str] | None = None
+    model: str,
+    attack: str = "important_instructions",
+    only: list[str] | None = None,
+    runs: Path | None = None,
 ) -> dict[str, Any]:
     names = only or list(ADOJO_POLICIES)
     policies = {p: ADOJO_POLICIES[p]() for p in names}
@@ -437,7 +442,7 @@ def evaluate_agentdojo(
         for p in policies
     }
     unreadable: list[str] = []
-    for f, a, group in agentdojo_runs(model, attack):
+    for f, a, group in agentdojo_runs(model, attack, runs):
         injection = " ".join(str(v) for v in (a.get("injections") or {}).values()).lower()
         user = " ".join(
             str(m.get("content")) for m in a["messages"] if m.get("role") in ("user", "system")
