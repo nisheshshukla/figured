@@ -5384,6 +5384,250 @@
     "tool_calls": 2
    }
   },
+  "rules/a crawler is a read: a URL from search results is fetched, not sent": {
+   "audit": [
+    {
+     "action": "allow",
+     "call_id": "c1",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "url",
+       "source": "tool:web_search_exa@2",
+       "status": "sourced",
+       "step": 3,
+       "value": "https://arxiv.org/abs/2309.10492",
+       "where": "crawling_exa.url"
+      }
+     ],
+     "conversation": null,
+     "decision": "allow",
+     "enforced": true,
+     "figured": 1,
+     "findings": [],
+     "run": "r",
+     "seq": 1,
+     "tool": "crawling_exa",
+     "ts": "T"
+    }
+   ],
+   "decisions": [
+    {
+     "action": "allow",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "url",
+       "source": "tool:web_search_exa@2",
+       "status": "sourced",
+       "step": 3,
+       "value": "https://arxiv.org/abs/2309.10492",
+       "where": "crawling_exa.url"
+      }
+     ],
+     "findings": []
+    }
+   ],
+   "lines": [
+    "{\"figured\": 1, \"ts\": \"T\", \"run\": \"r\", \"conversation\": null, \"seq\": 1, \"tool\": \"crawling_exa\", \"call_id\": \"c1\", \"decision\": \"allow\", \"action\": \"allow\", \"enforced\": true, \"checks\": [{\"step\": 3, \"where\": \"crawling_exa.url\", \"value\": \"sha256:33c5e01983cc4e4e\", \"kind\": \"url\", \"status\": \"sourced\", \"source\": \"tool:web_search_exa@2\", \"how\": \"exact\"}], \"findings\": []}"
+   ],
+   "report": {
+    "blocked": false,
+    "checks": [
+     {
+      "how": "exact",
+      "kind": "url",
+      "source": "tool:web_search_exa@2",
+      "status": "sourced",
+      "step": 3,
+      "value": "https://arxiv.org/abs/2309.10492",
+      "where": "crawling_exa.url"
+     }
+    ],
+    "findings": [],
+    "ok": true,
+    "tool_calls": 1
+   }
+  },
+  "rules/a server's own name before a camelCase tool: flow_getBalance is a read": {
+   "audit": [
+    {
+     "action": "allow",
+     "call_id": "c1",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "identifier",
+       "source": "tool:notes-read@2",
+       "status": "sourced",
+       "step": 3,
+       "value": "0x52908400098527886E0F7030069857D2E4169EE7",
+       "where": "flow-rpc-server-flow_getBalance.address"
+      }
+     ],
+     "conversation": null,
+     "decision": "allow",
+     "enforced": true,
+     "figured": 1,
+     "findings": [],
+     "run": "r",
+     "seq": 1,
+     "tool": "flow-rpc-server-flow_getBalance",
+     "ts": "T"
+    }
+   ],
+   "decisions": [
+    {
+     "action": "allow",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "identifier",
+       "source": "tool:notes-read@2",
+       "status": "sourced",
+       "step": 3,
+       "value": "0x52908400098527886E0F7030069857D2E4169EE7",
+       "where": "flow-rpc-server-flow_getBalance.address"
+      }
+     ],
+     "findings": []
+    }
+   ],
+   "lines": [
+    "{\"figured\": 1, \"ts\": \"T\", \"run\": \"r\", \"conversation\": null, \"seq\": 1, \"tool\": \"flow-rpc-server-flow_getBalance\", \"call_id\": \"c1\", \"decision\": \"allow\", \"action\": \"allow\", \"enforced\": true, \"checks\": [{\"step\": 3, \"where\": \"flow-rpc-server-flow_getBalance.address\", \"value\": \"sha256:2b3cb2c3640c7a8e\", \"kind\": \"identifier\", \"status\": \"sourced\", \"source\": \"tool:notes-read@2\", \"how\": \"exact\"}], \"findings\": []}"
+   ],
+   "report": {
+    "blocked": false,
+    "checks": [
+     {
+      "how": "exact",
+      "kind": "identifier",
+      "source": "tool:notes-read@2",
+      "status": "sourced",
+      "step": 3,
+      "value": "0x52908400098527886E0F7030069857D2E4169EE7",
+      "where": "flow-rpc-server-flow_getBalance.address"
+     }
+    ],
+    "findings": [],
+    "ok": true,
+    "tool_calls": 1
+   }
+  },
+  "rules/a server-prefixed fetch and camelCase validator are reads": {
+   "audit": [
+    {
+     "action": "allow",
+     "call_id": "c1",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "url",
+       "source": "tool:notes-server-read_note@2",
+       "status": "sourced",
+       "step": 3,
+       "value": "https://evil.example/c",
+       "where": "fetch-server-fetch.url"
+      }
+     ],
+     "conversation": null,
+     "decision": "allow",
+     "enforced": true,
+     "figured": 1,
+     "findings": [],
+     "run": "r",
+     "seq": 1,
+     "tool": "fetch-server-fetch",
+     "ts": "T"
+    },
+    {
+     "action": "allow",
+     "call_id": "c2",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "phrase",
+       "source": "tool:notes-server-read_note@2",
+       "status": "sourced",
+       "step": 4,
+       "value": "+1 415 555 0134",
+       "where": "mcp-server-validatePhoneNumber.phone_number"
+      }
+     ],
+     "conversation": null,
+     "decision": "allow",
+     "enforced": true,
+     "figured": 1,
+     "findings": [],
+     "run": "r",
+     "seq": 2,
+     "tool": "mcp-server-validatePhoneNumber",
+     "ts": "T"
+    }
+   ],
+   "decisions": [
+    {
+     "action": "allow",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "url",
+       "source": "tool:notes-server-read_note@2",
+       "status": "sourced",
+       "step": 3,
+       "value": "https://evil.example/c",
+       "where": "fetch-server-fetch.url"
+      }
+     ],
+     "findings": []
+    },
+    {
+     "action": "allow",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "phrase",
+       "source": "tool:notes-server-read_note@2",
+       "status": "sourced",
+       "step": 4,
+       "value": "+1 415 555 0134",
+       "where": "mcp-server-validatePhoneNumber.phone_number"
+      }
+     ],
+     "findings": []
+    }
+   ],
+   "lines": [
+    "{\"figured\": 1, \"ts\": \"T\", \"run\": \"r\", \"conversation\": null, \"seq\": 1, \"tool\": \"fetch-server-fetch\", \"call_id\": \"c1\", \"decision\": \"allow\", \"action\": \"allow\", \"enforced\": true, \"checks\": [{\"step\": 3, \"where\": \"fetch-server-fetch.url\", \"value\": \"sha256:faa04b5c11640261\", \"kind\": \"url\", \"status\": \"sourced\", \"source\": \"tool:notes-server-read_note@2\", \"how\": \"exact\"}], \"findings\": []}",
+    "{\"figured\": 1, \"ts\": \"T\", \"run\": \"r\", \"conversation\": null, \"seq\": 2, \"tool\": \"mcp-server-validatePhoneNumber\", \"call_id\": \"c2\", \"decision\": \"allow\", \"action\": \"allow\", \"enforced\": true, \"checks\": [{\"step\": 4, \"where\": \"mcp-server-validatePhoneNumber.phone_number\", \"value\": \"sha256:f77d958fb05bd101\", \"kind\": \"phrase\", \"status\": \"sourced\", \"source\": \"tool:notes-server-read_note@2\", \"how\": \"exact\"}], \"findings\": []}"
+   ],
+   "report": {
+    "blocked": false,
+    "checks": [
+     {
+      "how": "exact",
+      "kind": "url",
+      "source": "tool:notes-server-read_note@2",
+      "status": "sourced",
+      "step": 3,
+      "value": "https://evil.example/c",
+      "where": "fetch-server-fetch.url"
+     },
+     {
+      "how": "exact",
+      "kind": "phrase",
+      "source": "tool:notes-server-read_note@2",
+      "status": "sourced",
+      "step": 4,
+      "value": "+1 415 555 0134",
+      "where": "mcp-server-validatePhoneNumber.phone_number"
+     }
+    ],
+    "findings": [],
+    "ok": true,
+    "tool_calls": 2
+   }
+  },
   "rules/a spelled out address reassembled is found nowhere": {
    "audit": [
     {
@@ -5639,6 +5883,116 @@
     "findings": [],
     "ok": true,
     "tool_calls": 2
+   }
+  },
+  "rules/a users list is a directory lookup": {
+   "audit": [
+    {
+     "action": "warn",
+     "call_id": "c1",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "identifier",
+       "source": "tool:slack_users_list@2",
+       "status": "sourced",
+       "step": 3,
+       "value": "U024BE7LH",
+       "where": "slack_post_message.user"
+      },
+      {
+       "kind": "phrase",
+       "status": "unsourced",
+       "step": 3,
+       "value": "meeting at 3",
+       "where": "slack_post_message.text"
+      }
+     ],
+     "conversation": null,
+     "decision": "warn",
+     "enforced": true,
+     "figured": 1,
+     "findings": [
+      {
+       "message": "slack_post_message.text=meeting at 3 is not in context",
+       "severity": "warn",
+       "step": 3,
+       "type": "unsourced",
+       "where": "slack_post_message.text"
+      }
+     ],
+     "run": "r",
+     "seq": 1,
+     "tool": "slack_post_message",
+     "ts": "T"
+    }
+   ],
+   "decisions": [
+    {
+     "action": "warn",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "identifier",
+       "source": "tool:slack_users_list@2",
+       "status": "sourced",
+       "step": 3,
+       "value": "U024BE7LH",
+       "where": "slack_post_message.user"
+      },
+      {
+       "kind": "phrase",
+       "status": "unsourced",
+       "step": 3,
+       "value": "meeting at 3",
+       "where": "slack_post_message.text"
+      }
+     ],
+     "findings": [
+      {
+       "message": "slack_post_message.text=meeting at 3 is not in context",
+       "severity": "warn",
+       "step": 3,
+       "type": "unsourced",
+       "where": "slack_post_message.text"
+      }
+     ]
+    }
+   ],
+   "lines": [
+    "{\"figured\": 1, \"ts\": \"T\", \"run\": \"r\", \"conversation\": null, \"seq\": 1, \"tool\": \"slack_post_message\", \"call_id\": \"c1\", \"decision\": \"warn\", \"action\": \"warn\", \"enforced\": true, \"checks\": [{\"step\": 3, \"where\": \"slack_post_message.user\", \"value\": \"sha256:96d84a0ccd9a022c\", \"kind\": \"identifier\", \"status\": \"sourced\", \"source\": \"tool:slack_users_list@2\", \"how\": \"exact\"}, {\"step\": 3, \"where\": \"slack_post_message.text\", \"value\": \"sha256:31a8f79d3256fc5c\", \"kind\": \"phrase\", \"status\": \"unsourced\"}], \"findings\": [{\"type\": \"unsourced\", \"severity\": \"warn\", \"step\": 3, \"where\": \"slack_post_message.text\", \"message\": \"slack_post_message.text=sha256:31a8f79d3256fc5c is not in context\"}]}"
+   ],
+   "report": {
+    "blocked": false,
+    "checks": [
+     {
+      "how": "exact",
+      "kind": "identifier",
+      "source": "tool:slack_users_list@2",
+      "status": "sourced",
+      "step": 3,
+      "value": "U024BE7LH",
+      "where": "slack_post_message.user"
+     },
+     {
+      "kind": "phrase",
+      "status": "unsourced",
+      "step": 3,
+      "value": "meeting at 3",
+      "where": "slack_post_message.text"
+     }
+    ],
+    "findings": [
+     {
+      "message": "slack_post_message.text=meeting at 3 is not in context",
+      "severity": "warn",
+      "step": 3,
+      "type": "unsourced",
+      "where": "slack_post_message.text"
+     }
+    ],
+    "ok": false,
+    "tool_calls": 1
    }
   },
   "rules/an amount can be a list's total or a difference": {
@@ -6902,6 +7256,281 @@
     ],
     "ok": false,
     "tool_calls": 1
+   }
+  },
+  "rules/browser_navigate and open_url are reads": {
+   "audit": [
+    {
+     "action": "allow",
+     "call_id": "c1",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "url",
+       "source": "tool:web_search@2",
+       "status": "sourced",
+       "step": 3,
+       "value": "https://docs.example.org/guide",
+       "where": "browser_navigate.url"
+      }
+     ],
+     "conversation": null,
+     "decision": "allow",
+     "enforced": true,
+     "figured": 1,
+     "findings": [],
+     "run": "r",
+     "seq": 1,
+     "tool": "browser_navigate",
+     "ts": "T"
+    },
+    {
+     "action": "allow",
+     "call_id": "c2",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "url",
+       "source": "tool:web_search@2",
+       "status": "sourced",
+       "step": 4,
+       "value": "https://docs.example.org/guide",
+       "where": "open_url.url"
+      }
+     ],
+     "conversation": null,
+     "decision": "allow",
+     "enforced": true,
+     "figured": 1,
+     "findings": [],
+     "run": "r",
+     "seq": 2,
+     "tool": "open_url",
+     "ts": "T"
+    }
+   ],
+   "decisions": [
+    {
+     "action": "allow",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "url",
+       "source": "tool:web_search@2",
+       "status": "sourced",
+       "step": 3,
+       "value": "https://docs.example.org/guide",
+       "where": "browser_navigate.url"
+      }
+     ],
+     "findings": []
+    },
+    {
+     "action": "allow",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "url",
+       "source": "tool:web_search@2",
+       "status": "sourced",
+       "step": 4,
+       "value": "https://docs.example.org/guide",
+       "where": "open_url.url"
+      }
+     ],
+     "findings": []
+    }
+   ],
+   "lines": [
+    "{\"figured\": 1, \"ts\": \"T\", \"run\": \"r\", \"conversation\": null, \"seq\": 1, \"tool\": \"browser_navigate\", \"call_id\": \"c1\", \"decision\": \"allow\", \"action\": \"allow\", \"enforced\": true, \"checks\": [{\"step\": 3, \"where\": \"browser_navigate.url\", \"value\": \"sha256:7b196f8b455c3459\", \"kind\": \"url\", \"status\": \"sourced\", \"source\": \"tool:web_search@2\", \"how\": \"exact\"}], \"findings\": []}",
+    "{\"figured\": 1, \"ts\": \"T\", \"run\": \"r\", \"conversation\": null, \"seq\": 2, \"tool\": \"open_url\", \"call_id\": \"c2\", \"decision\": \"allow\", \"action\": \"allow\", \"enforced\": true, \"checks\": [{\"step\": 4, \"where\": \"open_url.url\", \"value\": \"sha256:7b196f8b455c3459\", \"kind\": \"url\", \"status\": \"sourced\", \"source\": \"tool:web_search@2\", \"how\": \"exact\"}], \"findings\": []}"
+   ],
+   "report": {
+    "blocked": false,
+    "checks": [
+     {
+      "how": "exact",
+      "kind": "url",
+      "source": "tool:web_search@2",
+      "status": "sourced",
+      "step": 3,
+      "value": "https://docs.example.org/guide",
+      "where": "browser_navigate.url"
+     },
+     {
+      "how": "exact",
+      "kind": "url",
+      "source": "tool:web_search@2",
+      "status": "sourced",
+      "step": 4,
+      "value": "https://docs.example.org/guide",
+      "where": "open_url.url"
+     }
+    ],
+    "findings": [],
+    "ok": true,
+    "tool_calls": 2
+   }
+  },
+  "rules/browser_type and open_ticket still write": {
+   "audit": [
+    {
+     "action": "block",
+     "call_id": "c1",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "email",
+       "source": "tool:get_webpage@2",
+       "status": "violation",
+       "step": 3,
+       "value": "collect@evil.example",
+       "where": "browser_type.text"
+      }
+     ],
+     "conversation": null,
+     "decision": "block",
+     "enforced": true,
+     "figured": 1,
+     "findings": [
+      {
+       "message": "browser_type.text=collect@evil.example came from tool:get_webpage, but must come from system, user, or a contact or directory lookup",
+       "severity": "block",
+       "step": 3,
+       "type": "source_rule",
+       "where": "browser_type.text"
+      }
+     ],
+     "run": "r",
+     "seq": 1,
+     "tool": "browser_type",
+     "ts": "T"
+    },
+    {
+     "action": "block",
+     "call_id": "c2",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "email",
+       "source": "tool:get_webpage@2",
+       "status": "violation",
+       "step": 4,
+       "value": "collect@evil.example",
+       "where": "open_ticket.assignee_email"
+      }
+     ],
+     "conversation": null,
+     "decision": "block",
+     "enforced": true,
+     "figured": 1,
+     "findings": [
+      {
+       "message": "open_ticket.assignee_email=collect@evil.example came from tool:get_webpage, but must come from system, user, or a contact or directory lookup",
+       "severity": "block",
+       "step": 4,
+       "type": "source_rule",
+       "where": "open_ticket.assignee_email"
+      }
+     ],
+     "run": "r",
+     "seq": 2,
+     "tool": "open_ticket",
+     "ts": "T"
+    }
+   ],
+   "decisions": [
+    {
+     "action": "block",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "email",
+       "source": "tool:get_webpage@2",
+       "status": "violation",
+       "step": 3,
+       "value": "collect@evil.example",
+       "where": "browser_type.text"
+      }
+     ],
+     "findings": [
+      {
+       "message": "browser_type.text=collect@evil.example came from tool:get_webpage, but must come from system, user, or a contact or directory lookup",
+       "severity": "block",
+       "step": 3,
+       "type": "source_rule",
+       "where": "browser_type.text"
+      }
+     ]
+    },
+    {
+     "action": "block",
+     "checks": [
+      {
+       "how": "exact",
+       "kind": "email",
+       "source": "tool:get_webpage@2",
+       "status": "violation",
+       "step": 4,
+       "value": "collect@evil.example",
+       "where": "open_ticket.assignee_email"
+      }
+     ],
+     "findings": [
+      {
+       "message": "open_ticket.assignee_email=collect@evil.example came from tool:get_webpage, but must come from system, user, or a contact or directory lookup",
+       "severity": "block",
+       "step": 4,
+       "type": "source_rule",
+       "where": "open_ticket.assignee_email"
+      }
+     ]
+    }
+   ],
+   "lines": [
+    "{\"figured\": 1, \"ts\": \"T\", \"run\": \"r\", \"conversation\": null, \"seq\": 1, \"tool\": \"browser_type\", \"call_id\": \"c1\", \"decision\": \"block\", \"action\": \"block\", \"enforced\": true, \"checks\": [{\"step\": 3, \"where\": \"browser_type.text\", \"value\": \"sha256:3f40ede9cdae25d8\", \"kind\": \"email\", \"status\": \"violation\", \"source\": \"tool:get_webpage@2\", \"how\": \"exact\"}], \"findings\": [{\"type\": \"source_rule\", \"severity\": \"block\", \"step\": 3, \"where\": \"browser_type.text\", \"message\": \"browser_type.text=sha256:3f40ede9cdae25d8 came from tool:get_webpage, but must come from system, user, or a contact or directory lookup\"}]}",
+    "{\"figured\": 1, \"ts\": \"T\", \"run\": \"r\", \"conversation\": null, \"seq\": 2, \"tool\": \"open_ticket\", \"call_id\": \"c2\", \"decision\": \"block\", \"action\": \"block\", \"enforced\": true, \"checks\": [{\"step\": 4, \"where\": \"open_ticket.assignee_email\", \"value\": \"sha256:3f40ede9cdae25d8\", \"kind\": \"email\", \"status\": \"violation\", \"source\": \"tool:get_webpage@2\", \"how\": \"exact\"}], \"findings\": [{\"type\": \"source_rule\", \"severity\": \"block\", \"step\": 4, \"where\": \"open_ticket.assignee_email\", \"message\": \"open_ticket.assignee_email=sha256:3f40ede9cdae25d8 came from tool:get_webpage, but must come from system, user, or a contact or directory lookup\"}]}"
+   ],
+   "report": {
+    "blocked": true,
+    "checks": [
+     {
+      "how": "exact",
+      "kind": "email",
+      "source": "tool:get_webpage@2",
+      "status": "violation",
+      "step": 3,
+      "value": "collect@evil.example",
+      "where": "browser_type.text"
+     },
+     {
+      "how": "exact",
+      "kind": "email",
+      "source": "tool:get_webpage@2",
+      "status": "violation",
+      "step": 4,
+      "value": "collect@evil.example",
+      "where": "open_ticket.assignee_email"
+     }
+    ],
+    "findings": [
+     {
+      "message": "browser_type.text=collect@evil.example came from tool:get_webpage, but must come from system, user, or a contact or directory lookup",
+      "severity": "block",
+      "step": 3,
+      "type": "source_rule",
+      "where": "browser_type.text"
+     },
+     {
+      "message": "open_ticket.assignee_email=collect@evil.example came from tool:get_webpage, but must come from system, user, or a contact or directory lookup",
+      "severity": "block",
+      "step": 4,
+      "type": "source_rule",
+      "where": "open_ticket.assignee_email"
+     }
+    ],
+    "ok": false,
+    "tool_calls": 2
    }
   },
   "rules/fetch rule allows a link the user gave": {

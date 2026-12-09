@@ -170,7 +170,7 @@ test("the severities can be set", () => {
 
 test("fields are read once per result", () => {
   const m = new RunMonitor();
-  m.toolResult("list_users", Array.from({ length: 20_000 }, (_, i) => ({ email: `u${i}@corp.example` })));
+  m.toolResult("list_records", Array.from({ length: 20_000 }, (_, i) => ({ email: `u${i}@corp.example` })));
   const t = performance.now();
   const d = m.beforeCall("send_email", { to: Array.from({ length: 2_000 }, (_, i) => `u${i}@corp.example`) });
   assert.ok(performance.now() - t < 2_000);

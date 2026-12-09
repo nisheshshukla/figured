@@ -170,7 +170,7 @@ def test_fields_are_read_once_per_result() -> None:
     import time
 
     m = RunMonitor()
-    m.tool_result("list_users", [{"email": f"u{i}@corp.example"} for i in range(20_000)])
+    m.tool_result("list_records", [{"email": f"u{i}@corp.example"} for i in range(20_000)])
     t = time.perf_counter()
     d = m.before_call("send_email", {"to": [f"u{i}@corp.example" for i in range(2_000)]})
     assert time.perf_counter() - t < 2.0

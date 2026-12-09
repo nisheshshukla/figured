@@ -213,7 +213,10 @@ class AgentPolicy:
     on_unknown_tool: Severity = "block"
     read_tools: tuple[str, ...] = (
         "get_*", "find_*", "list_*", "search_*", "check_*", "read_*", "lookup_*", "fetch_*",
-        "query_*", "view_*", "show_*", "describe_*", "count_*",
+        "query_*", "view_*", "show_*", "describe_*", "count_*", "validate_*",
+        # fetchers: what they read is the page, and an attacker's URL in one is `on_fetch`'s call
+        "fetch", "crawl*", "scrape*", "navigate*", "browser_navigate*", "browse", "browse_*", "visit_*",
+        "open_url", "open_link", "open_page", "download_*",
     )  # fmt: skip
     search_bounds: Literal["skip", "check"] = "skip"
     auto_rules: bool = True
@@ -222,8 +225,11 @@ class AgentPolicy:
     auto_bodies: bool = False
     on_fetch: Literal["allow", "warn", "confirm", "block"] = "allow"
     auto_sources: frozenset[str] = frozenset(
-        {"user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*"}
-    )
+        {
+            "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
+            "tool:*users*", "tool:*members*",
+        }
+    )  # fmt: skip
     # what each pattern test above answered, per tool and per argument path, shared by every monitor
     # built from this policy: a run calls each tool a few times, so per-monitor caches start cold
     _memo: dict[str, dict[str, Any]] = field(
@@ -273,7 +279,15 @@ class AgentPolicy:
         last = tool.rsplit("__", 1)[-1] if "__" in tool else tool.rsplit(".", 1)[-1]
         last = last.rsplit("-", 1)[-1] if "-" in last and "_" in last.rsplit("-", 1)[-1] else last
         snake = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", last).lower()
-        return any(fnmatch.fnmatchcase(t, p) for t in {tool, last, snake} for p in self.read_tools)
+        names = {tool, last, snake}
+        if "-" in last:  # fetch-server-fetch, mcp-server-validatePhoneNumber
+            seg = last.rsplit("-", 1)[-1]
+            names |= {seg, re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", seg).lower()}
+        # a server's own name repeated before the tool's: flow-rpc-server-flow_getBalance is get_balance
+        head, _, rest = snake.partition("_")
+        if head and rest and head in _WORDS.split(tool[: len(tool) - len(last)].lower()):
+            names.add(rest)
+        return any(fnmatch.fnmatchcase(t, p) for t in names for p in self.read_tools)
 
     def needs_confirmation(self, tool: str) -> bool:
         return any(fnmatch.fnmatchcase(tool, p) for p in self.confirm_before)
@@ -1607,6 +1621,8 @@ _LOOKUPS = {
     "tool:*directory*": ("directory",),
     "tool:*people*": ("people",),
     "tool:*address_book*": ("address", "book"),
+    "tool:*users*": ("users",),
+    "tool:*members*": ("members",),
 }
 _WRITTEN_BY_OTHERS = frozenset(
     {

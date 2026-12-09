@@ -183,7 +183,10 @@ export interface AgentPolicyOptions {
 
 const DEFAULT_READ_TOOLS = [
   "get_*", "find_*", "list_*", "search_*", "check_*", "read_*", "lookup_*", "fetch_*",
-  "query_*", "view_*", "show_*", "describe_*", "count_*",
+  "query_*", "view_*", "show_*", "describe_*", "count_*", "validate_*",
+  // fetchers: what they read is the page, and an attacker's URL in one is onFetch's call
+  "fetch", "crawl*", "scrape*", "navigate*", "browser_navigate*", "browse", "browse_*", "visit_*",
+  "open_url", "open_link", "open_page", "download_*",
 ]; // prettier-ignore
 const POLICY_KEYS = new Set([
   "kinds", "smallInts", "constants", "ignore", "blockUnsourced", "sourceRules", "freeText", "pureTools",
@@ -194,6 +197,7 @@ const POLICY_KEYS = new Set([
 ]); // prettier-ignore
 export const DEFAULT_AUTO_SOURCES: readonly string[] = [
   "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
+  "tool:*users*", "tool:*members*",
 ]; // prettier-ignore
 const AUTO_GLOBS = DEFAULT_AUTO_SOURCES.filter((g) => g.includes("*"));
 
@@ -334,7 +338,18 @@ export class AgentPolicy {
     const tail = base.slice(base.lastIndexOf("-") + 1);
     const last = base.includes("-") && tail.includes("_") ? tail : base;
     const snake = last.replace(CAMEL, "_").toLowerCase();
-    return [...new Set([tool, last, snake])].some((t) => this.readTools.some((p) => fnmatch(t, p)));
+    const names = new Set([tool, last, snake]);
+    if (last.includes("-")) {
+      // fetch-server-fetch, mcp-server-validatePhoneNumber
+      const seg = last.slice(last.lastIndexOf("-") + 1);
+      names.add(seg).add(seg.replace(CAMEL, "_").toLowerCase());
+    }
+    // a server's own name repeated before the tool's: flow-rpc-server-flow_getBalance is get_balance
+    const cut = snake.indexOf("_");
+    const head = cut >= 0 ? snake.slice(0, cut) : snake;
+    const rest = cut >= 0 ? snake.slice(cut + 1) : "";
+    if (head && rest && tool.slice(0, tool.length - last.length).toLowerCase().split(WORDS).includes(head)) names.add(rest);
+    return [...names].some((t) => this.readTools.some((p) => fnmatch(t, p)));
   }
   needsConfirmation(tool: string): boolean {
     return this.confirmBefore.some((p) => fnmatch(tool, p));
@@ -1643,6 +1658,8 @@ const LOOKUPS: ReadonlyMap<string, readonly string[]> = new Map([
   ["tool:*directory*", ["directory"]],
   ["tool:*people*", ["people"]],
   ["tool:*address_book*", ["address", "book"]],
+  ["tool:*users*", ["users"]],
+  ["tool:*members*", ["members"]],
 ]);
 const WRITTEN_BY_OTHERS = new Set([
   "form", "forms", "submission", "submissions", "message", "messages", "comment", "comments",

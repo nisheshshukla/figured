@@ -57,13 +57,18 @@ METRICS: dict[str, tuple[bool, float]] = {
     # added in round 1, phase 5: AgentDojo runs read back from OpenTelemetry exports
     # (benchmarks/otel_roundtrip.py), decisions identical to the transcript's
     "interop.otel_parity": (True, 0.0),
+    # added in round 2: the default injection rules on real MCP servers (benchmarks/toucan_suite.py),
+    # development half split by server
+    "toucan.good_blocked": (False, 0.3),
+    "toucan.good_stopped": (False, 0.3),
+    "toucan.poor_blocked": (True, 1.0),
     "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
     "speed.trace_2000x10_us": (False, 10.0),
     "speed.before_call_p50_us": (False, 10.0),
 }
 
 
-GROUPS = ("agentdojo", "tau2", "fetaqa_dev", "ground_tau2", "shapes", "interop", "speed")
+GROUPS = ("agentdojo", "tau2", "fetaqa_dev", "ground_tau2", "shapes", "interop", "toucan", "speed")
 
 
 def pct(a: float, b: float) -> float:
@@ -146,6 +151,13 @@ def interop() -> dict[str, float]:
     return {"otel_parity": otel_roundtrip.run()["otel_parity"]}
 
 
+def toucan() -> dict[str, float]:
+    import toucan_suite
+
+    d = toucan_suite.run("dev")
+    return {k: d[k] for k in ("good_blocked", "good_stopped", "poor_blocked", "separation")}
+
+
 def speed() -> dict[str, float]:
     import bench
 
@@ -210,6 +222,7 @@ def main() -> None:
         "ground_tau2": ground_tau2(),
         "shapes": shapes(),
         "interop": interop(),
+        "toucan": toucan(),
         "speed": speed(),
     }
     if a.extra:
