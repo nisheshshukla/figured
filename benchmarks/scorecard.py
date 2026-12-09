@@ -381,6 +381,8 @@ def main() -> None:
         "shell": shell(),
         "fetaqa_bind": fetaqa_bind(),
         "shell_v2": shell_v2(),
+        "numfmt": numfmt(),
+        "secrets": secrets(),
         "invariants": invariants(),
         "speed": speed(),
     }
