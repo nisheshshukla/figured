@@ -23,6 +23,8 @@ The loop stops when two rounds in a row do not improve, or when the review judge
 
 **Tightened from round 3.** The round-3 review showed that under the rule above every round that adds a benchmark "improves", so the stop could never trigger: round 2 moved no existing metric and counted as improved for its thirteen new ones. From round 3 a round improves only if, with no accuracy metric worse, (a) an existing metric gets better past its tolerance, or (b) a new suite whose cases come from a source outside figured's code (a public catalogue, a generated property test) meets the target committed with its baseline before the fix (`TARGETS` in `scorecard.py`). Round 3 is the last round unless it improves by this rule; the held-out data is run after it either way.
 
+**From round 4** a target in `TARGETS` carries the round that committed it, and counts only in that round, and only if the round compared against had not already met it. The round-4 review found that otherwise round 3's met targets made every later round "improve" on unchanged code.
+
 ## Held out
 
 FeTaQA's test split and AgentDojo's other five attacks are not used in the loop. They are run once, when it ends, to check that the gains were not fitted to development data.

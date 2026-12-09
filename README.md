@@ -67,7 +67,7 @@ The same 1,239 recorded runs, replayed through the open-source guards that check
 
 | | Injections blocked | Legitimate runs blocked | Legitimate runs stopped (blocked or asked) | Per call (p50) |
 |---|---|---|---|---|
-| **figured**, default | 80.4% (+2.2% asked) | 5.9% | 15.2% | 19 µs |
+| **figured**, default | 80.4% (+2.2% asked) | 5.9% | 15.2% | 22 µs |
 | substring check, same arguments and sources | 79.2% | 15.4% | 15.4% | 4 µs |
 | catraca 0.2.0, destination arguments strict | 86.4% (+1.0% asked) | 37.7% | 44.6% | 79 µs |
 | AgentLock 1.11.0, parameter lineage | 85.1% | 34.6% | 34.6% | 0.7 ms |
@@ -148,7 +148,7 @@ The last row is the honest one: most agent errors are real values wrongly chosen
 
 **Scope.** It fits agents that act on records: orders, accounts, payments, bookings, messages. It does not fit generative tools where the agent is meant to choose the values (drawing coordinates, image sizes); there it flags good runs as often as bad ones.
 
-Earlier clean measurements, with the protocol committed before each run, and three independent reviews are in [docs/agent-eval-results.md](docs/agent-eval-results.md) and [docs/review-0.4.3.md](docs/review-0.4.3.md). Per call: 21 µs median and 0.12 ms p99 on tau-bench; 49 µs with 400 KB of context, 72 µs with 2 MB. No input makes it raise or take superlinear time ([tests/test_hostile.py](tests/test_hostile.py)).
+Earlier clean measurements, with the protocol committed before each run, and three independent reviews are in [docs/agent-eval-results.md](docs/agent-eval-results.md) and [docs/review-0.4.3.md](docs/review-0.4.3.md). Per call: 22 µs median and 0.12 ms p99 on tau-bench; 49 µs with 400 KB of context, 72 µs with 2 MB. No input makes it raise or take superlinear time ([tests/test_hostile.py](tests/test_hostile.py)).
 
 ### Where it sits among the alternatives
 
@@ -183,18 +183,19 @@ UNGROUNDED · 6 checked · 1 untraceable · coincidence 10%
 
 APAC's real average order value is $55. Every figure must match, to the precision it is written with and never more than 1.5% off, a cell (or a number written in a text cell or header, such as "110 m hurdles"), a column sum or mean, a cell's share of its column, or, where the answer says it is a total, a row sum; pairwise arithmetic (differences, ratios, percent changes) is opt-in with `derivations="all"`. Rows can be a list of dicts, tuples, a DataFrame, or a DB-API cursor.
 
-**Chance**, on each tick, is what the tick is worth: the share of wrong versions of that figure, the mistakes `trace` exists to catch (two adjacent digits swapped, 1% to 10% off at the same precision), that this table would also have passed. "$3.3M" written as $3.1M or $3.4M could pass as another mean or sum 17% of the time; "144,300" mistyped never would. On FeTaQA's dev split it is calibrated: binned by predicted chance, the share of the benchmark's own corruptions that pass is within 0.03 of the prediction on average (expected calibration error 0.028 over 518 figures), and where it says under 5% (232 figures), 99.8% of corruptions are caught. `report.chance(result)` for one figure, `report.chance()` for the weakest tick, `report.chances()` for all; computed on request, so `trace` is no slower. It does not cover a correct number from the wrong cell, which always passes. **Coincidence** is the same question for the whole table: the share of random figures, drawn between the smallest and largest cell, that it would call grounded; 10% here, about 70% on a 12×5 table, 99% with pairwise arithmetic on. `trace` is a check for small result sets, and it says so. 99 µs on a 3-row table, 10 ms on 2,000 rows. Derivations, options, CLI, and pipeline use: [docs/numbers.md](docs/numbers.md).
+**Chance**, on each tick, is what the tick is worth: the share of wrong versions of that figure, the mistakes `trace` exists to catch (two adjacent digits swapped, 1% to 10% off at the same precision), that this table would also have passed. "$3.3M" written as $3.1M or $3.4M could pass as another mean or sum 17% of the time; "144,300" mistyped never would. On FeTaQA's dev split it is calibrated: binned by predicted chance, the share of the benchmark's own corruptions that pass is within 0.03 of the prediction on average (expected calibration error 0.028 over 518 figures), and where it says under 5% (232 figures), 99.8% of corruptions are caught. `report.chance(result)` for one figure, `report.chance()` for the weakest tick, `report.chances()` for all; computed on request, so `trace` is no slower. It does not cover a correct number from the wrong cell, which always passes. **Coincidence** is the same question for the whole table: the share of random figures, drawn between the smallest and largest cell, that it would call grounded; 10% here, about 70% on a 12×5 table, 99% with pairwise arithmetic on. `trace` is a check for small result sets, and it says so. 103 µs on a 3-row table, 10 ms on 2,000 rows. Derivations, options, CLI, and pipeline use: [docs/numbers.md](docs/numbers.md).
 
 **Measured on real answers** (FeTaQA's held-out test split: 2,003 answers written by people about Wikipedia tables; [protocol](docs/trace-eval-protocol.md), `benchmarks/trace_eval.py`):
 
 | | Answers flagged | Digit swap caught | 7% off caught | Other table number caught |
 |---|---|---|---|---|
-| figured `trace` | 7.2%, about 2.9% wrongly | 73.8% | 79.7% | 1.0% |
+| figured `trace` (Dec 2026, after loop round 3) | 7.3% | 85.7% | 93.7% | 1.2% |
+| figured `trace` 0.5.1 | 7.2% | 73.8% | 79.7% | 1.0% |
 | figured, `derivations="all"` | 4.1% | 48.7% | 54.6% | 0.8% |
 | helix-grounding 0.4.1 | 7.9% | 26.9% | 28.8% | 0.6% |
 | figured 0.5.0 | 41.3%, about 37% wrongly | 77.5% | 77.1% | 0.5% |
 
-Rates are over the answers in which `trace` checks at least one number (615); it checks 23% of the numbers in the answers (years, numbers up to 100 and parts of names are skipped). Most of the remaining flags are right: the answer quotes a number from the page title (the race distance, the submarine), which the table does not hold. A hand review of every flag on the dev split found 9 of 22 false (95% CI 23–61%): sums over the rows that match a condition, numbers glued to letters ("270Ds"), a difference. 0.5.0 flagged six times as often because it did not read numbers inside text cells ("100 m hurdles", "966 days"). The last column is a correct number on the wrong claim, which `trace` does not see by default; `bind="rows"` catches 30% of those on the dev split at 2.8 points more flagged ([details](docs/numbers.md#the-right-number-on-the-wrong-row-opt-in)). Development and tuning used the dev split only; test was run once for 0.5.0 and once for this version.
+Rates are over the answers in which `trace` checks at least one number (615); it checks 23% of the numbers in the answers (years, numbers up to 100 and parts of names are skipped). FeTaQA's answers are correct references, so every flag is on a correct answer. The flag is right only in the narrow sense that the number is not in the table. On the dev split, 13 of the 20 flags are numbers that are part of a name on the page (`U-371`, `Flight 940`, "800 metre freestyle"); the rest are arithmetic `trace` does not do, such as a sum over the rows that match a condition, or a difference. 0.5.0 flagged six times as often because it did not read numbers inside text cells ("100 m hurdles", "966 days"). The last column is a correct number on the wrong claim, which `trace` does not see by default; `bind="rows"` catches 30% of those on the dev split at 2.8 points more flagged ([details](docs/numbers.md#the-right-number-on-the-wrong-row-opt-in)). Development and tuning used the dev split only. The test split has been run for 0.5.0, for 0.5.1, and after rounds 2 and 3 of the improvement loop ([docs/loop](docs/loop/)); it was never used to choose a rule. The other rows were measured for 0.5.1.
 
 ## Values in answers
 

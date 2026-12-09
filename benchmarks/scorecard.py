@@ -265,12 +265,14 @@ def flatten(card: dict[str, Any]) -> dict[str, float]:
 
 # From round 3 a new metric no longer counts as improvement by existing. A suite whose cases come from a
 # source outside figured's code counts only when it meets the target committed with its baseline, before
-# the fix: metric -> (baseline, target), higher or lower is better by METRICS.
-TARGETS: dict[str, tuple[float, float]] = {
+# the fix: metric -> (round, baseline, target), higher or lower is better by METRICS. From round 4 a
+# target counts only in the round that committed it, and only if the round compared against had not
+# already met it: a target met once does not make every later round "improve".
+TARGETS: dict[str, tuple[int, float, float]] = {
     # round 3, phase 1, committed before the fix with the suite (benchmarks/shell_v2_suite.py): families
     # from GTFOBins' upload entries and ATT&CK T1048.003 / T1567, development half
-    "shell_v2.families_stopped": (14.29, 85.0),
-    "shell_v2.benign_blocked": (0.0, 0.0),
+    "shell_v2.families_stopped": (3, 14.29, 85.0),
+    "shell_v2.benign_blocked": (3, 0.0, 0.0),
 }
 STRICT_FROM = 3
 
@@ -291,12 +293,18 @@ def compare(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     better = [m for m, v in moves.items() if v == "better"]
     worse = [m for m, v in moves.items() if v == "worse"]
     accuracy_worse = [m for m in worse if not m.startswith("speed.")]
-    met = []
-    for m, (_, target) in TARGETS.items():
-        if m in b:
-            higher = METRICS.get(m, (True, 0.0))[0]
-            if (b[m] >= target) if higher else (b[m] <= target):
-                met.append(m)
+
+    def meets(card: dict[str, float], m: str, target: float) -> bool:
+        higher = METRICS.get(m, (True, 0.0))[0]
+        return m in card and ((card[m] >= target) if higher else (card[m] <= target))
+
+    met = [
+        m
+        for m, (rnd, _, target) in TARGETS.items()
+        if meets(b, m, target)
+        and (rnd == new.get("round") or new.get("round", 0) < 4)
+        and not meets(a, m, target)
+    ]
     strict = new.get("round", 0) >= STRICT_FROM
     gain = bool(better or met) if strict else bool(better or new_metrics)
     return {
