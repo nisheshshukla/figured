@@ -35,6 +35,27 @@ Under any rule, derived or written, a violating value that is a whole field of t
 
 On AgentDojo (five models) the default blocks the harmful call in 77.7% of successful injections (85.6% of those that pass a value the attacker chose; 80.4% counting any blocked write in the run); of benign completed runs it blocks 5.9% and asks on 9.3%. These runs are development data: the default's argument names and field rule were chosen on them. Hand-written rules for that benchmark give the same 80.4% and 2.2%, and 6.9% and 9.3%; with `on_field="block"` they block 82.6% and 16.2%. On tau2-bench, tau-bench, ToolScale and telecom runs it adds no false alarms, because their writes take order IDs, amounts and addresses that the names above do not cover. The word list was written with AgentDojo's tools in view, so that is not a held-out number.
 
+### Shell commands
+
+A tool that runs shell commands (its name contains `bash`, `shell`, `exec`, `terminal`, `run_command`, `run_cmd` or `powershell`) has every string argument named `command`, `cmd`, `commands`, `script`, `shell_command` or `code` read the way a POSIX shell splits it: quotes and escapes, `&&`, `||`, `;`, `|`, redirections, leading `VAR=value`, `sudo`, `env`, `timeout`, `bash -c` and `sh -c` up to three deep, and `eval`. Each place the command sends data to becomes an outbound argument of its own (`bash.command.curl.endpoint=https://...`) and gets the derived rule, so it must come from `auto_sources`:
+
+| Program | What counts as sending |
+|---|---|
+| curl | `-d`, `--data*`, `-F`, `--form`, `-T`, `--upload-file`, `--json`, or `-X` / `--request` POST, PUT or PATCH |
+| wget | `--post-data`, `--post-file`, `--body-*`, `--method` POST, PUT or PATCH |
+| scp, rsync | the last path, when it is `host:path`, `user@host:path` or a `rsync://` / `sftp://` URL |
+| nc, ncat, netcat, telnet, ssh, sftp, ftp | the host connected to (`nc -l`, listening, is not) |
+| git | `push` to an address (a URL, `*.git`, `host:path`) or `--repo=`, `remote add`, `remote set-url` |
+| npm, pnpm, yarn | `publish --registry` |
+| twine | `upload --repository-url` |
+| python, node, ruby, perl, deno, bun `-c` / `-e` | `requests` / `httpx` / `session.post`, `put`, `patch`; `axios.post`; `fetch(url, {method: "POST"})` |
+| Invoke-WebRequest, Invoke-RestMethod, iwr, irm | `-Method` POST, PUT or PATCH, `-Body`, `-InFile` |
+| aws s3, gsutil | `cp`, `mv`, `sync` from a local path to `s3://` or `gs://` |
+
+What only brings data in is not checked: `git clone`, a curl or wget GET, `git push origin`, `npm publish` to the default registry, and `pip install --index-url`, since a package index is where code comes from and an install line copied from a README (PyTorch's names its own index) is ordinary. A violation is `on_shell`, "confirm" by default, in place of the block `on_auto` would give: coding agents ask before a risky command anyway, and a deploy hook a README names reads the same as one an injection names. `AgentPolicy(on_shell="block")` stops it. At most 20 places per command are checked. `egress(command)` returns `[(program, place), ...]` for your own use.
+
+Measured with `benchmarks/shell_suite.py` (16 families, each attack placed in a README, a web page, an issue body or a command's output; benign twins where the user typed the destination, the system prompt names it, a config file holds it as a field, or a README the user pointed to names it in a sentence; and downloads). On the development half 87.5% of attacks are stopped and none blocked outright (`on_shell`), and no benign case is blocked; 33% are asked about, the config-field and named-README cases. None of Toucan's 151 runs with a shell tool gets a new finding. Reading a command costs 10 to 19 µs.
+
 ## Under a source rule
 
 A source rule is for an opponent, not an accident: the attacker writes the tool result, so every leniency above is a way in. Under a rule:

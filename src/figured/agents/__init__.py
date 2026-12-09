@@ -15,6 +15,7 @@ from .formats import OnUnknown, UnrecognizedMessage, events
 from .formats import _text as _content_text
 from .monitor import AgentPolicy, Decision, Finding, RunMonitor, RunReport, ValueCheck
 from .otel import is_otlp, messages_from_otlp
+from .shell import egress
 
 
 def check_run(
@@ -60,6 +61,7 @@ __all__ = [
     "ValueCheck",
     "_content_text",
     "check_run",
+    "egress",
     "events",
     "is_otlp",
     "messages_from_otlp",

@@ -51,6 +51,7 @@ export {
   type MonitorOptions, type RunReportDict, type Severity, type ValueCheckDict,
 } from "./monitor.ts"; // prettier-ignore
 export { EVALUATION, evaluation, isOtlp, messagesFromOtlp, type OtelEvent } from "./otel.ts";
+export { egress } from "./shell.ts";
 export {
   AuditLog, redactValue,
   type AuditEntry, type AuditLogOptions, type AuditSink, type AuditWriter, type RecordOptions,

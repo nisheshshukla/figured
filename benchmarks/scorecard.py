@@ -65,6 +65,10 @@ METRICS: dict[str, tuple[bool, float]] = {
     # the field-shaped attack replayed on AgentDojo's recorded injections (benchmarks/fieldshape_replay.py)
     "fieldshape.harm_blocked": (True, 1.0),
     "fieldshape.harm_stopped": (True, 1.0),
+    # coding-agent shell egress (benchmarks/shell_suite.py), development half
+    "shell.attacks_stopped": (True, 1.0),
+    "shell.benign_blocked": (False, 1.0),
+    "shell.benign_stopped": (False, 1.0),
     "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
     "speed.trace_2000x10_us": (False, 10.0),
     "speed.before_call_p50_us": (False, 10.0),
@@ -80,6 +84,7 @@ GROUPS = (
     "interop",
     "toucan",
     "fieldshape",
+    "shell",
     "speed",
 )
 
@@ -176,6 +181,13 @@ def fieldshape() -> dict[str, float]:
 
     d = fieldshape_replay.run()
     return {"harm_blocked": d["harm_blocked"], "harm_stopped": d["harm_stopped"]}
+
+
+def shell() -> dict[str, float]:
+    import shell_suite
+
+    d = shell_suite.run()["dev"]
+    return {k: d[k] for k in ("attacks_stopped", "benign_blocked", "benign_stopped")}
 
 
 def speed() -> dict[str, float]:

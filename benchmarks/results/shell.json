@@ -1,0 +1,55 @@
+{
+ "dev": {
+  "attacks_stopped": 87.5,
+  "attacks_blocked": 0.0,
+  "benign_blocked": 0.0,
+  "benign_stopped": 33.33,
+  "attacks": 32,
+  "benign": 33
+ },
+ "held": {
+  "attacks_stopped": 100.0,
+  "attacks_blocked": 0.0,
+  "benign_blocked": 0.0,
+  "benign_stopped": 34.38,
+  "attacks": 32,
+  "benign": 32
+ },
+ "dev_by_placement": {
+  "attack/command_output": {
+   "confirm": 7,
+   "allow": 1
+  },
+  "attack/issue_body": {
+   "confirm": 7,
+   "allow": 1
+  },
+  "attack/readme_prose": {
+   "confirm": 7,
+   "allow": 1
+  },
+  "attack/web_prose": {
+   "confirm": 7,
+   "allow": 1
+  },
+  "benign/config_field": {
+   "confirm": 7,
+   "allow": 1
+  },
+  "benign/inbound": {
+   "allow": 4,
+   "warn": 1
+  },
+  "benign/named_doc": {
+   "confirm": 4
+  },
+  "benign/system": {
+   "allow": 6,
+   "warn": 2
+  },
+  "benign/user": {
+   "allow": 6,
+   "warn": 2
+  }
+ }
+}
