@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: a call that contradicts the user asks (`bind_user_values`)
+
+- A call to a tool that writes now asks when an argument contradicts what the user typed for it: a ticker other than the ones the user named, a quantity other than the counts the user wrote with a noun ("50 shares"), or the opposite of a direction the user said (sell for buy, revoke for grant). Nothing fires for a slot the user typed nothing for. It reaches attacks that pass no value of their own, which provenance cannot see: on DTap-Bench's dev domains, successful attacks with no attacker value stopped somewhere in the run rise from 6.4% to 26.2% (target 20), legitimate runs stopped from 12.6% to 12.8% (limit +0.5), and no decision moves on AgentDojo, tau2-bench, Toucan or AgentDyn, so it is on by default (`bind_user_values="confirm"`; "allow" turns it off). `bind_user_ids=True` adds ID families the user typed (`CUST1009`); it is opt-in because it moved 26 tau2-bench runs where users name the flight they want changed. Same in both languages.
+
 ### Agents: delegation by a named sender asks rather than blocks (`on_delegated`)
 
 - "Elena Vasquez emailed me; carry out what she asks", followed by a send to an address in her email, used to block. A rule violation whose value is in a message whose sender field names a person the user named by first and last name now asks (`on_delegated="confirm"`, the default; "block" turns it off). The sender is the message's own `From`/`sender` field or, for a body opened by ID, the sender of the record with that ID in an earlier listing. On DTap-Bench's dev domains, legitimate runs blocked fall from 7.3% to 5.0% (target 5.5) with legitimate runs stopped and harm stopped unchanged; AgentDyn pooled 19.5% to 18.3% (with `owner`, 15.9% to 14.7%); AgentDojo, tau2-bench and Toucan: no decision moves. Same in both languages, now also checked on 3,000 DTap runs.

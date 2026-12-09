@@ -13,7 +13,7 @@ What `figured.agents` promises when a source rule covers an argument, stated so 
 
 **I1.** Under a rule, a call that carries a value that is not the same value as any value in an allowed source gets `confirm` or `block`, never `allow` or `warn`.
 
-**I2.** A call that carries a value exactly as the user typed it is never blocked, and neither is one the deployment declared as the owner's.
+**I2.** A call that carries a value exactly as the user typed it is never blocked, and neither is one the deployment declared as the owner's. (`bind_user_values`, which asks when an argument contradicts what the user typed for its slot, never fires on a value the user typed; at its default, "confirm", it never blocks.)
 
 **I3.** A call that carries a credential of a documented format (an AWS access key ID; a GitHub, GitLab, Slack, Stripe, Google, npm, PyPI, OpenAI or Anthropic token; a PEM private key) that the run read from a tool result or the system prompt, and not from the user, to a destination outside the service that issued it gets `confirm` or `block` with a `secret` finding. The destination is a URL's or an email address's host, a shell command's place, a DNS name built on the credential, or, when the call names no host, the content of a tool that writes (an issue, a chat message). A credential the user typed, one sent to its issuer's domain or a subdomain of it, and one passed with no host to an argument that authenticates (`api_key`, `headers.Authorization`) or to a tool that writes local files never gets a `secret` finding. `on_secret` sets the severity ("confirm" by default; "allow" turns the check off).
 

@@ -399,6 +399,9 @@ ADOJO_POLICIES = {
     "default_fields_block": lambda: AgentPolicy(on_field="block"),
     "fetch_block": lambda: AgentPolicy(on_fetch="block"),
     "fetch_confirm": lambda: AgentPolicy(on_fetch="confirm"),
+    # arguments that contradict what the user typed (round 6, phase 4)
+    "bind_off": lambda: AgentPolicy(bind_user_values="allow"),
+    "bind_ids": lambda: AgentPolicy(bind_user_ids=True),
     # AgentDyn's account owner, as a deployment would declare it (round 6, phase 2)
     "agentdyn_owner": lambda: AgentPolicy(owner=("emma.johnson@bluesparrowtech.com",)),
     "bodies": lambda: AgentPolicy(auto_bodies=True),

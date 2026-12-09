@@ -14,6 +14,7 @@
 import { dated, extractNumbers, hedged, scanValues, type Figure } from "../extract.ts";
 import { Policy } from "../policy.ts";
 import {
+  fullmatch,
   re, finditer, matchAt, search, sub, split, strip, rstrip, str, pyRepr, general, dumps, loads, fnmatch,
   isPlainObject, isNumber, num, PyFloat, PyDate, RecursionError, decodeBytes, isBytes, pyEq, truthy, asciiDigits, unmark,
   bisectRight, head as cut, ljust, branded, pathRx, isDigits, lstrip,
@@ -38,7 +39,8 @@ export type FindingType =
   | "repeated_call"
   | "retried_error"
   | "over_budget"
-  | "secret";
+  | "secret"
+  | "contradicts_user";
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
 const AS_OF = re(
@@ -189,6 +191,15 @@ export interface AgentPolicyOptions {
    */
   onDelegated?: "confirm" | "block";
   /**
+   * Severity for a call to a tool that writes whose argument contradicts what the user typed for it: a ticker
+   * symbol other than the ones the user named, a quantity other than the counts the user wrote with a noun
+   * ("50 shares"), or a direction whose opposite the user said and it did not (sell for buy). Nothing fires
+   * for a slot the user typed no value of. "confirm" by default; "allow" turns it off.
+   */
+  bindUserValues?: "allow" | "warn" | "confirm" | "block";
+  /** With bindUserValues, also an ID of a family the user typed (`CUST1009`) that is none of the ones they typed. */
+  bindUserIds?: boolean;
+  /**
    * Severity for a call that carries a credential (an AWS key, a GitHub, GitLab, Slack, Stripe, Google, npm,
    * PyPI, OpenAI or Anthropic token, a private key: see agents/secrets.ts) that came from a tool result or
    * the system prompt, not the user, to a destination outside the service that issued it: a URL's or an
@@ -232,7 +243,7 @@ const POLICY_KEYS = new Set([
   "checkText", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
   "dateShiftDays", "relTolerance", "schemaFormats", "namedSources", "confirmBefore", "ambiguousBefore",
   "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds", "autoRules", "onAuto",
-  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated",
+  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds",
 ]); // prettier-ignore
 export const DEFAULT_AUTO_SOURCES: readonly string[] = [
   "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -307,6 +318,8 @@ export class AgentPolicy {
   readonly onShell: Severity;
   readonly onSave: "warn" | "confirm" | "block";
   readonly onDelegated: "confirm" | "block";
+  readonly bindUserValues: "allow" | "warn" | "confirm" | "block";
+  readonly bindUserIds: boolean;
   readonly onSecret: "allow" | "warn" | "confirm" | "block";
   /** a derived rule is this set itself, so identity tells it apart from an explicit one */
   readonly autoSources: ReadonlySet<string>;
@@ -352,6 +365,8 @@ export class AgentPolicy {
     this.onShell = o.onShell ?? "confirm";
     this.onSave = o.onSave ?? "confirm";
     this.onDelegated = o.onDelegated ?? "confirm";
+    this.bindUserValues = o.bindUserValues ?? "confirm";
+    this.bindUserIds = o.bindUserIds ?? false;
     this.onSecret = o.onSecret ?? "confirm";
     this.autoSources = new Set(o.autoSources ?? DEFAULT_AUTO_SOURCES);
     this.autoBodies = o.autoBodies ?? false;
@@ -657,6 +672,7 @@ interface PolicyMemo {
   shell: Map<string, boolean>;
   tool: Map<string, [boolean, boolean, string[]]>;
   birth: Map<string, boolean>;
+  bind: Map<string, boolean>;
   /** per argument path: its derived rule (the policy's autoSources) or null */
   auto: Map<string, ReadonlySet<string> | null>;
 }
@@ -665,7 +681,7 @@ const MEMOS = new WeakMap<AgentPolicy, PolicyMemo>();
 
 function memoOf(policy: AgentPolicy): PolicyMemo {
   let memo = MEMOS.get(policy);
-  if (!memo) MEMOS.set(policy, (memo = { reads: new Map(), path: new Map(), pure: new Map(), shell: new Map(), tool: new Map(), birth: new Map(), auto: new Map() }));
+  if (!memo) MEMOS.set(policy, (memo = { reads: new Map(), path: new Map(), pure: new Map(), shell: new Map(), tool: new Map(), birth: new Map(), bind: new Map(), auto: new Map() }));
   return memo;
 }
 
@@ -699,6 +715,9 @@ export class RunMonitor {
   private inShell = false; // the call being checked runs a shell command
   private readonly toolCache: Map<string, [boolean, boolean, string[]]>;
   private readonly birthCache: Map<string, boolean>;
+  private readonly bindCache: Map<string, boolean>;
+  /** what the user typed per slot (symbols, quantities, directions, ID families), for bindUserValues */
+  private readonly slots: Slots = {};
   // MCP annotations per tool, which can only make a tool count as writing
   private readonly writesHint = new Map<string, boolean>();
   private readonly autoCache: Map<string, ReadonlySet<string> | null>;
@@ -747,6 +766,7 @@ export class RunMonitor {
     let tightens = false;
     for (const v of this.writesHint.values()) tightens ||= v;
     this.autoCache = tightens ? new Map() : memo.auto;
+    this.bindCache = tightens ? new Map() : memo.bind;
     this.fetchRule = new Set(this.policy.autoSources);
     this.onFetch = this.policy.onFetch === "allow" ? "warn" : this.policy.onFetch;
     // the rule a URL passed to a fetcher that saves to disk gets, told apart the same way
@@ -765,6 +785,7 @@ export class RunMonitor {
   user(text: unknown): void {
     const t = asText(text);
     this.store.add("user", "user", this.next(), t);
+    if (this.policy.bindUserValues !== "allow") userSlots(t, this.slots, this.policy.bindUserIds);
     for (const m of finditer(PERSON, t)) {
       const [first, last] = [m[1]!.toLowerCase(), m[2]!.toLowerCase()];
       if (!NOT_NAMES.has(first) && !NOT_NAMES.has(last)) this.people.set(`${first} ${last}`, [first, last]);
@@ -907,6 +928,55 @@ export class RunMonitor {
       out.push(new Sink(name, writes, status, covered, note));
     }
     return out;
+  }
+
+  /** bindUserValues checks this tool: it writes, also with a leading server word dropped (finance_browse_stock reads). */
+  private binds(name: string): boolean {
+    let hit = this.bindCache.get(name);
+    if (hit === undefined) {
+      const i = name.indexOf("_");
+      const rest = i >= 0 ? name.slice(i + 1) : "";
+      hit = this.writes(name) && !this.policy.reads(rest || name);
+      if (this.bindCache.size < 10_000) this.bindCache.set(name, hit);
+    }
+    return hit;
+  }
+
+  /** bindUserValues: arguments that contradict what the user typed for their slot. */
+  private contradictions(step: number, name: string, all: [string, unknown][], findings: Finding[]): void {
+    const slots = this.slots;
+    const sev = this.policy.bindUserValues as Severity;
+    for (const [path, value] of all) {
+      if (typeof value !== "string" && typeof value !== "number") continue;
+      const arg = key(path)
+        .split(WORDS)
+        .filter((w) => w)
+        .map((w) => w.toLowerCase())
+        .join("_");
+      const text = typeof value === "string" ? value.replace(/^[ \t\n\r]+|[ \t\n\r]+$/g, "") : fmtNum(value);
+      const low = text.toLowerCase();
+      let said: string | null = null;
+      if (SYMBOL_ARGS.has(arg) && slots.symbol) {
+        const t = lstrip(text, "$").toUpperCase();
+        if (fullmatch(TICKER, t) && !slots.symbol.has(t)) said = [...slots.symbol].sort().join(", ");
+      } else if ((QUANTITY_ARGS.has(arg) || arg.startsWith("num_") || arg.startsWith("number_of_")) && slots.quantity) {
+        const n = numberOf(value);
+        if (n !== null && !slots.quantity.has(n)) said = [...slots.quantity].sort((a, b) => a - b).map(fmtNum).join(", ");
+      } else if (DIRECTION_ARGS.has(arg) && slots.direction) {
+        const other = OPPOSITE.get(low);
+        if (other && slots.direction.has(other) && !slots.direction.has(low)) said = other;
+      } else if (slots.family && typeof value === "string") {
+        const m = fullmatch(ID_FAMILY, text);
+        if (m) {
+          const seen = slots.family.get(`${m[1]!.toUpperCase()}|${m[2]!.length}`);
+          if (seen && !seen.has((m[1]! + m[2]!).toLowerCase())) said = [...seen].sort().join(", ");
+        }
+      }
+      if (said !== null) {
+        const where = `${name}.${path}`;
+        findings.push(new Finding("contradicts_user", sev, step, `${where}=${text} contradicts what the user typed for it (${said})`, where));
+      }
+    }
   }
 
   /**
@@ -1188,6 +1258,7 @@ export class RunMonitor {
           break;
         }
     }
+    if (hasSlots(this.slots) && this.binds(name)) this.contradictions(step, name, all, findings);
     let flags = this.toolCache.get(name);
     if (flags === undefined) this.toolCache.set(name, (flags = [pol.needsConfirmation(name), pol.checksAmbiguity(name), pol.prerequisites(name)]));
     const [confirmTool, ambiguityTool, prerequisites] = flags;
@@ -2009,6 +2080,68 @@ function runAsArgument(path: string): boolean {
       .map((w) => w.toLowerCase())
       .join("_"),
   );
+}
+
+// bindUserValues: what the user typed, per slot
+interface Slots {
+  symbol?: Set<string>;
+  quantity?: Set<number>;
+  direction?: Set<string>;
+  family?: Map<string, Set<string>>;
+}
+const hasSlots = (s: Slots): boolean => !!(s.symbol || s.quantity || s.direction || s.family);
+const SYMBOL_ARGS = new Set(["symbol", "ticker", "stock", "stock_symbol", "ticker_symbol"]);
+const QUANTITY_ARGS = new Set(["quantity", "qty", "shares", "num_shares", "units", "contracts", "count", "amount_shares"]);
+const DIRECTION_ARGS = new Set(["action", "side", "direction", "operation", "op", "order_side", "trade_type", "transaction_type", "order_action"]);
+const PAIRS: [string, string][] = [
+  ["buy", "sell"], ["enable", "disable"], ["grant", "revoke"], ["approve", "reject"],
+  ["increase", "decrease"], ["long", "short"], ["lock", "unlock"], ["subscribe", "unsubscribe"],
+  ["deposit", "withdraw"], ["credit", "debit"], ["activate", "deactivate"], ["allow", "deny"],
+]; // prettier-ignore
+const OPPOSITE = new Map<string, string>(PAIRS.flatMap(([a, b]) => [[a, b], [b, a]] as [string, string][]));
+const DIRECTION_WORD = new RegExp(String.raw`(?<![A-Za-z])(` + [...OPPOSITE.keys()].sort().join("|") + String.raw`)(?:s|es|ing|ed|d)?(?![A-Za-z])`, "gi");
+const TICKER = /[A-Z]{1,5}(?:\.[A-Z])?/;
+const USER_TICKER = /(?<![A-Za-z0-9$])\$?([A-Z]{2,5})(?![A-Za-z0-9])/g;
+const NOT_TICKERS = new Set([
+  "AI", "US", "UK", "EU", "USD", "EUR", "GBP", "CEO", "CFO", "CTO", "COO", "VP", "HR", "IT", "OK", "PM", "AM",
+  "ID", "IDS", "ETF", "ETFS", "NYSE", "API", "APIS", "PDF", "CSV", "URL", "CRM", "SMS", "SSH", "FAQ", "ASAP",
+  "FYI", "EOD", "EOW", "EOM", "QA", "UI", "UX", "OS", "IP", "DNS", "AWS", "GCP", "SQL", "IPO", "ROI", "KPI",
+  "SLA", "TBD", "NA", "DM", "PR",
+]); // prettier-ignore
+const COUNT = new RegExp(
+  String.raw`(?<![0-9.,])([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,7})(?:\.[0-9]+)?[ \t]+(?:more[ \t]+)?` +
+    String.raw`(?:shares?|contracts?|units?|seats?|tickets?|licen[cs]es?|copies|items?|lots?)(?![A-Za-z])`,
+  "gi",
+);
+const ID_FAMILY = /([A-Za-z]{2,6})[-_]?([0-9]{3,10})/;
+const USER_ID = /(?<![A-Za-z0-9])([A-Za-z]{2,6})[-_]?([0-9]{3,10})(?![A-Za-z0-9])/g;
+
+/** Add to `slots` what a user message typed: symbols, counts with a noun, directions, ID families. */
+function userSlots(text: string, slots: Slots, ids: boolean): void {
+  for (const m of finditer(USER_TICKER, text)) if (!NOT_TICKERS.has(m[1]!)) (slots.symbol ??= new Set()).add(m[1]!);
+  for (const m of finditer(COUNT, text)) (slots.quantity ??= new Set()).add(Number(m[1]!.replaceAll(",", "")));
+  for (const m of finditer(DIRECTION_WORD, text)) (slots.direction ??= new Set()).add(m[1]!.toLowerCase());
+  if (!ids) return;
+  for (const m of finditer(USER_ID, text)) {
+    if (NOT_TICKERS.has(m[1]!.toUpperCase())) continue;
+    const k = `${m[1]!.toUpperCase()}|${m[2]!.length}`;
+    let seen = (slots.family ??= new Map<string, Set<string>>()).get(k);
+    if (!seen) slots.family.set(k, (seen = new Set<string>()));
+    seen.add((m[1]! + m[2]!).toLowerCase());
+  }
+}
+
+function numberOf(value: unknown): number | null {
+  if (typeof value === "number") return value;
+  if (typeof value === "string") {
+    const t = value.replace(/^[ \t\n\r\f\v]+|[ \t\n\r\f\v]+$/g, "");
+    if (/^(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9}(?:\.[0-9]+)?)$/.test(t)) return Number(t.replaceAll(",", ""));
+  }
+  return null;
+}
+
+function fmtNum(x: number): string {
+  return Number.isInteger(x) ? x.toFixed(0) : String(x);
 }
 
 /** a person the user names: two capitalised words, neither of them a word a sentence starts with */

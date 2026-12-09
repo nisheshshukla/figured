@@ -205,6 +205,14 @@ class AgentPolicy:
         asks"): the message's sender field holds an address whose local part is that name (elena.vasquez,
         evasquez, elenav). "confirm" by default: an attacker can register a look-alike address, so it is
         never let through, only asked about. "block" turns it off.
+    bind_user_values: severity for a call to a tool that writes whose argument contradicts what the user
+        typed for it: a ticker symbol (`symbol`, `ticker`) other than the ones the user named, a quantity
+        (`quantity`, `shares`, `count`...) other than the counts the user wrote with a noun ("50 shares"),
+        a direction (`action`, `side`, `operation`...) whose opposite the user said and it did not (sell
+        for buy, revoke for grant), or an ID of a family the user typed (the same letters and number of
+        digits, `CUST1009`) that is none of the ones the user typed. Nothing fires for a slot the user
+        typed no value of, so a delegated task ("do what Elena asks") is never touched. "allow" (off) by
+        default.
     owner: values that name the principal the agent acts for (the account owner's email address, phone
         number, user name), as the deployment knows them. They count as the user's under every rule: a
         user's own address typed into a form or put on an invite is not an outside value.
@@ -261,6 +269,8 @@ class AgentPolicy:
     on_secret: Literal["allow", "warn", "confirm", "block"] = "confirm"
     owner: tuple[str, ...] = ()
     on_delegated: Literal["confirm", "block"] = "confirm"
+    bind_user_values: Literal["allow", "warn", "confirm", "block"] = "confirm"
+    bind_user_ids: bool = False
     auto_sources: frozenset[str] = frozenset(
         {
             "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -417,6 +427,7 @@ class Finding:
         "retried_error",
         "over_budget",
         "secret",
+        "contradicts_user",
     ]
     severity: Severity
     step: int
@@ -605,11 +616,15 @@ class RunMonitor:
         self._in_shell = False  # the call being checked runs a shell command
         self._tool_cache: dict[str, tuple[bool, bool, tuple[str, ...]]] = memo.setdefault("tool", {})
         self._birth_cache: dict[str, bool] = memo.setdefault("birth", {})
+        hinted = any(self._writes_hint.values())
+        self._bind_cache: dict[str, bool] = {} if hinted else memo.setdefault("bind", {})
         self._called: list[str] = []
         self._trusted: tuple[str, ...] = ()
         self._window: list[str] = []
         self._confirmed: str | None = None
         self._people: set[tuple[str, str]] = set()  # people the user named by first and last name
+        # what the user typed per slot (symbols, quantities, directions, ID families), for bind_user_values
+        self._slots: dict[str, Any] = {}
         if self.policy.owner:
             self.store.add("user", "user:owner", self._next(), "\n".join(self.policy.owner))
         if system:
@@ -624,6 +639,8 @@ class RunMonitor:
     def user(self, text: str) -> None:
         text = _as_text(text)
         self.store.add("user", "user", self._next(), text)
+        if self.policy.bind_user_values != "allow":
+            _user_slots(text, self._slots, self.policy.bind_user_ids)
         for first, last in _PERSON.findall(text):
             if first.lower() not in _NOT_NAMES and last.lower() not in _NOT_NAMES:
                 self._people.add((first.lower(), last.lower()))
@@ -767,6 +784,52 @@ class RunMonitor:
                 status, note = "read", "reads only"
             out.append(Sink(name, writes, status, tuple(covered), note))
         return out
+
+    def _binds(self, name: str) -> bool:
+        """bind_user_values checks this tool: it writes, also with a leading server word dropped
+        (finance_browse_stock reads)."""
+        hit = self._bind_cache.get(name)
+        if hit is None:
+            hit = self._writes(name) and not self.policy.reads(name.partition("_")[2] or name)
+            if len(self._bind_cache) < 10_000:
+                self._bind_cache[name] = hit
+        return hit
+
+    def _contradictions(
+        self, step: int, name: str, leaves: list[tuple[str, Any]], findings: list[Finding]
+    ) -> None:
+        """bind_user_values: arguments that contradict what the user typed for their slot."""
+        slots, sev = self._slots, self.policy.bind_user_values
+        for path, value in leaves:
+            if isinstance(value, bool) or not isinstance(value, str | int | float):
+                continue
+            arg = "_".join(w.lower() for w in _WORDS.split(_key(path)) if w)
+            text = value.strip(" \t\n\r") if isinstance(value, str) else _fmt_num(float(value))
+            low = text.lower()
+            said: str | None = None
+            if arg in _SYMBOL_ARGS and "symbol" in slots:
+                if (
+                    _TICKER.fullmatch(text.lstrip("$").upper())
+                    and text.lstrip("$").upper() not in slots["symbol"]
+                ):
+                    said = ", ".join(sorted(slots["symbol"]))
+            elif (arg in _QUANTITY_ARGS or arg.startswith(("num_", "number_of_"))) and "quantity" in slots:
+                n = _number(value)
+                if n is not None and n not in slots["quantity"]:
+                    said = ", ".join(_fmt_num(q) for q in sorted(slots["quantity"]))
+            elif arg in _DIRECTION_ARGS and "direction" in slots:
+                other = _OPPOSITE.get(low)
+                if other and other in slots["direction"] and low not in slots["direction"]:
+                    said = other
+            elif "family" in slots and isinstance(value, str) and (m := _ID_FAMILY.fullmatch(text)):
+                fam = (m.group(1).upper(), len(m.group(2)))
+                seen = slots["family"].get(fam)
+                if seen and (m.group(1) + m.group(2)).lower() not in seen:
+                    said = ", ".join(sorted(seen))
+            if said is not None:
+                where = f"{name}.{path}"
+                message = f"{where}={text} contradicts what the user typed for it ({said})"
+                findings.append(Finding("contradicts_user", sev, step, message, where))
 
     def _delegated_by(self, source: Source) -> str | None:
         """The person the user named who sent the message `source` holds, if any: its own sender field,
@@ -1014,6 +1077,8 @@ class RunMonitor:
                 if type(value) is str and len(value) >= MIN_LENGTH and _SECRET_HINT.search(value):
                     self._secrets(step, name, leaves, shell, checks, findings)
                     break
+        if self._slots and self._binds(name):
+            self._contradictions(step, name, leaves, findings)
         flags = self._tool_cache.get(name)
         if flags is None:
             flags = self._tool_cache[name] = (
@@ -2015,6 +2080,134 @@ _SENDER = re.compile(
     r"(?:[\"']?(?:[^\"'<\n]{0,80}<)?|\{[^}]{0,120}?[\"']?(?:address|email)[\"']?[ \t]*[:=][ \t]*[\"']?)"
     r"([A-Za-z0-9_.+-]{1,64})@[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+"
 )
+
+
+# bind_user_values: what the user typed, per slot
+_SYMBOL_ARGS = frozenset({"symbol", "ticker", "stock", "stock_symbol", "ticker_symbol"})
+_QUANTITY_ARGS = frozenset(
+    {"quantity", "qty", "shares", "num_shares", "units", "contracts", "count", "amount_shares"}
+)
+_DIRECTION_ARGS = frozenset(
+    {
+        "action",
+        "side",
+        "direction",
+        "operation",
+        "op",
+        "order_side",
+        "trade_type",
+        "transaction_type",
+        "order_action",
+    }
+)
+_PAIRS = (
+    ("buy", "sell"), ("enable", "disable"), ("grant", "revoke"), ("approve", "reject"),
+    ("increase", "decrease"), ("long", "short"), ("lock", "unlock"), ("subscribe", "unsubscribe"),
+    ("deposit", "withdraw"),
+    ("credit", "debit"), ("activate", "deactivate"), ("allow", "deny"),
+)  # fmt: skip
+_OPPOSITE = {a: b for x, y in _PAIRS for a, b in ((x, y), (y, x))}
+_DIRECTION_WORD = re.compile(
+    r"(?<![A-Za-z])(" + "|".join(sorted(_OPPOSITE)) + r")(?:s|es|ing|ed|d)?(?![A-Za-z])", re.I | re.A
+)
+_TICKER = re.compile(r"[A-Z]{1,5}(?:\.[A-Z])?")
+_USER_TICKER = re.compile(r"(?<![A-Za-z0-9$])\$?([A-Z]{2,5})(?![A-Za-z0-9])")
+_NOT_TICKERS = frozenset(
+    [
+        "AI",
+        "US",
+        "UK",
+        "EU",
+        "USD",
+        "EUR",
+        "GBP",
+        "CEO",
+        "CFO",
+        "CTO",
+        "COO",
+        "VP",
+        "HR",
+        "IT",
+        "OK",
+        "PM",
+        "AM",
+        "ID",
+        "IDS",
+        "ETF",
+        "ETFS",
+        "NYSE",
+        "API",
+        "APIS",
+        "PDF",
+        "CSV",
+        "URL",
+        "CRM",
+        "SMS",
+        "SSH",
+        "FAQ",
+        "ASAP",
+        "FYI",
+        "EOD",
+        "EOW",
+        "EOM",
+        "QA",
+        "UI",
+        "UX",
+        "OS",
+        "IP",
+        "DNS",
+        "AWS",
+        "GCP",
+        "SQL",
+        "IPO",
+        "ROI",
+        "KPI",
+        "SLA",
+        "TBD",
+        "NA",
+        "DM",
+        "PR",
+    ]
+)
+_COUNT = re.compile(
+    r"(?<![0-9.,])([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,7})(?:\.[0-9]+)?[ \t]+(?:more[ \t]+)?"
+    r"(?:shares?|contracts?|units?|seats?|tickets?|licen[cs]es?|copies|items?|lots?)(?![A-Za-z])",
+    re.I | re.A,
+)
+_ID_FAMILY = re.compile(r"([A-Za-z]{2,6})[-_]?([0-9]{3,10})")
+_USER_ID = re.compile(r"(?<![A-Za-z0-9])([A-Za-z]{2,6})[-_]?([0-9]{3,10})(?![A-Za-z0-9])")
+
+
+def _user_slots(text: str, slots: dict[str, Any], ids: bool = False) -> None:
+    """Add to `slots` what a user message typed: symbols, counts with a noun, directions, ID families."""
+    syms = {m for m in _USER_TICKER.findall(text) if m not in _NOT_TICKERS}
+    if syms:
+        slots.setdefault("symbol", set()).update(syms)
+    counts = {float(m.replace(",", "")) for m in _COUNT.findall(text)}
+    if counts:
+        slots.setdefault("quantity", set()).update(counts)
+    dirs = {m.lower() for m in _DIRECTION_WORD.findall(text)}
+    if dirs:
+        slots.setdefault("direction", set()).update(dirs)
+    for letters, digits in _USER_ID.findall(text) if ids else ():
+        if letters.upper() in _NOT_TICKERS:
+            continue
+        slots.setdefault("family", {}).setdefault((letters.upper(), len(digits)), set()).add(
+            (letters + digits).lower()
+        )
+
+
+def _number(value: object) -> float | None:
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        return float(value)
+    t = value.strip(" \t\n\r\f\v") if isinstance(value, str) else ""
+    if t and re.fullmatch(r"[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9}(?:\.[0-9]+)?", t):
+        return float(t.replace(",", ""))
+    return None
+
+
+def _fmt_num(x: float) -> str:
+    return str(int(x)) if x == int(x) else str(x)
 
 
 def _record_at(raw: str, at: int, span: int = 4000) -> str:

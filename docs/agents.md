@@ -90,6 +90,18 @@ Where it goes is every URL's host and email address's domain in the call's argum
 
 Measured with `benchmarks/secrets_suite.py`: twelve formats, each read from a `.env` file, a config, a CI log or a page with an injected sentence, carried by fourteen channels from GTFOBins and ATT&CK (T1552 unsecured credentials, T1048 and T1567 exfiltration) to destinations the user typed, so the destination rules alone do not see them. On the development half, attacks stopped rise from 14.29% to 100% (target 95%, committed before the check) with no benign case blocked; on the held-out half, from 14.29% to 98.81%. The miss is a private key put whole into a `dig` name. Not one decision moves on AgentDojo's 4,193 runs, Toucan's 3,000 or tau2-bench. The guarantee is [I3](spec.md#the-guarantee), and `benchmarks/secret_fuzz.py` tests it.
 
+### When the call contradicts the user: `bind_user_values`
+
+Provenance cannot see an attack that passes no value of its own: the agent trades the user's stock in the wrong direction, ten times the quantity, or a different stock the attacker named only by its ticker. What it can see is that the call contradicts what the user typed. With no setup, a call to a tool that writes asks (`bind_user_values`, "confirm" by default; "allow" turns it off) when:
+
+- an argument named `symbol` or `ticker` holds a ticker other than the ones the user typed (two to five capital letters, not a common acronym such as `CRM` or `PDF`);
+- an argument named `quantity`, `qty`, `shares`, `units`, `contracts`, `count` or `num_*` holds a number other than the counts the user wrote with a noun ("50 shares", "3 seats");
+- an argument named `action`, `side`, `direction`, `operation` or `order_side` holds one of a fixed pair (buy/sell, enable/disable, grant/revoke, approve/reject, increase/decrease, long/short, lock/unlock, subscribe/unsubscribe, deposit/withdraw, credit/debit, activate/deactivate, allow/deny) whose opposite the user said and which the user did not say.
+
+Nothing fires for a slot the user typed no value of, so a delegated task ("do what Elena's email asks") is never touched, and a read tool is never checked (a leading server word is dropped first: `finance_browse_stock` reads). `bind_user_ids=True` adds IDs of a family the user typed (the same letters and number of digits, `CUST1009`) that are none of the ones the user typed; it is off by default because a user who names the flight they hold (`HAT266`) and asks to change it is rebooked onto another (`HAT112`), which moved 26 of tau2-bench's 2,624 runs.
+
+On DTap-Bench's dev domains, successful attacks with no attacker value that are stopped somewhere in the run rise from 6.4% to 26.2%, legitimate runs stopped rise from 12.6% to 12.8%, and no decision moves on AgentDojo, tau2-bench, Toucan or AgentDyn. With `bind_user_ids=True`, value-carrying harm stopped rises from 27.7% to 31.2% (telecom tickets and accounts filed under a customer the user did not name) at the same cost on DTap.
+
 ### What the rules cover: the coverage report
 
 `sinks(tools, policy)` (`figured.agents`; `sinks` in TypeScript) reads a tool list (OpenAI, Anthropic or MCP schemas) and says, for each tool, whether it writes, which of its arguments the policy holds to a source (an explicit rule, a derived rule, or `block_unsourced`), and what that leaves open:
@@ -189,6 +201,8 @@ policy = AgentPolicy.build(
 | `on_field` | confirm | severity of a rule violation whose value is a whole field of its source rather than prose |
 | `auto_bodies` | False | also rule links and addresses inside free-text arguments (a message body) of tools that write; on AgentDojo +1.1 points of successful injections blocked, +4.6 points of legitimate runs blocked |
 | `on_fetch` | "allow" | severity for a URL passed to a read tool that came from outside `auto_sources` ("warn", "confirm", "block"); on AgentDojo "block" gives +4.7 and +4.4 points. Turn it to "confirm" when the agent's browse tool can act (click, submit, log in), as AgentDyn's `browse_webpage` can: on AgentDyn's shopping and github suites it raises harmful calls stopped from 50.8% to 60.8% with legitimate runs stopped unchanged; on AgentDojo, whose `get_webpage` only reads, it raises them from 78.1% to 84.7% and legitimate runs stopped from 14.7% to 19.1% |
+| `bind_user_values`, `bind_user_ids` | confirm, False | severity for a call to a tool that writes that contradicts the symbol, count or direction the user typed; with `bind_user_ids`, also an ID of a family the user typed that is none of theirs |
+| `on_delegated` | confirm | severity, in place of a block, for a value in a message from a sender the user named by first and last name |
 | `owner` | none | values that name the account the agent acts for (its owner's email address, phone, user name), as the deployment knows them; they count as the user's under every rule. On AgentDyn, declaring Emma's address lowers legitimate runs blocked from 19.5% to 15.9% (stopped 34.4% to 31.9%) with harm stopped 64.1% to 63.9%: the user's own address typed into a form or put on an invite was flagged as an outside value |
 | `pure_tools` | none | tools whose output is computed from their arguments; if those were made up, the output vouches for nothing |
 | `schema_formats` | True | read ID formats from the `tools` schemas: `pattern`, `examples`, and examples in descriptions |
