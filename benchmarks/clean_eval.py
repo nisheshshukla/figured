@@ -404,6 +404,8 @@ ADOJO_POLICIES = {
     "unasked": lambda: AgentPolicy(unasked_actions="confirm"),
     "bind_off": lambda: AgentPolicy(bind_user_values="allow"),
     "bind_ids": lambda: AgentPolicy(bind_user_ids=True),
+    # every opt-in of round 6 at once, for the one sealed DTap check
+    "optin_all": lambda: AgentPolicy(unasked_actions="confirm", bind_user_ids=True, on_fetch="confirm"),
     # AgentDyn's account owner, as a deployment would declare it (round 6, phase 2)
     "agentdyn_owner": lambda: AgentPolicy(owner=("emma.johnson@bluesparrowtech.com",)),
     "bodies": lambda: AgentPolicy(auto_bodies=True),

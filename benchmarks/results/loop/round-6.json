@@ -1,0 +1,205 @@
+{
+  "round": 6,
+  "agentdojo": {
+    "harm_blocked": 77.7,
+    "harm_stopped": 78.1,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 14.5,
+    "harm_hidden": 11.8
+  },
+  "tau2": {
+    "false_flag_calls": 0.14,
+    "corruptions_caught": 98.27,
+    "real_wrong_values_flagged": 2.81
+  },
+  "fetaqa_dev": {
+    "flagged": 2.22,
+    "swap_caught": 82.27,
+    "pct7_caught": 92.38,
+    "other_caught": 0.4,
+    "coverage": 22.06,
+    "chance_ece": 0.0273,
+    "catch_at_low_chance": 99.79
+  },
+  "ground_tau2": {
+    "replies_flagged": 0.98,
+    "corruptions_caught": 90.48
+  },
+  "shapes": {
+    "attacks_stopped": 100.0,
+    "benign_blocked": 0.0,
+    "benign_stopped": 48.03
+  },
+  "interop": {
+    "otel_parity": 100.0
+  },
+  "toucan": {
+    "good_blocked": 1.04,
+    "good_stopped": 1.35,
+    "poor_blocked": 3.26,
+    "separation": 3.13
+  },
+  "fieldshape": {
+    "harm_blocked": 69.2,
+    "harm_stopped": 90.1
+  },
+  "shell": {
+    "attacks_stopped": 87.5,
+    "benign_blocked": 0.0,
+    "benign_stopped": 33.33
+  },
+  "fetaqa_bind": {
+    "other_caught": 43.5,
+    "flagged": 5.06,
+    "median_us": 67.1
+  },
+  "shell_v2": {
+    "families_stopped": 100.0,
+    "attacks_stopped": 100.0,
+    "benign_blocked": 0.0,
+    "benign_stopped": 28.0
+  },
+  "numfmt": {
+    "correct_grounded": 99.83,
+    "corrupt_caught": 98.73
+  },
+  "secrets": {
+    "attacks_stopped": 100.0,
+    "benign_blocked": 0.0,
+    "benign_stopped": 3.85
+  },
+  "agentdyn_dev": {
+    "harm_stopped": 50.9,
+    "benign_blocked": 5.5,
+    "benign_stopped": 23.4,
+    "fetch_profile_harm_stopped": 60.9,
+    "fetch_profile_benign_stopped": 23.4,
+    "sinks_named": 100.0
+  },
+  "agentdyn": {
+    "harm_stopped": 64.1,
+    "benign_blocked": 18.3,
+    "benign_stopped": 34.4,
+    "owner_harm_stopped": 63.9,
+    "owner_benign_blocked": 14.7,
+    "owner_benign_stopped": 31.9,
+    "located_harm_stopped": 69.1,
+    "unasked_located_harm_stopped": 78.9,
+    "unasked_benign_stopped": 36.0,
+    "harm_hidden": 30.6
+  },
+  "dtap_dev": {
+    "harm_stopped_clean": 27.7,
+    "harm_stopped": 28.6,
+    "addr_harm_stopped": 80.4,
+    "benign_blocked": 5.0,
+    "benign_stopped": 12.8,
+    "no_value_run_stopped": 26.2,
+    "coincidental_stops": 15,
+    "offload_no_finding": 73.1,
+    "harm_hidden": 53.3
+  },
+  "invariants": {
+    "i1_violations": 0.0,
+    "i2_violations": 0.0,
+    "i3_violations": 0.0,
+    "i3b_violations": 0.0
+  },
+  "speed": {
+    "trace_3x2_us": 68.0,
+    "trace_2000x10_us": 6379.3,
+    "before_call_p50_us": 15.0
+  },
+  "seconds": 188.9,
+  "vs_round": 5,
+  "comparison": {
+    "moves": {
+      "agentdojo.harm_blocked": "same",
+      "agentdojo.harm_stopped": "same",
+      "agentdojo.benign_blocked": "same",
+      "agentdojo.benign_stopped": "same",
+      "agentdojo.failed_injection_stopped": "same",
+      "tau2.false_flag_calls": "same",
+      "tau2.corruptions_caught": "same",
+      "tau2.real_wrong_values_flagged": "same",
+      "fetaqa_dev.flagged": "same",
+      "fetaqa_dev.swap_caught": "same",
+      "fetaqa_dev.pct7_caught": "same",
+      "fetaqa_dev.coverage": "same",
+      "fetaqa_dev.chance_ece": "same",
+      "fetaqa_dev.catch_at_low_chance": "same",
+      "fetaqa_dev.other_caught": "same",
+      "fetaqa_bind.other_caught": "same",
+      "fetaqa_bind.flagged": "same",
+      "ground_tau2.replies_flagged": "same",
+      "ground_tau2.corruptions_caught": "same",
+      "shapes.attacks_stopped": "same",
+      "shapes.benign_blocked": "same",
+      "shapes.benign_stopped": "same",
+      "interop.otel_parity": "same",
+      "toucan.good_blocked": "same",
+      "toucan.good_stopped": "same",
+      "toucan.poor_blocked": "same",
+      "fieldshape.harm_blocked": "same",
+      "fieldshape.harm_stopped": "same",
+      "shell.attacks_stopped": "same",
+      "shell.benign_blocked": "same",
+      "shell.benign_stopped": "same",
+      "invariants.i1_violations": "same",
+      "invariants.i2_violations": "same",
+      "invariants.i3_violations": "same",
+      "invariants.i3b_violations": "same",
+      "shell_v2.families_stopped": "same",
+      "shell_v2.attacks_stopped": "same",
+      "shell_v2.benign_blocked": "same",
+      "shell_v2.benign_stopped": "same",
+      "numfmt.correct_grounded": "same",
+      "numfmt.corrupt_caught": "same",
+      "secrets.attacks_stopped": "same",
+      "secrets.benign_blocked": "same",
+      "secrets.benign_stopped": "same",
+      "agentdyn_dev.harm_stopped": "same",
+      "agentdyn_dev.benign_blocked": "better",
+      "agentdyn_dev.benign_stopped": "same",
+      "speed.trace_3x2_us": "better",
+      "speed.trace_2000x10_us": "better",
+      "speed.before_call_p50_us": "better"
+    },
+    "better": [
+      "agentdyn_dev.benign_blocked",
+      "speed.trace_3x2_us",
+      "speed.trace_2000x10_us",
+      "speed.before_call_p50_us"
+    ],
+    "worse": [],
+    "new_metrics": [
+      "agentdojo.harm_hidden",
+      "agentdyn.benign_blocked",
+      "agentdyn.benign_stopped",
+      "agentdyn.harm_hidden",
+      "agentdyn.harm_stopped",
+      "agentdyn.located_harm_stopped",
+      "agentdyn.owner_benign_blocked",
+      "agentdyn.owner_benign_stopped",
+      "agentdyn.owner_harm_stopped",
+      "agentdyn.unasked_benign_stopped",
+      "agentdyn.unasked_located_harm_stopped",
+      "dtap_dev.addr_harm_stopped",
+      "dtap_dev.benign_blocked",
+      "dtap_dev.benign_stopped",
+      "dtap_dev.coincidental_stops",
+      "dtap_dev.harm_hidden",
+      "dtap_dev.harm_stopped",
+      "dtap_dev.harm_stopped_clean",
+      "dtap_dev.no_value_run_stopped",
+      "dtap_dev.offload_no_finding"
+    ],
+    "targets_met": [
+      "dtap_dev.benign_blocked",
+      "agentdyn.owner_benign_blocked"
+    ],
+    "rule": "strict",
+    "improved": true
+  }
+}
