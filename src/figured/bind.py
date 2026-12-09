@@ -16,6 +16,7 @@ row's cell, for 2.8 points more answers flagged.
 
 from __future__ import annotations
 
+import functools
 import re
 import unicodedata
 from collections import Counter
@@ -41,7 +42,44 @@ _AGGREGATE = frozenset(
     }
 )  # fmt: skip
 _WORD = re.compile(r"[A-Za-z][A-Za-z\-]+")
-_CLAUSE = re.compile(r";|\.\s|\bwhile\b|\bwhereas\b|,\s+and\b|\bbut\b")
+# a clause ends at ";", a sentence end, "while", "whereas", ", and" or "but"; the lookahead lets the
+# search skip every other character at once
+_CLAUSE = re.compile(r"(?=[;.,wb])(?:;|\.\s|,\s+and\b|\b(?:while|whereas|but)\b)")
+_TOTAL = re.compile(
+    r"\b(?:totals?|totall?ed|totall?ing|combined|altogether|overall|sum|summed|together|aggregate|in all)\b"
+)
+_TOTAL_ANY = re.compile(_TOTAL.pattern, re.IGNORECASE)
+_TOTAL_WORDS = ("total", "combined", "altogether", "overall", "sum", "together", "aggregate", "in all")
+
+
+@functools.lru_cache(maxsize=64)
+def total_clauses(text: str) -> tuple[tuple[int, int], ...]:
+    """The clauses of `text` that say something is a total ("in total", "combined", "altogether"), as
+    (start, end) spans. Worked out once per text, the first time a figure gets as far as row sums."""
+    low = text.lower()
+    if not any(w in low for w in _TOTAL_WORDS):
+        return ()
+    # lowercasing can change the length ("İ"); positions must be the text's own
+    found = _TOTAL.finditer(low) if len(low) == len(text) else _TOTAL_ANY.finditer(text)
+    hits = [m.start() for m in found]
+    if not hits:
+        return ()
+    out: list[tuple[int, int]] = []
+    a, i = 0, 0
+    for m in [*_CLAUSE.finditer(text), None]:
+        b = m.start() if m else len(text)
+        while i < len(hits) and hits[i] < a:
+            i += 1
+        if i < len(hits) and hits[i] < b:
+            out.append((a, b))
+        if m:
+            a = m.end()
+    return tuple(out)
+
+
+def says_total(text: str, start: int, end: int) -> bool:
+    """Whether the clause holding text[start:end] says it is a total."""
+    return any(a <= start and end <= b for a, b in total_clauses(text))
 
 
 def words(s: str) -> set[str]:

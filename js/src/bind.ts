@@ -26,7 +26,49 @@ const AGGREGATE: ReadonlySet<string> = new Set([
   "swing", "registered", "elector", "valid", "invalid", "rejected", "result",
 ]); // prettier-ignore
 const WORD = re(String.raw`[A-Za-z][A-Za-z\-]+`);
-const CLAUSE = re(String.raw`;|\.\s|\bwhile\b|\bwhereas\b|,\s+and\b|\bbut\b`);
+// a clause ends at ";", a sentence end, "while", "whereas", ", and" or "but"
+const CLAUSE = re(String.raw`(?=[;.,wb])(?:;|\.\s|,\s+and\b|\b(?:while|whereas|but)\b)`);
+const TOTAL_SRC = String.raw`\b(?:totals?|totall?ed|totall?ing|combined|altogether|overall|sum|summed|together|aggregate|in all)\b`;
+const TOTAL = re(TOTAL_SRC);
+const TOTAL_ANY = re(TOTAL_SRC, "i");
+const TOTAL_WORDS = ["total", "combined", "altogether", "overall", "sum", "together", "aggregate", "in all"];
+const CLAUSES_CACHE = new Map<string, [number, number][]>();
+
+/**
+ * The clauses of `text` that say something is a total ("in total", "combined", "altogether"), as
+ * [start, end] spans. Worked out once per text, the first time a figure gets as far as row sums.
+ */
+export function totalClauses(text: string): [number, number][] {
+  const cached = CLAUSES_CACHE.get(text);
+  if (cached) return cached;
+  const out: [number, number][] = [];
+  const low = text.toLowerCase();
+  if (TOTAL_WORDS.some((w) => low.includes(w))) {
+    // lowercasing can change the length ("İ"); positions must be the text's own
+    const same = low.length === text.length;
+    const hits = [...finditer(same ? TOTAL : TOTAL_ANY, same ? low : text)].map((m) => m.index);
+    if (hits.length) {
+      const cuts = [...finditer(CLAUSE, text)];
+      let a = 0;
+      let i = 0;
+      for (let k = 0; k <= cuts.length; k++) {
+        const m = cuts[k];
+        const b = m ? m.index : text.length;
+        while (i < hits.length && hits[i]! < a) i++;
+        if (i < hits.length && hits[i]! < b) out.push([a, b]);
+        if (m) a = m.index + m[0].length;
+      }
+    }
+  }
+  if (CLAUSES_CACHE.size >= 64) CLAUSES_CACHE.clear();
+  CLAUSES_CACHE.set(text, out);
+  return out;
+}
+
+/** Whether the clause holding text[start:end] says it is a total. */
+export function saysTotal(text: string, start: number, end: number): boolean {
+  return totalClauses(text).some(([a, b]) => a <= start && end <= b);
+}
 
 function stripDashes(w: string): string {
   let a = 0;

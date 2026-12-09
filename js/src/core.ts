@@ -1,6 +1,6 @@
 /** The one function: trace(text, rows) -> Report. */
 
-import { bindRows } from "./bind.ts";
+import { bindRows, saysTotal } from "./bind.ts";
 import { Index } from "./derive.ts";
 import { buildEvidence } from "./evidence.ts";
 import { dated, extractNumbers, hedged, type Figure } from "./extract.ts";
@@ -45,12 +45,15 @@ function check(fig: Figure, index: Index, pol: Policy, text = ""): Result {
   if (isYear(fig, pol, text)) return new Result(fig, "ignored", null, "year");
   if (!(fig.isPercent || fig.isCurrency) && Math.abs(fig.value) <= pol.ignoreBelow)
     return new Result(fig, "ignored", null, "small");
+  // a sum across one row is a candidate only where the answer says it is a total; read only when the
+  // search gets that far
+  const sums = (): boolean => saysTotal(text, fig.start, fig.end);
   let match: ReturnType<Index["lookup"]>;
   if (pol.precision === "written") {
     const unit = fig.unit;
-    match = index.lookup(fig.value, pol, fig.isPercent, unit, unit > 0 && hedged(text, fig));
-  } else match = index.lookup(fig.value, pol, fig.isPercent);
-  if (match === null && fig.isRange) match = index.lookupRange(...fig.bounds, pol, fig.isPercent);
+    match = index.lookup(fig.value, pol, fig.isPercent, unit, unit > 0 && hedged(text, fig), sums);
+  } else match = index.lookup(fig.value, pol, fig.isPercent, 0, false, sums);
+  if (match === null && fig.isRange) match = index.lookupRange(...fig.bounds, pol, fig.isPercent, sums);
   if (match !== null) return new Result(fig, "grounded", match);
   if (fig.isPercent && pol.unmatchedPercent === "pass")
     return new Result(fig, "ignored", null, "unmatched percent allowed by policy");

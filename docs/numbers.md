@@ -5,7 +5,7 @@
 
 Every substantive number in the text must match something the rows could legitimately produce, to the precision the number is written with: "4.82M" must be within 10,000 of it, "13,936" within 1, "48.7%" within 0.1 points, and never more than 1.5 percent away. A cell written more coarsely than the figure ("13,940" for "13,936") lends its own precision. After "about", "around", "nearly", "roughly", "over", "under", "more than", "up to" and the like, the figure's own precision applies even when it is looser than 1.5 percent ("about $5M" for 4.82M). `precision="relative"` turns this off and allows 1.5 percent for every figure, as before 0.6.
 
-Default derivations are cells, numbers written inside text cells, column sums and means, a cell's share of its column total (for percentages), and adjacent-cell row sums. The pairwise kinds below need `derivations="all"`.
+Default derivations are cells, numbers written inside text cells, column sums and means, a cell's share of its column total (for percentages), and adjacent-cell row sums. A row sum counts only for a figure whose clause says it is a total ("in total", "combined", "altogether", "overall", "sum", "together", "in all"): on FeTaQA's dev split, every other row-sum match was a wrong number passing (a dollar amount plus an order count), and with the gate 7%-off values caught rose from 89.2% to 92.4% with no change in answers flagged. The pairwise kinds below need `derivations="all"`.
 
 | Derivation | Example | Explanation you get back |
 |---|---|---|

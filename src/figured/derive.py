@@ -152,9 +152,12 @@ class Index:
         is_percent: bool = False,
         unit: float = 0.0,
         hedged: bool = False,
+        row_sums: bool | Callable[[], bool] = True,
     ) -> Match | None:
         """The best candidate for `value`. With a written `unit` (the figure's precision), the tolerance
-        is that unit, or a cell's coarser one, capped at `rel_tolerance`; `hedged` lifts the cap."""
+        is that unit, or a cell's coarser one, capped at `rel_tolerance`; `hedged` lifts the cap.
+        `row_sums` False leaves row sums out; a function decides when the search reaches them (trace
+        allows them only where the answer says "total")."""
         v = abs(value)
         rel, absolute = policy.rel_tolerance, policy.abs_tolerance
         if unit <= 0 or (not hedged and unit >= v * rel * 1.02):
@@ -167,7 +170,7 @@ class Index:
                 return abs(v - d) / d if d else abs(v - d)
 
             tol = max(v * rel, absolute)
-            return self._search(v - tol, v + tol, v, score, is_percent)
+            return self._search(v - tol, v + tol, v, score, is_percent, row_sums=row_sums)
 
         slack = 1 + 1e-9
 
@@ -188,9 +191,19 @@ class Index:
             return err / d if d else err
 
         tol = max(v * rel * 1.02, absolute, unit if hedged else 0.0)
-        return self._search(v - tol, v + tol, v, by_figure, is_percent, by_figure if hedged else by_cell)
+        return self._search(
+            v - tol, v + tol, v, by_figure, is_percent, by_figure if hedged else by_cell, row_sums=row_sums
+        )
 
-    def lookup_range(self, lo: float, hi: float, policy: Policy, *, is_percent: bool = False) -> Match | None:
+    def lookup_range(
+        self,
+        lo: float,
+        hi: float,
+        policy: Policy,
+        *,
+        is_percent: bool = False,
+        row_sums: bool | Callable[[], bool] = True,
+    ) -> Match | None:
         lo_t = min(lo * (1 - policy.rel_tolerance), lo - policy.abs_tolerance)
         hi_t = max(hi * (1 + policy.rel_tolerance), hi + policy.abs_tolerance)
 
@@ -199,7 +212,7 @@ class Index:
                 return None
             return 0.0 if lo <= d <= hi else min(abs(d - lo), abs(d - hi)) / max(d, 1e-12)
 
-        return self._search(lo_t, hi_t, (lo + hi) / 2, score, is_percent)
+        return self._search(lo_t, hi_t, (lo + hi) / 2, score, is_percent, row_sums=row_sums)
 
     def _search(
         self,
@@ -209,6 +222,8 @@ class Index:
         score: Scorer,
         is_percent: bool,
         cell_score: Scorer | None = None,
+        *,
+        row_sums: bool | Callable[[], bool] = True,
     ) -> Match | None:
         """Candidates in order: cells, numbers in text cells, aggregates, shares, row sums, pairwise.
         `cell_score`, when given, scores cells and text numbers (which carry a written precision)."""
@@ -232,11 +247,11 @@ class Index:
             m = self._best_sorted(self.share_keys, lo, hi, score, self._share_candidate)
             if m:
                 return m
-        if "row_sum" in allowed:
+        if row_sums is not False and "row_sum" in allowed:
             sums = self._row_sum_index()
             if sums:
                 m = self._best_sorted(self._row_sum_keys, lo, hi, score, self._row_candidate)
-                if m:
+                if m and (row_sums is True or row_sums()):
                     return m
         if not self.pair_vals:
             return None

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
-from figured.bind import bind_rows
+from figured.bind import bind_rows, says_total
 from figured.derive import Index
 from figured.evidence import build_evidence
 from figured.extract import Figure, dated, extract_numbers, hedged
@@ -65,15 +65,23 @@ def _check(fig: Figure, index: Index, pol: Policy, text: str = "") -> Result:
         return Result(fig, "ignored", reason="year")
     if not (fig.is_percent or fig.is_currency) and abs(fig.value) <= pol.ignore_below:
         return Result(fig, "ignored", reason="small")
+
+    # a sum across one row is a candidate only where the answer says it is a total: elsewhere it was
+    # only ever a way for a wrong number to pass (a dollar amount plus an order count). Read only when
+    # the search gets that far.
+    def sums() -> bool:
+        return says_total(text, fig.start, fig.end)
+
     if pol.precision == "written":
         unit = fig.unit
+        hedge = unit > 0 and hedged(text, fig)
         match = index.lookup(
-            fig.value, pol, is_percent=fig.is_percent, unit=unit, hedged=unit > 0 and hedged(text, fig)
+            fig.value, pol, is_percent=fig.is_percent, unit=unit, hedged=hedge, row_sums=sums
         )
     else:
-        match = index.lookup(fig.value, pol, is_percent=fig.is_percent)
+        match = index.lookup(fig.value, pol, is_percent=fig.is_percent, row_sums=sums)
     if match is None and fig.is_range:
-        match = index.lookup_range(*fig.bounds, pol, is_percent=fig.is_percent)
+        match = index.lookup_range(*fig.bounds, pol, is_percent=fig.is_percent, row_sums=sums)
     if match is not None:
         return Result(fig, "grounded", match)
     if fig.is_percent and pol.unmatched_percent == "pass":

@@ -33,7 +33,8 @@ class Policy:
     max_rows / max_cells: how many rows and flat cells feed the pairwise derivations.
     derivations: which candidate kinds are generated. The default is cells, numbers written inside
         text cells ("100 m hurdles", "966 days"; matched directly, never summed), column sums and
-        means, a cell's share of its column total (for percentages), and row sums.
+        means, a cell's share of its column total (for percentages), and row sums, which count only for a
+        figure whose clause says it is a total ("in total", "combined", "altogether").
         "all" adds the pairwise arithmetic (difference, sum, ratio, percent, percent change). Pairwise
         candidates over more than a handful of cells cover almost any value at 1.5% tolerance, so
         turn them on only for small tables, and read `Report.coincidence()` first.

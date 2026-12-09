@@ -1805,5 +1805,53 @@
   "ok": true,
   "ungrounded": [],
   "outcome": "correct"
+ },
+ {
+  "id": "B09-row-sum-unsaid",
+  "source": "loop-round-3",
+  "desc": "a row sum where the answer does not say total",
+  "text": "North America's revenue was 2,550 in Q2.",
+  "rows": [
+   {
+    "region": "North America",
+    "q1": 1200,
+    "q2": 1350
+   },
+   {
+    "region": "Europe",
+    "q1": 800,
+    "q2": 910
+   }
+  ],
+  "policy": {},
+  "expect_ok": false,
+  "ok": false,
+  "ungrounded": [
+   "2,550"
+  ],
+  "outcome": "correct"
+ },
+ {
+  "id": "B10-row-sum-total",
+  "source": "loop-round-3",
+  "desc": "a row sum the answer calls a total",
+  "text": "North America's revenue was 2,550 in total over Q1 and Q2.",
+  "rows": [
+   {
+    "region": "North America",
+    "q1": 1200,
+    "q2": 1350
+   },
+   {
+    "region": "Europe",
+    "q1": 800,
+    "q2": 910
+   }
+  ],
+  "policy": {},
+  "expect_ok": true,
+  "ok": true,
+  "ungrounded": [],
+  "outcome": "correct"
  }
 ]

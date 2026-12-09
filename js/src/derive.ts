@@ -154,7 +154,14 @@ export class Index {
    * The best candidate for `value`. With a written `unit` (the figure's precision), the tolerance is that
    * unit, or a cell's coarser one, capped at relTolerance; `hedged` lifts the cap.
    */
-  lookup(value: number, policy: Policy, isPercent = false, unit = 0, hedged = false): Match | null {
+  lookup(
+    value: number,
+    policy: Policy,
+    isPercent = false,
+    unit = 0,
+    hedged = false,
+    rowSums: boolean | (() => boolean) = true,
+  ): Match | null {
     const v = Math.abs(value);
     const rel = policy.relTolerance;
     const absolute = policy.absTolerance;
@@ -166,7 +173,7 @@ export class Index {
         if (!policy.close(v, d)) return null;
         return d ? Math.abs(v - d) / d : Math.abs(v - d);
       };
-      return this.search(v - tol, v + tol, score, isPercent);
+      return this.search(v - tol, v + tol, score, isPercent, null, rowSums);
     }
     const slack = 1 + 1e-9;
     const byFigure: Scorer = (d) => {
@@ -186,21 +193,28 @@ export class Index {
       return d ? err / d : err;
     };
     const tol = Math.max(v * rel * 1.02, absolute, hedged ? unit : 0);
-    return this.search(v - tol, v + tol, byFigure, isPercent, hedged ? byFigure : byCell);
+    return this.search(v - tol, v + tol, byFigure, isPercent, hedged ? byFigure : byCell, rowSums);
   }
 
-  lookupRange(lo: number, hi: number, policy: Policy, isPercent = false): Match | null {
+  lookupRange(lo: number, hi: number, policy: Policy, isPercent = false, rowSums: boolean | (() => boolean) = true): Match | null {
     const loT = Math.min(lo * (1 - policy.relTolerance), lo - policy.absTolerance);
     const hiT = Math.max(hi * (1 + policy.relTolerance), hi + policy.absTolerance);
     const score: Scorer = (d) => {
       if (d < loT || d > hiT) return null;
       return lo <= d && d <= hi ? 0 : Math.min(Math.abs(d - lo), Math.abs(d - hi)) / Math.max(d, 1e-12);
     };
-    return this.search(loT, hiT, score, isPercent);
+    return this.search(loT, hiT, score, isPercent, null, rowSums);
   }
 
   /** Candidates in order; `cellScore`, when given, scores cells and text numbers (which carry a written precision). */
-  private search(lo: number, hi: number, score: Scorer, isPercent: boolean, cellScore: Scorer | null = null): Match | null {
+  private search(
+    lo: number,
+    hi: number,
+    score: Scorer,
+    isPercent: boolean,
+    cellScore: Scorer | null = null,
+    rowSums: boolean | (() => boolean) = true,
+  ): Match | null {
     const allowed = this.allowed;
     const direct = cellScore ?? score;
     let m: Match | null;
@@ -215,9 +229,9 @@ export class Index {
       m = bestSorted(this.shareKeys, lo, hi, score, (i) => this.shareCandidate(i));
       if (m) return m;
     }
-    if (allowed.has("row_sum") && this.rowSumIndex().length) {
+    if (rowSums !== false && allowed.has("row_sum") && this.rowSumIndex().length) {
       m = bestSorted(this.rowSumKeys, lo, hi, score, (i) => this.rowCandidate(i));
-      if (m) return m;
+      if (m && (rowSums === true || rowSums())) return m;
     }
     if (!this.pairVals.length) return null;
     if (allowed.has("difference") && (m = this.differences(lo, hi, score))) return m;

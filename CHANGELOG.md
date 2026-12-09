@@ -73,6 +73,11 @@ Found and measured on FeTaQA's dev split only; the test split stays held out unt
 - Calibrated on dev: binned by predicted chance, the share of the benchmark's own corruptions that pass differs from the prediction by 0.028 on average (expected calibration error, 518 figures); where chance is under 5% (232 figures), 99.8% of corruptions are caught. `benchmarks/trace_eval.py` prints the table. A correct number from another cell passes 99.3% of the time and is outside what `chance` measures.
 - Two numbers joined by "to", a dash or "or" are a range only from low to high, as hyphens already were: "15,788 to 7,520 votes", "48.5% to 44.9%" and "a 298–56 record" let any cell between the two numbers ground both. Found while calibrating `chance`. On dev, digit swaps caught rise from 77.6% to 81.6% and values 7% off from 85.1% to 89.2%; answers flagged stay at 6.2%.
 
+### trace: row sums only where the answer says total
+
+- A sum across a row is a candidate only for a figure whose clause says it is a total ("in total", "combined", "altogether", "overall", "sum", "together", "in all"). On FeTaQA's dev split no correct figure matched a row sum anywhere else; the matches were wrong numbers passing, such as a dollar amount plus an order count. 7%-off values caught rise from 89.2% to 92.4% and digit swaps from 81.6% to 81.9%, with answers flagged unchanged at 6.19% and calibration unchanged (ECE 0.028). `chance` falls where row sums had let wrong versions through.
+- The clause is read only when a row sum would match, once per answer: `trace` is unchanged on answers with no row-sum match, and about 4% slower on the speed benchmark, whose answer has one. Python and TypeScript agree on all 1,867 FeTaQA dev answers and corruptions, `chance` included.
+
 ### trace: the right number on the wrong row (opt-in)
 
 - `trace(answer, rows, bind="rows")` (`bind: "rows"` in TypeScript) reports a figure that matches one cell but sits in a clause naming another row, and none holding that value, as ungrounded with the reason `misbound: <row>`. "Jones received 4,210 votes" over a table where 4,210 is Smith's is caught; "Smith defeated Jones with 4,210 votes", "Smith won by 4,210 to 3,980" and a matched Total or Majority row are not. Label words fold accents and strip possessives and plurals. `explain()` shows the reason.

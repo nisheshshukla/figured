@@ -16468,7 +16468,7 @@
    0.0
   ],
   "core/written precision: relative policy restores the flat tolerance": [
-   0.1
+   0.075
   ],
   "core/written precision: within 1.5% but past the written digit": [
    null
@@ -16498,9 +16498,15 @@
   "probe/B08-plural": [
    0.0
   ],
+  "probe/B09-row-sum-unsaid": [
+   null
+  ],
+  "probe/B10-row-sum-total": [
+   0.0
+  ],
   "probe/R42-D01": [
    0.0,
-   0.275
+   0.25
   ],
   "probe/R42-D02": [
    0.0
@@ -16563,7 +16569,7 @@
    null
   ],
   "probe/T06-average-fails": [
-   0.16666666666666666
+   0.0
   ],
   "probe/T07-share-of-total-pct": [
    0.0
@@ -18078,6 +18084,50 @@
      ],
      "status": "grounded",
      "value": 421.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "probe/B09-row-sum-unsaid": {
+   "checked": 1,
+   "coincidence": 0.25,
+   "evidence_cells": 4,
+   "figures": [
+    {
+     "literal": "2,550",
+     "span": [
+      28,
+      33
+     ],
+     "status": "ungrounded",
+     "value": 2550.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "2,550"
+   ]
+  },
+  "probe/B10-row-sum-total": {
+   "checked": 1,
+   "coincidence": 0.25,
+   "evidence_cells": 4,
+   "figures": [
+    {
+     "literal": "2,550",
+     "match": {
+      "error": 0.0,
+      "explanation": "q1..q2[North America] summed = 2,550",
+      "kind": "row_sum",
+      "value": 2550.0
+     },
+     "span": [
+      28,
+      33
+     ],
+     "status": "grounded",
+     "value": 2550.0
     }
    ],
    "ok": true,
