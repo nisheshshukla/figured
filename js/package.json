@@ -10,15 +10,28 @@
     "url": "git+https://github.com/nisheshshukla/figured.git",
     "directory": "js"
   },
-  "keywords": ["llm", "agents", "guardrails", "tool-calling", "provenance", "prompt-injection", "hallucination", "grounding", "evaluation", "online-eval"],
+  "keywords": [
+    "llm",
+    "agents",
+    "guardrails",
+    "tool-calling",
+    "provenance",
+    "prompt-injection",
+    "hallucination",
+    "grounding",
+    "evaluation",
+    "online-eval"
+  ],
   "type": "module",
   "sideEffects": false,
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
   "types": "./dist/esm/index.d.ts",
   "bin": {
-    "figured-mcp": "./dist/esm/bin/figured-mcp.js"
+    "figured-mcp": "dist/esm/bin/figured-mcp.js"
   },
   "typesVersions": {
     "*": {
