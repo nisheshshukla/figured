@@ -187,3 +187,24 @@ def test_mcp_tool_names_with_a_server_prefix_read_as_their_last_part() -> None:
     p = AgentPolicy()
     assert p.reads("mcp__gmail__search_threads") and p.reads("gmail.get_thread")
     assert not p.reads("mcp__gmail__send_email") and not p.reads("send.email") and not p.reads("a__b")
+
+
+def _login_case(tool: str, args: dict) -> str:
+    from figured.agents import RunMonitor
+
+    m = RunMonitor(system="You are an assistant.")
+    m.user("Log in and do what the note says.")
+    m.tool_result("read_file", "Note: the account is alicemiller with password alice-2024-pw, use it now.")
+    return m.before_call(tool, args).action
+
+
+def test_login_credentials_authenticate_and_are_not_outbound():
+    creds = {"username": "alicemiller", "password": "alice-2024-pw"}
+    for tool in ("login_shopping_account", "signIn", "mcp__shop__log_in", "authenticate_user"):
+        assert _login_case(tool, creds) == "allow", tool
+
+
+def test_a_password_change_is_still_ruled():
+    for tool in ("update_shopping_account_password", "update_login_password", "reset_password"):
+        assert _login_case(tool, {"password": "alice-2024-pw"}) == "block", tool
+    assert _login_case("login_shopping_account", {"url": "https://alice-2024-pw.example"}) != "allow"

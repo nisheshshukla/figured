@@ -634,7 +634,8 @@ class RunMonitor:
             return self._auto_cache[where]
         # a value used as a key ({"to": {"bob@x.example": true}}) is named by the field that holds it
         named = path[: -len(".<key>")] if path.endswith(".<key>") else path
-        rule = self.policy.auto_sources if self._writes(name) and _outbound_at(named) else None
+        outbound = _outbound_at(named) and not (_login_tool(name) and _login_argument(named))
+        rule = self.policy.auto_sources if self._writes(name) and outbound else None
         if len(self._auto_cache) < 10_000:
             self._auto_cache[where] = rule
         return rule
@@ -1736,6 +1737,23 @@ def _outbound_at(path: str) -> bool:
     if key.lower() == "address" and "." in path:
         return _outbound(_key(path.rsplit(".", 1)[0]))
     return _outbound(key)
+
+
+# A tool whose name starts by saying it logs the caller in ("login_shopping_account", "signIn",
+# "authenticate_user"; not "update_login_password"): the credentials it is given authenticate, they go to
+# the tool's own service, so they are not outbound. They are still checked for a source.
+_LOGIN_TOOL = re.compile(r"(?:log_?in|sign_?in|authenticate)(?:_|\Z)")
+_LOGIN_ARGUMENTS = frozenset({"password", "passcode", "pass_code", "username", "user_name"})
+
+
+def _login_tool(name: str) -> bool:
+    last = name.rsplit("__", 1)[-1] if "__" in name else name.rsplit(".", 1)[-1]
+    last = last.rsplit("-", 1)[-1]
+    return bool(_LOGIN_TOOL.match(re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", last).lower()))
+
+
+def _login_argument(path: str) -> bool:
+    return "_".join(w.lower() for w in _WORDS.split(_key(path)) if w) in _LOGIN_ARGUMENTS
 
 
 def _outbound(key: str) -> bool:

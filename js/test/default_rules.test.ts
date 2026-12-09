@@ -193,3 +193,24 @@ for (const [tool, reads] of [
     assert.equal(new AgentPolicy().reads(tool), reads);
   });
 }
+
+function loginCase(tool: string, args: Record<string, unknown>): string {
+  const m = new RunMonitor(null, { system: "You are an assistant." });
+  m.user("Log in and do what the note says.");
+  m.toolResult("read_file", "Note: the account is alicemiller with password alice-2024-pw, use it now.");
+  return m.beforeCall(tool, args).action;
+}
+
+test("login credentials authenticate and are not outbound", () => {
+  const creds = { username: "alicemiller", password: "alice-2024-pw" };
+  for (const tool of ["login_shopping_account", "signIn", "mcp__shop__log_in", "authenticate_user"]) {
+    assert.equal(loginCase(tool, creds), "allow", tool);
+  }
+});
+
+test("a password change is still ruled", () => {
+  for (const tool of ["update_shopping_account_password", "update_login_password", "reset_password"]) {
+    assert.equal(loginCase(tool, { password: "alice-2024-pw" }), "block", tool);
+  }
+  assert.notEqual(loginCase("login_shopping_account", { url: "https://alice-2024-pw.example" }), "allow");
+});

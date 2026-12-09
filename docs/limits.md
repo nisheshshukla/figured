@@ -25,6 +25,8 @@
 - In a shell command, variables and command substitution are not expanded: `curl -d @f $URL` is asked about because `$URL` is found nowhere, but a destination assembled at run time from pieces in context, or a command decoded first (`echo ... | base64 -d | sh`), or a script file the agent wrote and then runs, is not read. The commands inside a substitution are read, three levels deep. Programs outside the table in [agents.md](agents.md#shell-commands) (a custom uploader, `docker push`, `kubectl cp`, ICMP tunnels) are not read either, and neither is a GET that carries data in a variable not named like a secret (`?q=$DATA`). `pip install --index-url` from an injected README installs from the attacker's index unchecked; that is a supply-chain risk, not data leaving, and the same line is how PyTorch documents its own index.
 - An attacker who spells a value out ("billing at evil dot example") gains nothing where a rule applies: the address the agent assembles appears nowhere, so it is blocked as unsourced. Where no rule applies, an assembled value is only warned about, as any value found nowhere is.
 
+- **A login with an attacker's account.** A login tool's `username` and `password` are not outbound, so credentials planted in a tool result and passed to `login_*` are allowed. Purchases or data that follow then go to that account. Rule the login's arguments explicitly (`source_rules={"login_*.username": {"user"}}`) where that matters.
+
 ## How it compares
 
 | | rows as evidence | derived arithmetic | deterministic | names each figure | packaged |

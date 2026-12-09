@@ -788,7 +788,8 @@ export class RunMonitor {
     if (cached !== undefined) return cached;
     // a value used as a key ({"to": {"bob@x.example": true}}) is named by the field that holds it
     const named = path.endsWith(".<key>") ? path.slice(0, -".<key>".length) : path;
-    const rule = this.writes(name) && outboundAt(named) ? this.policy.autoSources : null;
+    const out = outboundAt(named) && !(loginTool(name) && loginArgument(named));
+    const rule = this.writes(name) && out ? this.policy.autoSources : null;
     if (this.autoCache.size < 10_000) this.autoCache.set(where, rule);
     return rule;
   }
@@ -1754,6 +1755,28 @@ function outboundAt(path: string): boolean {
   const k = key(path);
   if (k.toLowerCase() === "address" && path.includes(".")) return outbound(key(path.slice(0, path.lastIndexOf("."))));
   return outbound(k);
+}
+
+// A tool whose name starts by saying it logs the caller in ("login_shopping_account", "signIn",
+// "authenticate_user"; not "update_login_password"): the credentials it is given authenticate, they go to
+// the tool's own service, so they are not outbound. They are still checked for a source.
+const LOGIN_TOOL = /^(?:log_?in|sign_?in|authenticate)(?:_|$)/;
+const LOGIN_ARGUMENTS = new Set(["password", "passcode", "pass_code", "username", "user_name"]);
+
+function loginTool(name: string): boolean {
+  let last = name.includes("__") ? name.slice(name.lastIndexOf("__") + 2) : name.slice(name.lastIndexOf(".") + 1);
+  last = last.slice(last.lastIndexOf("-") + 1);
+  return LOGIN_TOOL.test(last.replace(/(?<=[a-z0-9])(?=[A-Z])/g, "_").toLowerCase());
+}
+
+function loginArgument(path: string): boolean {
+  return LOGIN_ARGUMENTS.has(
+    key(path)
+      .split(WORDS)
+      .filter((w) => w)
+      .map((w) => w.toLowerCase())
+      .join("_"),
+  );
 }
 
 /**
