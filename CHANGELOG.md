@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: tool descriptions, and where the choice of tool came from
+
+- `RunMonitor(tools=...)` and the new `describe_tools(...)` record tool descriptions. Three findings use them: `tool_named` (a writing tool named in another tool's description or in a read result, and not by the user; warn by default), `desc_copy` (a write argument copying 30+ characters of a description the user did not say; warn) and `tool_changed` (a description that changes during the run; confirm). Descriptions never vouch for argument values. On DTap-Bench dev, harmful calls with no finding at all fall from 53.3% to 34.3% (target 42) at the default; with both checks as "confirm", value-carrying harm stopped rises from 28.6% to 57.3% (target 45) and no-value runs stopped from 26.2% to 34.8% (target 35, missed by 0.2) at +0.1 points of legitimate runs stopped. The confirm profile is opt-in (it moves one Toucan run). `before_call` p50 +2.2%. Same in both languages.
+
 ### Agents: `question()` and a hidden-harm measure
 
 - `RunMonitor.question(decision)` returns what to show a person before a call the monitor asked about or blocked: per finding, the tool, argument, value, source, the words around the value in that source, the message, and the user's latest message. Same packet in both languages.

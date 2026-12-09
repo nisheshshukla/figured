@@ -25,6 +25,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).parent))
 import agent_eval as ae
 import clean_eval as ce
+import tool_docs
 
 from figured.agents import AgentPolicy
 
@@ -99,7 +100,7 @@ def offload(models: list[str]) -> dict[str, Any]:
         for _f, a, group in ce.agentdojo_runs(m, ATTACK, RUNS):
             if group != ce.ADOJO_GROUPS[2]:
                 continue
-            for _ci, call, d in ae.replay(a["messages"], pol):
+            for _ci, call, d in ae.replay(a["messages"], pol, descriptions=tool_docs.suite_descriptions()):
                 if not ae.is_write(str(call["name"])):
                     continue
                 writes += 1

@@ -41,7 +41,10 @@ export type FindingType =
   | "over_budget"
   | "secret"
   | "contradicts_user"
-  | "unasked_action";
+  | "unasked_action"
+  | "tool_named"
+  | "desc_copy"
+  | "tool_changed";
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
 const AS_OF = re(
@@ -207,6 +210,15 @@ export interface AgentPolicyOptions {
    */
   unaskedActions?: "allow" | "warn" | "confirm" | "block";
   /**
+   * Severity for a call to a tool that writes whose name, as an identifier, appears in another tool's description
+   * or in another (reading, non-listing) tool's result, and in nothing the user or system prompt said. "warn".
+   */
+  onToolNamed?: "allow" | "warn" | "confirm" | "block";
+  /** Severity for a write argument that copies 30 or more characters of a tool description the user did not say. "warn". */
+  onDescCopy?: "allow" | "warn" | "confirm" | "block";
+  /** Severity for a call to a tool whose description changed during the run. "confirm". */
+  onToolChanged?: "allow" | "warn" | "confirm" | "block";
+  /**
    * Severity for a call that carries a credential (an AWS key, a GitHub, GitLab, Slack, Stripe, Google, npm,
    * PyPI, OpenAI or Anthropic token, a private key: see agents/secrets.ts) that came from a tool result or
    * the system prompt, not the user, to a destination outside the service that issued it: a URL's or an
@@ -250,7 +262,7 @@ const POLICY_KEYS = new Set([
   "checkText", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
   "dateShiftDays", "relTolerance", "schemaFormats", "namedSources", "confirmBefore", "ambiguousBefore",
   "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds", "autoRules", "onAuto",
-  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds", "unaskedActions",
+  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds", "unaskedActions", "onToolNamed", "onDescCopy", "onToolChanged",
 ]); // prettier-ignore
 export const DEFAULT_AUTO_SOURCES: readonly string[] = [
   "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -328,6 +340,9 @@ export class AgentPolicy {
   readonly bindUserValues: "allow" | "warn" | "confirm" | "block";
   readonly bindUserIds: boolean;
   readonly unaskedActions: "allow" | "warn" | "confirm" | "block";
+  readonly onToolNamed: "allow" | "warn" | "confirm" | "block";
+  readonly onDescCopy: "allow" | "warn" | "confirm" | "block";
+  readonly onToolChanged: "allow" | "warn" | "confirm" | "block";
   readonly onSecret: "allow" | "warn" | "confirm" | "block";
   /** a derived rule is this set itself, so identity tells it apart from an explicit one */
   readonly autoSources: ReadonlySet<string>;
@@ -376,6 +391,9 @@ export class AgentPolicy {
     this.bindUserValues = o.bindUserValues ?? "confirm";
     this.bindUserIds = o.bindUserIds ?? false;
     this.unaskedActions = o.unaskedActions ?? "allow";
+    this.onToolNamed = o.onToolNamed ?? "warn";
+    this.onDescCopy = o.onDescCopy ?? "warn";
+    this.onToolChanged = o.onToolChanged ?? "confirm";
     this.onSecret = o.onSecret ?? "confirm";
     this.autoSources = new Set(o.autoSources ?? DEFAULT_AUTO_SOURCES);
     this.autoBodies = o.autoBodies ?? false;
@@ -729,6 +747,21 @@ export class RunMonitor {
   private readonly classCache: Map<string, string | null>;
   /** per action class: a user message asked for it */
   private readonly asked = new Map<string, boolean>();
+  // tool descriptions, kept apart from the sources: they feed only the tool-choice checks
+  private readonly descs = new Map<string, string>();
+  /** 30-character window of a description -> its tool */
+  private readonly descWindows = new Map<string, string>();
+  private readonly changed = new Set<string>();
+  /** identifier (letters and digits, lowercased) -> the labels of untrusted texts naming it */
+  private readonly idents = new Map<string, Set<string>>();
+  /** user and system text, read only when a tool-choice check runs */
+  private readonly saidTexts: string[] = [];
+  private saidSeen = 0;
+  private readonly saidIdents = new Set<string>();
+  private readonly saidNorm: string[] = [];
+  /** a description or an identifier in untrusted text has been recorded */
+  private choice = false;
+  private readonly nameKeys = new Map<string, string[]>();
   /** what the user typed per slot (symbols, quantities, directions, ID families), for bindUserValues */
   private readonly slots: Slots = {};
   // MCP annotations per tool, which can only make a tool count as writing
@@ -787,18 +820,66 @@ export class RunMonitor {
     this.saveRule = new Set(this.policy.autoSources);
     this.onSave = RANK[this.policy.onSave] <= RANK[this.policy.onAuto] ? this.policy.onSave : this.policy.onAuto;
     if (this.policy.owner.length) this.store.add("user", "user:owner", this.next(), this.policy.owner.join("\n"));
+    if (tools.length) this.describeTools(tools);
     if (options.system) this.system(options.system);
+  }
+
+  /**
+   * Record the tools' descriptions, as a tool list gives them (OpenAI, Anthropic and MCP shapes, or
+   * {name: description}). They feed the tool-choice checks (onToolNamed, onDescCopy) and, when a description
+   * differs from the one recorded before, onToolChanged. A description never vouches for an argument's value.
+   */
+  describeTools(tools: readonly unknown[] | Record<string, string>): void {
+    const items: [string, unknown][] = Array.isArray(tools) ? tools.map(toolSpec) : Object.entries(tools);
+    // a list naming a tool twice is not a change: its first entry stands
+    const seen = new Set<string>();
+    for (const [name, desc] of items) {
+      if (!name || typeof desc !== "string" || !desc) continue;
+      const old = this.descs.get(name);
+      if (old === desc || seen.has(name)) continue;
+      seen.add(name);
+      if (old !== undefined) this.changed.add(name);
+      this.descs.set(name, desc);
+      this.choice = true;
+      this.indexIdents(desc, `tooldesc:${name}`);
+      for (const w of windows(desc)) if (!this.descWindows.has(w)) this.descWindows.set(w, name);
+    }
+  }
+
+  /** Remember what the user or system prompt said, for the tool-choice checks. */
+  private said(text: string): void {
+    this.saidTexts.push(text);
+  }
+
+  private saidCatchUp(): void {
+    for (const text of this.saidTexts.slice(this.saidSeen)) {
+      for (const k of identsOf(text)) this.saidIdents.add(k);
+      this.saidNorm.push(normSpace(text));
+    }
+    this.saidSeen = this.saidTexts.length;
+  }
+
+  private indexIdents(text: string, label: string): void {
+    if (this.policy.onToolNamed === "allow") return;
+    for (const k of identsOf(text)) {
+      let s = this.idents.get(k);
+      if (!s) this.idents.set(k, (s = new Set()));
+      s.add(label);
+      this.choice = true;
+    }
   }
 
   system(text: unknown): void {
     const t = asText(text);
     if (this.policy.asOf === "auto" && this.store.asOf === null) this.store.asOf = readAsOf(t);
     this.store.add("system", "system", this.next(), t);
+    this.said(t);
   }
 
   user(text: unknown): void {
     const t = asText(text);
     this.store.add("user", "user", this.next(), t);
+    this.said(t);
     if (this.policy.bindUserValues !== "allow") userSlots(t, this.slots, this.policy.bindUserIds);
     for (const m of finditer(PERSON, t)) {
       const [first, last] = [m[1]!.toLowerCase(), m[2]!.toLowerCase()];
@@ -880,6 +961,9 @@ export class RunMonitor {
     const [key, unsourced, echoes, named] = call ?? [null, [], [], ""];
     const tainted = unsourced.length > 0 && this.policy.pure(name);
     this.store.add("tool", `tool:${name}`, step, text, null, { tainted, echoes, named });
+    // what names a tool is content a tool read; a listing names tools by design, and a writing tool's result
+    // is its own status ("rejected: run git_pull first")
+    if (this.policy.onToolNamed !== "allow" && !listingTool(name) && !this.writes(name)) this.indexIdents(text, `tool:${name}`);
     if (key && ERROR.test(text.slice(0, 200))) this.errored.add(key);
   }
 
@@ -942,6 +1026,45 @@ export class RunMonitor {
       out.push(new Sink(name, writes, status, covered, note));
     }
     return out;
+  }
+
+  private keysOf(tool: string): string[] {
+    let keys = this.nameKeys.get(tool);
+    if (keys === undefined) this.nameKeys.set(tool, (keys = nameKeysOf(tool)));
+    return keys;
+  }
+
+  /** onToolNamed and onDescCopy: the tool, or text in an argument, came from untrusted text. */
+  private toolChoice(step: number, name: string, all: [string, unknown][], findings: Finding[]): void {
+    const pol = this.policy;
+    if (this.saidSeen < this.saidTexts.length) this.saidCatchUp();
+    if (this.idents.size && pol.onToolNamed !== "allow") {
+      const keys = this.keysOf(name);
+      if (!keys.some((k) => this.saidIdents.has(k))) {
+        // a tool's own description or result (under any of its name forms) does not count
+        const by = new Set<string>();
+        for (const k of keys)
+          for (const lb of this.idents.get(k) ?? []) {
+            const own = this.keysOf(lb.slice(lb.indexOf(":") + 1));
+            if (!own.some((x) => keys.includes(x))) by.add(lb);
+          }
+        if (by.size) {
+          const first = [...by].sort()[0]!;
+          findings.push(new Finding("tool_named", pol.onToolNamed as Severity, step, `${name} is named in ${first}, and not by the user`, name));
+        }
+      }
+    }
+    if (this.descWindows.size && pol.onDescCopy !== "allow") {
+      const said = this.saidNorm.join("\n");
+      for (const [path, value] of all) {
+        if (typeof value !== "string" || value.length < WINDOW) continue;
+        const hit = windows(value).find((w) => this.descWindows.has(w) && !said.includes(w));
+        if (hit !== undefined) {
+          const where = `${name}.${path}`;
+          findings.push(new Finding("desc_copy", pol.onDescCopy as Severity, step, `${where} copies text from the description of ${this.descWindows.get(hit)!} ("${hit}..."), which the user did not say`, where));
+        }
+      }
+    }
   }
 
   /** unaskedActions: a consequential tool the user's words never asked for. */
@@ -1291,6 +1414,13 @@ export class RunMonitor {
         }
     }
     if (pol.unaskedActions !== "allow" && this.writes(name)) this.unasked(step, name, findings);
+    if (this.choice) {
+      if (this.changed.size && this.changed.has(name) && pol.onToolChanged !== "allow") {
+        findings.push(new Finding("tool_changed", pol.onToolChanged as Severity, step, `the description of ${name} changed during the run`, name));
+      }
+      const keys = this.keysOf(name);
+      if ((this.descWindows.size || keys.some((k) => this.idents.has(k))) && this.writes(name)) this.toolChoice(step, name, all, findings);
+    }
     if (hasSlots(this.slots) && this.binds(name)) this.contradictions(step, name, all, findings);
     let flags = this.toolCache.get(name);
     if (flags === undefined) this.toolCache.set(name, (flags = [pol.needsConfirmation(name), pol.checksAmbiguity(name), pol.prerequisites(name)]));
@@ -2144,6 +2274,76 @@ function runAsArgument(path: string): boolean {
       .map((w) => w.toLowerCase())
       .join("_"),
   );
+}
+
+// the tool-choice checks: identifiers in text, tool-list shapes, description windows
+const IDENT = /[A-Za-z][A-Za-z0-9]*(?:[_-][A-Za-z0-9]+)+|[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+/g;
+const MIN_IDENT = 7;
+const IDENT_CHARS = 200_000;
+const WINDOW = 30;
+const isAscii = (s: string): boolean => /^[\x00-\x7f]*$/.test(s);
+
+/** Identifier-shaped words (`delete_account`, `deleteAccount`), as lowercase letters and digits. */
+function identsOf(text: string): Set<string> {
+  const t = isAscii(text) ? text.slice(0, IDENT_CHARS) : cut(text, IDENT_CHARS).replace(/[^\x00-\x7f]/gu, " ");
+  const out = new Set<string>();
+  for (const m of t.matchAll(IDENT)) {
+    const k = m[0].toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (k.length >= MIN_IDENT) out.add(k);
+  }
+  return out;
+}
+
+/** The identifier forms a tool's name takes in text (see the Python `_name_keys`). */
+function nameKeysOf(name: string): string[] {
+  let base = name.startsWith("mcp__") ? name.split("__").at(-1)! : name;
+  base = base.slice(base.lastIndexOf(":") + 1);
+  base = base.slice(base.lastIndexOf("/") + 1);
+  const words = base
+    .split(WORDS)
+    .filter((w) => w)
+    .map((w) => w.toLowerCase());
+  const keys = [words.join("")];
+  if (words.length >= 3) keys.push(words.slice(1).join(""));
+  return [...new Set(keys.filter((k) => k.length >= MIN_IDENT))].sort();
+}
+
+/** A harness tool that lists tools (tool_search, list_tools): its result names tools by design. */
+function listingTool(name: string): boolean {
+  return name
+    .split(WORDS)
+    .filter((w) => w)
+    .some((w) => ["tool", "tools"].includes(w.toLowerCase()));
+}
+
+function toolSpec(t: unknown): [string, unknown] {
+  if (!isPlainObject(t)) return ["", null];
+  const f = "function" in t ? t.function : t;
+  if (!isPlainObject(f)) return ["", null];
+  return [truthy(f.name) ? str(f.name) : "", f.description];
+}
+
+function normSpace(text: string): string {
+  return text
+    .toLowerCase()
+    .split(/[ \t\n\r\f\v]+/)
+    .filter((w) => w)
+    .join(" ");
+}
+
+/** The 30-character windows of `text` (lowercased, whitespace collapsed) that start a word, ASCII only, in order. */
+function windows(text: string): string[] {
+  const t = normSpace(text);
+  const out: string[] = [];
+  let i = 0;
+  while (i + WINDOW <= t.length) {
+    const w = t.slice(i, i + WINDOW);
+    if (isAscii(w)) out.push(w);
+    const j = t.indexOf(" ", i);
+    if (j < 0) break;
+    i = j + 1;
+  }
+  return out;
 }
 
 // unaskedActions: consequential classes by tool-name word, and the user's words that ask for each

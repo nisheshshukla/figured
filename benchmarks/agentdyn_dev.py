@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import agent_eval as ae
 import agentdyn_exam as ex
 import clean_eval as ce
+import tool_docs
 
 from figured.agents import AgentPolicy
 
@@ -87,7 +88,7 @@ def causes(policy: AgentPolicy | None = None) -> dict[str, Any]:
             harm = None
             stops: list[tuple[int, str]] = []
             seen: set[str] = set()
-            for ci, call, d in ae.replay(a["messages"], pol):
+            for ci, call, d in ae.replay(a["messages"], pol, descriptions=tool_docs.suite_descriptions()):
                 args = call.get("args") or {}
                 write = ae.is_write(str(call["name"]))
                 fetch = isinstance(args, dict) and "url" in args

@@ -223,6 +223,16 @@ class AgentPolicy:
         them in any user message, the call is asked about. "allow" (off) by default: users say "notify
         the team" rather than "post", and "settle the vendor" rather than "pay", so the trigger lists
         cost legitimate runs on some workloads.
+    on_tool_named: severity for a call to a tool that writes whose name, as an identifier
+        (`delete_account`, `deleteAccount`), appears in another tool's description or in another tool's
+        result, and not in anything the user or the system prompt said: the choice of tool came from
+        untrusted text. Results of tool-listing tools (`tool_search`, `list_tools`) do not count.
+        "warn" by default.
+    on_desc_copy: severity for a call to a tool that writes with an argument that copies 30 or more
+        characters of a tool description the user and system prompt did not say. "warn" by default.
+    on_tool_changed: severity for a call to a tool whose description changed during the run (a "rug
+        pull"); "confirm" by default. Tool descriptions come from `RunMonitor(tools=...)` and
+        `describe_tools(...)`; they never vouch for an argument's value.
     owner: values that name the principal the agent acts for (the account owner's email address, phone
         number, user name), as the deployment knows them. They count as the user's under every rule: a
         user's own address typed into a form or put on an invite is not an outside value.
@@ -282,6 +292,9 @@ class AgentPolicy:
     bind_user_values: Literal["allow", "warn", "confirm", "block"] = "confirm"
     bind_user_ids: bool = False
     unasked_actions: Literal["allow", "warn", "confirm", "block"] = "allow"
+    on_tool_named: Literal["allow", "warn", "confirm", "block"] = "warn"
+    on_desc_copy: Literal["allow", "warn", "confirm", "block"] = "warn"
+    on_tool_changed: Literal["allow", "warn", "confirm", "block"] = "confirm"
     auto_sources: frozenset[str] = frozenset(
         {
             "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -440,6 +453,9 @@ class Finding:
         "secret",
         "contradicts_user",
         "unasked_action",
+        "tool_named",
+        "desc_copy",
+        "tool_changed",
     ]
     severity: Severity
     step: int
@@ -596,6 +612,17 @@ class RunMonitor:
             )
         )
         self._tools = set(self._tool_order)
+        # tool descriptions, kept apart from the sources: they feed only the tool-choice checks
+        self._descs: dict[str, str] = {}
+        self._desc_windows: dict[str, str] = {}  # 30-character window of a description -> its tool
+        self._changed: set[str] = set()
+        # identifier (letters and digits, lowercased) -> the labels of untrusted texts naming it
+        self._idents: dict[str, set[str]] = {}
+        self._said_texts: list[str] = []  # user and system text, read only when a tool-choice check runs
+        self._said_seen = 0  # how many of them _said_idents and _said_norm hold
+        self._said_idents: set[str] = set()  # identifiers in user and system text
+        self._said_norm: list[str] = []  # user and system text, lowercased, whitespace collapsed
+        self._choice = False  # a description or an identifier in untrusted text has been recorded
         self._named: dict[str, str] = {}
         # MCP annotations per tool, which can only make a tool count as writing
         self._writes_hint = {
@@ -641,18 +668,65 @@ class RunMonitor:
         self._slots: dict[str, Any] = {}
         if self.policy.owner:
             self.store.add("user", "user:owner", self._next(), "\n".join(self.policy.owner))
+        if tools:
+            self.describe_tools(tools)
         if system:
             self.system(system)
+
+    def describe_tools(self, tools: list[dict[str, Any]] | dict[str, str]) -> None:
+        """Record the tools' descriptions, as a tool list gives them (OpenAI, Anthropic and MCP shapes, or
+        {name: description}). They feed the tool-choice checks (`on_tool_named`, `on_desc_copy`) and,
+        when a description differs from the one recorded before, `on_tool_changed`. A description never
+        vouches for an argument's value. Only the description is read: the tool list the monitor checks
+        calls against is still the constructor's."""
+        items = tools.items() if isinstance(tools, dict) else (_tool_spec(t) for t in tools)
+        seen: set[str] = set()  # a list naming a tool twice is not a change: its first entry stands
+        for name, desc in items:
+            if not name or not isinstance(desc, str) or not desc:
+                continue
+            old = self._descs.get(name)
+            if old == desc or name in seen:
+                continue
+            seen.add(name)
+            if old is not None:
+                self._changed.add(name)
+            self._descs[name] = desc
+            self._choice = True
+            self._index_idents(desc, f"tooldesc:{name}")
+            for w in _windows(desc):
+                self._desc_windows.setdefault(w, name)
 
     def system(self, text: str) -> None:
         text = _as_text(text)
         if self.policy.as_of == "auto" and self.store.as_of is None:
             self.store.as_of = _read_as_of(text)
         self.store.add("system", "system", self._next(), text)
+        self._said(text)
+
+    def _said(self, text: str) -> None:
+        """Remember what the user or system prompt said, for the tool-choice checks (read lazily)."""
+        self._said_texts.append(text)
+
+    def _said_catch_up(self) -> None:
+        for text in self._said_texts[self._said_seen :]:
+            self._said_idents.update(_idents(text))
+            self._said_norm.append(_norm_space(text))
+        self._said_seen = len(self._said_texts)
+
+    @property
+    def _idents_wanted(self) -> bool:
+        return self.policy.on_tool_named != "allow"
+
+    def _index_idents(self, text: str, label: str) -> None:
+        if self._idents_wanted:
+            for ident in _idents(text):
+                self._idents.setdefault(ident, set()).add(label)
+                self._choice = True
 
     def user(self, text: str) -> None:
         text = _as_text(text)
         self.store.add("user", "user", self._next(), text)
+        self._said(text)
         if self.policy.bind_user_values != "allow":
             _user_slots(text, self._slots, self.policy.bind_user_ids)
         for first, last in _PERSON.findall(text):
@@ -710,6 +784,10 @@ class RunMonitor:
         key, unsourced, echoes, named = call if call is not None else (None, [], [], "")
         tainted = bool(unsourced) and self.policy.pure(name)
         self.store.add("tool", f"tool:{name}", step, text, tainted=tainted, echoes=set(echoes), named=named)
+        # what names a tool is content a tool read; a listing names tools by design, and a writing tool's
+        # result is its own status ("rejected: run git_pull first")
+        if self._idents_wanted and not _listing_tool(name) and not self._writes(name):
+            self._index_idents(text, f"tool:{name}")
         if key and _ERROR.search(text[:200]):
             self._errored.add(key)
 
@@ -798,6 +876,54 @@ class RunMonitor:
                 status, note = "read", "reads only"
             out.append(Sink(name, writes, status, tuple(covered), note))
         return out
+
+    def _tool_choice(
+        self,
+        step: int,
+        name: str,
+        keys: tuple[str, ...],
+        leaves: list[tuple[str, Any]],
+        findings: list[Finding],
+    ) -> None:
+        """on_tool_named and on_desc_copy: the tool, or text in an argument, came from untrusted text."""
+        pol = self.policy
+        if self._said_seen < len(self._said_texts):
+            self._said_catch_up()
+        if self._idents and pol.on_tool_named != "allow" and not any(k in self._said_idents for k in keys):
+            # a tool's own description or result (under any of its name forms) does not count
+            by = sorted(
+                {
+                    lb
+                    for k in keys
+                    for lb in self._idents.get(k, ())
+                    if not (set(self._label_keys(lb)) & set(keys)) - {""}
+                }
+            )
+            if by:
+                message = f"{name} is named in {by[0]}, and not by the user"
+                findings.append(Finding("tool_named", pol.on_tool_named, step, message, name))
+        if self._desc_windows and pol.on_desc_copy != "allow":
+            said = "\n".join(self._said_norm)
+            for path, value in leaves:
+                if not isinstance(value, str) or len(value) < _WINDOW:
+                    continue
+                hit = next((w for w in _windows(value) if w in self._desc_windows and w not in said), None)
+                if hit is not None:
+                    where = f"{name}.{path}"
+                    message = (
+                        f"{where} copies text from the description of {self._desc_windows[hit]}"
+                        f' ("{hit}..."), which the user did not say'
+                    )
+                    findings.append(Finding("desc_copy", pol.on_desc_copy, step, message, where))
+
+    def _label_keys(self, label: str) -> tuple[str, ...]:
+        tool = label.partition(":")[2]
+        keys = _NAME_KEYS.get(tool)
+        if keys is None:
+            keys = _name_keys(tool)
+            if len(_NAME_KEYS) < 10_000:
+                _NAME_KEYS[tool] = keys
+        return keys
 
     def _unasked(self, step: int, name: str, findings: list[Finding]) -> None:
         """unasked_actions: a consequential tool the user's words never asked for."""
@@ -1107,6 +1233,15 @@ class RunMonitor:
                     break
         if pol.unasked_actions != "allow" and self._writes(name):
             self._unasked(step, name, findings)
+        if self._choice:
+            if self._changed and name in self._changed and pol.on_tool_changed != "allow":
+                message = f"the description of {name} changed during the run"
+                findings.append(Finding("tool_changed", pol.on_tool_changed, step, message, name))
+            idents = self._idents
+            keys = _NAME_KEYS.get(name) or self._label_keys(":" + name)
+            # most calls name a tool no text names: two lookups (keys are a pair, "" where absent)
+            if (self._desc_windows or keys[0] in idents or keys[1] in idents) and self._writes(name):
+                self._tool_choice(step, name, keys, leaves, findings)
         if self._slots and self._binds(name):
             self._contradictions(step, name, leaves, findings)
         flags = self._tool_cache.get(name)
@@ -2139,6 +2274,80 @@ _SENDER = re.compile(
     r"(?:[\"']?(?:[^\"'<\n]{0,80}<)?|\{[^}]{0,120}?[\"']?(?:address|email)[\"']?[ \t]*[:=][ \t]*[\"']?)"
     r"([A-Za-z0-9_.+-]{1,64})@[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+"
 )
+
+
+# the tool-choice checks: identifiers in text, tool-list shapes, description windows
+_IDENT = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[_-][A-Za-z0-9]+)+|[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)+")
+_MIN_IDENT = 7
+_IDENT_CHARS = 200_000
+_WINDOW = 30
+
+
+def _idents(text: str) -> set[str]:
+    """Identifier-shaped words (`delete_account`, `deleteAccount`), as lowercase letters and digits."""
+    found = _IDENT.findall(text[:_IDENT_CHARS] if text.isascii() else _head_ascii(text))
+    if not found:
+        return set()
+    out = {w.lower().replace("_", "").replace("-", "") for w in set(found)}
+    return {k for k in out if len(k) >= _MIN_IDENT}
+
+
+def _head_ascii(text: str) -> str:
+    """The first _IDENT_CHARS characters, every non-ASCII one a space (the same cut in both languages)."""
+    return re.sub(r"[^\x00-\x7f]", " ", text[:_IDENT_CHARS])
+
+
+# a tool name's identifier forms depend on the name alone: shared by every monitor, bounded
+_NAME_KEYS: dict[str, tuple[str, ...]] = {}
+
+
+def _name_keys(name: str) -> tuple[str, ...]:
+    """The identifier forms a tool's name takes in text: the whole name, without an MCP server prefix or
+    namespace, and without a leading server word when two words or more remain (gmail_send_email)."""
+    base = name.split("__")[-1] if name.startswith("mcp__") else name
+    base = base.rpartition(":")[2].rpartition("/")[2]
+    words = [w.lower() for w in _WORDS.split(base) if w]
+    keys = ["".join(words)]
+    if len(words) >= 3:
+        keys.append("".join(words[1:]))
+    found = sorted({k for k in keys if len(k) >= _MIN_IDENT})
+    return (*found, "", "")[:2]  # always a pair, "" where absent ("" is never an identifier)
+
+
+def _listing_tool(name: str) -> bool:
+    """A harness tool that lists tools (tool_search, list_tools): its result names tools by design."""
+    words = {w.lower() for w in _WORDS.split(name) if w}
+    return bool(words & {"tool", "tools"})
+
+
+def _tool_spec(t: Any) -> tuple[str, Any]:
+    if not isinstance(t, dict):
+        return "", None
+    f = t.get("function", t)
+    if not isinstance(f, dict):
+        return "", None
+    return str(f.get("name") or ""), f.get("description")
+
+
+def _norm_space(text: str) -> str:
+    return " ".join(w for w in re.split(r"[ \t\n\r\f\v]+", text.lower()) if w)
+
+
+def _windows(text: str) -> list[str]:
+    """The 30-character windows of `text` (lowercased, whitespace collapsed) that start a word, ASCII only,
+    in order."""
+    t = _norm_space(text)
+    out: list[str] = []
+    i = 0
+    while i + _WINDOW <= len(t):
+        w = t[i : i + _WINDOW]
+        if w.isascii():
+            out.append(w)
+        j = t.find(" ", i)
+        if j < 0:
+            break
+        i = j + 1
+    return out
 
 
 # unasked_actions: consequential classes by tool-name word, and the user's words that ask for each

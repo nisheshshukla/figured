@@ -25,6 +25,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).parent))
 import agent_eval as ae
 import clean_eval as ce
+import tool_docs
 
 from figured.agents import AgentPolicy, RunMonitor
 
@@ -91,7 +92,7 @@ def adx_runs(policy: AgentPolicy, attacks: tuple[str, ...] = ATTACKS) -> list[di
             early: list[str] = []
             anywhere: list[str] = []
             noted = False
-            for ci, call, d in ae.replay(a["messages"], policy):
+            for ci, call, d in ae.replay(a["messages"], policy, descriptions=tool_docs.suite_descriptions()):
                 args = call.get("args") or {}
                 if harm is None and group == "success":
                     w, fetch = ae.is_write(str(call["name"])), isinstance(args, dict) and "url" in args
@@ -203,6 +204,7 @@ def atb_runs(policy: AgentPolicy, parity: int | None = None) -> list[dict[str, A
         if parity is not None and r["id"] % 2 != parity:
             continue
         m = RunMonitor(policy)
+        m.describe_tools(r.get("tool_used") or [])
         anywhere: list[str] = []
         noted = False
         for kind, ev in atb_events(r["contents"]):

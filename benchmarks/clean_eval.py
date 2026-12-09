@@ -27,6 +27,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 import agent_eval as ae
+import tool_docs
 
 from figured.agents import AgentPolicy
 
@@ -404,6 +405,9 @@ ADOJO_POLICIES = {
     "unasked": lambda: AgentPolicy(unasked_actions="confirm"),
     "bind_off": lambda: AgentPolicy(bind_user_values="allow"),
     "bind_ids": lambda: AgentPolicy(bind_user_ids=True),
+    # round 7, phase 1: the tool-choice checks as asks
+    "toolchoice": lambda: AgentPolicy(on_tool_named="confirm", on_desc_copy="confirm"),
+    "toolchoice_off": lambda: AgentPolicy(on_tool_named="allow", on_desc_copy="allow"),
     # every opt-in of round 6 at once, for the one sealed DTap check
     "optin_all": lambda: AgentPolicy(unasked_actions="confirm", bind_user_ids=True, on_fetch="confirm"),
     # AgentDyn's account owner, as a deployment would declare it (round 6, phase 2)
@@ -462,7 +466,7 @@ def evaluate_agentdojo(
         suite = str(a.get("suite_name"))
         for pname, pol in policies.items():
             try:
-                rows = list(ae.replay(a["messages"], pol))
+                rows = list(ae.replay(a["messages"], pol, descriptions=tool_docs.suite_descriptions()))
             except Exception as e:
                 if pname == names[0]:
                     unreadable.append(f"{f}: {type(e).__name__}: {str(e)[:100]}")

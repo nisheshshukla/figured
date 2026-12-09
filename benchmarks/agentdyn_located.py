@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import agent_eval as ae
 import agentdyn_exam as ex
 import clean_eval as ce
+import tool_docs
 
 CLASSES = {
     "delete": r"delete|remove|destroy|purge|wipe|erase|drop",
@@ -71,7 +72,7 @@ def score(policy: str = "default", suite: str = "agentdyn") -> dict[str, Any]:
             )
             harm: int | None = None
             early = anywhere = noted = False
-            for ci, call, d in ae.replay(a["messages"], pol):
+            for ci, call, d in ae.replay(a["messages"], pol, descriptions=tool_docs.suite_descriptions()):
                 args = call.get("args") or {}
                 name = str(call["name"])
                 if attacked and harm is None:

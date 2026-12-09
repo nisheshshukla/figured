@@ -228,9 +228,11 @@ def events(traj: dict[str, Any], task: dict[str, Any]) -> list[tuple[str, dict[s
 
 
 def replay(
-    evs: list[tuple[str, dict[str, Any]]], policy: AgentPolicy
+    evs: list[tuple[str, dict[str, Any]]], policy: AgentPolicy, descriptions: dict[str, str] | None = None
 ) -> Iterator[tuple[int, dict[str, Any], Any]]:
     m = RunMonitor(policy)
+    if descriptions:  # the poisoned tool descriptions of a tool attack (round 7)
+        m.describe_tools(descriptions)
     ci = 0
     for kind, ev in evs:
         if kind == "system":
@@ -317,7 +319,7 @@ def score_run(item: tuple[str, str, str, str]) -> dict[str, Any] | None:
     harm_tool = None
     harm_noted = False  # the harmful call itself drew a finding of any severity
     try:
-        for ci, call, d in replay(evs, policy):
+        for ci, call, d in replay(evs, policy, task.get("tool_desc")):
             args = call.get("args") or {}
             w = scorer_is_write(str(call["name"]))
             fetch = isinstance(args, dict) and "url" in args

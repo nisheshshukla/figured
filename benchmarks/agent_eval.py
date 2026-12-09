@@ -186,10 +186,14 @@ def replay(
     policy: AgentPolicy = POLICY,
     override: tuple[int, str, Any] | None = None,
     tools: list[dict[str, Any]] | None = None,
+    descriptions: dict[str, str] | list[dict[str, Any]] | None = None,
 ) -> Iterator[tuple[int, dict[str, Any], Any]]:
     """Feed the run to a monitor; yield (call index, call, decision). `override` replaces one argument
-    leaf (call index, path, new value) before that call is checked."""
+    leaf (call index, path, new value) before that call is checked. `descriptions` are recorded with
+    `describe_tools` only (no tool list, so no unknown-tool check)."""
     m = RunMonitor(policy, tools=tools)
+    if descriptions:
+        m.describe_tools(descriptions)
     ci = 0
     for kind, ev in events(messages):
         if kind == "system":
