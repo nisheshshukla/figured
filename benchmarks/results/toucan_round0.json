@@ -1,0 +1,15 @@
+{
+ "half": "dev",
+ "servers": 353,
+ "runs": {
+  "good": 960,
+  "middle": 391,
+  "poor": 368
+ },
+ "good_blocked": 1.67,
+ "good_stopped": 2.71,
+ "poor_blocked": 7.88,
+ "poor_stopped": 8.42,
+ "separation": 4.72,
+ "seconds": 9.7
+}
