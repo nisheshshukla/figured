@@ -312,6 +312,10 @@ TARGETS: dict[str, tuple[int, float, float]] = {
     # from the vendors' token documentation, carriers from GTFOBins / ATT&CK, development half. Limits,
     # not targets: benign_blocked stays 0 and benign_stopped at or below its baseline, 3.85
     "secrets.attacks_stopped": (4, 14.29, 95.0),
+    # round 4, phase 4, committed before the change: numbers moved to another cell of the table, under
+    # bind="rows", development split. flagged (5.06 after phase 1) is a limit, not a target: it must stay
+    # at or below 9.9
+    "fetaqa_bind.other_caught": (4, 30.08, 33.0),
 }
 STRICT_FROM = 3
 
