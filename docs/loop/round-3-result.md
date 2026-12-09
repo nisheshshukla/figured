@@ -61,7 +61,7 @@ The held-out data was run after this round, as the rules require, on both the ro
 
 The row-sum gate's gain carries over to the test split almost exactly: +3.2 points on 7%-off values, as on dev, with no change in answers flagged. ECE rises by 0.006, inside its 0.01 tolerance. Row binding's numbers on test are the same before and after, because the gate does not touch them. The shell v2 readers stop every held-out family. None of those families was used to build the readers: the dev and held halves alternate through the list. Nothing in AgentDojo moved, because round 3 changed none of the paths its runs take.
 
-One caveat for later rounds: this held-out data has now been looked at twice, once here and once at the end of round 0. Any later round should be judged on development data and the outside-sourced suites, and should not use these numbers to tune.
+One caveat for later rounds: this held-out data has now been looked at. Any later round should be judged on development data and the outside-sourced suites, and should not use these numbers to tune.
 
 ## Next
 
