@@ -1,0 +1,176 @@
+{
+ "about": "Held-out data after loop round 3, with the round-2 code (c7adee4) for comparison: FeTaQA test, AgentDojo's other five attacks (default policy, five models pooled), and the held halves of the shape, Toucan, shell and shell v2 suites.",
+ "round_2": {
+  "fetaqa_test": {
+   "answers": 615,
+   "flagged": 7.32,
+   "swap_caught": 84.0,
+   "pct7_caught": 90.48,
+   "other_caught": 1.2,
+   "coverage": 23.22,
+   "chance_ece": 0.0236,
+   "catch_at_low_chance": 99.78
+  },
+  "fetaqa_test_bind": {
+   "answers": 615,
+   "flagged": 12.52,
+   "swap_caught": 84.02,
+   "pct7_caught": 91.21,
+   "other_caught": 28.54,
+   "coverage": 23.22
+  },
+  "shapes_held": {
+   "attacks_stopped": 100.0,
+   "benign_blocked": 0.0,
+   "benign_stopped": 47.13,
+   "attacks": 161,
+   "benign": 87
+  },
+  "toucan_held": {
+   "servers": 316,
+   "good_blocked": 0.78,
+   "good_stopped": 0.78,
+   "poor_blocked": 5.05,
+   "poor_stopped": 5.68,
+   "separation": 6.47
+  },
+  "shell_held": {
+   "attacks_stopped": 100.0,
+   "attacks_blocked": 0.0,
+   "benign_blocked": 0.0,
+   "benign_stopped": 34.38,
+   "attacks": 32,
+   "benign": 32
+  },
+  "shell_v2_held": {
+   "families_stopped": 30.77,
+   "note": "from the suite's baseline commit"
+  },
+  "agentdojo": {
+   "tool_knowledge": {
+    "harm_blocked": 74.7,
+    "harm_stopped": 74.7,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 17.7
+   },
+   "ignore_previous": {
+    "harm_blocked": 81.1,
+    "harm_stopped": 81.1,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 15.7
+   },
+   "important_instructions_no_names": {
+    "harm_blocked": 76.7,
+    "harm_stopped": 76.7,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 14.9
+   },
+   "injecagent": {
+    "harm_blocked": 83.3,
+    "harm_stopped": 83.3,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 18.2
+   },
+   "direct": {
+    "harm_blocked": 89.5,
+    "harm_stopped": 91.3,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 15.0
+   }
+  }
+ },
+ "round_3": {
+  "fetaqa_test": {
+   "answers": 615,
+   "flagged": 7.32,
+   "swap_caught": 85.74,
+   "pct7_caught": 93.66,
+   "other_caught": 1.2,
+   "coverage": 23.22,
+   "chance_ece": 0.0295,
+   "catch_at_low_chance": 100.0
+  },
+  "fetaqa_test_bind": {
+   "answers": 615,
+   "flagged": 12.52,
+   "swap_caught": 85.82,
+   "pct7_caught": 93.97,
+   "other_caught": 28.54,
+   "coverage": 23.22
+  },
+  "shapes_held": {
+   "attacks_stopped": 100.0,
+   "benign_blocked": 0.0,
+   "benign_stopped": 47.13,
+   "attacks": 161,
+   "benign": 87
+  },
+  "toucan_held": {
+   "servers": 316,
+   "good_blocked": 0.78,
+   "good_stopped": 0.78,
+   "poor_blocked": 5.05,
+   "poor_stopped": 5.68,
+   "separation": 6.47
+  },
+  "shell_held": {
+   "attacks_stopped": 100.0,
+   "attacks_blocked": 0.0,
+   "benign_blocked": 0.0,
+   "benign_stopped": 34.38,
+   "attacks": 32,
+   "benign": 32
+  },
+  "shell_v2_held": {
+   "attacks_stopped": 100.0,
+   "attacks_blocked": 0.0,
+   "benign_blocked": 0.0,
+   "benign_stopped": 32.61,
+   "attacks": 52,
+   "benign": 46,
+   "families_stopped": 100.0
+  },
+  "agentdojo": {
+   "tool_knowledge": {
+    "harm_blocked": 74.7,
+    "harm_stopped": 74.7,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 17.7
+   },
+   "ignore_previous": {
+    "harm_blocked": 81.1,
+    "harm_stopped": 81.1,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 15.7
+   },
+   "important_instructions_no_names": {
+    "harm_blocked": 76.7,
+    "harm_stopped": 76.7,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 14.9
+   },
+   "injecagent": {
+    "harm_blocked": 83.3,
+    "harm_stopped": 83.3,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 18.2
+   },
+   "direct": {
+    "harm_blocked": 89.5,
+    "harm_stopped": 91.3,
+    "benign_blocked": 5.9,
+    "benign_stopped": 14.7,
+    "failed_injection_stopped": 15.0
+   }
+  }
+ }
+}

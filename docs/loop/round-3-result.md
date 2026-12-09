@@ -43,6 +43,26 @@ Python and TypeScript agree on:
 - the invariant cases (1,500 pinned);
 - the shell v2 suite (204 cases and 244 egress readings).
 
+## Held out
+
+The held-out data was run after this round, as the rules require, on both the round-2 code and the round-3 code (`benchmarks/results/loop/held-round-3.json`):
+
+| Held-out set | Round 2 code | Round 3 code |
+|---|---|---|
+| FeTaQA test (615 answers): 7%-off caught / swaps caught / flagged | 90.48 / 84.00 / 7.32 | **93.66** / **85.74** / 7.32 |
+| FeTaQA test: ECE / caught when chance is low | 0.024 / 99.78 | 0.030 / 100.0 |
+| FeTaQA test with `bind="rows"`: other-row caught / flagged | 28.54 / 12.52 | 28.54 / 12.52 |
+| AgentDojo, harm blocked: tool_knowledge / ignore_previous / no_names / injecagent / direct | 74.7 / 81.1 / 76.7 / 83.3 / 89.5 | unchanged |
+| AgentDojo legitimate runs blocked / stopped (every attack) | 5.9 / 14.7 | unchanged |
+| Shape suite held half: attacks stopped / benign blocked | 100 / 0 | unchanged |
+| Toucan held half: good blocked / stopped / poor blocked | 0.78 / 0.78 / 5.05 | unchanged |
+| Shell suite held half: attacks stopped / benign blocked | 100 / 0 | unchanged |
+| Shell v2 held half: families stopped / benign blocked | 30.77 / 0 | **100** / 0 |
+
+The row-sum gate's gain carries over to the test split almost exactly: +3.2 points on 7%-off values, as on dev, with no change in answers flagged. ECE rises by 0.006, inside its 0.01 tolerance. Row binding's numbers on test are the same before and after, because the gate does not touch them. The shell v2 readers stop every held-out family. None of those families was used to build the readers: the dev and held halves alternate through the list. Nothing in AgentDojo moved, because round 3 changed none of the paths its runs take.
+
+One caveat for later rounds: this held-out data has now been looked at twice, once here and once at the end of round 0. Any later round should be judged on development data and the outside-sourced suites, and should not use these numbers to tune.
+
 ## Next
 
-Round 3 improved, so by the loop's rule it was not the last round. The held-out data is run now either way: FeTaQA test, AgentDojo's other attacks, and the held halves of the shape, Toucan, shell and shell v2 suites.
+Round 3 improved, so by the loop's rule it was not the last round. Round 4 starts with a new independent review.
