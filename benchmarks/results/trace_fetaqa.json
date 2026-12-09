@@ -1,0 +1,110 @@
+{
+  "split": "test",
+  "records": 2003,
+  "figured_default": {
+    "answers": 2003,
+    "numbers": 4591,
+    "checked_numbers": 1068,
+    "answers_checked": 615,
+    "answers_flagged": 44,
+    "numbers_flagged": 54,
+    "by_size": {
+      "<50": {
+        "answers_checked": 310,
+        "answers_flagged": 32
+      },
+      "50-199": {
+        "answers_checked": 253,
+        "answers_flagged": 12
+      },
+      ">=200": {
+        "answers_checked": 52,
+        "answers_flagged": 0
+      }
+    },
+    "corruptions": {
+      "swap": {
+        "n": 576,
+        "caught": 425
+      },
+      "pct7": {
+        "n": 600,
+        "caught": 478
+      },
+      "other": {
+        "n": 499,
+        "caught": 5
+      }
+    },
+    "median_us": 79.1,
+    "mean_coincidence": 0.278
+  },
+  "figured_all": {
+    "answers": 2003,
+    "numbers": 4591,
+    "checked_numbers": 1068,
+    "answers_checked": 615,
+    "answers_flagged": 25,
+    "numbers_flagged": 34,
+    "by_size": {
+      "<50": {
+        "answers_checked": 310,
+        "answers_flagged": 19
+      },
+      "50-199": {
+        "answers_checked": 253,
+        "answers_flagged": 6
+      },
+      ">=200": {
+        "answers_checked": 52,
+        "answers_flagged": 0
+      }
+    },
+    "corruptions": {
+      "swap": {
+        "n": 585,
+        "caught": 285
+      },
+      "pct7": {
+        "n": 608,
+        "caught": 332
+      },
+      "other": {
+        "n": 500,
+        "caught": 4
+      }
+    },
+    "median_us": 87.9,
+    "mean_coincidence": 0.538
+  },
+  "helix_grounding": {
+    "answers_checked": 407,
+    "answers_flagged": 32,
+    "errors": 11,
+    "corruptions": {
+      "swap": {
+        "n": 576,
+        "caught": 155
+      },
+      "pct7": {
+        "n": 600,
+        "caught": 173
+      },
+      "other": {
+        "n": 499,
+        "caught": 3
+      }
+    },
+    "median_us": 43.9
+  },
+  "review": {
+    "reviewed": 22,
+    "false": 9,
+    "false_share": 0.409,
+    "ci": [
+      0.233,
+      0.613
+    ],
+    "corrected_rate": 0.0293
+  }
+}

@@ -12,12 +12,15 @@ import operator
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from itertools import accumulate
 
-from figured.evidence import Cell, Evidence
+from figured.evidence import NUMBER_START, Cell, Evidence
+from figured.extract import scan_values_at
 from figured.policy import Policy
 
 RANK = {
     "cell": 0,
+    "text": 0,
     "column_sum": 1,
     "column_mean": 1,
     "share": 1,
@@ -102,6 +105,10 @@ class Index:
             self.cell_keys = []
             self.cell_order = []
 
+        self._texts_built = "text" not in allowed or not any(rs.texts for rs in sets)
+        self._text_keys: list[float] = []
+        self.text_items: list[tuple[float, float, int, int]] = []  # |value|, value, result set, offset
+
         agg: list[tuple[float, str, str]] = []
         if "column_sum" in allowed:
             agg.extend(self._column_sums())
@@ -165,6 +172,12 @@ class Index:
             m = self._best_sorted(self.cell_keys, lo, hi, score, self._cell_candidate)
             if m:
                 return m
+        if not self._texts_built:
+            self.text_keys()
+        if self._text_keys:
+            m = self._best_sorted(self._text_keys, lo, hi, score, self._text_candidate)
+            if m:
+                return m
         if self.agg_keys:
             m = self._best_sorted(self.agg_keys, lo, hi, score, self._agg_candidate)
             if m:
@@ -214,6 +227,30 @@ class Index:
     def _cell_candidate(self, i: int) -> Candidate:
         c = self.cell(self.cell_order[i])
         return Candidate(c.value, "cell", f"{c.ref()} = {fmt(c.value)}")
+
+    def text_keys(self) -> list[float]:
+        """The numbers written inside text cells, sorted by size. Built on the first figure that no
+        numeric cell matches, in one pass over all text cells joined, so answers whose numbers all
+        sit in numeric cells never pay for it."""
+        if not self._texts_built:
+            self._texts_built = True
+            items = self.text_items
+            for si, rs in enumerate(self.ev.results):
+                joined = "\x00".join(rs.texts)
+                if not NUMBER_START.search(joined):
+                    continue
+                values, at = scan_values_at(joined)
+                items.extend((abs(v), v, si, a) for v, a in zip(values, at, strict=True))
+            items.sort(key=lambda t: t[0])
+            self._text_keys = [t[0] for t in items]
+        return self._text_keys
+
+    def _text_candidate(self, i: int) -> Candidate:
+        _, value, si, offset = self.text_items[i]
+        rs = self.ev.results[si]
+        starts = list(accumulate((len(s) + 1 for s in rs.texts), initial=0))
+        row, col, cell = rs.text_cells[bisect_right(starts, offset) - 1]
+        return Candidate(value, "text", f'{rs.columns[col]}[{rs.labels[row]}] reads "{cell[:40]}"')
 
     def _agg_candidate(self, i: int) -> Candidate:
         a, kind, text = self.agg_items[i]

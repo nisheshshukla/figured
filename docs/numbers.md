@@ -5,11 +5,12 @@
 
 Every substantive number in the text must be within a tolerance (default 1.5 percent) of something the rows could legitimately produce:
 
-Default derivations are cells, column sums and means, a cell's share of its column total (for percentages), and adjacent-cell row sums. The pairwise kinds below need `derivations="all"`.
+Default derivations are cells, numbers written inside text cells, column sums and means, a cell's share of its column total (for percentages), and adjacent-cell row sums. The pairwise kinds below need `derivations="all"`.
 
 | Derivation | Example | Explanation you get back |
 |---|---|---|
 | cell | "$4,820,000 in revenue" | `revenue[North America] = 4,820,000` |
+| text | "fourth in the 110m hurdles" | `event[2008] reads "110 m hurdles (99 cm)"` |
 | column sum | "combined, $9.9M" | `sum of revenue over 3 rows = 9,900,000` |
 | adjacent-cell sum | "the first three quarters total 1,200" | `q1..q3[Widgets] summed = 1,200` |
 | sum | "North America and Europe together, $7.97M" | `revenue[North America] + revenue[Europe] = 4,820,000 + 3,150,000 = 7,970,000` |
@@ -18,7 +19,9 @@ Default derivations are cells, column sums and means, a cell's share of its colu
 | percent | "Europe is 65% of North America" | `revenue[Europe] ÷ revenue[North America] = 65.35%` |
 | percent change | "grew 53%" | `(revenue[North America] − revenue[Europe]) ÷ revenue[Europe] = 53.02%` |
 
-With `derivations="all"`, sums, differences, ratios, and percentages are searched within a row and across rows. A stated range such as "between $9 and $10 million" is grounded when a candidate lies inside it. Plain numbers at or below 100 and bare four-digit years are ignored by default, because "top 5 regions in 2024" is not a claim about the data; a figure with a currency symbol or a percent sign is always checked.
+With `derivations="all"`, sums, differences, ratios, and percentages are searched within a row and across rows. A stated range such as "between $9 and $10 million" is grounded when a candidate lies inside it. Plain numbers at or below 100 and bare four-digit years are ignored by default, because "top 5 regions in 2024" is not a claim about the data; a figure with a currency symbol or a percent sign is always checked. Years from 1900 to 2100 are skipped anywhere; earlier ones only after a month ("July 4, 1861") or "in", "born", "since", "from" or "until", since "the 1500 m" is not a year.
+
+A number written inside a text cell ("110 m hurdles", "966 days", "3 / 111") can ground the same number in the answer, but never feeds a sum, mean or ratio: text cells hold names and units as often as quantities. Leave `"text"` out of `derivations` to turn it off. A lowercase "m", "mm", "b" or "t" after a number is a unit ("100 m", "155 mm") unless a currency sign comes first ("$4m"); capitals ("50M units") are always a scale.
 
 Two rules keep the search honest. A figure written as a percentage is searched as `a ÷ b × 100`, and a plain figure as `a ÷ b`, never both, so "150" cannot pass by coincidentally matching a 150% share. And the pairwise and adjacent-cell derivations cover the first `max_rows` rows (12 by default), which is the part of a result a model has usually read; cells and column sums cover every row. Raise `max_rows` if your prompt includes more.
 
@@ -59,10 +62,10 @@ trace(answer, rows, ignore_below=0, ignore_years=False)
 | `rel_tolerance` | 0.015 | relative error allowed, covers rounding to three significant figures |
 | `abs_tolerance` | 0 | absolute error allowed in addition |
 | `ignore_below` | 100 | plain figures at or below this are counts of things, not claims; currency and percent figures are always checked |
-| `ignore_years` | True | bare four-digit integers in `year_range` are skipped |
+| `ignore_years` | True | bare four-digit integers in `year_range` are skipped, and earlier ones after a month or "in", "born", "since", "from", "until" |
 | `unmatched_percent` | "flag" | "pass" lets a percentage that matches nothing through, for answers quoting shares of totals outside the rows |
 | `max_rows`, `max_cells` | 12, 40 | how much of the result feeds the pairwise and adjacent-sum search |
-| `derivations` | cell, column_sum, column_mean, share, row_sum | which candidate kinds are generated; `"all"` adds difference, sum, ratio, percent, percent_change |
+| `derivations` | cell, text, column_sum, column_mean, share, row_sum | which candidate kinds are generated; `"all"` adds difference, sum, ratio, percent, percent_change |
 | `parse_strings` | True | coerce numeric strings in the rows |
 
 ## Speed

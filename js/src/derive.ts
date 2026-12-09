@@ -4,12 +4,14 @@
  * changes are found per figure by solving for the partner cell and bisecting for it.
  */
 
-import type { Cell, Evidence } from "./evidence.ts";
+import { NUMBER_START, type Cell, type Evidence } from "./evidence.ts";
 import type { Policy } from "./policy.ts";
+import { scanValuesAt } from "./extract.ts";
 import { bisectLeft, bisectRight, general, fixed, intCommas } from "./py.ts";
 
 export const RANK: Readonly<Record<string, number>> = {
   cell: 0,
+  text: 0,
   column_sum: 1,
   column_mean: 1,
   share: 1,
@@ -80,6 +82,10 @@ export class Index {
   readonly aggKeys: number[];
   readonly aggItems: Agg[];
   private sharesBuilt: boolean;
+  private textsBuilt: boolean;
+  private textKeyList: number[] = [];
+  /** |value|, value, result set, offset in the joined text */
+  readonly textItems: [number, number, number, number][] = [];
   shareKeys: number[] = [];
   shareItems: [number, number, number, number][] = [];
   private rowSums: [number, number, number, number, number][] | null = null;
@@ -108,6 +114,7 @@ export class Index {
       this.cellKeys = [];
       this.cellOrder = [];
     }
+    this.textsBuilt = !allowed.has("text") || !sets.some((rs) => rs.texts.length > 0);
     const agg: Agg[] = [];
     if (allowed.has("column_sum")) agg.push(...this.columnSums());
     if (allowed.has("column_mean")) agg.push(...this.columnMeans());
@@ -167,6 +174,9 @@ export class Index {
     let m: Match | null;
     if (this.cellKeys.length && (m = bestSorted(this.cellKeys, lo, hi, score, (i) => this.cellCandidate(i))))
       return m;
+    if (!this.textsBuilt) this.textKeys();
+    if (this.textKeyList.length && (m = bestSorted(this.textKeyList, lo, hi, score, (i) => this.textCandidate(i))))
+      return m;
     if (this.aggKeys.length && (m = bestSorted(this.aggKeys, lo, hi, score, (i) => this.aggCandidate(i))))
       return m;
     if (isPercent && this.shareIndex().length) {
@@ -189,6 +199,40 @@ export class Index {
   private cellCandidate(i: number): Candidate {
     const c = this.cell(this.cellOrder[i]!);
     return new Candidate(c.value, "cell", `${c.ref()} = ${fmt(c.value)}`);
+  }
+
+  /**
+   * The numbers written inside text cells, sorted by size. Built on the first figure that no numeric
+   * cell matches, in one pass over all text cells joined, so answers whose numbers all sit in numeric
+   * cells never pay for it.
+   */
+  textKeys(): number[] {
+    if (!this.textsBuilt) {
+      this.textsBuilt = true;
+      const items = this.textItems;
+      this.ev.results.forEach((rs, si) => {
+        const joined = rs.texts.join("\x00");
+        if (!NUMBER_START.test(joined)) return;
+        const [values, at] = scanValuesAt(joined);
+        values.forEach((v, j) => items.push([Math.abs(v), v, si, at[j]!]));
+      });
+      items.sort((a, b) => a[0] - b[0]);
+      this.textKeyList = items.map((t) => t[0]);
+    }
+    return this.textKeyList;
+  }
+
+  private textCandidate(i: number): Candidate {
+    const [, value, si, offset] = this.textItems[i]!;
+    const rs = this.ev.results[si]!;
+    const starts: number[] = [];
+    let pos = 0;
+    for (const s of rs.texts) {
+      starts.push(pos);
+      pos += s.length + 1;
+    }
+    const [row, col, cell] = rs.textCells[bisectRight(starts, offset) - 1]!;
+    return new Candidate(value, "text", `${rs.columns[col]}[${rs.labels[row]}] reads "${cell.slice(0, 40)}"`);
   }
 
   private aggCandidate(i: number): Candidate {

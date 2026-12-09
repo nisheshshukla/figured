@@ -1,36 +1,26 @@
 {
  "split": "dev",
- "sample": "40 flagged answers, default policy, seed 7",
+ "sample": "every flagged answer, default policy, after the text-cell, scale and year fixes",
  "reviewed": [
   {
-   "id": 537,
+   "id": 407,
    "verdict": "false",
-   "cause": "number inside a text cell"
+   "cause": "difference of two cells (pairwise arithmetic is opt-in)"
   },
   {
-   "id": 1450,
+   "id": 626,
    "verdict": "false",
-   "cause": "percent cell written with a space (85.01 %)"
+   "cause": "number in the first row, which the benchmark reads as the header"
   },
   {
-   "id": 1478,
-   "verdict": "false",
-   "cause": "number inside a text cell"
+   "id": 829,
+   "verdict": "right",
+   "cause": "convoy number from the page title"
   },
   {
-   "id": 1513,
-   "verdict": "false",
-   "cause": "year before 1900 in a date"
-  },
-  {
-   "id": 1552,
-   "verdict": "false",
-   "cause": "year before 1900 in a date"
-  },
-  {
-   "id": 1614,
-   "verdict": "false",
-   "cause": "number inside a text cell"
+   "id": 1299,
+   "verdict": "right",
+   "cause": "flight number from the page title"
   },
   {
    "id": 1791,
@@ -38,14 +28,9 @@
    "cause": "year from the page title"
   },
   {
-   "id": 1946,
-   "verdict": "false",
-   "cause": "number inside a text cell"
-  },
-  {
-   "id": 2280,
-   "verdict": "false",
-   "cause": "number inside a text cell"
+   "id": 2069,
+   "verdict": "right",
+   "cause": "year from the page title"
   },
   {
    "id": 2288,
@@ -53,19 +38,14 @@
    "cause": "sum of the rows matching a condition"
   },
   {
-   "id": 2576,
+   "id": 7836,
    "verdict": "false",
-   "cause": "number inside a text cell"
+   "cause": "sum of the numbers written in one text cell"
   },
   {
-   "id": 2579,
-   "verdict": "false",
-   "cause": "number inside a text cell"
-  },
-  {
-   "id": 7708,
-   "verdict": "false",
-   "cause": "number inside a text cell"
+   "id": 7903,
+   "verdict": "right",
+   "cause": "submarine number from the page title"
   },
   {
    "id": 8061,
@@ -73,9 +53,9 @@
    "cause": "submarine number from the page title"
   },
   {
-   "id": 8149,
-   "verdict": "false",
-   "cause": "number inside a text cell"
+   "id": 8190,
+   "verdict": "right",
+   "cause": "event distance from the page title"
   },
   {
    "id": 8194,
@@ -83,14 +63,9 @@
    "cause": "sum of the rows matching a condition"
   },
   {
-   "id": 8588,
-   "verdict": "false",
-   "cause": "number inside a text cell"
-  },
-  {
-   "id": 9105,
-   "verdict": "false",
-   "cause": "number inside a text cell"
+   "id": 8377,
+   "verdict": "right",
+   "cause": "event distance from the page title"
   },
   {
    "id": 9110,
@@ -98,109 +73,249 @@
    "cause": "submarine number from the page title"
   },
   {
-   "id": 9928,
-   "verdict": "false",
-   "cause": "number inside a text cell"
-  },
-  {
-   "id": 10010,
-   "verdict": "false",
-   "cause": "number inside a text cell"
-  },
-  {
-   "id": 10232,
-   "verdict": "false",
-   "cause": "number inside a text cell"
-  },
-  {
-   "id": 10727,
-   "verdict": "false",
-   "cause": "number inside a text cell"
-  },
-  {
-   "id": 11350,
-   "verdict": "false",
-   "cause": "number inside a text cell"
-  },
-  {
-   "id": 11399,
-   "verdict": "false",
-   "cause": "number inside a text cell"
-  },
-  {
-   "id": 12054,
+   "id": 9289,
    "verdict": "right",
-   "cause": "birth year from the page title"
+   "cause": "event distance from the page title"
   },
   {
-   "id": 12104,
-   "verdict": "false",
-   "cause": "number inside a text cell"
+   "id": 11316,
+   "verdict": "right",
+   "cause": "event distance from the page title"
   },
   {
-   "id": 12424,
-   "verdict": "false",
-   "cause": "number inside a text cell"
+   "id": 11690,
+   "verdict": "right",
+   "cause": "event distance from the page title"
   },
   {
-   "id": 13087,
+   "id": 11729,
    "verdict": "false",
-   "cause": "number inside a text cell"
+   "cause": "number glued to letters in a cell (Cessna 185D)"
   },
   {
-   "id": 14142,
+   "id": 12225,
    "verdict": "false",
-   "cause": "number inside a text cell"
+   "cause": "number in the first row, which the benchmark reads as the header"
   },
   {
-   "id": 14320,
-   "verdict": "false",
-   "cause": "number inside a text cell"
+   "id": 14736,
+   "verdict": "right",
+   "cause": "aircraft model from the page title"
   },
   {
-   "id": 14334,
+   "id": 17366,
    "verdict": "false",
-   "cause": "number inside a text cell"
+   "cause": "number glued to letters in a cell (270Ds)"
   },
   {
-   "id": 14504,
+   "id": 21101,
    "verdict": "false",
-   "cause": "number inside a text cell"
-  },
-  {
-   "id": 15588,
-   "verdict": "false",
-   "cause": "year before 1900 in a date"
-  },
-  {
-   "id": 17623,
-   "verdict": "false",
-   "cause": "number inside a text cell"
-  },
-  {
-   "id": 20902,
-   "verdict": "false",
-   "cause": "number inside a text cell"
-  },
-  {
-   "id": 21084,
-   "verdict": "false",
-   "cause": "number inside a text cell"
-  },
-  {
-   "id": 21290,
-   "verdict": "false",
-   "cause": "number inside a text cell"
-  },
-  {
-   "id": 21355,
-   "verdict": "false",
-   "cause": "number inside a text cell"
-  },
-  {
-   "id": 21689,
-   "verdict": "false",
-   "cause": "number inside a text cell"
+   "cause": "number glued to letters in a cell (720x576)"
   }
- ]
+ ],
+ "previous": {
+  "sample": "40 flagged answers, default policy, seed 7, figured 0.5.0",
+  "reviewed": [
+   {
+    "id": 537,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 1450,
+    "verdict": "false",
+    "cause": "percent cell written with a space (85.01 %)"
+   },
+   {
+    "id": 1478,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 1513,
+    "verdict": "false",
+    "cause": "year before 1900 in a date"
+   },
+   {
+    "id": 1552,
+    "verdict": "false",
+    "cause": "year before 1900 in a date"
+   },
+   {
+    "id": 1614,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 1791,
+    "verdict": "right",
+    "cause": "year from the page title"
+   },
+   {
+    "id": 1946,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 2280,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 2288,
+    "verdict": "false",
+    "cause": "sum of the rows matching a condition"
+   },
+   {
+    "id": 2576,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 2579,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 7708,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 8061,
+    "verdict": "right",
+    "cause": "submarine number from the page title"
+   },
+   {
+    "id": 8149,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 8194,
+    "verdict": "false",
+    "cause": "sum of the rows matching a condition"
+   },
+   {
+    "id": 8588,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 9105,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 9110,
+    "verdict": "right",
+    "cause": "submarine number from the page title"
+   },
+   {
+    "id": 9928,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 10010,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 10232,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 10727,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 11350,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 11399,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 12054,
+    "verdict": "right",
+    "cause": "birth year from the page title"
+   },
+   {
+    "id": 12104,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 12424,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 13087,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 14142,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 14320,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 14334,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 14504,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 15588,
+    "verdict": "false",
+    "cause": "year before 1900 in a date"
+   },
+   {
+    "id": 17623,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 20902,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 21084,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 21290,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 21355,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   },
+   {
+    "id": 21689,
+    "verdict": "false",
+    "cause": "number inside a text cell"
+   }
+  ]
+ }
 }

@@ -49,7 +49,9 @@ const PHRASE_SKIP = new Set([
   "court", "ct", "place", "pl", "way", "suite", "ste", "apartment", "apt", "unit", "floor", "fl",
   "building", "bldg", "north", "south", "east", "west", "the", "and",
 ]); // prettier-ignore
-const PAIR_DERIVATIONS = DERIVATIONS.filter((d) => !["cell", "column_sum", "column_mean", "share", "row_sum"].includes(d));
+const PAIR_DERIVATIONS = DERIVATIONS.filter(
+  (d) => !["cell", "text", "column_sum", "column_mean", "share", "row_sum"].includes(d),
+);
 const BUCKET = Math.log1p(0.001);
 export const STRICT_TOLERANCE = 0.001;
 export const STRICT_ABS = 0.005;

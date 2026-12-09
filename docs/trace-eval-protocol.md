@@ -62,3 +62,7 @@ Details settled while building the script on dev, before the first test run:
 - The corrected test rate is the test flag rate times the share of false flags in the dev review.
 - "Another number from the table" uses only whole-number cells above 100, so that the replacement is not skipped as small.
 - helix-grounding catches a replacement when one of the claims it reports ungrounded contains the replaced digits.
+
+After the 0.5.0 test run:
+
+- The fixes for text cells, scale letters, early years and spaced percents were made looking at dev only, then the test split was run once more for the next version. The 0.5.0 review no longer applied (trace stopped flagging most of the answers it covered), so every flagged dev answer, 22, was reviewed again; the earlier review is kept in the same file.

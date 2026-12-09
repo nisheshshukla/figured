@@ -64,7 +64,7 @@ _PHRASE_SKIP = frozenset(
         "building", "bldg", "north", "south", "east", "west", "the", "and",
     }
 )  # fmt: skip
-_PAIR_DERIVATIONS = frozenset(DERIVATIONS) - {"cell", "column_sum", "column_mean", "share", "row_sum"}
+_PAIR_DERIVATIONS = frozenset(DERIVATIONS) - {"cell", "text", "column_sum", "column_mean", "share", "row_sum"}
 _BUCKET = math.log1p(0.001)
 STRICT_TOLERANCE = 0.001
 STRICT_ABS = 0.005

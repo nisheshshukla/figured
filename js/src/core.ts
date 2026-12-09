@@ -2,7 +2,7 @@
 
 import { Index } from "./derive.ts";
 import { buildEvidence } from "./evidence.ts";
-import { extractNumbers, type Figure } from "./extract.ts";
+import { dated, extractNumbers, type Figure } from "./extract.ts";
 import { Policy, type PolicyOptions } from "./policy.ts";
 import { decodeBytes, isBytes, str } from "./py.ts";
 import { Report, Result } from "./report.ts";
@@ -24,22 +24,22 @@ export function trace(text: unknown, rows?: unknown, options: TraceOptions = {})
   const { results, policy, ...overrides } = options;
   const pol = (policy ?? new Policy()).withOverrides(overrides);
   const body = typeof text === "string" ? text : isBytes(text) ? decodeBytes(text) : text == null ? "" : str(text);
-  const ev = buildEvidence(rows, results, pol.parseStrings);
+  const ev = buildEvidence(rows, results, pol.parseStrings, pol.derivations.has("text"));
   const figures = extractNumbers(body);
-  if (ev.empty) return new Report(body, figures.map((f) => withoutEvidence(f, pol)), 0);
+  if (ev.empty) return new Report(body, figures.map((f) => withoutEvidence(f, pol, body)), 0);
   const index = new Index(ev, pol);
-  return new Report(body, figures.map((f) => check(f, index, pol)), ev.size, index, pol);
+  return new Report(body, figures.map((f) => check(f, index, pol, body)), ev.size, index, pol);
 }
 
-function withoutEvidence(fig: Figure, pol: Policy): Result {
-  if (isYear(fig, pol)) return new Result(fig, "ignored", null, "year");
+function withoutEvidence(fig: Figure, pol: Policy, text = ""): Result {
+  if (isYear(fig, pol, text)) return new Result(fig, "ignored", null, "year");
   if (fig.isPercent) return new Result(fig, "ignored", null, "percent without evidence");
   if (Math.abs(fig.value) > pol.flagWithoutEvidenceAbove) return new Result(fig, "ungrounded", null, "no evidence");
   return new Result(fig, "ignored", null, "small");
 }
 
-function check(fig: Figure, index: Index, pol: Policy): Result {
-  if (isYear(fig, pol)) return new Result(fig, "ignored", null, "year");
+function check(fig: Figure, index: Index, pol: Policy, text = ""): Result {
+  if (isYear(fig, pol, text)) return new Result(fig, "ignored", null, "year");
   if (!(fig.isPercent || fig.isCurrency) && Math.abs(fig.value) <= pol.ignoreBelow)
     return new Result(fig, "ignored", null, "small");
   let match = index.lookup(fig.value, pol, fig.isPercent);
@@ -50,7 +50,8 @@ function check(fig: Figure, index: Index, pol: Policy): Result {
   return new Result(fig, "ungrounded");
 }
 
-function isYear(fig: Figure, pol: Policy): boolean {
+function isYear(fig: Figure, pol: Policy, text = ""): boolean {
+  if (!(pol.ignoreYears && fig.looksLikeYear)) return false;
   const [lo, hi] = pol.yearRange;
-  return pol.ignoreYears && fig.looksLikeYear && lo <= fig.value && fig.value <= hi;
+  return (lo <= fig.value && fig.value <= hi) || (1000 <= fig.value && fig.value < lo && dated(text, fig));
 }

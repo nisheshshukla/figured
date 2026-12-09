@@ -86,6 +86,8 @@ export class Report {
   coincidence(draws = 200, seed = 7): number | null {
     if (this.index === null || this.cachedCoincidence !== null) return this.cachedCoincidence;
     const values = this.index.flatAbs.filter((v) => v);
+    // only text cells hold numbers ("155 mm"): draw between those instead
+    if (values.length < 2) values.push(...this.index.textKeys().filter((v) => v));
     if (values.length < 2) {
       this.cachedCoincidence = 0;
       return 0;

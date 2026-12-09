@@ -6,10 +6,10 @@ from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 DERIVATIONS = (
-    "cell", "column_sum", "column_mean", "share", "row_sum",
+    "cell", "text", "column_sum", "column_mean", "share", "row_sum",
     "difference", "sum", "ratio", "percent", "percent_change",
 )  # fmt: skip
-DEFAULT_DERIVATIONS = ("cell", "column_sum", "column_mean", "share", "row_sum")
+DEFAULT_DERIVATIONS = ("cell", "text", "column_sum", "column_mean", "share", "row_sum")
 PAIRWISE = ("difference", "sum", "ratio", "percent", "percent_change")
 
 
@@ -21,12 +21,14 @@ class Policy:
     abs_tolerance: absolute error allowed in addition to the relative one.
     ignore_below: plain figures at or below this value are not checked (counts of items, rankings);
         currency and percent figures are always checked.
-    ignore_years: treat bare four-digit integers between year_range as years and skip them.
+    ignore_years: treat bare four-digit integers between year_range as years and skip them, and
+        earlier ones (from 1000) when a month or "in", "born", "since", "from", "until" comes before.
     unmatched_percent: "flag" (the default) treats a percentage that matches nothing like any other
         figure; "pass" lets it through, for answers that quote shares of a total outside the rows.
     max_rows / max_cells: how many rows and flat cells feed the pairwise derivations.
-    derivations: which candidate kinds are generated. The default is cells, column sums and means, a
-        cell's share of its column total (for percentages), and row sums.
+    derivations: which candidate kinds are generated. The default is cells, numbers written inside
+        text cells ("100 m hurdles", "966 days"; matched directly, never summed), column sums and
+        means, a cell's share of its column total (for percentages), and row sums.
         "all" adds the pairwise arithmetic (difference, sum, ratio, percent, percent change). Pairwise
         candidates over more than a handful of cells cover almost any value at 1.5% tolerance, so
         turn them on only for small tables, and read `Report.coincidence()` first.

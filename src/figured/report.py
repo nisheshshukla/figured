@@ -59,6 +59,8 @@ class Report:
         if self._index is None or self._coincidence is not None:
             return self._coincidence
         values = [v for v in self._index.flat_abs if v]
+        if len(values) < 2:  # only text cells hold numbers ("155 mm"): draw between those instead
+            values += [v for v in self._index.text_keys() if v]
         if len(values) < 2:
             self._coincidence = 0.0
             return 0.0

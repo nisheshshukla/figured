@@ -7,7 +7,7 @@ from typing import Any
 
 from figured.derive import Index
 from figured.evidence import build_evidence
-from figured.extract import Figure, extract_numbers
+from figured.extract import Figure, dated, extract_numbers
 from figured.policy import Policy
 from figured.report import Report, Result
 
@@ -32,16 +32,16 @@ def trace(
         text = bytes(text).decode("utf-8", errors="replace")
     elif not isinstance(text, str):
         text = "" if text is None else str(text)
-    ev = build_evidence(rows, results, parse_strings=pol.parse_strings)
+    ev = build_evidence(rows, results, parse_strings=pol.parse_strings, text_cells="text" in pol.derivations)
     figures = extract_numbers(text)
     if ev.empty:
-        return Report(text, [_without_evidence(f, pol) for f in figures], 0)
+        return Report(text, [_without_evidence(f, pol, text) for f in figures], 0)
     index = Index(ev, pol)
-    return Report(text, [_check(f, index, pol) for f in figures], ev.size, _index=index, _policy=pol)
+    return Report(text, [_check(f, index, pol, text) for f in figures], ev.size, _index=index, _policy=pol)
 
 
-def _without_evidence(fig: Figure, pol: Policy) -> Result:
-    if _is_year(fig, pol):
+def _without_evidence(fig: Figure, pol: Policy, text: str = "") -> Result:
+    if _is_year(fig, pol, text):
         return Result(fig, "ignored", reason="year")
     if fig.is_percent:
         return Result(fig, "ignored", reason="percent without evidence")
@@ -50,8 +50,8 @@ def _without_evidence(fig: Figure, pol: Policy) -> Result:
     return Result(fig, "ignored", reason="small")
 
 
-def _check(fig: Figure, index: Index, pol: Policy) -> Result:
-    if _is_year(fig, pol):
+def _check(fig: Figure, index: Index, pol: Policy, text: str = "") -> Result:
+    if _is_year(fig, pol, text):
         return Result(fig, "ignored", reason="year")
     if not (fig.is_percent or fig.is_currency) and abs(fig.value) <= pol.ignore_below:
         return Result(fig, "ignored", reason="small")
@@ -65,6 +65,8 @@ def _check(fig: Figure, index: Index, pol: Policy) -> Result:
     return Result(fig, "ungrounded")
 
 
-def _is_year(fig: Figure, pol: Policy) -> bool:
+def _is_year(fig: Figure, pol: Policy, text: str = "") -> bool:
+    if not (pol.ignore_years and fig.looks_like_year):
+        return False
     lo, hi = pol.year_range
-    return pol.ignore_years and fig.looks_like_year and lo <= fig.value <= hi
+    return lo <= fig.value <= hi or (1000 <= fig.value < lo and dated(text, fig))

@@ -14,7 +14,11 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
-_NUMERIC_STRING = re.compile(r"^[-+]?[$€£¥]?\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[eE][-+]?\d+)?%?$")
+_NUMERIC_STRING = re.compile(
+    r"^[-+]?[$€£¥]?\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[eE][-+]?\d+)?(?:\s?%)?$"
+)
+# A text cell can hold a number only where a digit is not glued to a letter ("row12" holds none).
+NUMBER_START = re.compile(r"(?<![\w.])[-−$€£¥]?\d")
 _MONEY = str.maketrans("", "", ",$€£¥")
 
 
@@ -40,6 +44,22 @@ class ResultSet:
     labels: list[str] = field(default_factory=list)
     col_totals: list[float] = field(default_factory=list)
     col_counts: list[int] = field(default_factory=list)
+    texts: list[str] = field(default_factory=list)  # every non-empty text cell that is not a number, in order
+    raw_rows: list[Sequence[Any]] | None = None  # kept to say where a text cell is, when one is matched
+    _texts: list[tuple[int, int, str]] | None = None
+
+    @property
+    def text_cells(self) -> list[tuple[int, int, str]]:
+        """Row, column and text of each of `texts`, worked out when a number in one is matched."""
+        if self._texts is None:
+            numeric = _NUMERIC_STRING.match
+            self._texts = [
+                (r, ci, s)
+                for r, raw in enumerate(self.raw_rows or ())
+                for ci, v in enumerate(raw)
+                if type(v) is str and (s := v.strip()) and not numeric(s)
+            ]
+        return self._texts
 
     @property
     def rows(self) -> list[list[Cell]]:
@@ -70,7 +90,7 @@ class Evidence:
 
     @property
     def empty(self) -> bool:
-        return self.size == 0
+        return self.size == 0 and not any(NUMBER_START.search(s) for rs in self.results for s in rs.texts)
 
 
 def build_evidence(
@@ -78,8 +98,12 @@ def build_evidence(
     results: Iterable[Any] | None = None,
     *,
     parse_strings: bool = True,
+    text_cells: bool = False,
 ) -> Evidence:
-    """Accept one result set (`rows`) and/or several (`results`) in any common shape."""
+    """Accept one result set (`rows`) and/or several (`results`) in any common shape.
+
+    text_cells also keeps the numbers written inside text cells ("100 m hurdles", "3 / 111"), apart
+    from the numeric cells: they can be matched directly but never feed a sum, mean or ratio."""
     sets: list[Any] = []
     if rows is not None:
         sets.append(rows)
@@ -88,7 +112,7 @@ def build_evidence(
     ev = Evidence()
     for i, obj in enumerate(sets):
         columns, raw_rows = _to_table(obj)
-        ev.results.append(_result_set(columns, raw_rows, i, parse_strings))
+        ev.results.append(_result_set(columns, raw_rows, i, parse_strings, text_cells and parse_strings))
     return ev
 
 
@@ -144,7 +168,11 @@ def _dict_row(r: Mapping[str, Any], cols: list[str]) -> list[Any]:
 
 
 def _result_set(
-    columns: list[str], raw_rows: list[Sequence[Any]], index: int, parse_strings: bool
+    columns: list[str],
+    raw_rows: list[Sequence[Any]],
+    index: int,
+    parse_strings: bool,
+    text_cells: bool = False,
 ) -> ResultSet:
     width = max((len(r) for r in raw_rows), default=0)
     if len(columns) < width:
@@ -153,6 +181,7 @@ def _result_set(
     values, col_of, row_start, labels = rs.values, rs.col_of, rs.row_start, rs.labels
     totals, counts = [0.0] * width, [0] * width
     push_v, push_c, push_label, push_start = values.append, col_of.append, labels.append, row_start.append
+    push_text = rs.texts.append
     isfinite = math.isfinite
     for raw in raw_rows:
         push_start(len(values))
@@ -177,8 +206,11 @@ def _result_set(
                         continue
                     v = num
                 else:
-                    if not label and s:
-                        label = s[:40]
+                    if s:
+                        if not label:
+                            label = s[:40]
+                        if text_cells:
+                            push_text(s)
                     continue
             else:
                 num = to_number(v, parse_strings)
@@ -192,6 +224,8 @@ def _result_set(
         push_label(label or f"row {len(labels)}")
     push_start(len(values))
     rs.col_totals, rs.col_counts = totals, counts
+    if text_cells:
+        rs.raw_rows = raw_rows
     return rs
 
 

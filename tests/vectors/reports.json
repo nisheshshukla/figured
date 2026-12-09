@@ -15009,6 +15009,26 @@
    "ok": true,
    "ungrounded": []
   },
+  "core/a number before 1900 without date context is still checked": {
+   "checked": 1,
+   "coincidence": 0.015,
+   "evidence_cells": 0,
+   "figures": [
+    {
+     "literal": "1500",
+     "span": [
+      14,
+      18
+     ],
+     "status": "ungrounded",
+     "value": 1500.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "1500"
+   ]
+  },
   "core/a small currency figure is still a claim": {
    "checked": 2,
    "coincidence": 0.02,
@@ -15063,6 +15083,109 @@
      ],
      "status": "grounded",
      "value": 55.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/a wrong number next to a text cell is still caught": {
+   "checked": 1,
+   "coincidence": 0.0,
+   "evidence_cells": 0,
+   "figures": [
+    {
+     "literal": "1,500",
+     "span": [
+      12,
+      17
+     ],
+     "status": "ungrounded",
+     "value": 1500.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "1,500"
+   ]
+  },
+  "core/a year before 1900 after a month or born is a year": {
+   "checked": 1,
+   "coincidence": 0.0,
+   "evidence_cells": 1,
+   "figures": [
+    {
+     "literal": "1893",
+     "reason": "year",
+     "span": [
+      28,
+      32
+     ],
+     "status": "ignored",
+     "value": 1893.0
+    },
+    {
+     "literal": "1889",
+     "reason": "year",
+     "span": [
+      49,
+      53
+     ],
+     "status": "ignored",
+     "value": 1889.0
+    },
+    {
+     "literal": "4,276",
+     "match": {
+      "error": 0.0,
+      "explanation": "minutes[Milne] = 4,276",
+      "kind": "cell",
+      "value": 4276.0
+     },
+     "span": [
+      65,
+      70
+     ],
+     "status": "grounded",
+     "value": 4276.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/capital M and a currency m still mean million": {
+   "checked": 2,
+   "coincidence": 0.055,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "4.8M",
+     "match": {
+      "error": 0.0,
+      "explanation": "units[row 0] = 4,800,000",
+      "kind": "cell",
+      "value": 4800000.0
+     },
+     "span": [
+      14,
+      18
+     ],
+     "status": "grounded",
+     "value": 4800000.0
+    },
+    {
+     "literal": "$3m",
+     "match": {
+      "error": 0.0,
+      "explanation": "revenue[row 0] = 3,000,000",
+      "kind": "cell",
+      "value": 3000000.0
+     },
+     "span": [
+      29,
+      32
+     ],
+     "status": "grounded",
+     "value": 3000000.0
     }
    ],
    "ok": true,
@@ -15298,6 +15421,40 @@
     "12,345,678"
    ]
   },
+  "core/lowercase m without a currency sign is a unit, not million": {
+   "checked": 1,
+   "coincidence": 0.025,
+   "evidence_cells": 1,
+   "figures": [
+    {
+     "literal": "155",
+     "match": {
+      "error": 0.0,
+      "explanation": "caliber[155 mm] reads \"155 mm\"",
+      "kind": "text",
+      "value": 155.0
+     },
+     "span": [
+      4,
+      7
+     ],
+     "status": "grounded",
+     "value": 155.0
+    },
+    {
+     "literal": "1987",
+     "reason": "year",
+     "span": [
+      36,
+      40
+     ],
+     "status": "ignored",
+     "value": 1987.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
   "core/no evidence flags only large figures": {
    "checked": 1,
    "coincidence": null,
@@ -15328,6 +15485,30 @@
    "ungrounded": [
     "330 million"
    ]
+  },
+  "core/number inside a text cell": {
+   "checked": 1,
+   "coincidence": 0.31,
+   "evidence_cells": 0,
+   "figures": [
+    {
+     "literal": "110",
+     "match": {
+      "error": 0.0,
+      "explanation": "event[110 m hurdles (99 cm)] reads \"110 m hurdles (99 cm)\"",
+      "kind": "text",
+      "value": 110.0
+     },
+     "span": [
+      30,
+      33
+     ],
+     "status": "grounded",
+     "value": 110.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
   },
   "core/numeric strings in the rows are parsed": {
    "checked": 1,
@@ -15372,6 +15553,45 @@
      ],
      "status": "grounded",
      "value": 39346023.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/percent cell written with a space": {
+   "checked": 2,
+   "coincidence": 0.275,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "85.01%",
+     "match": {
+      "error": 0.0,
+      "explanation": "male[Literacy] = 85.01",
+      "kind": "cell",
+      "value": 85.01
+     },
+     "span": [
+      27,
+      33
+     ],
+     "status": "grounded",
+     "value": 85.01
+    },
+    {
+     "literal": "75.68%",
+     "match": {
+      "error": 0.0,
+      "explanation": "female[Literacy] = 75.68",
+      "kind": "cell",
+      "value": 75.68
+     },
+     "span": [
+      50,
+      56
+     ],
+     "status": "grounded",
+     "value": 75.68
     }
    ],
    "ok": true,
@@ -15625,6 +15845,56 @@
    ],
    "ok": true,
    "ungrounded": []
+  },
+  "core/text cells off when derivations leave out text": {
+   "checked": 1,
+   "coincidence": 0.0,
+   "evidence_cells": 1,
+   "figures": [
+    {
+     "literal": "110",
+     "span": [
+      30,
+      33
+     ],
+     "status": "ungrounded",
+     "value": 110.0
+    },
+    {
+     "literal": "13.37",
+     "reason": "small",
+     "span": [
+      46,
+      51
+     ],
+     "status": "ignored",
+     "value": 13.37
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "110"
+   ]
+  },
+  "core/text-cell numbers are matched directly, never summed": {
+   "checked": 1,
+   "coincidence": 0.025,
+   "evidence_cells": 0,
+   "figures": [
+    {
+     "literal": "900",
+     "span": [
+      21,
+      24
+     ],
+     "status": "ungrounded",
+     "value": 900.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "900"
+   ]
   },
   "core/tolerance edge: 1.6% off is not grounded": {
    "checked": 1,

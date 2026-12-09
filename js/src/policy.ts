@@ -1,11 +1,11 @@
 /** Tunable rules for what counts as grounded. */
 
 export const DERIVATIONS = [
-  "cell", "column_sum", "column_mean", "share", "row_sum",
+  "cell", "text", "column_sum", "column_mean", "share", "row_sum",
   "difference", "sum", "ratio", "percent", "percent_change",
 ] as const; // prettier-ignore
 export type Derivation = (typeof DERIVATIONS)[number];
-export const DEFAULT_DERIVATIONS: readonly Derivation[] = ["cell", "column_sum", "column_mean", "share", "row_sum"];
+export const DEFAULT_DERIVATIONS: readonly Derivation[] = ["cell", "text", "column_sum", "column_mean", "share", "row_sum"];
 export const PAIRWISE: readonly Derivation[] = ["difference", "sum", "ratio", "percent", "percent_change"];
 
 export interface PolicyOptions {
@@ -15,7 +15,10 @@ export interface PolicyOptions {
   absTolerance?: number;
   /** Plain figures at or below this are not checked; currency and percent figures always are. */
   ignoreBelow?: number;
-  /** Treat bare four-digit integers within yearRange as years and skip them. */
+  /**
+   * Treat bare four-digit integers within yearRange as years and skip them, and earlier ones (from 1000)
+   * when a month or "in", "born", "since", "from", "until" comes before.
+   */
   ignoreYears?: boolean;
   yearRange?: readonly [number, number];
   /** "flag" treats a percentage that matches nothing like any other figure; "pass" lets it through. */
@@ -23,7 +26,11 @@ export interface PolicyOptions {
   /** How many rows and flat cells feed the pairwise derivations. */
   maxRows?: number;
   maxCells?: number;
-  /** Which candidate kinds are generated. "all" adds the pairwise arithmetic; read coincidence() first. */
+  /**
+   * Which candidate kinds are generated. The default includes "text": numbers written inside text cells
+   * ("100 m hurdles"), matched directly, never summed. "all" adds the pairwise arithmetic; read
+   * coincidence() first.
+   */
   derivations?: Iterable<string> | "all";
   /** Coerce numeric strings in the rows ("39,346,023", "$1,200", "12%"). */
   parseStrings?: boolean;

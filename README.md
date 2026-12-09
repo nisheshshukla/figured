@@ -179,19 +179,20 @@ UNGROUNDED · 6 checked · 1 untraceable · coincidence 10%
   ✗ $71              no cell, sum, difference, or ratio within tolerance
 ```
 
-APAC's real average order value is $55. Every figure must be within 1.5% of a cell, a column sum or mean, a cell's share of its column, or a row sum; pairwise arithmetic (differences, ratios, percent changes) is opt-in with `derivations="all"`. Rows can be a list of dicts, tuples, a DataFrame, or a DB-API cursor.
+APAC's real average order value is $55. Every figure must be within 1.5% of a cell (or a number written in a text cell, such as "110 m hurdles"), a column sum or mean, a cell's share of its column, or a row sum; pairwise arithmetic (differences, ratios, percent changes) is opt-in with `derivations="all"`. Rows can be a list of dicts, tuples, a DataFrame, or a DB-API cursor.
 
 **Coincidence** is the number nobody else reports: the share of random figures, drawn between the smallest and largest cell, that this table would also have called grounded. 10% here; about 70% on a 12×5 table at the default tolerance, 99% with pairwise arithmetic on. Read it before trusting a green result. `trace` is a check for small result sets, and it says so. 93 µs on a 3-row table, 9 ms on 2,000 rows. Derivations, options, CLI, and pipeline use: [docs/numbers.md](docs/numbers.md).
 
-**Measured on real answers** (FeTaQA's held-out test split: 2,003 answers written by people about Wikipedia tables; [protocol](docs/trace-eval-protocol.md), `benchmarks/trace_eval.py`, figured 0.5.0):
+**Measured on real answers** (FeTaQA's held-out test split: 2,003 answers written by people about Wikipedia tables; [protocol](docs/trace-eval-protocol.md), `benchmarks/trace_eval.py`):
 
-| | Answers wrongly flagged | Digit swap caught | 7% off caught | Other table number caught |
+| | Answers flagged | Digit swap caught | 7% off caught | Other table number caught |
 |---|---|---|---|---|
-| figured `trace` | 41.3% flagged, about 37% wrongly | 77.5% | 77.1% | 0.5% |
-| figured, `derivations="all"` | 36.4% flagged | 44.4% | 43.3% | 0.3% |
-| helix-grounding 0.4.1 | 7.9% flagged | 24.0% | 25.9% | 0.0% |
+| figured `trace` | 7.2%, about 2.9% wrongly | 73.8% | 79.7% | 1.0% |
+| figured, `derivations="all"` | 4.1% | 48.7% | 54.6% | 0.8% |
+| helix-grounding 0.4.1 | 7.9% | 26.9% | 28.8% | 0.6% |
+| figured 0.5.0 | 41.3%, about 37% wrongly | 77.5% | 77.1% | 0.5% |
 
-Rates are over the 634 answers in which `trace` checks at least one number; it checks 24% of the numbers in the answers (years, numbers up to 100 and parts of names are skipped). A hand review of 40 dev-split flags found 36 false (95% CI 77–96%). Most were a number inside a text cell, such as "100 m hurdles" or "966 days", which 0.5.0 does not read. The last column is a correct number on the wrong claim, which `trace` cannot see.
+Rates are over the answers in which `trace` checks at least one number (615); it checks 23% of the numbers in the answers (years, numbers up to 100 and parts of names are skipped). Most of the remaining flags are right: the answer quotes a number from the page title (the race distance, the submarine), which the table does not hold. A hand review of every flag on the dev split found 9 of 22 false (95% CI 23–61%): sums over the rows that match a condition, numbers glued to letters ("270Ds"), a difference. 0.5.0 flagged six times as often because it did not read numbers inside text cells ("100 m hurdles", "966 days"). The last column is a correct number on the wrong claim, which `trace` cannot see. Development and tuning used the dev split only; test was run once for 0.5.0 and once for this version.
 
 ## What it does not do
 
@@ -201,7 +202,7 @@ Rates are over the 634 answers in which `trace` checks at least one number; it c
 - A correct number attached to the wrong claim passes `trace`. The optional `judge` extra sends a sample to a model for that.
 - Names, enum words and small counts are not checked unless a source rule covers the argument.
 - Tolerance matching on large tables accepts many wrong figures; `coincidence()` tells you how many.
-- On answers written by people, `trace` 0.5.0 wrongly flags about 37% of the answers it checks, mostly numbers that sit inside text cells. Answers from a model were not measured.
+- On answers written by people about Wikipedia tables, `trace` flags 7.2% of the answers it checks, about 2.9% wrongly. Answers from a model were not measured.
 
 The full list, and a comparison with other tools: [docs/limits.md](docs/limits.md).
 

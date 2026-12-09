@@ -6,7 +6,9 @@
 
 import { re, strip, toFloat, PyFloat, bisectRight, isPlainObject, decodeBytes, isBytes } from "./py.ts";
 
-const NUMERIC_STRING = re(String.raw`^[-+]?[$€£¥]?\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[eE][-+]?\d+)?%?$`);
+const NUMERIC_STRING = re(String.raw`^[-+]?[$€£¥]?\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[eE][-+]?\d+)?(?:\s?%)?$`);
+/** A text cell can hold a number only where a digit is not glued to a letter ("row12" holds none). */
+export const NUMBER_START = re(String.raw`(?<![\w.])[-−$€£¥]?\d`);
 const MONEY_CHARS = /[,$€£¥]/g;
 
 export class Cell {
@@ -36,9 +38,30 @@ export class ResultSet {
   labels: string[] = [];
   colTotals: number[] = [];
   colCounts: number[] = [];
+  /** Every non-empty text cell that is not a number, in order. */
+  texts: string[] = [];
+  /** Kept to say where a text cell is, when one is matched. */
+  rawRows: unknown[][] | null = null;
+  private cellsOfTexts: [number, number, string][] | null = null;
   constructor(columns: string[], index: number) {
     this.columns = columns;
     this.index = index;
+  }
+  /** Row, column and text of each of `texts`, worked out when a number in one is matched. */
+  get textCells(): [number, number, string][] {
+    if (this.cellsOfTexts === null) {
+      const out: [number, number, string][] = [];
+      (this.rawRows ?? []).forEach((raw, r) => {
+        for (let ci = 0; ci < raw.length; ci++) {
+          const v = raw[ci];
+          if (typeof v !== "string") continue;
+          const s = strip(v);
+          if (s && !NUMERIC_STRING.test(s)) out.push([r, ci, s]);
+        }
+      });
+      this.cellsOfTexts = out;
+    }
+    return this.cellsOfTexts;
   }
   rowOf(k: number): number {
     return bisectRight(this.rowStart, k) - 1;
@@ -67,19 +90,28 @@ export class Evidence {
     return this.results.reduce((n, rs) => n + rs.values.length, 0);
   }
   get empty(): boolean {
-    return this.size === 0;
+    return this.size === 0 && !this.results.some((rs) => rs.texts.some((s) => NUMBER_START.test(s)));
   }
 }
 
-/** Accept one result set (`rows`) and/or several (`results`) in any common shape. */
-export function buildEvidence(rows?: unknown, results?: Iterable<unknown> | null, parseStrings = true): Evidence {
+/**
+ * Accept one result set (`rows`) and/or several (`results`) in any common shape. `textCells` also keeps
+ * the numbers written inside text cells ("100 m hurdles", "3 / 111"), apart from the numeric cells: they
+ * can be matched directly but never feed a sum, mean or ratio.
+ */
+export function buildEvidence(
+  rows?: unknown,
+  results?: Iterable<unknown> | null,
+  parseStrings = true,
+  textCells = false,
+): Evidence {
   const sets: unknown[] = [];
   if (rows !== undefined && rows !== null) sets.push(rows);
   if (results !== undefined && results !== null) sets.push(...results);
   const ev = new Evidence();
   sets.forEach((obj, i) => {
     const [columns, rawRows] = toTable(obj);
-    ev.results.push(resultSet(columns, rawRows, i, parseStrings));
+    ev.results.push(resultSet(columns, rawRows, i, parseStrings, textCells && parseStrings));
   });
   return ev;
 }
@@ -140,7 +172,13 @@ function dictRow(r: Record<string, unknown>, cols: string[]): unknown[] {
   return cols.length ? cols.map((c) => r[c]) : Object.values(r);
 }
 
-function resultSet(columns: string[], rawRows: unknown[][], index: number, parseStrings: boolean): ResultSet {
+function resultSet(
+  columns: string[],
+  rawRows: unknown[][],
+  index: number,
+  parseStrings: boolean,
+  textCells = false,
+): ResultSet {
   const width = rawRows.reduce((w, r) => Math.max(w, r.length), 0);
   if (columns.length < width) {
     columns = [...columns];
@@ -165,7 +203,10 @@ function resultSet(columns: string[], rawRows: unknown[][], index: number, parse
           if (n === null) continue;
           v = n;
         } else {
-          if (!label && s) label = s.slice(0, 40);
+          if (s) {
+            if (!label) label = s.slice(0, 40);
+            if (textCells) rs.texts.push(s);
+          }
           continue;
         }
       } else {
@@ -183,6 +224,7 @@ function resultSet(columns: string[], rawRows: unknown[][], index: number, parse
   rowStart.push(values.length);
   rs.colTotals = totals;
   rs.colCounts = counts;
+  if (textCells) rs.rawRows = rawRows;
   return rs;
 }
 

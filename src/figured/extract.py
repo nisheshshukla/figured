@@ -21,6 +21,17 @@ SCALES: dict[str, float] = {
     "t": 1e12,
 }
 PERCENT_WORDS = frozenset({"%", "percent", "pct", "percentage points", "pp"})
+# Lowercase letters that are a scale only after a currency sign: "$4m" is four million, "100 m" is a
+# distance, "155 mm" a calibre, "4 t" a weight. Capitals ("50M units", "2B") always scale.
+CURRENCY_ONLY_SCALES = frozenset({"m", "mm", "b", "t"})
+# What comes before a four-digit number that makes it a date: a month (with a day), or a word that
+# introduces one. Lets "July 4, 1861" and "born 1889" count as years below `year_range`.
+_DATED = re.compile(
+    r"(?:\b(?:january|february|march|april|may|june|july|august|september|october|november|december"
+    r"|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.?(?:\s+\d{1,2}(?:st|nd|rd|th)?)?,?"
+    r"|\b(?:in|born|died|since|until|from))\s+$",
+    re.IGNORECASE,
+)
 
 _NUMBER = re.compile(
     r"""
@@ -89,6 +100,11 @@ class Figure:
         return body.isdigit() and len(body) == 4 and not self.is_percent and not self.has_scale
 
 
+def dated(text: str, fig: Figure) -> bool:
+    """A month (with a day), or "in", "born", "since", "from" or "until", comes right before the figure."""
+    return _DATED.search(text, max(0, fig.start - 24), fig.start) is not None
+
+
 def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:
     """Return every number-like token in reading order, or the first `limit` of them.
 
@@ -112,21 +128,28 @@ def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:
         value = float(body)
         if not math.isfinite(value):
             continue
-        word = (m.group("word") or "").lower()
+        raw_word = m.group("word")
+        currency = m.group("currency")
+        if raw_word in CURRENCY_ONLY_SCALES and not currency:
+            word, end = "", m.end("body")
+            literal = text[m.start() : end].strip()
+        else:
+            word, end, literal = raw_word.lower() if raw_word else "", m.end(), m.group(0).strip()
         pct = bool(m.group("pct")) or word in PERCENT_WORDS
         scale = SCALES.get(word)
         if scale:
             value *= scale
-        if m.group("sign"):
+        sign = m.group("sign")
+        if sign:
             value = -value
         out.append(
             Figure(
-                literal=m.group(0).strip(),
+                literal=literal,
                 value=value,
                 start=m.start(),
-                end=m.end(),
+                end=end,
                 is_percent=pct,
-                is_currency=bool(m.group("currency")),
+                is_currency=bool(currency),
                 has_scale=scale is not None,
             )
         )
@@ -135,6 +158,11 @@ def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:
 
 def scan_values(text: str) -> list[float]:
     """The values `extract_numbers` would return, without building Figure objects. For hot paths."""
+    return scan_values_at(text)[0]
+
+
+def scan_values_at(text: str) -> tuple[list[float], list[int]]:
+    """`scan_values` and where each value starts in the text."""
     vals: list[float] = []
     spans: list[tuple[int, int, float | None, bool]] = []
     pos = 0
@@ -145,8 +173,10 @@ def scan_values(text: str) -> list[float]:
         if m is None:
             pos = start.end()
             continue
-        pos = m.end()
-        sign, body, pct, word = m.group("sign", "body", "pct", "word")
+        pos = end = m.end()
+        sign, body, pct, word, currency = m.group("sign", "body", "pct", "word", "currency")
+        if word in CURRENCY_ONLY_SCALES and not currency:
+            word, end = None, m.end("body")
         v = float(body.replace(",", "") if "," in body else body)
         if not math.isfinite(v):
             continue
@@ -162,13 +192,13 @@ def scan_values(text: str) -> list[float]:
         if sign:
             v = -v
         vals.append(v)
-        spans.append((m.start(), pos, scale, is_pct))
+        spans.append((m.start(), end, scale, is_pct))
     for i in range(len(spans) - 1):
         a_start, a_end, a_scale, a_pct = spans[i]
         b_start, _, b_scale, _ = spans[i + 1]
         if b_scale and not a_scale and not a_pct and _joined(text, a_start, a_end, b_start):
             vals[i] *= b_scale
-    return vals
+    return vals, [sp[0] for sp in spans]
 
 
 def _apply_ranges(text: str, figures: list[Figure]) -> list[Figure]:

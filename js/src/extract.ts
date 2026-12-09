@@ -17,6 +17,26 @@ export const SCALES: Readonly<Record<string, number>> = {
   t: 1e12,
 };
 export const PERCENT_WORDS: ReadonlySet<string> = new Set(["%", "percent", "pct", "percentage points", "pp"]);
+/**
+ * Lowercase letters that are a scale only after a currency sign: "$4m" is four million, "100 m" is a
+ * distance, "155 mm" a calibre, "4 t" a weight. Capitals ("50M units", "2B") always scale.
+ */
+export const CURRENCY_ONLY_SCALES: ReadonlySet<string> = new Set(["m", "mm", "b", "t"]);
+/**
+ * What comes before a four-digit number that makes it a date: a month (with a day), or a word that
+ * introduces one. Lets "July 4, 1861" and "born 1889" count as years below `yearRange`.
+ */
+const DATED = re(
+  String.raw`(?:\b(?:january|february|march|april|may|june|july|august|september|october|november|december` +
+    String.raw`|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\.?(?:\s+\d{1,2}(?:st|nd|rd|th)?)?,?` +
+    String.raw`|\b(?:in|born|died|since|until|from))\s+$`,
+  "i",
+);
+
+/** A month (with a day), or "in", "born", "since", "from" or "until", comes right before the figure. */
+export function dated(text: string, fig: Figure): boolean {
+  return DATED.test(text.slice(Math.max(0, fig.start - 24), fig.start));
+}
 
 // the Python pattern is written with re.VERBOSE; this is the same pattern without the layout
 const NUMBER = re(
@@ -116,18 +136,35 @@ export function extractNumbers(text: string, limit: number | null = null): Figur
     pos = m.index + m[0].length;
     let value = toFloat(g.body!.replaceAll(",", ""));
     if (!Number.isFinite(value)) continue;
-    const word = (g.word ?? "").toLowerCase();
+    let word = (g.word ?? "").toLowerCase();
+    let end = pos;
+    let literal: string;
+    if (g.word !== undefined && CURRENCY_ONLY_SCALES.has(g.word) && !g.currency) {
+      word = "";
+      end = bodyEnd(m);
+      literal = strip(text.slice(m.index, end));
+    } else literal = strip(m[0]);
     const pct = Boolean(g.pct) || PERCENT_WORDS.has(word);
     const scale = SCALES[word];
     if (scale) value *= scale;
     if (g.sign) value = -value;
-    out.push(new Figure(strip(m[0]), value, m.index, pos, pct, Boolean(g.currency), scale !== undefined));
+    out.push(new Figure(literal, value, m.index, end, pct, Boolean(g.currency), scale !== undefined));
   }
   return applyRanges(text, out);
 }
 
+function bodyEnd(m: RegExpExecArray): number {
+  const g = m.groups!;
+  return m.index + (g.sign?.length ?? 0) + (g.currency?.length ?? 0) + g.body!.length;
+}
+
 /** The values extractNumbers would return, without building Figure objects. For hot paths. */
 export function scanValues(text: string): number[] {
+  return scanValuesAt(text)[0];
+}
+
+/** scanValues and where each value starts in the text. */
+export function scanValuesAt(text: string): [number[], number[]] {
   const vals: number[] = [];
   const spans: [number, number, number | null, boolean][] = [];
   let pos = 0;
@@ -139,28 +176,34 @@ export function scanValues(text: string): number[] {
       continue;
     }
     pos = m.index + m[0].length;
+    let end = pos;
     const g = m.groups!;
     const body = g.body!;
+    let word: string | undefined = g.word;
+    if (word !== undefined && CURRENCY_ONLY_SCALES.has(word) && !g.currency) {
+      word = undefined;
+      end = bodyEnd(m);
+    }
     let v = toFloat(body.includes(",") ? body.replaceAll(",", "") : body);
     if (!Number.isFinite(v)) continue;
     let scale: number | null = null;
     let isPct: boolean;
-    if (g.word) {
-      const w = g.word.toLowerCase();
+    if (word) {
+      const w = word.toLowerCase();
       isPct = PERCENT_WORDS.has(w);
       scale = SCALES[w] ?? null;
       if (scale) v *= scale;
     } else isPct = g.pct !== undefined;
     if (g.sign) v = -v;
     vals.push(v);
-    spans.push([m.index, pos, scale, isPct]);
+    spans.push([m.index, end, scale, isPct]);
   }
   for (let i = 0; i < spans.length - 1; i++) {
     const [aStart, aEnd, aScale, aPct] = spans[i]!;
     const [bStart, , bScale] = spans[i + 1]!;
     if (bScale && !aScale && !aPct && joined(text, aStart, aEnd, bStart)) vals[i]! *= bScale;
   }
-  return vals;
+  return [vals, spans.map((sp) => sp[0])];
 }
 
 function applyRanges(text: string, figures: Figure[]): Figure[] {

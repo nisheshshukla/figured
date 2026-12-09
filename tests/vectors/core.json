@@ -398,5 +398,162 @@
     "policy": {
       "derivations": "all"
     }
+  },
+  {
+    "name": "number inside a text cell",
+    "text": "Clarke finished fourth in the 110m hurdles at the Youth Games.",
+    "rows": [
+      {
+        "event": "110 m hurdles (99 cm)",
+        "place": "4th"
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": [],
+      "kinds": {
+        "110": "text"
+      }
+    }
+  },
+  {
+    "name": "text-cell numbers are matched directly, never summed",
+    "text": "The two events cover 900 metres.",
+    "rows": [
+      {
+        "event": "100 m"
+      },
+      {
+        "event": "800 m"
+      }
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "900"
+      ]
+    }
+  },
+  {
+    "name": "a wrong number next to a text cell is still caught",
+    "text": "She won the 1,500 m title.",
+    "rows": [
+      {
+        "event": "800 m",
+        "place": "1st"
+      }
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "1,500"
+      ]
+    }
+  },
+  {
+    "name": "text cells off when derivations leave out text",
+    "text": "Clarke finished fourth in the 110m hurdles in 13.37 seconds.",
+    "rows": [
+      {
+        "event": "110 m hurdles",
+        "time": 13.37
+      }
+    ],
+    "policy": {
+      "derivations": [
+        "cell"
+      ]
+    },
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "110"
+      ]
+    }
+  },
+  {
+    "name": "percent cell written with a space",
+    "text": "Literacy is higher in men (85.01%) than in women (75.68%).",
+    "rows": [
+      {
+        "group": "Literacy",
+        "male": "85.01 %",
+        "female": "75.68 %"
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": [],
+      "kinds": {
+        "85.01%": "cell",
+        "75.68%": "cell"
+      }
+    }
+  },
+  {
+    "name": "lowercase m without a currency sign is a unit, not million",
+    "text": "The 155 mm shell entered service in 1987.",
+    "rows": [
+      {
+        "caliber": "155 mm",
+        "service": 1987
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": [],
+      "kinds": {
+        "155": "text"
+      }
+    }
+  },
+  {
+    "name": "capital M and a currency m still mean million",
+    "text": "Sales reached 4.8M units and $3m in revenue.",
+    "rows": [
+      {
+        "units": 4800000,
+        "revenue": 3000000
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": [],
+      "kinds": {
+        "4.8M": "cell",
+        "$3m": "cell"
+      }
+    }
+  },
+  {
+    "name": "a year before 1900 after a month or born is a year",
+    "text": "Kenna died on January 11th, 1893; Milne was born 1889 and played 4,276 minutes.",
+    "rows": [
+      {
+        "player": "Milne",
+        "minutes": 4276
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": [],
+      "checked": 1
+    }
+  },
+  {
+    "name": "a number before 1900 without date context is still checked",
+    "text": "Bruno won the 1500 m in record time.",
+    "rows": [
+      {
+        "event": "800 m",
+        "time": "1:45.2"
+      }
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "1500"
+      ]
+    }
   }
 ]
