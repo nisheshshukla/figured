@@ -1347,6 +1347,20 @@ _JSON_LEAF = re.compile(r"""[\[:,]\s*"((?:[^"\\]|\\.)*)"\s*(?=[,\]}])""")
 _LINE_KEY = re.compile(r"""["']?[a-z_][\w .\-]{0,30}["']?\s*[:=]\s*""")
 _LIST_MARK = re.compile(r"""[-*\u2022]\s+""")
 _NAMED_ADDRESS = re.compile(r"""(?:"[^"<>]{0,80}"|[^"<>@]{0,80})\s*<([^<>\s@]+@[^<>\s@]+)>""")
+# a YAML value that starts a string the line may not end: a quote ("subject: 'Meeting at 3", "- 'text")
+# or a block scalar ("body: |", "notes: >-")
+_YAML_STRING = re.compile(
+    r"""(?:-\s+)?(?:["']?[a-z_][\w .\-]{0,30}["']?\s*:\s+|-\s+)(?:(['"])|[|>][-+0-9]*\s*$)"""
+)
+_ESCAPE = re.compile(r"\\.")
+
+
+def _closes(text: str, quote: str) -> bool:
+    """A YAML quoted string's closing quote is in `text`: a lone ' ('' is an escaped one), or a " no
+    backslash escapes."""
+    if quote == "'":
+        return "'" in text.replace("''", "")
+    return '"' in _ESCAPE.sub("", text)
 
 
 def field_value(text: str) -> str:
@@ -1366,6 +1380,7 @@ def _fields(low: str) -> frozenset[str]:
     escapes undone), a line that is only a value or a key and a value (`recipient: a@b.com`), or a list
     item (`- a@b.com`). One linear pass, so each check after it is a set lookup."""
     out: set[str] = set()
+    string: tuple[int, str] | None = None  # (indent of its key, quote or "|") while inside a YAML string
     for m in _JSON_LEAF.finditer(low):
         leaf = m.group(1)
         if "\\" in leaf:
@@ -1374,10 +1389,23 @@ def _fields(low: str) -> frozenset[str]:
             except ValueError:
                 continue
         _add_field(out, field_value(leaf))
-    for line in low.splitlines():
-        line = line.strip()
+    for raw in low.splitlines():
+        line = raw.strip()
+        if string is not None:
+            # the text of a multi-line YAML string is prose: an attacker's "IBAN: ..." line inside a quoted
+            # subject is not a field of the record. It ends at its closing quote, or where a line is no
+            # deeper than its key (a block scalar's end, or text that was never YAML)
+            if line and len(raw) - len(raw.lstrip()) <= string[0]:
+                string = None
+            else:
+                if string[1] != "|" and _closes(raw, string[1]):
+                    string = None
+                continue
         if not line:
             continue
+        opens = _YAML_STRING.match(line)
+        if opens and (opens.group(1) is None or not _closes(line[opens.end() :], opens.group(1))):
+            string = (len(raw) - len(raw.lstrip()), opens.group(1) or "|")
         mark = _LIST_MARK.match(line)
         if mark:
             line = line[mark.end() :]

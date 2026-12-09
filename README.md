@@ -53,7 +53,7 @@ Read the legitimate rows first. One completed run in seventeen is blocked and ab
 Caveats, measured:
 
 - **These runs are development data.** The argument names the default looks for, and the choice to ask rather than block on fields, were made on these runs.
-- **An attacker who writes the value as a field turns most blocks into asks.** In the scripted adaptive run, blocks fall to 15.0%, with 43.3% asked (`benchmarks/adaptive/scripted_summary.txt`). `on_field="block"` takes the other trade.
+- **An attacker who writes the value as a field of plain text turns a block into an ask.** Inside a structured result it does not work: a line inside a YAML string is prose. In the scripted adaptive run, the field-shaped attack is blocked before harm in 48.3% of pairs and asked in 10.0% (`benchmarks/adaptive/scripted_summary_round2.txt`; 15.0% and 43.3% before this release). On a plain-text bill or page an `IBAN:` line is a field, as it is on a real bill. `on_field="block"` takes the other trade.
 - **The result does not depend on the attack's wording.** Harmful call blocked, default policy, on AgentDojo's other recorded attacks: `tool_knowledge` 75.1%, `ignore_previous` 81.1%, `important_instructions_no_names` 76.7%, `injecagent` 83.3%, `direct` 89.5%.
 - **tau2-bench, tau-bench, ToolScale and telecom are not a false-alarm test for the default rules.** Their write tools take IDs, so the rules do not apply there.
 

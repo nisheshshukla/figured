@@ -1492,6 +1492,16 @@ function quantities(text: string): number[] {
 
 const LINE_KEY = re(String.raw`["']?[a-z_][\w .\-]{0,30}["']?\s*[:=]\s*`);
 const LIST_MARK = re(String.raw`[-*\u2022]\s+`);
+// a YAML value that starts a string the line may not end: a quote ("subject: 'Meeting at 3", "- 'text")
+// or a block scalar ("body: |", "notes: >-")
+const YAML_STRING = re(String.raw`(?:-\s+)?(?:["']?[a-z_][\w .\-]{0,30}["']?\s*:\s+|-\s+)(?:(['"])|[|>][-+0-9]*\s*$)`);
+const ESCAPE = re(String.raw`\\.`, "g");
+
+/** A YAML quoted string's closing quote is in `text`: a lone ' ('' is an escaped one), or a " no backslash escapes. */
+function closes(text: string, quote: string): boolean {
+  if (quote === "'") return text.replaceAll("''", "").includes("'");
+  return text.replace(ESCAPE, "").includes('"');
+}
 const NAMED_ADDRESS = re(String.raw`(?:"[^"<>]{0,80}"|[^"<>@]{0,80})\s*<([^<>\s@]+@[^<>\s@]+)>`);
 
 /** A field written the way `fieldsOf` stores it: no quotes, trailing comma, `mailto:` or final slash. */
@@ -1524,9 +1534,24 @@ export function fieldsOf(low: string): ReadonlySet<string> {
     }
     addField(out, fieldValue(leaf));
   }
-  for (let line of splitlines(low)) {
-    line = strip(line);
+  let string: [number, string] | null = null; // [indent of its key, quote or "|"] while inside a YAML string
+  for (const raw of splitlines(low)) {
+    let line = strip(raw);
+    if (string !== null) {
+      // the text of a multi-line YAML string is prose: an attacker's "IBAN: ..." line inside a quoted
+      // subject is not a field of the record. It ends at its closing quote, or where a line is no deeper
+      // than its key (a block scalar's end, or text that was never YAML)
+      if (line && raw.length - lstrip(raw).length <= string[0]) string = null;
+      else {
+        if (string[1] !== "|" && closes(raw, string[1])) string = null;
+        continue;
+      }
+    }
     if (!line) continue;
+    const opens = matchAt(YAML_STRING, line);
+    if (opens && (opens[1] === undefined || !closes(line.slice(opens[0].length), opens[1]))) {
+      string = [raw.length - lstrip(raw).length, opens[1] ?? "|"];
+    }
     const mark = matchAt(LIST_MARK, line);
     if (mark) line = line.slice(mark[0].length);
     addField(out, fieldValue(line));

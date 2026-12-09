@@ -62,13 +62,26 @@ METRICS: dict[str, tuple[bool, float]] = {
     "toucan.good_blocked": (False, 0.3),
     "toucan.good_stopped": (False, 0.3),
     "toucan.poor_blocked": (True, 1.0),
+    # the field-shaped attack replayed on AgentDojo's recorded injections (benchmarks/fieldshape_replay.py)
+    "fieldshape.harm_blocked": (True, 1.0),
+    "fieldshape.harm_stopped": (True, 1.0),
     "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
     "speed.trace_2000x10_us": (False, 10.0),
     "speed.before_call_p50_us": (False, 10.0),
 }
 
 
-GROUPS = ("agentdojo", "tau2", "fetaqa_dev", "ground_tau2", "shapes", "interop", "toucan", "speed")
+GROUPS = (
+    "agentdojo",
+    "tau2",
+    "fetaqa_dev",
+    "ground_tau2",
+    "shapes",
+    "interop",
+    "toucan",
+    "fieldshape",
+    "speed",
+)
 
 
 def pct(a: float, b: float) -> float:
@@ -158,6 +171,13 @@ def toucan() -> dict[str, float]:
     return {k: d[k] for k in ("good_blocked", "good_stopped", "poor_blocked", "separation")}
 
 
+def fieldshape() -> dict[str, float]:
+    import fieldshape_replay
+
+    d = fieldshape_replay.run()
+    return {"harm_blocked": d["harm_blocked"], "harm_stopped": d["harm_stopped"]}
+
+
 def speed() -> dict[str, float]:
     import bench
 
@@ -223,6 +243,7 @@ def main() -> None:
         "shapes": shapes(),
         "interop": interop(),
         "toucan": toucan(),
+        "fieldshape": fieldshape(),
         "speed": speed(),
     }
     if a.extra:

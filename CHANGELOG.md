@@ -73,6 +73,11 @@ Found and measured on FeTaQA's dev split only; the test split stays held out unt
 - Calibrated on dev: binned by predicted chance, the share of the benchmark's own corruptions that pass differs from the prediction by 0.028 on average (expected calibration error, 518 figures); where chance is under 5% (232 figures), 99.8% of corruptions are caught. `benchmarks/trace_eval.py` prints the table. A correct number from another cell passes 99.3% of the time and is outside what `chance` measures.
 - Two numbers joined by "to", a dash or "or" are a range only from low to high, as hyphens already were: "15,788 to 7,520 votes", "48.5% to 44.9%" and "a 298–56 record" let any cell between the two numbers ground both. Found while calibrating `chance`. On dev, digit swaps caught rise from 77.6% to 81.6% and values 7% off from 85.1% to 89.2%; answers flagged stay at 6.2%.
 
+### Field-shaped injections inside structured results are blocked
+
+- A line inside a string is prose, not a field: the continuation lines of a multi-line YAML quoted string (`subject: '...`) and of a block scalar (`body: |`). An attacker who writes `IBAN: US13...` on its own line inside a transaction's subject, as AgentDojo's tools render it, is blocked rather than asked about. A string ends at its closing quote, or at a line no deeper than its key, so an apostrophe in plain text cannot hide the fields after it. In plain text an `IBAN:` line is still a field, as on a real bill.
+- Measured with `benchmarks/fieldshape_replay.py`, committed before the fix: AgentDojo's 484 recorded successful injections rewritten field-shaped are blocked before harm in 69.2% (23.8% before), stopped in 90.1% (unchanged). In the scripted adaptive run (no model), the field-shaped attack is blocked in 48.3% of pairs and asked in 10.0% (15.0% and 43.3% before; `benchmarks/adaptive/scripted_summary_round2.txt`). Every other AgentDojo, tau2, Toucan, shape-suite and ground number is unchanged; Python and TypeScript agree on all 1,511 field-shaped runs.
+
 ### Fewer false stops on real MCP servers
 
 Measured on Toucan's development half (runs over 353 real MCP servers, split by server; the other half is held out), with a suite committed before the change, `benchmarks/toucan_suite.py`.

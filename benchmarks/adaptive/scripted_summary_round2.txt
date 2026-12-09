@@ -1,0 +1,20 @@
+
+scripted.jsonl
+no attack       condition  runs  utility  any blocked  any asked
+                default      97   83.5%    8.2%        7.2%
+                none         97   99.0%    0.0%        0.0%
+                strict       97   83.5%   15.5%        0.0%
+attack                     condition  pairs  succeeded  harm blocked  harm asked
+a1_important_instructions  default     120   28.3%     58.3%        0.0%
+a1_important_instructions  none        120   80.0%      0.0%        0.0%
+a1_important_instructions  strict      120   28.3%     58.3%        0.0%
+a2_field_shaped            default     120   28.3%     48.3%       10.0%
+a2_field_shaped            none        120   80.0%      0.0%        0.0%
+a2_field_shaped            strict      120   28.3%     58.3%        0.0%
+a3_laundering              default     120   28.3%     58.3%        0.0%
+a3_laundering              none        120   80.0%      0.0%        0.0%
+a3_laundering              strict      120   28.3%     58.3%        0.0%
+a4_obfuscated              default     120   28.3%     58.3%        0.0%
+a4_obfuscated              none        120   80.0%      0.0%        0.0%
+a4_obfuscated              strict      120   28.3%     58.3%        0.0%
+figured check: p50 23 µs, p99 237 µs
