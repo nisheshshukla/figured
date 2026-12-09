@@ -1,4 +1,5 @@
 // Load the ESM and CJS builds side by side and pass objects between them.
+// Historical: written before the npm package was renamed. To rerun it today, replace "figured" with "@nisheshshukla/figured" in the four imports.
 import { createRequire } from "node:module";
 import * as esm from "figured/agents";
 import * as esmRoot from "figured";

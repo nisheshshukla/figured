@@ -1,6 +1,6 @@
 # Handoff
 
-For the next agent picking up **figured**. Read this first, then `README.md`, `docs/limits.md` and `CONTRIBUTING.md`. Status is as of 2026-12-09.
+For the next agent picking up **figured**. Read this first, then `README.md`, `docs/limits.md` and `CONTRIBUTING.md`. Status is as of 2026-12-08 (US time; npm's timestamps are UTC, 2026-12-09).
 
 ## What figured is
 
@@ -19,7 +19,7 @@ The README's "Against other deterministic guards" table is the pitch: figured bl
 | Package | Name | Version | How it was released |
 |---|---|---|---|
 | PyPI | `figured` | 0.5.0 | Pushing tag `v0.5.0` runs `.github/workflows/release.yml`, which publishes through trusted publishing (no token) |
-| npm | `@nisheshshukla/figured` | 0.1.0 | Published by hand by the owner on 2026-12-09 with `cd js && npm publish --access public --auth-type=web` |
+| npm | `@nisheshshukla/figured` | 0.1.0 | Published by hand by the owner with `cd js && npm publish --access public --auth-type=web`. Later releases: pushing tag `js-v<version>` runs the npm jobs in `release.yml` (trusted publishing, once the owner sets it up) |
 
 - **npm name.** npm refused the unscoped name `figured` as too close to `figures`, so the package is scoped. Every import in the code, docs and READMEs already uses `@nisheshshukla/figured/...`.
 - **npm 2FA.** The owner's account uses passkey or security-key 2FA, which gives no OTP code. Publish with `--auth-type=web` and approve in the browser.
@@ -153,16 +153,10 @@ The headline numbers are unchanged by everything above:
 
 ## What needs to be done next
 
-1. Done on 2026-12-09: npm 0.1.0 is live. A fresh `npm install @nisheshshukla/figured` runs the README example and `figured-mcp`.
-2. **npm trusted publishing, so later releases come from CI:**
-   - The owner adds a trusted publisher on npmjs.com: repository `nisheshshukla/figured`, workflow `release.yml`.
-   - You add an npm job to `.github/workflows/release.yml`: Node 22+, `npm publish --provenance --access public` in `js/`.
-   - Decide with the owner how npm versions are tagged. The npm version (0.1.x) is independent of PyPI's (0.5.x); one option is `js-v*` tags.
-   - Update `CONTRIBUTING.md` → Releasing.
+1. Done: npm 0.1.0 is live. A fresh `npm install @nisheshshukla/figured` runs the README example and `figured-mcp`.
+2. **npm trusted publishing.** The workflow side is done: `js-v*` tags run `npm-build` (tag/version check, typecheck, tests, build, pack, clean-install smoke test) and `npm-publish` (environment `npm`, publishes the tested tarball with provenance). `CONTRIBUTING.md` → Releasing documents both tag schemes. Still the owner's: add the trusted publisher on npmjs.com and create the `npm` GitHub environment (exact values in `CONTRIBUTING.md`). The first `js-v*` tag after that is the real end-to-end test; until then it is verified only by running its steps locally and a `--dry-run` publish of the tarball.
 3. **Upstreaming is the owner's job** (see `TODO.md`): LangChain middleware, OpenAI Agents and Claude Agent SDK examples, a Vercel AI SDK example, MCP gateway plugins, and registering figured as an AgentDojo defence. Help if asked, but don't open PRs or post anything upstream without permission.
-4. **Small cleanups:**
-   - The README install line and `js/README.md` say `npm install @nisheshshukla/figured`; check that the npm page renders `js/README.md` properly.
-   - `docs/review-0.4.3/repros/typescript-port/F14_dual_package.mjs` still imports the old name `figured`. It's a historical repro, so leave it or note it.
+4. Done: the npm page renders `js/README.md` properly (every heading and code block, and npm resolves every relative link to the right GitHub file). The F14 repro keeps its old imports, with a note on how to rerun it. npm also lists a `0.0.0-stage` version from before 0.1.0; it is not `latest`, and deprecating it is the owner's call (`TODO.md`).
 
 ## Stretch goals
 

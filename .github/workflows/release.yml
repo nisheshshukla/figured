@@ -1,11 +1,17 @@
 name: release
 
+# Two packages, two tag schemes, one workflow file (both registries' trusted
+# publishers name release.yml):
+#   v*     publishes the Python package to PyPI    (version from pyproject.toml)
+#   js-v*  publishes the TypeScript package to npm (version from js/package.json)
+# GitHub's tag globs are anchored, so "v*" never matches "js-v0.1.1".
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*", "js-v*"]
 
 jobs:
   build:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,3 +45,60 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           skip-existing: true
+
+  npm-build:
+    if: startsWith(github.ref, 'refs/tags/js-v')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: js/package-lock.json
+      - name: Check that the tag matches the package version
+        run: |
+          tag="${GITHUB_REF_NAME#js-v}"
+          version=$(node -p "require('./package.json').version")
+          test "$tag" = "$version" || { echo "tag js-v$tag does not match version $version"; exit 1; }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Pack, then install the tarball into a clean project and use it as a user would
+        run: |
+          mkdir "$RUNNER_TEMP/pkg" && npm pack --pack-destination "$RUNNER_TEMP/pkg"
+          mkdir "$RUNNER_TEMP/clean" && cd "$RUNNER_TEMP/clean" && npm init -y > /dev/null && npm install "$RUNNER_TEMP"/pkg/nisheshshukla-figured-*.tgz
+          node -e 'const { trace } = require("@nisheshshukla/figured"); const { RunMonitor } = require("@nisheshshukla/figured/agents"); if (!trace("Revenue was $4.82M.", [{ revenue: 4820000 }]).ok) process.exit(1); new RunMonitor().beforeCall("f", {});'
+          node --input-type=module -e 'import { trace } from "@nisheshshukla/figured"; import { checkRun } from "@nisheshshukla/figured/agents"; if (!trace("Revenue was $4.82M.", [{ revenue: 4820000 }]).ok || !checkRun([]).ok) process.exit(1);'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-tarball
+          path: ${{ runner.temp }}/pkg/
+
+  npm-publish:
+    needs: npm-build
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write  # trusted publishing: npm trades the OIDC token for a short-lived publish token
+    # no checkout: npm reads package.json from the tarball, and provenance checks its repository field against this repo
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Use an npm with trusted publishing (11.5.1 or later)
+        run: |
+          npm_version=$(npm -v)
+          if [ "$(printf '%s\n' 11.5.1 "$npm_version" | sort -V | head -1)" != 11.5.1 ]; then npm install -g npm@^11.5.1; fi
+          npm -v
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-tarball
+          path: pkg/
+      # publishing the tarball that was tested; a tarball runs no lifecycle scripts, so nothing is rebuilt
+      - run: npm publish pkg/nisheshshukla-figured-*.tgz --access public --provenance

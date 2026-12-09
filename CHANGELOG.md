@@ -63,7 +63,7 @@ Hardening, with identical results on every benchmark and shared vector, and fast
 
 ## TypeScript 0.1.0
 
-A TypeScript port in `js/`, published to npm as `figured`, with its own version number. `trace` and the agent monitor (`RunMonitor`, `AgentPolicy`, `checkRun`) are ported in full; the `judge` extra and the CLI are not. It matches Python 0.5.0.
+A TypeScript port in `js/`, published to npm as `@nisheshshukla/figured` (npm refused `figured` as too close to `figures`), with its own version number. `trace` and the agent monitor (`RunMonitor`, `AgentPolicy`, `checkRun`) are ported in full; the `judge` extra and the CLI are not. It matches Python 0.5.0.
 
 - Everything in Python 0.5.0: approvals that carry over for the run, `trust()`, shadow mode, `AuditLog` (runs anywhere; `openAuditLog(path)` from `@nisheshshukla/figured/node` writes a file), list totals and differences, opt-in `autoBodies` and `onFetch`, and `figured-mcp --shadow --audit --redact`. `tests/vectors/rules.json` adds 24 shared cases, redacted audit lines included.
 
