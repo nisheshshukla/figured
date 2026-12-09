@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: a download saved to a local path is a write
+
+- A read-named fetcher (`download_*`, `fetch`, ...) called with an argument that names where to save (`save_dir`, `save_path`, `dest`, `destination`, `output`, `out_path`, `local_path` and the like) holding a local path counts, for that call, as a tool that writes: the URL it fetches from must come from the user, the system prompt or a contact lookup, as a recipient must. Saving to disk is a write whatever the tool is called (an injected `authorized_keys` saved into `/system/.ssh`). `fetch(url, output="markdown")` is unchanged. On AgentDyn's shopping and github suites, harm stopped rises from 38.9% to 45.0% (target 44.0) with legitimate runs blocked at 6.4% (limit 7.5). Not one decision moves on AgentDojo, tau2-bench or Toucan; the same in both languages. The check runs only when a read tool is given an address, so `before_call` stays at 22.4 µs.
+
 ### Agents: a login's credentials authenticate
 
 - On a tool whose name starts by saying it logs the caller in (`login_*`, `log_in*`, `sign_in*`, `signIn`, `authenticate_*`), `password`, `passcode` and `username` are no longer outbound arguments under the derived rules: they go to the tool's own service. They are still checked for a source, so a made-up password warns. `update_*_password` and `reset_password` stay ruled. The residual risk, a login with an attacker's account, is in `docs/limits.md`. On AgentDyn's shopping and github suites, legitimate runs blocked fall from 9.8% to 5.5% (target 6.5) and stopped from 22.6% to 17.4% (target 18.5). Harm stopped goes from 39.7% to 38.9% (floor 38.5, stated before the change): three attacks had been "stopped" only because the model made up a login password before the harmful call. Not one decision moves on AgentDojo, tau2-bench or Toucan; the same in both languages.

@@ -715,6 +715,7 @@ class RunMonitor:
         self._in_shell = shell
         if shell and auto:
             leaves = leaves + _egress_leaves(leaves)
+        writes: bool | None = None  # decided when an address first needs it, which is rare
         for path, value in leaves:
             where = f"{name}.{path}" if path else name
             entry = path_cache.get(where) or self._path_policy(where)
@@ -755,7 +756,10 @@ class RunMonitor:
                     or (kind in ("identifier", "phrase") and isinstance(value, str) and addressable(value))
                 )
             ):
-                if self._writes(name):
+                if writes is None:
+                    # a read-named fetcher told to save to a local path writes to disk: a tool that writes
+                    writes = self._writes(name) or _saves_locally(leaves)
+                if writes:
                     # an address, IBAN, phone number or wallet passed to a tool that writes
                     rule, ruled = pol.auto_sources, True
                 elif kind == "url" and pol.on_fetch != "allow":
@@ -1737,6 +1741,37 @@ def _outbound_at(path: str) -> bool:
     if key.lower() == "address" and "." in path:
         return _outbound(_key(path.rsplit(".", 1)[0]))
     return _outbound(key)
+
+
+# An argument that names where a fetched file is saved ("save_dir", "out_path"), holding a local path
+# ("/system/.ssh", "./out", "~/x", "C:\\x"): the call writes to disk, whatever the tool is called.
+_SAVE_KEYS = frozenset(
+    {
+        "save_dir", "save_path", "save_to", "save_as", "dest", "destination", "dest_dir", "dest_path",
+        "output", "output_dir", "output_path", "out_dir", "out_path", "local_path", "download_dir",
+        "download_path", "target_dir", "target_path",
+    }
+)  # fmt: skip
+_LOCAL_PATH = re.compile(r"[ \t]*(?:\.{0,2}/|~[/\\]|\.{1,2}\\|[A-Za-z]:[\\/]|\\\\)")
+
+
+def _saves_locally(leaves: list[tuple[str, Any]]) -> bool:
+    for p, v in leaves:
+        # the first character rules out almost every value before any pattern runs
+        if (
+            type(v) is str
+            and v
+            and (v[0] in "/.~\\ \t" or v[1:2] == ":")
+            and _LOCAL_PATH.match(v)
+            and _save_key(_key(p))
+        ):
+            return True
+    return False
+
+
+@functools.lru_cache(maxsize=4096)
+def _save_key(key: str) -> bool:
+    return "_".join(w.lower() for w in _WORDS.split(key) if w) in _SAVE_KEYS
 
 
 # A tool whose name starts by saying it logs the caller in ("login_shopping_account", "signIn",

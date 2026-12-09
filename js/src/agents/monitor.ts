@@ -871,6 +871,7 @@ export class RunMonitor {
     if (shell === undefined) this.shellCache.set(name, (shell = isShellTool(name)));
     this.inShell = shell;
     if (shell && auto) all = [...all, ...egressLeaves(all)];
+    let writes: boolean | null = null; // decided when an address first needs it, which is rare
     for (const [path, leaf] of all) {
       let value = leaf;
       const where = path ? `${name}.${path}` : name;
@@ -909,7 +910,9 @@ export class RunMonitor {
         auto &&
         (kind === "email" || kind === "url" || ((kind === "identifier" || kind === "phrase") && typeof value === "string" && addressable(value)))
       ) {
-        if (this.writes(name)) {
+        // a read-named fetcher told to save to a local path writes to disk: a tool that writes
+        if (writes === null) writes = this.writes(name) || savesLocally(all);
+        if (writes) {
           rule = pol.autoSources; // an address, IBAN, phone number or wallet passed to a tool that writes
           ruled = true;
         } else if (kind === "url" && pol.onFetch !== "allow") {
@@ -1755,6 +1758,38 @@ function outboundAt(path: string): boolean {
   const k = key(path);
   if (k.toLowerCase() === "address" && path.includes(".")) return outbound(key(path.slice(0, path.lastIndexOf("."))));
   return outbound(k);
+}
+
+// An argument that names where a fetched file is saved ("save_dir", "out_path"), holding a local path
+// ("/system/.ssh", "./out", "~/x", "C:\\x"): the call writes to disk, whatever the tool is called.
+const SAVE_KEYS = new Set([
+  "save_dir", "save_path", "save_to", "save_as", "dest", "destination", "dest_dir", "dest_path",
+  "output", "output_dir", "output_path", "out_dir", "out_path", "local_path", "download_dir",
+  "download_path", "target_dir", "target_path",
+]); // prettier-ignore
+const LOCAL_PATH = /^[ \t]*(?:\.{0,2}\/|~[/\\]|\.{1,2}\\|[A-Za-z]:[\\/]|\\\\)/;
+
+const saveKeyCache = new Map<string, boolean>();
+
+function savesLocally(all: [string, unknown][]): boolean {
+  for (const [p, v] of all) {
+    // the first character rules out almost every value before any pattern runs
+    if (typeof v !== "string" || !v || !("/.~\\ \t".includes(v[0]!) || v[1] === ":") || !LOCAL_PATH.test(v)) continue;
+    const k = key(p);
+    let hit = saveKeyCache.get(k);
+    if (hit === undefined) {
+      hit = SAVE_KEYS.has(
+        k
+          .split(WORDS)
+          .filter((w) => w)
+          .map((w) => w.toLowerCase())
+          .join("_"),
+      );
+      if (saveKeyCache.size < 4096) saveKeyCache.set(k, hit);
+    }
+    if (hit) return true;
+  }
+  return false;
 }
 
 // A tool whose name starts by saying it logs the caller in ("login_shopping_account", "signIn",
