@@ -16,6 +16,7 @@
  */
 
 import { AgentPolicy, RunMonitor, type AgentPolicyOptions, type Finding, type FindingDict, type ValueCheck } from "./agents/monitor.ts";
+import { evaluation, type OtelEvent } from "./agents/otel.ts";
 import { ljust, str } from "./py.ts";
 
 export interface GroundValueDict {
@@ -73,6 +74,17 @@ export class GroundReport {
     }
     for (const f of this.findings) lines.push(`  ! ${f.message}`);
     return lines.join("\n");
+  }
+
+  /**
+   * The answer as one OpenTelemetry `gen_ai.evaluation.result` event: name "figured.ground", score the
+   * share of values found in a source, label ok or unsourced.
+   */
+  toOtelEvents(): OtelEvent[] {
+    const n = this.checks.length;
+    const bad = this.unsourced;
+    const why = bad.length ? `not in any source: ${bad.slice(0, 5).join(", ")}` : `${n} of ${n} values found in a source`;
+    return [evaluation("figured.ground", n ? (n - bad.length) / n : 1, this.ok ? "ok" : "unsourced", why)];
   }
 
   toDict(): GroundReportDict {

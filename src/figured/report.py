@@ -177,6 +177,24 @@ class Report:
                 lines.append(f"  · {r.literal:<16} ignored ({r.reason})")
         return "\n".join(lines)
 
+    def to_otel_events(self) -> list[dict[str, Any]]:
+        """The answer as one OpenTelemetry `gen_ai.evaluation.result` event: name "figured.trace",
+        score the share of checked figures traced, label ok or ungrounded, and `figured.chance`, the
+        weakest tick's chance, when a figure is grounded."""
+        from figured.agents.otel import evaluation
+
+        n = self.checked
+        bad = self.ungrounded
+        return [
+            evaluation(
+                "figured.trace",
+                (n - len(bad)) / n if n else 1.0,
+                "ok" if self.ok else "ungrounded",
+                self.caveat() or f"{n - len(bad)} of {n} figures traced to the data",
+                **{"figured.chance": self.chance()},
+            )
+        ]
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "ok": self.ok,

@@ -229,6 +229,8 @@ figured eval runs/ answers.jsonl --fail-on "block>0" --fail-on "warn_rate>2%" --
 
 Every case gets a status (`ok`, `warn`, `confirm`, `block`, `ungrounded`, `unsourced`, or `error` for one figured cannot read), the summary counts findings by type and by tool, and `--baseline` fails on cases that passed last time. In promptfoo, a one-line file (`from figured.promptfoo import get_assert`, or `module.exports = require("@nisheshshukla/figured/promptfoo").getAssert`) makes it an assertion; in a test suite, `assert_grounded(answer, rows)`, `assert_sourced(answer, sources)` and `assert_run_ok(transcript)`. Formats, thresholds and options: [docs/evals.md](docs/evals.md).
 
+A run recorded as OpenTelemetry GenAI spans is read like a transcript: `check_run(otlp_export)` and `figured eval trace.json` take an OTLP/JSON export as it is, and every report gives `gen_ai.evaluation.result` events (`report.to_otel_events()`) to attach to the span it checked, so the verdicts land in whatever tracing backend already holds the runs. Over all 4,193 AgentDojo runs written as OTLP spans, the decisions are identical to those on the transcripts, in both languages (`benchmarks/otel_roundtrip.py`).
+
 ## Where it fits
 
 | Layer | What figured does there |

@@ -13,6 +13,7 @@ import { trace, type TraceOptions } from "./core.ts";
 import { checkRun, UnrecognizedMessage } from "./agents/index.ts";
 import type { AgentPolicy, AgentPolicyOptions } from "./agents/monitor.ts";
 import { ground } from "./ground.ts";
+import { isPlainObject } from "./py.ts";
 
 export type CaseStatus = "ok" | "warn" | "confirm" | "block" | "ungrounded" | "unsourced" | "error";
 
@@ -50,7 +51,8 @@ export function evaluateCase(
   caseId = "",
   traceOptions: TraceOptions = {},
 ): CaseResult {
-  const c = Array.isArray(raw) ? { messages: raw } : raw;
+  // a transcript, or an OpenTelemetry trace export of a run
+  const c = Array.isArray(raw) || (isPlainObject(raw) && Array.isArray(raw.resourceSpans)) ? { messages: raw } : raw;
   if (!isObject(c)) {
     const t = c === null ? "NoneType" : typeof c === "number" ? (Number.isInteger(c) ? "int" : "float") : typeof c === "string" ? "str" : typeof c;
     return result({ id: caseId, kind: "unknown", status: "error", explanation: `a case is an object or a list, not ${t}` });

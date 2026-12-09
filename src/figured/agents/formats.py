@@ -6,7 +6,8 @@ function_call_output), Anthropic Messages (text, tool_use, and tool_result block
 (parts with functionCall and functionResponse), Amazon Bedrock Converse (toolUse and toolResult
 blocks), LangChain messages (objects, dicts with type human/ai/system/tool, and the serialized
 {"type", "data"} and {"lc": 1, "kwargs"} forms), and the shapes used by
-the tau-bench, tau2-bench, and AgentDojo transcripts. Anything else raises UnrecognizedMessage by
+the tau-bench, tau2-bench, and AgentDojo transcripts; and OTLP/JSON trace exports that follow the
+OpenTelemetry GenAI conventions (see otel.py). Anything else raises UnrecognizedMessage by
 default, so a transcript is never silently reported as clean because nothing in it was read.
 """
 
@@ -17,6 +18,8 @@ import re
 import warnings
 from collections.abc import Iterator
 from typing import Any, Literal
+
+from .otel import is_otlp, messages_from_otlp
 
 _INLINE_CALLS = re.compile(r"<function_calls>.*?</function_calls>", re.DOTALL)
 OnUnknown = Literal["raise", "warn", "ignore"]
@@ -46,6 +49,8 @@ def events(
         yield "system", {"text": system}
     names: dict[str, str] = {}
     seen = 0
+    if is_otlp(messages):  # an OpenTelemetry trace export of the run
+        messages = messages_from_otlp(messages)
     if isinstance(messages, str | bytes | dict) or not hasattr(messages, "__iter__"):
         _unknown(-1, {}, on_unknown, f"the transcript is a {type(messages).__name__}, not a list of messages")
         return

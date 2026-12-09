@@ -12,6 +12,7 @@
  */
 
 import { re, sub, strip, str, dumps, loads, truthy, isPlainObject, pyRepr, HOST, branded } from "../py.ts";
+import { isOtlp, messagesFromOtlp } from "./otel.ts";
 
 const INLINE_CALLS = re("<function_calls>.*?</function_calls>", "s");
 export type OnUnknown = "raise" | "warn" | "ignore";
@@ -66,6 +67,7 @@ export function readEvents(messages: Iterable<unknown>, system: string | null | 
   if (system) out.push(["system", { text: system }]);
   const names = new Map<string, string>();
   let seen = 0;
+  if (isOtlp(messages)) messages = messagesFromOtlp(messages); // an OpenTelemetry trace export of the run
   if (typeof messages === "string" || !isIterable(messages) || isPlainObject(messages)) {
     unknown(-1, {}, onUnknown, `the transcript is a ${pyType(messages)}, not a list of messages`);
     return out;

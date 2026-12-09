@@ -59,6 +59,21 @@ class GroundReport:
         lines += [f"  ! {f.message}" for f in self.findings]
         return "\n".join(lines)
 
+    def to_otel_events(self) -> list[dict[str, Any]]:
+        """The answer as one OpenTelemetry `gen_ai.evaluation.result` event: name "figured.ground",
+        score the share of values found in a source, label ok or unsourced."""
+        from figured.agents.otel import evaluation
+
+        n, bad = len(self.checks), self.unsourced
+        return [
+            evaluation(
+                "figured.ground",
+                (n - len(bad)) / n if n else 1.0,
+                "ok" if self.ok else "unsourced",
+                f"not in any source: {', '.join(bad[:5])}" if bad else f"{n} of {n} values found in a source",
+            )
+        ]
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "ok": self.ok,

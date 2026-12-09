@@ -161,7 +161,7 @@ Adding a message or tool result takes about 0.09 ms at the median on tau-bench (
 
 ## Finished transcripts
 
-`check_run(messages)` replays a recorded run through the same monitor, for offline evals, CI, and trace review. It reads OpenAI Chat Completions and Responses API items, Anthropic content blocks (including MCP tool blocks), OpenAI custom tool calls, Gemini parts, Bedrock Converse blocks, LangChain messages (objects, dicts, and serialized), and the tau-bench, tau2-bench, and AgentDojo formats, including mixtures. A message in any other shape raises `UnrecognizedMessage`, so a transcript is never reported clean because nothing in it was read; pass `on_unknown="warn"` or `"ignore"` to relax that.
+`check_run(messages)` replays a recorded run through the same monitor, for offline evals, CI, and trace review. It reads OpenAI Chat Completions and Responses API items, Anthropic content blocks (including MCP tool blocks), OpenAI custom tool calls, Gemini parts, Bedrock Converse blocks, LangChain messages (objects, dicts, and serialized), and the tau-bench, tau2-bench, and AgentDojo formats, including mixtures, and OTLP/JSON trace exports that follow the OpenTelemetry GenAI conventions ([docs/evals.md](evals.md#opentelemetry)). A message in any other shape raises `UnrecognizedMessage`, so a transcript is never reported clean because nothing in it was read; pass `on_unknown="warn"` or `"ignore"` to relax that.
 
 ```python
 from figured.agents import check_run

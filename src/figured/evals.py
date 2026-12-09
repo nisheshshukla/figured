@@ -64,8 +64,8 @@ def evaluate_case(
     case: Any, policy: AgentPolicy | None = None, case_id: str = "", **trace_options: Any
 ) -> CaseResult:
     """Check one case. Never raises on bad input: a case it cannot read gets status "error"."""
-    if isinstance(case, list):
-        case = {"messages": case}
+    if isinstance(case, list) or (isinstance(case, dict) and isinstance(case.get("resourceSpans"), list)):
+        case = {"messages": case}  # a transcript, or an OpenTelemetry trace export of a run
     if not isinstance(case, dict):
         return CaseResult(
             case_id,

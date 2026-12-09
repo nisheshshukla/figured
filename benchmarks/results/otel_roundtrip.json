@@ -1,0 +1,7 @@
+{
+ "runs": 4193,
+ "identical": 4193,
+ "otel_parity": 100.0,
+ "seconds": 28.4,
+ "differ": []
+}

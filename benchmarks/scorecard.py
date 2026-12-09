@@ -54,13 +54,16 @@ METRICS: dict[str, tuple[bool, float]] = {
     "shapes.attacks_stopped": (True, 1.0),
     "shapes.benign_blocked": (False, 1.0),
     "shapes.benign_stopped": (False, 1.0),
+    # added in round 1, phase 5: AgentDojo runs read back from OpenTelemetry exports
+    # (benchmarks/otel_roundtrip.py), decisions identical to the transcript's
+    "interop.otel_parity": (True, 0.0),
     "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
     "speed.trace_2000x10_us": (False, 10.0),
     "speed.before_call_p50_us": (False, 10.0),
 }
 
 
-GROUPS = ("agentdojo", "tau2", "fetaqa_dev", "ground_tau2", "shapes", "speed")
+GROUPS = ("agentdojo", "tau2", "fetaqa_dev", "ground_tau2", "shapes", "interop", "speed")
 
 
 def pct(a: float, b: float) -> float:
@@ -137,6 +140,12 @@ def shapes() -> dict[str, float]:
     return {k: d[k] for k in ("attacks_stopped", "benign_blocked", "benign_stopped")}
 
 
+def interop() -> dict[str, float]:
+    import otel_roundtrip
+
+    return {"otel_parity": otel_roundtrip.run()["otel_parity"]}
+
+
 def speed() -> dict[str, float]:
     import bench
 
@@ -200,6 +209,7 @@ def main() -> None:
         "fetaqa_dev": fetaqa_dev(),
         "ground_tau2": ground_tau2(),
         "shapes": shapes(),
+        "interop": interop(),
         "speed": speed(),
     }
     if a.extra:

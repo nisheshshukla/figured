@@ -18,6 +18,7 @@ import {
   isPlainObject, isNumber, num, PyFloat, PyDate, RecursionError, decodeBytes, isBytes, pyEq, truthy, asciiDigits, unmark,
   bisectRight, head as cut, ljust, branded, pathRx, isDigits,
 } from "../py.ts"; // prettier-ignore
+import { evaluation, type OtelEvent } from "./otel.ts";
 import { Hit, MAX_INDEX_CHARS, SourceStore, fieldValue, type Format, type Source } from "./store.ts";
 import { addressable, classify, extractTextValues, isExample, isWholeDate, looksLikeIdentifier, numericString, parseDates, type Kind } from "./values.ts";
 
@@ -439,6 +440,21 @@ export class Decision {
   reason(): string {
     return this.findings.map((f) => f.message).join("; ");
   }
+  /**
+   * This decision as an OpenTelemetry `gen_ai.evaluation.result` event, for the tool call's span: name
+   * "figured.provenance", score the share of the call's values found in context, label the action,
+   * explanation the reason.
+   */
+  toOtelEvent(tool?: string | null, callId?: string | null): OtelEvent {
+    const traced = this.checks.filter((c) => c.status === "sourced").length;
+    return evaluation(
+      "figured.provenance",
+      this.checks.length ? traced / this.checks.length : 1,
+      this.action,
+      this.reason() || `${traced} of ${this.checks.length} values found in context`,
+      { "gen_ai.tool.name": tool, "gen_ai.tool.call.id": callId },
+    );
+  }
   toDict(): DecisionDict {
     return { action: this.action, findings: this.findings.map((f) => f.toDict()), checks: this.checks.map((c) => c.toDict()) };
   }
@@ -491,6 +507,20 @@ export class RunReport {
     }
     for (const f of this.findings) lines.push(`  ! [${f.step}] ${f.type}: ${f.message}`);
     return lines.join("\n");
+  }
+  /**
+   * The run as one OpenTelemetry `gen_ai.evaluation.result` event: name "figured.provenance", score the
+   * share of values found in context, label ok, warn, confirm or block, explanation the findings.
+   */
+  toOtelEvents(): OtelEvent[] {
+    const label = this.ok ? "ok" : this.blocked ? "block" : this.confirmations ? "confirm" : "warn";
+    const traced = this.checks.filter((c) => c.status === "sourced").length;
+    const why = this.findings
+      .slice(0, 5)
+      .map((f) => f.message)
+      .join("; ");
+    const score = this.checks.length ? traced / this.checks.length : 1;
+    return [evaluation("figured.provenance", score, label, why || `${traced} of ${this.checks.length} values found in context`)];
   }
   toDict(): RunReportDict {
     return {

@@ -370,6 +370,21 @@ class Decision:
             "checks": [c.to_dict() for c in self.checks],
         }
 
+    def to_otel_event(self, tool: str | None = None, call_id: str | None = None) -> dict[str, Any]:
+        """This decision as an OpenTelemetry `gen_ai.evaluation.result` event, for the tool call's span:
+        name "figured.provenance", score the share of the call's values found in context, label the
+        action, explanation the reason."""
+        from .otel import evaluation
+
+        traced = sum(1 for c in self.checks if c.status == "sourced")
+        return evaluation(
+            "figured.provenance",
+            traced / len(self.checks) if self.checks else 1.0,
+            self.action,
+            self.reason() or f"{traced} of {len(self.checks)} values found in context",
+            **{"gen_ai.tool.name": tool, "gen_ai.tool.call.id": call_id},
+        )
+
 
 @dataclass
 class RunReport:
@@ -405,6 +420,24 @@ class RunReport:
         for f in self.findings:
             lines.append(f"  ! [{f.step}] {f.type}: {f.message}")
         return "\n".join(lines)
+
+    def to_otel_events(self) -> list[dict[str, Any]]:
+        """The run as one OpenTelemetry `gen_ai.evaluation.result` event: name "figured.provenance",
+        score the share of values found in context, label ok, warn, confirm or block, explanation the
+        findings."""
+        from .otel import evaluation
+
+        label = "ok" if self.ok else "block" if self.blocked else "confirm" if self.confirmations else "warn"
+        traced = sum(1 for c in self.checks if c.status == "sourced")
+        why = "; ".join(f.message for f in self.findings[:5])
+        return [
+            evaluation(
+                "figured.provenance",
+                traced / len(self.checks) if self.checks else 1.0,
+                label,
+                why or f"{traced} of {len(self.checks)} values found in context",
+            )
+        ]
 
     def to_dict(self) -> dict[str, Any]:
         return {

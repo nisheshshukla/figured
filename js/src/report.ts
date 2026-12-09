@@ -3,6 +3,7 @@
 import type { Index, Match } from "./derive.ts";
 import { Figure, extractNumbers } from "./extract.ts";
 import type { Policy } from "./policy.ts";
+import { evaluation, type OtelEvent } from "./agents/otel.ts";
 import { Random, fixed } from "./py.ts";
 
 /** How trace() checks one figure; core.ts sets it, so the report can check wrong versions of a figure. */
@@ -222,6 +223,18 @@ export class Report {
       else lines.push(`  · ${lit} ignored (${r.reason})`);
     }
     return lines.join("\n");
+  }
+
+  /**
+   * The answer as one OpenTelemetry `gen_ai.evaluation.result` event: name "figured.trace", score the
+   * share of checked figures traced, label ok or ungrounded, and `figured.chance`, the weakest tick's
+   * chance, when a figure is grounded.
+   */
+  toOtelEvents(): OtelEvent[] {
+    const n = this.checked;
+    const bad = this.ungrounded.length;
+    const why = this.caveat() || `${n - bad} of ${n} figures traced to the data`;
+    return [evaluation("figured.trace", n ? (n - bad) / n : 1, this.ok ? "ok" : "ungrounded", why, { "figured.chance": this.chance() })];
   }
 
   toDict(): ReportDict {

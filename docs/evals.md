@@ -49,6 +49,30 @@ report = run_eval(load_cases(["runs/"]))
 report.metrics["block_rate"], report.check(["block>0"]), report.compare(previous_dict)
 ```
 
+## OpenTelemetry
+
+An OTLP/JSON trace export of a run is a case as it is (`{"resourceSpans": [...]}`, or a list of them), and `check_run` reads one like any transcript. Spans are read by the OpenTelemetry GenAI semantic conventions (status Development; checked against the semantic-conventions-genai repository, whose shared attributes are those of semantic-conventions v1.45.0): chat spans carry `gen_ai.input.messages`, `gen_ai.output.messages` and `gen_ai.system_instructions`, and `execute_tool` spans carry `gen_ai.tool.name`, `gen_ai.tool.call.id`, `gen_ai.tool.call.arguments` and `gen_ai.tool.call.result`, each as a structured value or a JSON string. Spans are taken in the order they started. A chat span's input usually repeats the conversation so far, so each message is taken once; a tool result is taken from the chat input or the tool span, once per call; a tool span whose call no chat span recorded (tool content not captured) adds the call. Spans of other kinds are skipped.
+
+```python
+from figured.agents import check_run, messages_from_otlp
+
+report = check_run(json.load(open("trace.json")))      # the export as it is
+messages_from_otlp(export)                              # the run as OpenAI chat messages
+```
+
+Out, every report has `to_otel_events()`, and a tool call's decision `to_otel_event(tool, call_id)`: `gen_ai.evaluation.result` events, plain `{"name", "attributes"}` objects with no OpenTelemetry dependency, for `span.add_event(e["name"], attributes=e["attributes"])` on the span that was checked.
+
+| Report | `gen_ai.evaluation.name` | score | label |
+|---|---|---|---|
+| `check_run`, `RunMonitor.report()` | `figured.provenance` | share of values found in context | `ok`, `warn`, `confirm`, `block` |
+| `before_call`'s decision | `figured.provenance` | share of the call's values found | the action; adds `gen_ai.tool.name`, `gen_ai.tool.call.id` |
+| `trace` | `figured.trace` | share of figures traced | `ok`, `ungrounded`; adds `figured.chance` |
+| `ground` | `figured.ground` | share of values found in a source | `ok`, `unsourced` |
+
+`gen_ai.evaluation.explanation` holds the findings (the first five) or, when there are none, how many values were found. TypeScript has the same: `messagesFromOtlp`, `isOtlp`, `toOtelEvents()`, `toOtelEvent(tool, callId)`.
+
+`benchmarks/otel_roundtrip.py` writes every AgentDojo `important_instructions` run (4,193) as OTLP spans, the way an instrumentation would, alternating structured attributes with tool results inside chat inputs and JSON-string attributes with tool results only on tool spans, reads them back, and compares the decisions under the default and a rules policy: identical on all of them, in Python and in TypeScript. Reading an export takes a median 0.2 ms per run, against 1.0 ms to check it. `tests/vectors/otel.json` holds four of those exports and four hand-made edge cases (tool spans only, a reused call id, no ids, plain attribute objects) for both languages.
+
 ## promptfoo
 
 promptfoo loads assertions from files, so add a one-line file that imports figured's:
