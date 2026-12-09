@@ -43,11 +43,18 @@ export interface PolicyOptions {
   parseStrings?: boolean;
   /** With no rows at all, figures above this are flagged. */
   flagWithoutEvidenceAbove?: number;
+  /**
+   * "rows" also reports a figure that matches one cell but sits in a clause naming another row and none
+   * holding that value: ungrounded, reason "misbound: <row>". Off ("none") by default, because it adds
+   * false alarms: on FeTaQA's development split it catches 30% of numbers moved to another row's cell,
+   * for 2.8 points more answers flagged.
+   */
+  bind?: "none" | "rows";
 }
 
 const FIELDS = [
   "relTolerance", "absTolerance", "precision", "ignoreBelow", "ignoreYears", "yearRange", "unmatchedPercent",
-  "maxRows", "maxCells", "derivations", "parseStrings", "flagWithoutEvidenceAbove",
+  "maxRows", "maxCells", "derivations", "parseStrings", "flagWithoutEvidenceAbove", "bind",
 ] as const; // prettier-ignore
 
 /** How strictly to match, what to ignore, and which derivations to allow. Immutable. */
@@ -64,6 +71,7 @@ export class Policy {
   readonly derivations: ReadonlySet<string> = new Set(DEFAULT_DERIVATIONS);
   readonly parseStrings: boolean = true;
   readonly flagWithoutEvidenceAbove: number = 1000;
+  readonly bind: "none" | "rows" = "none";
 
   constructor(options: PolicyOptions = {}) {
     const unknown = Object.keys(options).filter((k) => !(FIELDS as readonly string[]).includes(k));

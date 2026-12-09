@@ -1,5 +1,6 @@
 /** The one function: trace(text, rows) -> Report. */
 
+import { bindRows } from "./bind.ts";
 import { Index } from "./derive.ts";
 import { buildEvidence } from "./evidence.ts";
 import { dated, extractNumbers, hedged, type Figure } from "./extract.ts";
@@ -24,11 +25,13 @@ export function trace(text: unknown, rows?: unknown, options: TraceOptions = {})
   const { results, policy, ...overrides } = options;
   const pol = (policy ?? new Policy()).withOverrides(overrides);
   const body = typeof text === "string" ? text : isBytes(text) ? decodeBytes(text) : text == null ? "" : str(text);
-  const ev = buildEvidence(rows, results, pol.parseStrings, pol.derivations.has("text"));
+  const ev = buildEvidence(rows, results, pol.parseStrings, pol.derivations.has("text"), pol.bind === "rows");
   const figures = extractNumbers(body);
   if (ev.empty) return new Report(body, figures.map((f) => withoutEvidence(f, pol, body)), 0);
   const index = new Index(ev, pol);
-  return new Report(body, figures.map((f) => check(f, index, pol, body)), ev.size, index, pol, check);
+  let checked = figures.map((f) => check(f, index, pol, body));
+  if (pol.bind === "rows") checked = bindRows(body, checked, ev);
+  return new Report(body, checked, ev.size, index, pol, check);
 }
 
 function withoutEvidence(fig: Figure, pol: Policy, text = ""): Result {

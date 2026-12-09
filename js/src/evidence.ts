@@ -109,6 +109,7 @@ export function buildEvidence(
   results?: Iterable<unknown> | null,
   parseStrings = true,
   textCells = false,
+  keepRows = false,
 ): Evidence {
   const sets: unknown[] = [];
   if (rows !== undefined && rows !== null) sets.push(rows);
@@ -116,7 +117,9 @@ export function buildEvidence(
   const ev = new Evidence();
   sets.forEach((obj, i) => {
     const [columns, rawRows] = toTable(obj);
-    ev.results.push(resultSet(columns, rawRows, i, parseStrings, textCells && parseStrings));
+    const rs = resultSet(columns, rawRows, i, parseStrings, textCells && parseStrings);
+    if (keepRows && rs.rawRows === null) rs.rawRows = rawRows;
+    ev.results.push(rs);
   });
   return ev;
 }

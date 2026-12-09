@@ -103,11 +103,13 @@ def build_evidence(
     *,
     parse_strings: bool = True,
     text_cells: bool = False,
+    keep_rows: bool = False,
 ) -> Evidence:
     """Accept one result set (`rows`) and/or several (`results`) in any common shape.
 
     text_cells also keeps the numbers written inside text cells ("100 m hurdles", "3 / 111"), apart
-    from the numeric cells: they can be matched directly but never feed a sum, mean or ratio."""
+    from the numeric cells: they can be matched directly but never feed a sum, mean or ratio. keep_rows
+    keeps the rows as given, for row binding, without reading numbers in text cells."""
     sets: list[Any] = []
     if rows is not None:
         sets.append(rows)
@@ -116,7 +118,10 @@ def build_evidence(
     ev = Evidence()
     for i, obj in enumerate(sets):
         columns, raw_rows = _to_table(obj)
-        ev.results.append(_result_set(columns, raw_rows, i, parse_strings, text_cells and parse_strings))
+        rs = _result_set(columns, raw_rows, i, parse_strings, text_cells and parse_strings)
+        if keep_rows and rs.raw_rows is None:
+            rs.raw_rows = raw_rows
+        ev.results.append(rs)
     return ev
 
 

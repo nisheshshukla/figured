@@ -1,0 +1,137 @@
+/**
+ * Row binding, opt-in (`bind: "rows"`): a right number attached to the wrong row. The twin of
+ * figured/bind.py.
+ *
+ * A figure that matches a single cell is checked against the words around it. If the figure's clause
+ * names a word only another row has, and names none of a row holding the matched value, the figure is
+ * reported ungrounded with the reason "misbound: <that row's label>". Exempt: a matched row that is an
+ * aggregate (Total, Majority, Turnout...), mentions of an aggregate row, and a row already claimed by an
+ * earlier number in the same clause.
+ */
+
+import type { Evidence } from "./evidence.ts";
+import { finditer, re } from "./py.ts";
+import { Result } from "./report.ts";
+
+const STOP: ReadonlySet<string> = new Set([
+  "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+  "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "the",
+  "a", "an", "of", "in", "on", "at", "to", "for", "and", "or", "by", "with", "from", "was", "were",
+  "is", "are", "be", "as", "that", "this", "it", "its", "his", "her", "their", "he", "she", "they",
+  "which", "who", "also", "had", "has", "have", "not", "but", "than", "then", "there", "after",
+  "before", "during", "into", "over", "under", "between", "about", "only", "more", "most",
+]); // prettier-ignore
+const AGGREGATE: ReadonlySet<string> = new Set([
+  "total", "overall", "career", "majority", "margin", "turnout", "all", "sum", "average", "combined",
+  "swing", "registered", "elector", "valid", "invalid", "rejected", "result",
+]); // prettier-ignore
+const WORD = re(String.raw`[A-Za-z][A-Za-z\-]+`);
+const CLAUSE = re(String.raw`;|\.\s|\bwhile\b|\bwhereas\b|,\s+and\b|\bbut\b`);
+
+function stripDashes(w: string): string {
+  let a = 0;
+  let b = w.length;
+  while (a < b && w[a] === "-") a++;
+  while (b > a && w[b - 1] === "-") b--;
+  return w.slice(a, b);
+}
+
+/** The label words of a string: ASCII-folded, lowercase, no possessive, no plural s, no stop words. */
+export function words(s: string): Set<string> {
+  // eslint-disable-next-line no-control-regex
+  const folded = s.normalize("NFKD").replace(/[^\x00-\x7f]/g, "").replaceAll("'s", " ");
+  const out = new Set<string>();
+  for (const m of finditer(WORD, folded)) {
+    let w = stripDashes(m[0]).toLowerCase();
+    if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w = w.slice(0, -1);
+    if (w.length > 2 && !STOP.has(w)) out.add(w);
+  }
+  return out;
+}
+
+function intersects(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  for (const x of a) if (b.has(x)) return true;
+  return false;
+}
+
+class Rows {
+  readonly distinct: Set<string>[] = [];
+  readonly aggregate: boolean[] = [];
+  readonly label: string[] = [];
+  readonly byValue = new Map<number, Set<number>>();
+
+  constructor(ev: Evidence) {
+    let base = 0;
+    for (const rs of ev.results) {
+      const n = rs.labels.length;
+      const texts: string[][] = Array.from({ length: n }, () => []);
+      for (const [r, , s] of rs.textCells) if (r >= 0 && r < n) texts[r]!.push(s);
+      const labs = texts.map((t) => {
+        const all = new Set<string>();
+        for (const s of t) for (const w of words(s)) all.add(w);
+        return all;
+      });
+      const count = new Map<string, number>();
+      for (const lab of labs) for (const w of lab) count.set(w, (count.get(w) ?? 0) + 1);
+      for (let r = 0; r < n; r++) {
+        this.distinct.push(new Set([...labs[r]!].filter((w) => count.get(w) === 1)));
+        let agg = intersects(labs[r]!, AGGREGATE);
+        if (agg && texts[r]!.length) {
+          // "Total No. of Houses" names an attribute, "Career Total" a sum
+          agg = [...words(texts[r]![0]!)].filter((w) => !AGGREGATE.has(w)).every((w) => (count.get(w) ?? 0) > 1);
+        }
+        this.aggregate.push(agg);
+        this.label.push(rs.labels[r]!);
+      }
+      rs.values.forEach((v, k) => {
+        let set = this.byValue.get(v);
+        if (!set) this.byValue.set(v, (set = new Set()));
+        set.add(base + rs.rowOf(k));
+      });
+      base += n;
+    }
+  }
+}
+
+const NONE: ReadonlySet<number> = new Set();
+
+/** `results` with each grounded single-cell figure bound to the wrong row made ungrounded. */
+export function bindRows(text: string, results: readonly Result[], ev: Evidence): Result[] {
+  const isCell = (r: Result): boolean => r.status === "grounded" && r.match !== null && r.match.kind === "cell";
+  if (!results.some(isCell)) return [...results];
+  if (!ev.results.some((rs) => rs.labels.length >= 2)) return [...results];
+  const rows = new Rows(ev);
+  const cuts: [number, number][] = [];
+  for (const m of finditer(CLAUSE, text)) cuts.push([m.index, m.index + m[0].length]);
+  const out = [...results];
+  results.forEach((res, i) => {
+    if (!isCell(res)) return;
+    const hold = rows.byValue.get(res.match!.value) ?? NONE;
+    if (!hold.size || [...hold].some((h) => rows.aggregate[h])) return;
+    const { start, end } = res.figure;
+    let a = 0;
+    let b = text.length;
+    for (const [cs, ce] of cuts) {
+      if (ce <= start) a = ce;
+      else if (cs >= end) {
+        b = cs;
+        break;
+      }
+    }
+    const named = words(text.slice(a, b));
+    if ([...hold].some((h) => intersects(rows.distinct[h]!, named))) return;
+    const claimed = new Set<number>();
+    for (const other of results) {
+      if (other !== res && isCell(other) && a <= other.figure.start && other.figure.start < start) {
+        for (const r of rows.byValue.get(other.match!.value) ?? NONE) claimed.add(r);
+      }
+    }
+    for (let r = 0; r < rows.distinct.length; r++) {
+      if (!hold.has(r) && !claimed.has(r) && !rows.aggregate[r] && intersects(rows.distinct[r]!, named)) {
+        out[i] = new Result(res.figure, "ungrounded", res.match, `misbound: ${rows.label[r]}`);
+        return;
+      }
+    }
+  });
+  return out;
+}

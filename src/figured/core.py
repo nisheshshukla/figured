@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from figured.bind import bind_rows
 from figured.derive import Index
 from figured.evidence import build_evidence
 from figured.extract import Figure, dated, extract_numbers, hedged
@@ -32,12 +33,21 @@ def trace(
         text = bytes(text).decode("utf-8", errors="replace")
     elif not isinstance(text, str):
         text = "" if text is None else str(text)
-    ev = build_evidence(rows, results, parse_strings=pol.parse_strings, text_cells="text" in pol.derivations)
+    ev = build_evidence(
+        rows,
+        results,
+        parse_strings=pol.parse_strings,
+        text_cells="text" in pol.derivations,
+        keep_rows=pol.bind == "rows",
+    )
     figures = extract_numbers(text)
     if ev.empty:
         return Report(text, [_without_evidence(f, pol, text) for f in figures], 0)
     index = Index(ev, pol)
-    return Report(text, [_check(f, index, pol, text) for f in figures], ev.size, _index=index, _policy=pol)
+    checked = [_check(f, index, pol, text) for f in figures]
+    if pol.bind == "rows":
+        checked = bind_rows(text, checked, ev)
+    return Report(text, checked, ev.size, _index=index, _policy=pol)
 
 
 def _without_evidence(fig: Figure, pol: Policy, text: str = "") -> Result:

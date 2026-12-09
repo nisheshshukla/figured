@@ -47,6 +47,11 @@ METRICS: dict[str, tuple[bool, float]] = {
     "fetaqa_dev.coverage": (True, 1.0),
     "fetaqa_dev.chance_ece": (False, 0.01),
     "fetaqa_dev.catch_at_low_chance": (True, 1.0),
+    # added in round 2: a number moved to another row's cell ("right number, wrong claim"), under the
+    # default and with the opt-in row binding (Policy(bind="rows"))
+    "fetaqa_dev.other_caught": (True, 2.0),
+    "fetaqa_bind.other_caught": (True, 2.0),
+    "fetaqa_bind.flagged": (False, 1.0),
     # added in round 1: ground() on tau2 replies (benchmarks/ground_eval.py) and the shape suite's
     # development half (benchmarks/shape_suite.py)
     "ground_tau2.replies_flagged": (False, 0.2),
@@ -79,6 +84,7 @@ GROUPS = (
     "agentdojo",
     "tau2",
     "fetaqa_dev",
+    "fetaqa_bind",
     "ground_tau2",
     "shapes",
     "interop",
@@ -138,9 +144,20 @@ def fetaqa_dev() -> dict[str, float]:
         "flagged": pct(r["answers_flagged"], r["answers_checked"]),
         "swap_caught": pct(c["swap"]["caught"], c["swap"]["n"]),
         "pct7_caught": pct(c["pct7"]["caught"], c["pct7"]["n"]),
+        "other_caught": pct(c["other"]["caught"], c["other"]["n"]),
         "coverage": pct(r["checked_numbers"], r["numbers"]),
         "chance_ece": cal["ece"],
         "catch_at_low_chance": cal["catch_at_low_chance"],
+    }
+
+
+def fetaqa_bind() -> dict[str, float]:
+    r = te.run_figured(te.load("dev"), {"bind": "rows"}, 7)["totals"]
+    c = r["corruptions"]
+    return {
+        "other_caught": pct(c["other"]["caught"], c["other"]["n"]),
+        "flagged": pct(r["answers_flagged"], r["answers_checked"]),
+        "median_us": r["median_us"],
     }
 
 

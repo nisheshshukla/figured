@@ -171,6 +171,8 @@ class Report:
                 line = f"  ✓ {r.literal:<16} {r.match.kind:<14} {r.match.explanation}"
                 c = self.chance(r)
                 lines.append(line if c is None else f"{line} · chance {c:.0%}")
+            elif r.status == "ungrounded" and r.reason.startswith("misbound"):
+                lines.append(f"  ✗ {r.literal:<16} {r.reason}")
             elif r.status == "ungrounded":
                 lines.append(f"  ✗ {r.literal:<16} no cell, sum, difference, or ratio within tolerance")
             else:

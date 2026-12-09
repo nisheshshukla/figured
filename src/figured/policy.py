@@ -39,6 +39,11 @@ class Policy:
         turn them on only for small tables, and read `Report.coincidence()` first.
     parse_strings: coerce numeric strings in the rows ("39,346,023", "$1,200", "12%").
     flag_without_evidence_above: with no rows at all, figures above this are flagged.
+    bind: "rows" also reports a figure that matches one cell but sits in a clause naming another row
+        and none holding that value ("Smith received 4,210 votes" when 4,210 is Jones's): ungrounded,
+        reason "misbound: <row>". Off ("none") by default, because it adds false alarms: on FeTaQA's
+        development split it catches 30% of numbers moved to another row's cell, for 2.8 points more
+        answers flagged. See figured.bind.
     """
 
     rel_tolerance: float = 0.015
@@ -53,6 +58,7 @@ class Policy:
     derivations: frozenset[str] = frozenset(DEFAULT_DERIVATIONS)
     parse_strings: bool = True
     flag_without_evidence_above: float = 1000.0
+    bind: Literal["none", "rows"] = "none"
 
     def with_overrides(self, **overrides: Any) -> Policy:
         if not overrides:

@@ -219,6 +219,7 @@ export class Report {
         const c = this.chance(r);
         lines.push(c === null ? line : `${line} · chance ${fixed(c * 100, 0)}%`);
       }
+      else if (r.status === "ungrounded" && r.reason.startsWith("misbound")) lines.push(`  ✗ ${lit} ${r.reason}`);
       else if (r.status === "ungrounded") lines.push(`  ✗ ${lit} no cell, sum, difference, or ratio within tolerance`);
       else lines.push(`  · ${lit} ignored (${r.reason})`);
     }

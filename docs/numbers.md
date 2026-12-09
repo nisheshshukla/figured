@@ -87,6 +87,19 @@ Calibration on FeTaQA's dev split (`benchmarks/trace_eval.py dev`, the "chance, 
 
 Expected calibration error 0.028. Under 5% (232 figures), 99.8% of corruptions are caught. The families are the benchmark's own kinds of corruption, so this shows that the estimate follows the real check, not that it predicts errors of other kinds. A correct number from another cell passes 99.3% of the time, whatever `chance` says: `trace` cannot see a right number on the wrong claim. `coincidence()` asks the table-wide question with random figures and stays for compatibility.
 
+## The right number on the wrong row (opt-in)
+
+A correct number from another row passes every check above: "Jones received 4,210 votes" traces when 4,210 is Smith's count. `trace(answer, rows, bind="rows")` reads the words around a figure that matches a single cell. Each row has label words, from its text cells, with accents folded and possessives and plurals stripped, and a word is distinctive when only that row has it. If the figure's clause names a distinctive word of another row and none of a row holding the matched value, the figure is ungrounded with the reason `misbound: <row>`:
+
+```
+UNGROUNDED · 1 checked · 1 untraceable · coincidence 15%
+  ✗ 4,210            misbound: Bob Jones
+```
+
+It stays quiet when both rows are named ("Smith defeated Jones with 4,210 votes"), when an earlier number in the same clause already accounts for the other row ("Smith won by 4,210 to 3,980"), and when the matched row is an aggregate (Total, Majority, Turnout, Career total; "Total No. of Houses" is an attribute, not an aggregate). A clause ends at `;`, a sentence end, "while", "whereas", "but" or ", and".
+
+It adds false alarms by construction, so it is off by default. On FeTaQA's dev split it catches 30.1% of numbers moved to another row's cell (0.4% without it), for 2.8 points more answers flagged (8.98% against 6.19%), and makes `trace` about 23% slower per answer (median 97 against 79 µs); with it off nothing changes. The rules were tuned on dev only: elections that name several candidates, a number that coincides with an unrelated cell, and tables whose rows are attributes rather than things are where it is still wrong. The test split is run once, when the improvement loop ends. `benchmarks/results/fetaqa_bind.json`.
+
 ## Speed
 
 Measured with `python benchmarks/bench.py` on a laptop, one answer with nine figures:

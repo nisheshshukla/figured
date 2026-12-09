@@ -16473,6 +16473,31 @@
   "core/written precision: within 1.5% but past the written digit": [
    null
   ],
+  "probe/B01-misbound": [
+   null
+  ],
+  "probe/B02-default-off": [
+   0.275
+  ],
+  "probe/B03-both-named": [
+   0.275
+  ],
+  "probe/B04-claimed": [
+   0.4,
+   0.125
+  ],
+  "probe/B05-aggregate": [
+   0.0
+  ],
+  "probe/B06-attribute-row": [
+   null
+  ],
+  "probe/B07-accents": [
+   0.0
+  ],
+  "probe/B08-plural": [
+   0.0
+  ],
   "probe/R42-D01": [
    0.0,
    0.275
@@ -17844,6 +17869,219 @@
    "ungrounded": [
     "$4.75M"
    ]
+  },
+  "probe/B01-misbound": {
+   "checked": 1,
+   "coincidence": 0.15,
+   "evidence_cells": 3,
+   "figures": [
+    {
+     "literal": "4,210",
+     "match": {
+      "error": 0.0,
+      "explanation": "votes[Ann Smith] = 4,210",
+      "kind": "cell",
+      "value": 4210.0
+     },
+     "reason": "misbound: Bob Jones",
+     "span": [
+      15,
+      20
+     ],
+     "status": "ungrounded",
+     "value": 4210.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "4,210"
+   ]
+  },
+  "probe/B02-default-off": {
+   "checked": 1,
+   "coincidence": 0.15,
+   "evidence_cells": 3,
+   "figures": [
+    {
+     "literal": "4,210",
+     "match": {
+      "error": 0.0,
+      "explanation": "votes[Ann Smith] = 4,210",
+      "kind": "cell",
+      "value": 4210.0
+     },
+     "span": [
+      15,
+      20
+     ],
+     "status": "grounded",
+     "value": 4210.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "probe/B03-both-named": {
+   "checked": 1,
+   "coincidence": 0.15,
+   "evidence_cells": 3,
+   "figures": [
+    {
+     "literal": "4,210",
+     "match": {
+      "error": 0.0,
+      "explanation": "votes[Ann Smith] = 4,210",
+      "kind": "cell",
+      "value": 4210.0
+     },
+     "span": [
+      26,
+      31
+     ],
+     "status": "grounded",
+     "value": 4210.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "probe/B04-claimed": {
+   "checked": 2,
+   "coincidence": 0.15,
+   "evidence_cells": 3,
+   "figures": [
+    {
+     "literal": "4,210",
+     "match": {
+      "error": 0.0,
+      "explanation": "votes[Ann Smith] = 4,210",
+      "kind": "cell",
+      "value": 4210.0
+     },
+     "span": [
+      13,
+      18
+     ],
+     "status": "grounded",
+     "value": 4210.0
+    },
+    {
+     "literal": "3,980",
+     "match": {
+      "error": 0.0,
+      "explanation": "votes[Bob Jones] = 3,980",
+      "kind": "cell",
+      "value": 3980.0
+     },
+     "span": [
+      22,
+      27
+     ],
+     "status": "grounded",
+     "value": 3980.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "probe/B05-aggregate": {
+   "checked": 1,
+   "coincidence": 0.15,
+   "evidence_cells": 3,
+   "figures": [
+    {
+     "literal": "8,190",
+     "match": {
+      "error": 0.0,
+      "explanation": "votes[Total] = 8,190",
+      "kind": "cell",
+      "value": 8190.0
+     },
+     "span": [
+      40,
+      45
+     ],
+     "status": "grounded",
+     "value": 8190.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "probe/B06-attribute-row": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 3,
+   "figures": [
+    {
+     "literal": "152",
+     "match": {
+      "error": 0.0,
+      "explanation": "value[Total No. of Houses] = 152",
+      "kind": "cell",
+      "value": 152.0
+     },
+     "reason": "misbound: Population",
+     "span": [
+      32,
+      35
+     ],
+     "status": "ungrounded",
+     "value": 152.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "152"
+   ]
+  },
+  "probe/B07-accents": {
+   "checked": 1,
+   "coincidence": 0.1,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "6.88%",
+     "match": {
+      "error": 0.0,
+      "explanation": "pct[Sandra Nguyen-Derosier] = 6.88",
+      "kind": "cell",
+      "value": 6.88
+     },
+     "span": [
+      30,
+      35
+     ],
+     "status": "grounded",
+     "value": 6.88
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "probe/B08-plural": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 3,
+   "figures": [
+    {
+     "literal": "421",
+     "match": {
+      "error": 0.0,
+      "explanation": "value[Male] = 421",
+      "kind": "cell",
+      "value": 421.0
+     },
+     "span": [
+      16,
+      19
+     ],
+     "status": "grounded",
+     "value": 421.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
   },
   "probe/R42-D01": {
    "checked": 2,

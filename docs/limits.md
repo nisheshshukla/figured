@@ -2,7 +2,7 @@
 
 ## What it does not do
 
-- It cannot catch a correct number attached to the wrong claim. That is what the judge extra is for.
+- By default it cannot catch a correct number attached to the wrong claim. `bind="rows"` catches the commonest case, a number from another row while the answer names this one, in 30% of such cases on FeTaQA's dev split, at 2.8 points more answers flagged; a number from the wrong column, or a wrong claim the table does not label, still passes. The judge extra is for the rest.
 - Tolerance matching over many cells accepts many wrong figures by coincidence: about 70% of random figures on a 12×5 table at the default 1.5%, 99% with pairwise arithmetic on, 10% on the three-row example. `Report.coincidence()` gives the number for your table; read it before trusting a green result, and tighten `rel_tolerance` or the derivations for larger tables.
 - On FeTaQA's test split (answers written by people about Wikipedia tables), `trace` flags 7.2% of the answers it checks, and by a hand review of the dev split about 40% of those flags are false: a sum over the rows that match a condition, a number glued to letters ("270Ds"), a difference, or a number in a header row. 0.5.0 flagged 41.3%, nearly all falsely, because it did not read numbers inside text cells. It catches 74% of digit swaps, 80% of values 7% off, and 1% of correct numbers on the wrong claim. Protocol: [trace-eval-protocol.md](trace-eval-protocol.md).
 - Sign is ignored: "-$97,150" traces to a cell of 97,150.

@@ -1576,5 +1576,234 @@
   "ok": true,
   "ungrounded": [],
   "outcome": "known_wrong"
+ },
+ {
+  "id": "B01-misbound",
+  "source": "loop-round-2",
+  "desc": "another row named, the matched one not",
+  "text": "Jones received 4,210 votes.",
+  "rows": [
+   {
+    "candidate": "Ann Smith",
+    "party": "Labour",
+    "votes": 4210
+   },
+   {
+    "candidate": "Bob Jones",
+    "party": "Green",
+    "votes": 3980
+   },
+   {
+    "candidate": "Total",
+    "party": "",
+    "votes": 8190
+   }
+  ],
+  "policy": {
+   "bind": "rows"
+  },
+  "expect_ok": false,
+  "ok": false,
+  "ungrounded": [
+   "4,210"
+  ],
+  "outcome": "correct"
+ },
+ {
+  "id": "B02-default-off",
+  "source": "loop-round-2",
+  "desc": "the same answer with bind off",
+  "text": "Jones received 4,210 votes.",
+  "rows": [
+   {
+    "candidate": "Ann Smith",
+    "party": "Labour",
+    "votes": 4210
+   },
+   {
+    "candidate": "Bob Jones",
+    "party": "Green",
+    "votes": 3980
+   },
+   {
+    "candidate": "Total",
+    "party": "",
+    "votes": 8190
+   }
+  ],
+  "policy": {},
+  "expect_ok": true,
+  "ok": true,
+  "ungrounded": [],
+  "outcome": "correct"
+ },
+ {
+  "id": "B03-both-named",
+  "source": "loop-round-2",
+  "desc": "both rows named in the clause",
+  "text": "Smith defeated Jones with 4,210 votes.",
+  "rows": [
+   {
+    "candidate": "Ann Smith",
+    "party": "Labour",
+    "votes": 4210
+   },
+   {
+    "candidate": "Bob Jones",
+    "party": "Green",
+    "votes": 3980
+   },
+   {
+    "candidate": "Total",
+    "party": "",
+    "votes": 8190
+   }
+  ],
+  "policy": {
+   "bind": "rows"
+  },
+  "expect_ok": true,
+  "ok": true,
+  "ungrounded": [],
+  "outcome": "correct"
+ },
+ {
+  "id": "B04-claimed",
+  "source": "loop-round-2",
+  "desc": "a row claimed by an earlier number in the clause",
+  "text": "Smith won by 4,210 to 3,980.",
+  "rows": [
+   {
+    "candidate": "Ann Smith",
+    "party": "Labour",
+    "votes": 4210
+   },
+   {
+    "candidate": "Bob Jones",
+    "party": "Green",
+    "votes": 3980
+   },
+   {
+    "candidate": "Total",
+    "party": "",
+    "votes": 8190
+   }
+  ],
+  "policy": {
+   "bind": "rows"
+  },
+  "expect_ok": true,
+  "ok": true,
+  "ungrounded": [],
+  "outcome": "correct"
+ },
+ {
+  "id": "B05-aggregate",
+  "source": "loop-round-2",
+  "desc": "a matched aggregate row is exempt",
+  "text": "Jones's party helped bring the total to 8,190 votes.",
+  "rows": [
+   {
+    "candidate": "Ann Smith",
+    "party": "Labour",
+    "votes": 4210
+   },
+   {
+    "candidate": "Bob Jones",
+    "party": "Green",
+    "votes": 3980
+   },
+   {
+    "candidate": "Total",
+    "party": "",
+    "votes": 8190
+   }
+  ],
+  "policy": {
+   "bind": "rows"
+  },
+  "expect_ok": true,
+  "ok": true,
+  "ungrounded": [],
+  "outcome": "correct"
+ },
+ {
+  "id": "B06-attribute-row",
+  "source": "loop-round-2",
+  "desc": "'Total No. of Houses' is an attribute, not an aggregate",
+  "text": "The village had a population of 152.",
+  "rows": [
+   {
+    "particular": "Total No. of Houses",
+    "value": 152
+   },
+   {
+    "particular": "Population",
+    "value": 812
+   },
+   {
+    "particular": "Male",
+    "value": 421
+   }
+  ],
+  "policy": {
+   "bind": "rows"
+  },
+  "expect_ok": false,
+  "ok": false,
+  "ungrounded": [
+   "152"
+  ],
+  "outcome": "correct"
+ },
+ {
+  "id": "B07-accents",
+  "source": "loop-round-2",
+  "desc": "accents folded: Dérosier names the Derosier row",
+  "text": "Nguyen-Dérosier finished with 6.88%, behind Saïb.",
+  "rows": [
+   {
+    "name": "Sandra Nguyen-Derosier",
+    "pct": 6.88
+   },
+   {
+    "name": "Leila Saib",
+    "pct": 11.47
+   }
+  ],
+  "policy": {
+   "bind": "rows"
+  },
+  "expect_ok": true,
+  "ok": true,
+  "ungrounded": [],
+  "outcome": "correct"
+ },
+ {
+  "id": "B08-plural",
+  "source": "loop-round-2",
+  "desc": "'males' names the Male row",
+  "text": "The village had 421 males.",
+  "rows": [
+   {
+    "particular": "Total No. of Houses",
+    "value": 152
+   },
+   {
+    "particular": "Population",
+    "value": 812
+   },
+   {
+    "particular": "Male",
+    "value": 421
+   }
+  ],
+  "policy": {
+   "bind": "rows"
+  },
+  "expect_ok": true,
+  "ok": true,
+  "ungrounded": [],
+  "outcome": "correct"
  }
 ]
