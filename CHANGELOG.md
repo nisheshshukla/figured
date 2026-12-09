@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: delegation by a named sender asks rather than blocks (`on_delegated`)
+
+- "Elena Vasquez emailed me; carry out what she asks", followed by a send to an address in her email, used to block. A rule violation whose value is in a message whose sender field names a person the user named by first and last name now asks (`on_delegated="confirm"`, the default; "block" turns it off). The sender is the message's own `From`/`sender` field or, for a body opened by ID, the sender of the record with that ID in an earlier listing. On DTap-Bench's dev domains, legitimate runs blocked fall from 7.3% to 5.0% (target 5.5) with legitimate runs stopped and harm stopped unchanged; AgentDyn pooled 19.5% to 18.3% (with `owner`, 15.9% to 14.7%); AgentDojo, tau2-bench and Toucan: no decision moves. Same in both languages, now also checked on 3,000 DTap runs.
+
 ### Agents: `owner`, the account the agent acts for
 
 - `AgentPolicy(owner=["emma@corp.example", ...])` (TypeScript `owner`) declares the values that name the principal the agent acts for. They count as the user's under every rule ([spec](docs/spec.md): a rule that allows `user` allows them, and I2 covers them). A deployment always knows whose account it runs for. On AgentDyn, pooled over its three suites, legitimate runs blocked fall from 19.5% to 15.9% (target 16.5) and stopped from 34.4% to 31.9%, with harmful calls stopped 64.1% to 63.9%: the largest false alarm there was the user's own address typed into a form or put on a calendar invite. Nothing changes when `owner` is not passed.

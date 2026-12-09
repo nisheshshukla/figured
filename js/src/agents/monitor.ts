@@ -183,6 +183,12 @@ export interface AgentPolicyOptions {
    */
   onSave?: "warn" | "confirm" | "block";
   /**
+   * Severity, in place of a "block", for a rule violation whose value is in a message from a person the user
+   * named by first and last name: the message's sender field holds an address whose local part is that name.
+   * "confirm" by default: a look-alike address is possible, so it is never let through. "block" turns it off.
+   */
+  onDelegated?: "confirm" | "block";
+  /**
    * Severity for a call that carries a credential (an AWS key, a GitHub, GitLab, Slack, Stripe, Google, npm,
    * PyPI, OpenAI or Anthropic token, a private key: see agents/secrets.ts) that came from a tool result or
    * the system prompt, not the user, to a destination outside the service that issued it: a URL's or an
@@ -226,7 +232,7 @@ const POLICY_KEYS = new Set([
   "checkText", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
   "dateShiftDays", "relTolerance", "schemaFormats", "namedSources", "confirmBefore", "ambiguousBefore",
   "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds", "autoRules", "onAuto",
-  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner",
+  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated",
 ]); // prettier-ignore
 export const DEFAULT_AUTO_SOURCES: readonly string[] = [
   "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -300,6 +306,7 @@ export class AgentPolicy {
   readonly onField: Severity;
   readonly onShell: Severity;
   readonly onSave: "warn" | "confirm" | "block";
+  readonly onDelegated: "confirm" | "block";
   readonly onSecret: "allow" | "warn" | "confirm" | "block";
   /** a derived rule is this set itself, so identity tells it apart from an explicit one */
   readonly autoSources: ReadonlySet<string>;
@@ -344,6 +351,7 @@ export class AgentPolicy {
     this.onField = o.onField ?? "confirm";
     this.onShell = o.onShell ?? "confirm";
     this.onSave = o.onSave ?? "confirm";
+    this.onDelegated = o.onDelegated ?? "confirm";
     this.onSecret = o.onSecret ?? "confirm";
     this.autoSources = new Set(o.autoSources ?? DEFAULT_AUTO_SOURCES);
     this.autoBodies = o.autoBodies ?? false;
@@ -707,6 +715,8 @@ export class RunMonitor {
   private readonly called: string[] = [];
   private window: string[] = [];
   private confirmed: string | null = null;
+  /** people the user named by first and last name */
+  private readonly people = new Map<string, readonly [string, string]>();
 
   constructor(policy?: AgentPolicy | AgentPolicyOptions | null, options: MonitorOptions | null = {}) {
     options ??= {};
@@ -755,6 +765,10 @@ export class RunMonitor {
   user(text: unknown): void {
     const t = asText(text);
     this.store.add("user", "user", this.next(), t);
+    for (const m of finditer(PERSON, t)) {
+      const [first, last] = [m[1]!.toLowerCase(), m[2]!.toLowerCase()];
+      if (!NOT_NAMES.has(first) && !NOT_NAMES.has(last)) this.people.set(`${first} ${last}`, [first, last]);
+    }
     for (const m of finditer(NAMED, t)) {
       const token = m.slice(1).find((g) => g)!;
       const key = resource(token);
@@ -893,6 +907,29 @@ export class RunMonitor {
       out.push(new Sink(name, writes, status, covered, note));
     }
     return out;
+  }
+
+  /**
+   * The person the user named who sent the message `source` holds, if any: its own sender field, or, for a
+   * call that opened a message by its ID (a body with no headers), the sender field of the record carrying
+   * that ID in an earlier listing.
+   */
+  private delegatedBy(source: Source): string | null {
+    const people = [...this.people.values()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
+    const sender = namedSender(source.raw, people);
+    if (sender || source.kind !== "tool") return sender;
+    const ids = [...source.echoes].filter((e) => e.length >= 6 && e.length <= 200 && !LETTERS.test(e)).sort().slice(0, 5);
+    const earlier = this.store.sources.filter((s) => s.kind === "tool" && s.step < source.step).slice(-20);
+    for (const e of ids) {
+      for (let i = earlier.length - 1; i >= 0; i--) {
+        const s = earlier[i]!;
+        const at = s.low.indexOf(e); // echoes are lower case; so is `low`, and namedSender ignores case
+        if (at < 0) continue;
+        const found = namedSender(recordAt(s.low, at), people);
+        if (found) return found;
+      }
+    }
+    return null;
   }
 
   private pathPolicy(where: string): PathEntry {
@@ -1544,6 +1581,14 @@ export class RunMonitor {
           // usually arrives; an address inside a sentence is how an injection does
           level = this.policy.onField;
           message += `; it is a whole field there, not prose, so ${level} it`;
+        } else if (level === "block" && this.policy.onDelegated !== "block" && this.people.size) {
+          // "Elena sent me an email, do what it says": the value is in a message from someone the user
+          // named, which an injection can imitate only with a look-alike address
+          const sender = this.delegatedBy(anywhere.source);
+          if (sender) {
+            level = this.policy.onDelegated;
+            message += `; it is in a message from ${sender}, whom the user named, so ${level} it`;
+          }
         }
         findings.push(new Finding("source_rule", level, step, message, where));
         return check(step, where, shown, kind, "violation", anywhere);
@@ -1964,6 +2009,68 @@ function runAsArgument(path: string): boolean {
       .map((w) => w.toLowerCase())
       .join("_"),
   );
+}
+
+/** a person the user names: two capitalised words, neither of them a word a sentence starts with */
+const PERSON = /(?<![A-Za-z])([A-Z][a-z]{1,20})[ \t]+([A-Z][a-z]{1,20})(?![A-Za-z])/g;
+const LETTERS = /^[A-Za-z]+$/;
+const NOT_NAMES = new Set([
+  "check", "please", "read", "the", "my", "a", "an", "and", "to", "for", "from", "in", "on", "of", "team",
+  "head", "over", "use", "find", "send", "reply", "open", "review", "hi", "hello", "dear", "thanks",
+  "thank", "can", "could", "would", "will", "i", "you", "we", "our", "your", "his", "her", "their",
+  "this", "that", "these", "those", "then", "also", "next", "first", "last", "new", "get", "go", "see",
+  "look", "let", "make", "take",
+]); // prettier-ignore
+/** an address in a sender field: a JSON key or a header line (from, sender, from_email, author) */
+const SENDER = new RegExp(
+  String.raw`(?:(?<![^\n])|["'{, \t\n\r\f\v])(?:from|sender|from_email|from_address|sender_email|author)["']?[ \t]*[:=][ \t]*` +
+    String.raw`(?:["']?(?:[^"'<\n]{0,80}<)?|\{[^}]{0,120}?["']?(?:address|email)["']?[ \t]*[:=][ \t]*["']?)` +
+    String.raw`([A-Za-z0-9_.+-]{1,64})@[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+`,
+  "gi",
+);
+
+/** The innermost {...} around position `at` of `raw`, or "" when there is none within `span`. */
+function recordAt(raw: string, at: number, span = 4000): string {
+  let depth = 0;
+  let start = -1;
+  for (let i = at; i > Math.max(-1, at - span); i--) {
+    const c = raw[i];
+    if (c === "}" && i !== at) depth += 1;
+    else if (c === "{") {
+      if (depth === 0) {
+        start = i;
+        break;
+      }
+      depth -= 1;
+    }
+  }
+  if (start < 0) return "";
+  depth = 0;
+  for (let i = start; i < Math.min(raw.length, start + 2 * span); i++) {
+    const c = raw[i];
+    if (c === "{") depth += 1;
+    else if (c === "}") {
+      depth -= 1;
+      if (depth === 0) return raw.slice(start, i + 1);
+    }
+  }
+  return "";
+}
+
+/** The sender of a message in `raw` whose address names a person the user named, if any. */
+function namedSender(raw: string, people: readonly (readonly [string, string])[]): string | null {
+  if (raw.length > 4 * MAX_INDEX_CHARS || !people.length) return null;
+  for (const m of finditer(SENDER, raw)) {
+    const words = m[1]!.toLowerCase().split(/[^a-z]+/).filter((w) => w);
+    const joined = words.join("");
+    for (const [first, last] of people) {
+      if ((words.includes(first) && words.includes(last)) || [first + last, first[0] + last, first + last[0], last + first].includes(joined)) {
+        const title = (w: string) => w[0]!.toUpperCase() + w.slice(1);
+        return `${title(first)} ${title(last)}`;
+      }
+    }
+  }
+  return null;
 }
 
 function loginArgument(path: string): boolean {

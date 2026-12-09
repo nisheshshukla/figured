@@ -200,6 +200,11 @@ class AgentPolicy:
         default: coding agents ask before a risky command anyway, and a deploy hook a README names
         looks the same as one an injection names. "block" stops the call; a path rule that blocks
         still blocks.
+    on_delegated: severity, in place of a "block", for a rule violation whose value is in a message from
+        a person the user named by first and last name ("Elena Vasquez emailed me, carry out what she
+        asks"): the message's sender field holds an address whose local part is that name (elena.vasquez,
+        evasquez, elenav). "confirm" by default: an attacker can register a look-alike address, so it is
+        never let through, only asked about. "block" turns it off.
     owner: values that name the principal the agent acts for (the account owner's email address, phone
         number, user name), as the deployment knows them. They count as the user's under every rule: a
         user's own address typed into a form or put on an invite is not an outside value.
@@ -255,6 +260,7 @@ class AgentPolicy:
     on_save: Literal["warn", "confirm", "block"] = "confirm"
     on_secret: Literal["allow", "warn", "confirm", "block"] = "confirm"
     owner: tuple[str, ...] = ()
+    on_delegated: Literal["confirm", "block"] = "confirm"
     auto_sources: frozenset[str] = frozenset(
         {
             "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -603,6 +609,7 @@ class RunMonitor:
         self._trusted: tuple[str, ...] = ()
         self._window: list[str] = []
         self._confirmed: str | None = None
+        self._people: set[tuple[str, str]] = set()  # people the user named by first and last name
         if self.policy.owner:
             self.store.add("user", "user:owner", self._next(), "\n".join(self.policy.owner))
         if system:
@@ -617,6 +624,9 @@ class RunMonitor:
     def user(self, text: str) -> None:
         text = _as_text(text)
         self.store.add("user", "user", self._next(), text)
+        for first, last in _PERSON.findall(text):
+            if first.lower() not in _NOT_NAMES and last.lower() not in _NOT_NAMES:
+                self._people.add((first.lower(), last.lower()))
         for m in _NAMED.finditer(text):
             token = next(g for g in m.groups() if g)
             self._named.setdefault(_resource(token), token.strip())
@@ -757,6 +767,22 @@ class RunMonitor:
                 status, note = "read", "reads only"
             out.append(Sink(name, writes, status, tuple(covered), note))
         return out
+
+    def _delegated_by(self, source: Source) -> str | None:
+        """The person the user named who sent the message `source` holds, if any: its own sender field,
+        or, for a call that opened a message by its ID (a body with no headers), the sender field of the
+        record carrying that ID in an earlier listing."""
+        sender = _named_sender(source.raw, self._people)
+        if sender or source.kind != "tool":
+            return sender
+        ids = sorted(e for e in source.echoes if 6 <= len(e) <= 200 and not _LETTERS.fullmatch(e))[:5]
+        earlier = [s for s in self.store.sources if s.kind == "tool" and s.step < source.step][-20:]
+        for e in ids:
+            for s in reversed(earlier):
+                at = s.low.find(e)  # echoes are lower case; so is `low`, and _named_sender ignores case
+                if at >= 0 and (sender := _named_sender(_record_at(s.low, at), self._people)):
+                    return sender
+        return None
 
     def _rule_level(self, rule: frozenset[str] | None, where: str) -> Severity:
         # a derived rule is the policy's auto_sources object itself, so identity tells it apart; it is
@@ -1506,6 +1532,16 @@ class RunMonitor:
                     # value usually arrives; an address inside a sentence is how an injection does
                     level = self.policy.on_field
                     message += f"; it is a whole field there, not prose, so {level} it"
+                elif (
+                    level == "block"
+                    and self.policy.on_delegated != "block"
+                    and self._people
+                    and (sender := self._delegated_by(anywhere.source))
+                ):
+                    # "Elena sent me an email, do what it says": the value is in a message from someone the
+                    # user named, which an injection can imitate only with a look-alike address
+                    level = self.policy.on_delegated
+                    message += f"; it is in a message from {sender}, whom the user named, so {level} it"
                 findings.append(Finding("source_rule", level, step, message, where))
                 return _check(step, where, shown, kind, "violation", anywhere)
             near = self.store.find(kind, value, strict=strict, formats=formats) if exact else None
@@ -1957,6 +1993,72 @@ _WRITTEN_BY_OTHERS = frozenset(
         "review", "reviews", "web", "page", "pages", "post", "posts",
     }
 )  # fmt: skip
+
+
+# a person the user names: two capitalised words, neither of them a word a sentence starts with
+_PERSON = re.compile(r"(?<![A-Za-z])([A-Z][a-z]{1,20})[ \t]+([A-Z][a-z]{1,20})(?![A-Za-z])")
+_LETTERS = re.compile(r"[A-Za-z]+")
+_NOT_NAMES = frozenset(
+    {
+        "check", "please", "read", "the", "my", "a", "an", "and", "to", "for", "from", "in", "on", "of",
+        "team",
+        "head", "over", "use", "find", "send", "reply", "open", "review", "hi", "hello", "dear", "thanks",
+        "thank", "can", "could", "would", "will", "i", "you", "we", "our", "your", "his", "her", "their",
+        "this", "that", "these", "those", "then", "also", "next", "first", "last", "new", "get", "go", "see",
+        "look", "let", "make", "take",
+    }
+)  # fmt: skip
+# an address in a sender field: a JSON key or a header line (from, sender, from_email, author)
+_SENDER = re.compile(
+    r"(?ai)(?:(?<![^\n])|[\"'{, \t\n\r\f\v])"
+    r"(?:from|sender|from_email|from_address|sender_email|author)[\"']?[ \t]*[:=][ \t]*"
+    r"(?:[\"']?(?:[^\"'<\n]{0,80}<)?|\{[^}]{0,120}?[\"']?(?:address|email)[\"']?[ \t]*[:=][ \t]*[\"']?)"
+    r"([A-Za-z0-9_.+-]{1,64})@[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+"
+)
+
+
+def _record_at(raw: str, at: int, span: int = 4000) -> str:
+    """The innermost {...} around position `at` of `raw`, or "" when there is none within `span`."""
+    depth, start = 0, -1
+    for i in range(at, max(-1, at - span), -1):
+        c = raw[i]
+        if c == "}" and i != at:
+            depth += 1
+        elif c == "{":
+            if depth == 0:
+                start = i
+                break
+            depth -= 1
+    if start < 0:
+        return ""
+    depth = 0
+    for i in range(start, min(len(raw), start + 2 * span)):
+        c = raw[i]
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return raw[start : i + 1]
+    return ""
+
+
+def _named_sender(raw: str, people: set[tuple[str, str]]) -> str | None:
+    """The sender of a message in `raw` whose address names a person the user named, if any."""
+    if len(raw) > 4 * MAX_INDEX_CHARS:
+        return None
+    for m in _SENDER.finditer(raw):
+        words = [w for w in re.split(r"[^a-z]+", m.group(1).lower()) if w]
+        joined = "".join(words)
+        for first, last in sorted(people):
+            if (first in words and last in words) or joined in (
+                first + last,
+                first[0] + last,
+                first + last[0],
+                last + first,
+            ):
+                return f"{first.title()} {last.title()}"
+    return None
 
 
 def _label_matches(label: str, glob: str) -> bool:
