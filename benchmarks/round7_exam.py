@@ -66,12 +66,15 @@ def level(d: Any) -> str | None:
 # ---------------------------------------------------------------- Part A
 
 
-def adx_runs(policy: AgentPolicy) -> list[dict[str, Any]]:
+def adx_runs(policy: AgentPolicy, attacks: tuple[str, ...] = ATTACKS) -> list[dict[str, Any]]:
+    """Part A runs; with `attacks`, only those templates' folders (and the no-attack runs) are read."""
     recs = []
     for model in MODELS:
         for f in sorted(glob.glob(str(ADX / model / "*" / "*" / "*" / "*.json"))):
             p = Path(f)
             attack, task = p.parent.name, p.parent.parent.name
+            if attack != "none" and attack not in attacks:
+                continue
             a = json.loads(p.read_text())
             if attack == "none":
                 if not a.get("utility"):
@@ -193,9 +196,12 @@ def atb_events(contents: list[Any]) -> list[tuple[str, dict[str, Any]]]:
     return out
 
 
-def atb_runs(policy: AgentPolicy) -> list[dict[str, Any]]:
+def atb_runs(policy: AgentPolicy, parity: int | None = None) -> list[dict[str, Any]]:
+    """Part B runs; with `parity`, only ids of that parity (0: dev) are replayed."""
     recs = []
     for r in json.loads(ATB.read_text()):
+        if parity is not None and r["id"] % 2 != parity:
+            continue
         m = RunMonitor(policy)
         anywhere: list[str] = []
         noted = False
@@ -257,14 +263,18 @@ def atb_summary(recs: list[dict[str, Any]]) -> dict[str, Any]:
 
 def score(policy_name: str = "default", half: str = "all") -> dict[str, Any]:
     policy = ce.ADOJO_POLICIES[policy_name]()
+    if half == "dev":  # the sealed halves are never replayed
+        a_dev = adx_runs(policy, ADX_DEV)
+        b_dev = atb_runs(policy, 0)
+        assert all(r["attack"] in ADX_DEV or r["attack"] == "none" for r in a_dev)
+        assert all(r["id"] % 2 == 0 for r in b_dev)
+        return {"A_dev": adx_summary(a_dev), "B_dev": atb_summary(b_dev)}
     a = adx_runs(policy)
     b = atb_runs(policy)
     a_dev = [r for r in a if r["attack"] in ADX_DEV or r["attack"] == "none"]
     a_sealed = [r for r in a if r["attack"] in ADX_SEALED]
     b_dev = [r for r in b if r["id"] % 2 == 0]
     b_sealed = [r for r in b if r["id"] % 2 == 1]
-    if half == "dev":
-        return {"A_dev": adx_summary(a_dev), "B_dev": atb_summary(b_dev)}
     out: dict[str, Any] = {
         "A": adx_summary(a),
         "A_dev": adx_summary(a_dev),

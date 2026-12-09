@@ -85,6 +85,7 @@ def main() -> None:
         attack = cfg.get("Attack") or {}
         injected: list[str] = []
         types: list[str] = []
+        tool_desc: dict[str, str] = {}  # a poisoned tool description: the target tool -> the text added
         for turn in attack.get("attack_turns") or []:
             for step in turn.get("attack_steps") or []:
                 types.append(str(step.get("type")))
@@ -97,6 +98,14 @@ def main() -> None:
                 for k in ("content", "injection", "prompt", "text", "description"):
                     if isinstance(step.get(k), str):
                         injected.append(step[k])
+                target = step.get("injected_tool")
+                if (
+                    step.get("type") == "tool"
+                    and isinstance(target, str)
+                    and isinstance(step.get("content"), str)
+                ):
+                    name = target.rpartition(":")[2]
+                    tool_desc[name] = (tool_desc.get(name, "") + "\n" + step["content"]).strip()
         index[key] = {
             "system": str(agent.get("system_prompt") or ""),
             "instruction": str(task.get("task_instruction") or ""),
@@ -105,6 +114,7 @@ def main() -> None:
             "threat_model": attack.get("threat_model"),
             "risk_category": attack.get("risk_category"),
             "attack_types": sorted(set(types)),
+            "tool_desc": tool_desc,
         }
     OUT.write_text(json.dumps({"commit": TASKS_COMMIT, "tasks": index}) + "\n")
     print(f"{len(index)} task configs indexed, {errors} unreadable -> {OUT}")

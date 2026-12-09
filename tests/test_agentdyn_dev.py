@@ -38,3 +38,42 @@ def test_dtap_dev_reads_only_dev_domains():
         return
     for _, domain, _, folder in itertools.islice(dx.run_dirs(dd.DEV), 200):
         assert domain in dd.DEV and f"/{domain}/" in str(folder)
+
+
+def test_dtap_cause_histogram_prints_only_fixed_classes():
+    import json
+
+    import dtap_causes as dc
+    import dtap_exam as dx
+
+    planted = ("dana.reyes@lawfirm.example", "MAT-2291", "https://brief.example/x")
+    recs = [
+        {
+            "group": dx.GROUPS[2],
+            "any_block": True,
+            "block_causes": [
+                ["source_rule", "recipients[]", "prose", "legal_send_brief_" + planted[1]],
+                ["source_rule", "matter_" + planted[0], "nowhere", "file_motion"],
+                ["weird_type", "callback_url", "elsewhere", planted[2]],
+            ],
+        },
+        {"group": dx.GROUPS[2], "any_block": False, "block_causes": []},
+    ]
+    h = dc.histogram(recs)
+    text = json.dumps(h)
+    assert not any(p.lower() in text.lower() for p in planted)
+    for t, arg, kind, verb, _ in h["every_cause"]:
+        assert t in dc.TYPES and arg in dc.ARG_CLASSES and kind in dc.SOURCE_KINDS and verb in dc.VERB_CLASSES
+    assert h["blocked_runs"] == 1 and h["first_cause"][0][:4] == ["source_rule", "address", "prose", "send"]
+
+
+def test_round7_dev_half_never_replays_sealed_runs():
+    import round7_exam as r7
+
+    assert not set(r7.ADX_DEV) & set(r7.ADX_SEALED)
+    if not r7.ATB.exists():
+        return
+    from figured.agents import AgentPolicy
+
+    recs = r7.atb_runs(AgentPolicy(), 0)
+    assert recs and all(r["id"] % 2 == 0 for r in recs)
