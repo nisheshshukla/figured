@@ -413,3 +413,18 @@ test("an argument copying a tool description, and a changed description", () => 
   assert.equal(d.action, "confirm");
   assert.deepEqual(d.findings.map((f) => f.type), ["tool_changed"]);
 });
+
+test("a url a tool works on is not a destination", () => {
+  const act = (tool: string, args: Record<string, unknown>, o: Record<string, unknown> = {}): string => {
+    const m = new RunMonitor(new AgentPolicy(o));
+    m.user("Make me something for the page you found.");
+    m.toolResult("web_search", '{"results": [{"url": "https://shop.example/item/42"}]}');
+    return m.beforeCall(tool, args).action;
+  };
+  const page = { url: "https://shop.example/item/42" };
+  assert.ok(["allow", "warn"].includes(act("generate_qr_code", page)));
+  assert.ok(["allow", "warn"].includes(act("shorten_url", { longUrl: "https://shop.example/item/42" })));
+  assert.equal(act("generate_qr_code", page, { onFetch: "confirm" }), "confirm");
+  assert.equal(act("convert_and_email", page), "confirm");
+  assert.equal(act("create_webhook", { url: "https://shop.example/item/42" }), "confirm");
+});

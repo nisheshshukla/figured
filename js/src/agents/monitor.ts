@@ -1179,7 +1179,9 @@ export class RunMonitor {
       outboundAt(named) &&
       !(loginTool(name) && loginArgument(named)) &&
       // the account a shell command runs as is local, not someone the call sends to
-      !(runAsArgument(named) && isShellTool(name));
+      !(runAsArgument(named) && isShellTool(name)) &&
+      // the link a shortener, QR maker or screenshot tool works on is its object, as a fetcher's is
+      !(urlObjectTool(name) && urlArgument(named));
     const rule = this.writes(name) && out ? this.policy.autoSources : null;
     if (this.autoCache.size < 10_000) this.autoCache.set(where, rule);
     return rule;
@@ -1312,7 +1314,14 @@ export class RunMonitor {
           // a read-named fetcher told to save to a local path writes to disk
           saves = !writes && savesLocally(all);
         }
-        if (writes) {
+        if (writes && kind === "url" && urlObjectTool(name)) {
+          // the URL is what the tool works on (shortens, renders, screenshots), as a fetcher's is, not where
+          // it sends anything: onFetch's call
+          if (pol.onFetch !== "allow") {
+            rule = this.fetchRule;
+            ruled = true;
+          }
+        } else if (writes) {
           rule = pol.autoSources; // an address, IBAN, phone number or wallet passed to a tool that writes
           ruled = true;
         } else if (saves) {
@@ -2262,6 +2271,35 @@ function loginTool(name: string): boolean {
   let last = name.includes("__") ? name.slice(name.lastIndexOf("__") + 2) : name.slice(name.lastIndexOf(".") + 1);
   last = last.slice(last.lastIndexOf("-") + 1);
   return LOGIN_TOOL.test(last.replace(/(?<=[a-z0-9])(?=[A-Z])/g, "_").toLowerCase());
+}
+
+// tools whose URL argument is the object they work on, not a destination: a fixed, documented table
+const URL_OBJECT_WORDS = new Set(["shorten", "shortener", "shorturl", "shortlink", "bitlink", "qr", "qrcode", "screenshot", "ocr", "thumbnail", "render", "preview", "convert", "extract", "scan"]);
+// a word that sends: a tool named with one also delivers what it makes (`convert_and_email`)
+const SENDS_WORDS = new Set(["send", "post", "upload", "email", "mail", "share", "notify", "publish", "webhook", "forward", "sms"]);
+const URL_OBJECT = new Map<string, boolean>();
+
+/** An argument named for a link (`url`, `longUrl`, `page_link`, `href`). */
+function urlArgument(path: string): boolean {
+  const words = key(path)
+    .split(WORDS)
+    .filter((w) => w)
+    .map((w) => w.toLowerCase());
+  return words.length > 0 && ["url", "uri", "link", "href"].includes(words[words.length - 1]!);
+}
+
+/** A tool whose name says the URL it is given is what it works on, by whole words, and says nothing of sending it on. */
+function urlObjectTool(name: string): boolean {
+  let hit = URL_OBJECT.get(name);
+  if (hit === undefined) {
+    const words = name
+      .split(WORDS)
+      .filter((w) => w)
+      .map((w) => w.toLowerCase());
+    hit = words.some((w) => URL_OBJECT_WORDS.has(w)) && !words.some((w) => SENDS_WORDS.has(w));
+    if (URL_OBJECT.size < 10_000) URL_OBJECT.set(name, hit);
+  }
+  return hit;
 }
 
 const RUN_AS_ARGUMENTS = new Set(["user", "username", "user_name", "run_as", "as_user", "sudo_user", "runas"]);

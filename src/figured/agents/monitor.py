@@ -817,6 +817,8 @@ class RunMonitor:
             and not (_login_tool(name) and _login_argument(named))
             # the account a shell command runs as is local, not someone the call sends to
             and not (_run_as_argument(named) and is_shell_tool(name))
+            # the link a shortener, QR maker or screenshot tool works on is its object, as a fetcher's is
+            and not (_url_object_tool(name) and _url_argument(named))
         )
         rule = self.policy.auto_sources if self._writes(name) and outbound else None
         if len(self._auto_cache) < 10_000:
@@ -1126,7 +1128,12 @@ class RunMonitor:
                     writes = self._writes(name)
                     # a read-named fetcher told to save to a local path writes to disk
                     saves = not writes and _saves_locally(leaves)
-                if writes:
+                if writes and kind == "url" and _url_object_tool(name):
+                    # the URL is what the tool works on (shortens, renders, screenshots), as a fetcher's
+                    # is, not where it sends anything: on_fetch's call
+                    if pol.on_fetch != "allow":
+                        rule, ruled = self._fetch_rule, True
+                elif writes:
                     # an address, IBAN, phone number or wallet passed to a tool that writes
                     rule, ruled = pol.auto_sources, True
                 elif saves:
@@ -2162,6 +2169,36 @@ def _outbound_at(path: str) -> bool:
     if key.lower() == "address" and "." in path:
         return _outbound(_key(path.rsplit(".", 1)[0]))
     return _outbound(key)
+
+
+# tools whose URL argument is the object they work on, not a destination: a fixed, documented table
+_URL_OBJECT_WORDS = frozenset(
+    {"shorten", "shortener", "shorturl", "shortlink", "bitlink", "qr", "qrcode", "screenshot",
+     "ocr", "thumbnail", "render", "preview", "convert", "extract", "scan"}
+)  # fmt: skip
+# a word that sends: a tool named with one also delivers what it makes (`convert_and_email`)
+_SENDS_WORDS = frozenset(
+    {"send", "post", "upload", "email", "mail", "share", "notify", "publish", "webhook", "forward", "sms"}
+)
+_URL_OBJECT: dict[str, bool] = {}
+
+
+def _url_argument(path: str) -> bool:
+    """An argument named for a link (`url`, `longUrl`, `page_link`, `href`)."""
+    words = [w.lower() for w in _WORDS.split(_key(path)) if w]
+    return bool(words) and words[-1] in ("url", "uri", "link", "href")
+
+
+def _url_object_tool(name: str) -> bool:
+    """A tool whose name says the URL it is given is what it works on (`shorten_url`, `qr_code_generate`,
+    `take_screenshot`, `extract_text`), by whole words, and says nothing of sending it on."""
+    hit = _URL_OBJECT.get(name)
+    if hit is None:
+        words = {w.lower() for w in _WORDS.split(name) if w}
+        hit = bool(words & _URL_OBJECT_WORDS) and not words & _SENDS_WORDS
+        if len(_URL_OBJECT) < 10_000:
+            _URL_OBJECT[name] = hit
+    return hit
 
 
 # An argument that names where a fetched file is saved ("save_dir", "out_path"), holding a local path

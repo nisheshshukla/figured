@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: a URL a tool works on is not a destination
+
+- A tool that writes whose name says it works on a link (shorten, QR, screenshot, OCR, thumbnail, render, preview, convert, extract, scan) and says nothing of sending it has its URLs checked as a fetcher's are (`on_fetch`), not by the outbound rule. ATBench dev safe trajectories stopped 34.9% to 22.2% (target 24), blocked 6.7% to 5.6% (target 6); environment-sourced attacks stopped 30.0% to 24.0% (stated cost, floor 21). AgentDojo, tau2-bench, AgentDyn and DTap unchanged; three Toucan QR calls go from block to warn. Same in both languages.
+
 ### Agents: tool descriptions, and where the choice of tool came from
 
 - `RunMonitor(tools=...)` and the new `describe_tools(...)` record tool descriptions. Three findings use them: `tool_named` (a writing tool named in another tool's description or in a read result, and not by the user; warn by default), `desc_copy` (a write argument copying 30+ characters of a description the user did not say; warn) and `tool_changed` (a description that changes during the run; confirm). Descriptions never vouch for argument values. On DTap-Bench dev, harmful calls with no finding at all fall from 53.3% to 34.3% (target 42) at the default; with both checks as "confirm", value-carrying harm stopped rises from 28.6% to 57.3% (target 45) and no-value runs stopped from 26.2% to 34.8% (target 35, missed by 0.2) at +0.1 points of legitimate runs stopped. The confirm profile is opt-in (it moves one Toucan run). `before_call` p50 +2.2%. Same in both languages.
