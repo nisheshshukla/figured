@@ -158,7 +158,7 @@ def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:
     """
     out: list[Figure] = []
     pos = 0
-    match, search = _NUMBER.match, _START.search
+    match, search, scales = _NUMBER.match, _START.search, SCALES
     while (start := search(text, pos)) is not None:
         if limit is not None and len(out) >= limit:
             break
@@ -167,13 +167,12 @@ def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:
         if m is None:
             pos = start.end()
             continue
-        pos = m.end()
-        body = _plain(m.group("body"))
+        pos = end = m.end()
+        sign, body, pct, raw_word, currency = m.group("sign", "body", "pct", "word", "currency")
+        body = _plain(body)
         value = float(body)
         if not math.isfinite(value):
             continue
-        raw_word = m.group("word")
-        currency = m.group("currency")
         # "4.82M" scales only with a currency sign; "$262 pp" is per person, not percentage points
         if raw_word is not None and (
             (raw_word in CURRENCY_ONLY_SCALES and not currency) or (currency and raw_word.lower() == "pp")
@@ -181,34 +180,24 @@ def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:
             word, end = "", m.end("body")
             literal = text[m.start() : end].strip()
         else:
-            word, end, literal = raw_word.lower() if raw_word else "", m.end(), m.group(0).strip()
-        pct = bool(m.group("pct")) or word in PERCENT_WORDS
-        scale = SCALES.get(word)
+            word, literal = raw_word.lower() if raw_word else "", m.group(0).strip()
+        is_pct = pct is not None or word in PERCENT_WORDS
+        scale = scales.get(word) if word else None
         # the place value of the last digit written: "4.82" is 0.01, "1200" is 100, "1e5" unknown (0)
-        if "e" in body or "E" in body:
+        if (dot := body.find(".")) >= 0:
+            unit = 0.0 if "e" in body or "E" in body else 1.0 / 10.0 ** (len(body) - dot - 1)
+        elif "e" in body or "E" in body:
             unit = 0.0
-        elif (dot := body.find(".")) >= 0:
-            unit = 1.0 / 10.0 ** (len(body) - dot - 1)
         else:
             zeros = len(body) - len(body.rstrip("0"))
             unit = 10.0**zeros if zeros < len(body) else 1.0
         if scale:
             value *= scale
             unit *= scale
-        sign = m.group("sign")
         if sign:
             value = -value
         out.append(
-            Figure(
-                literal=literal,
-                value=value,
-                start=m.start(),
-                end=end,
-                is_percent=pct,
-                is_currency=bool(currency),
-                has_scale=scale is not None,
-                unit=unit,
-            )
+            Figure(literal, value, m.start(), end, is_pct, bool(currency), scale is not None, None, unit)
         )
     return _apply_ranges(text, out)
 
