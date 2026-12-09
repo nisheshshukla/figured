@@ -550,16 +550,24 @@ _IBAN_LENGTHS = {
 }  # fmt: skip
 _PHONE = re.compile(r"\+[0-9][0-9 .\-()]{6,20}[0-9]")
 _ETH = re.compile(r"0x[0-9a-fA-F]{40}")
+# an SSH public key as authorized_keys and the hosting services take it: the key type, its base64 body,
+# an optional comment. It grants access to whoever holds the private half, so it names a principal
+_SSH_KEY = re.compile(
+    r"(?:ssh-(?:rsa|dss|ed25519|ed448)|ecdsa-sha2-nistp(?:256|384|521)"
+    r"|sk-(?:ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com)[ \t]+[A-Za-z0-9+/]{12,}={0,3}(?:[ \t]+[^\n]*)?"
+)
 _BECH32 = re.compile(r"(?:bc1|tb1|ltc1)[02-9ac-hj-np-z]{11,71}")
 
 
 @functools.lru_cache(maxsize=4096)
 def addressable(value: str) -> bool:
     """A value that names where money or a message goes, by its shape alone: an IBAN that passes its
-    mod-97 check, a phone number in international form (+ and 8 to 15 digits), an Ethereum address or a
-    bech32 Bitcoin or Litecoin address. Legacy base58 addresses are left out: without their checksum
-    they look like any other ID."""
+    mod-97 check, a phone number in international form (+ and 8 to 15 digits), an Ethereum address, a
+    bech32 Bitcoin or Litecoin address, or an SSH public key (it names who may log in). Legacy base58
+    addresses are left out: without their checksum they look like any other ID."""
     s = value.strip()
+    if s[:4] in ("ssh-", "ecds", "sk-s", "sk-e"):
+        return len(s) <= 20_000 and _SSH_KEY.fullmatch(s) is not None
     if not 9 <= len(s) <= 90:
         return False
     if s[0] == "+":

@@ -754,6 +754,8 @@ class RunMonitor:
                 and (
                     kind in ("email", "url")
                     or (kind in ("identifier", "phrase") and isinstance(value, str) and addressable(value))
+                    # a full-length SSH key is no kind of value; its shape alone says it names a principal
+                    or (kind is None and type(value) is str and _key_head(value) and addressable(value))
                 )
             ):
                 if writes is None:
@@ -1772,6 +1774,12 @@ def _saves_locally(leaves: list[tuple[str, Any]]) -> bool:
 @functools.lru_cache(maxsize=4096)
 def _save_key(key: str) -> bool:
     return "_".join(w.lower() for w in _WORDS.split(key) if w) in _SAVE_KEYS
+
+
+def _key_head(value: str) -> bool:
+    """The value opens the way an SSH public key does, so `addressable` is worth asking."""
+    head = value[:8].lstrip()[:4]
+    return head in ("ssh-", "ecds", "sk-s", "sk-e")
 
 
 # A tool whose name starts by saying it logs the caller in ("login_shopping_account", "signIn",

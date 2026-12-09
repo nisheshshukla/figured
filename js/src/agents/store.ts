@@ -1682,6 +1682,9 @@ export function fieldsOf(low: string): ReadonlySet<string> {
     const mark = matchAt(LIST_MARK, line);
     if (mark) line = line.slice(mark[0].length);
     addField(out, fieldValue(line));
+    if (line[0] === "[" || line[0] === "{" || line[0] === "(") {
+      for (const leaf of literalLeaves(line) ?? []) addField(out, fieldValue(leaf)); // a line that is only a Python list or record: its values
+    }
     const key = matchAt(LINE_KEY, line);
     if (key && key[0].length < line.length) addField(out, fieldValue(line.slice(key[0].length)));
   }

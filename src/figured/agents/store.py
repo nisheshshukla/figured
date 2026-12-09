@@ -1535,6 +1535,9 @@ def _fields(low: str) -> frozenset[str]:
         if mark:
             line = line[mark.end() :]
         _add_field(out, field_value(line))
+        if line[:1] in ("[", "{", "("):  # a line that is only a Python list or record: its values
+            for leaf in literal_leaves(line) or ():
+                _add_field(out, field_value(leaf))
         key = _LINE_KEY.match(line)
         if key and key.end() < len(line):
             _add_field(out, field_value(line[key.end() :]))

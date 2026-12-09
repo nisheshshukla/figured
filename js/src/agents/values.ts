@@ -515,6 +515,10 @@ export function extractTextValues(text: string, limit: number | null = null): Te
 const IBAN = /^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/;
 const PHONE = /^\+[0-9][0-9 .\-()]{6,20}[0-9]$/;
 const ETH = /^0x[0-9a-fA-F]{40}$/;
+// an SSH public key as authorized_keys and the hosting services take it: the key type, its base64 body,
+// an optional comment. It grants access to whoever holds the private half, so it names a principal
+const SSH_KEY =
+  /^(?:ssh-(?:rsa|dss|ed25519|ed448)|ecdsa-sha2-nistp(?:256|384|521)|sk-(?:ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com)[ \t]+[A-Za-z0-9+/]{12,}={0,3}(?:[ \t]+[^\n]*)?$/;
 const BECH32 = /^(?:bc1|tb1|ltc1)[02-9ac-hj-np-z]{11,71}$/;
 // the length of an IBAN in each country that issues them (the SWIFT IBAN registry)
 const IBAN_LENGTHS: Readonly<Record<string, number>> = {
@@ -546,6 +550,10 @@ export function addressable(value: string): boolean {
 
 function isAddressable(value: string): boolean {
   const s = strip(value);
+  const head = s.slice(0, 4);
+  if (head === "ssh-" || head === "ecds" || head === "sk-s" || head === "sk-e") {
+    return [...s].length <= 20_000 && SSH_KEY.test(s);
+  }
   const n = [...s].length;
   if (n < 9 || n > 90) return false;
   if (s[0] === "+") {

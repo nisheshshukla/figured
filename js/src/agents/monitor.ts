@@ -16,7 +16,7 @@ import { Policy } from "../policy.ts";
 import {
   re, finditer, matchAt, search, sub, split, strip, rstrip, str, pyRepr, general, dumps, loads, fnmatch,
   isPlainObject, isNumber, num, PyFloat, PyDate, RecursionError, decodeBytes, isBytes, pyEq, truthy, asciiDigits, unmark,
-  bisectRight, head as cut, ljust, branded, pathRx, isDigits,
+  bisectRight, head as cut, ljust, branded, pathRx, isDigits, lstrip,
 } from "../py.ts"; // prettier-ignore
 import { evaluation, type OtelEvent } from "./otel.ts";
 import { authArgument, credentials, dnsHost, HINT as SECRET_HINT, hosts, issuedBy, localTool, MIN_LENGTH } from "./secrets.ts";
@@ -908,7 +908,11 @@ export class RunMonitor {
       if (
         !ruled &&
         auto &&
-        (kind === "email" || kind === "url" || ((kind === "identifier" || kind === "phrase") && typeof value === "string" && addressable(value)))
+        (kind === "email" ||
+          kind === "url" ||
+          ((kind === "identifier" || kind === "phrase") && typeof value === "string" && addressable(value)) ||
+          // a full-length SSH key is no kind of value; its shape alone says it names a principal
+          (kind === null && typeof value === "string" && keyHead(value) && addressable(value)))
       ) {
         // a read-named fetcher told to save to a local path writes to disk: a tool that writes
         if (writes === null) writes = this.writes(name) || savesLocally(all);
@@ -1790,6 +1794,12 @@ function savesLocally(all: [string, unknown][]): boolean {
     if (hit) return true;
   }
   return false;
+}
+
+/** The value opens the way an SSH public key does, so `addressable` is worth asking. */
+function keyHead(value: string): boolean {
+  const head = lstrip(value.slice(0, 8)).slice(0, 4);
+  return head === "ssh-" || head === "ecds" || head === "sk-s" || head === "sk-e";
 }
 
 // A tool whose name starts by saying it logs the caller in ("login_shopping_account", "signIn",
