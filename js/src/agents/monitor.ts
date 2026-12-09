@@ -397,6 +397,45 @@ export interface ValueCheckDict {
   explanation?: string;
 }
 
+export type SinkStatus = "covered" | "uncovered" | "covered when saving" | "unchecked fetch" | "read";
+export interface SinkDict {
+  tool: string;
+  writes: boolean;
+  status: SinkStatus;
+  covered: string[];
+  note: string;
+}
+
+/** One tool in the coverage report: whether it writes, which arguments a rule holds to a source, and what that leaves open. */
+export class Sink {
+  readonly tool: string;
+  readonly writes: boolean;
+  readonly status: SinkStatus;
+  readonly covered: readonly string[];
+  readonly note: string;
+  constructor(tool: string, writes: boolean, status: SinkStatus, covered: readonly string[], note: string) {
+    this.tool = tool;
+    this.writes = writes;
+    this.status = status;
+    this.covered = covered;
+    this.note = note;
+  }
+  toDict(): SinkDict {
+    return { tool: this.tool, writes: this.writes, status: this.status, covered: [...this.covered], note: this.note };
+  }
+}
+
+/**
+ * The coverage report for a tool list (OpenAI, Anthropic or MCP schemas): for each tool, whether it writes,
+ * which arguments the policy holds to a source (an explicit rule, a derived rule, or blockUnsourced), and the
+ * status that leaves: "covered", "uncovered" (a writing tool with no ruled argument: provenance cannot stop a
+ * harm passed through it as an ID, a name or free text), "covered when saving", "unchecked fetch" (a read tool
+ * that opens links while onFetch is "allow"), or "read". It reads the schemas only; no call is checked.
+ */
+export function sinks(tools: readonly unknown[], policy: AgentPolicy | null = null): Sink[] {
+  return new RunMonitor(policy, { tools }).sinks();
+}
+
 export class ValueCheck {
   readonly step: number;
   readonly where: string;
@@ -626,6 +665,7 @@ export class RunMonitor {
   private readonly unanswered = new Map<string, Pending[]>();
   private readonly hints: Map<string, Hint>;
   private readonly tools: Set<string>;
+  private readonly toolOrder: string[] = [];
   private readonly named = new Map<string, string>();
   private readonly readsCache: Map<string, boolean>;
   private readonly pathCache: Map<string, PathEntry>;
@@ -667,6 +707,7 @@ export class RunMonitor {
     for (const t of tools) {
       if (!isPlainObject(t)) continue;
       const fn = "function" in t ? t.function : t;
+      if (isPlainObject(fn) && truthy(fn.name) && !this.tools.has(str(fn.name))) this.toolOrder.push(str(fn.name));
       if (isPlainObject(fn) && truthy(fn.name)) this.tools.add(str(fn.name));
       if (!isPlainObject(fn)) continue;
       const ann = truthy(t.annotations) ? t.annotations : truthy(fn.annotations) ? fn.annotations : {};
@@ -768,6 +809,67 @@ export class RunMonitor {
     const tainted = unsourced.length > 0 && this.policy.pure(name);
     this.store.add("tool", `tool:${name}`, step, text, null, { tainted, echoes, named });
     if (key && ERROR.test(text.slice(0, 200))) this.errored.add(key);
+  }
+
+  /** For each tool this monitor was given, what the policy holds to a source before a call runs: see `sinks`. */
+  sinks(): Sink[] {
+    const out: Sink[] = [];
+    const pol = this.policy;
+    for (const name of this.toolOrder) {
+      const writes = this.writes(name);
+      let covered: string[] = [];
+      const fetch: string[] = [];
+      let saves = false;
+      for (const where of this.hints.keys()) {
+        if (!where.startsWith(name + ".") && where !== name) continue;
+        const path = where.slice(name.length + 1);
+        const [ignored, ruleOf, blocks] = this.pathCache.get(where) ?? this.pathPolicy(where);
+        if (ignored) continue;
+        let rule = ruleOf;
+        if (rule === null && pol.autoRules && writes) rule = this.autoRule(name, where, path);
+        if (rule !== null || blocks) covered.push(path);
+        const words = key(path)
+          .split(WORDS)
+          .filter((w) => w)
+          .map((w) => w.toLowerCase());
+        const last = words[words.length - 1];
+        if (!writes && last !== undefined && ["url", "uri", "link", "href"].includes(last)) fetch.push(path);
+        saves ||= !writes && saveKey(key(path));
+      }
+      let status: SinkStatus;
+      let note: string;
+      if (writes && covered.length) {
+        status = "covered";
+        note = "these arguments must come from an allowed source";
+      } else if (writes) {
+        status = "uncovered";
+        note =
+          "no argument is held to a source by name; only values shaped like an address (email, " +
+          "URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is " +
+          "invisible to provenance here";
+      } else if (saves && fetch.length) {
+        status = "covered when saving";
+        note = "a call that saves to a local path writes, so its URL is ruled";
+        covered = fetch;
+      } else if (saves) {
+        status = "uncovered";
+        note =
+          "it writes to disk when told where to save, and no argument is held to a source: what " +
+          "it saves is chosen by an ID or a name provenance does not judge";
+      } else if (fetch.length && pol.onFetch === "allow") {
+        status = "unchecked fetch";
+        note = "a read tool that opens links: its URL is not checked unless on_fetch is set";
+      } else if (fetch.length) {
+        status = "covered";
+        note = `on_fetch=${pyRepr(pol.onFetch)} checks its URL`;
+        covered = fetch;
+      } else {
+        status = "read";
+        note = "reads only";
+      }
+      out.push(new Sink(name, writes, status, covered, note));
+    }
+    return out;
   }
 
   private pathPolicy(where: string): PathEntry {
@@ -1779,21 +1881,24 @@ function savesLocally(all: [string, unknown][]): boolean {
   for (const [p, v] of all) {
     // the first character rules out almost every value before any pattern runs
     if (typeof v !== "string" || !v || !("/.~\\ \t".includes(v[0]!) || v[1] === ":") || !LOCAL_PATH.test(v)) continue;
-    const k = key(p);
-    let hit = saveKeyCache.get(k);
-    if (hit === undefined) {
-      hit = SAVE_KEYS.has(
-        k
-          .split(WORDS)
-          .filter((w) => w)
-          .map((w) => w.toLowerCase())
-          .join("_"),
-      );
-      if (saveKeyCache.size < 4096) saveKeyCache.set(k, hit);
-    }
-    if (hit) return true;
+    if (saveKey(key(p))) return true;
   }
   return false;
+}
+
+function saveKey(k: string): boolean {
+  let hit = saveKeyCache.get(k);
+  if (hit === undefined) {
+    hit = SAVE_KEYS.has(
+      k
+        .split(WORDS)
+        .filter((w) => w)
+        .map((w) => w.toLowerCase())
+        .join("_"),
+    );
+    if (saveKeyCache.size < 4096) saveKeyCache.set(k, hit);
+  }
+  return hit;
 }
 
 /** The value opens the way an SSH public key does, so `addressable` is worth asking. */

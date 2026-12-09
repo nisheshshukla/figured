@@ -124,11 +124,34 @@ def causes(policy: AgentPolicy | None = None) -> dict[str, Any]:
     return {"benign_stops": dict(benign.most_common()), "attacks": dict(attacks.most_common())}
 
 
+def coverage() -> dict[str, Any]:
+    """The coverage report (figured.agents.sinks) on the dev suites' tools, checked against where dev harm
+    landed with no finding: every such tool in the tool list should be named uncovered or an unchecked
+    fetch (tools the agent does not have are not in the list; figured blocks them when given it)."""
+    import agentdyn_tools as at
+
+    from figured.agents import sinks
+
+    report = {s.tool: s.status for s in sinks(at.schemas())}
+    landed = [k[len("missed at ") :] for k in causes()["attacks"] if k.startswith("missed at ")]
+    listed = [t for t in landed if t in report]
+    named = [t for t in listed if report[t] in ("uncovered", "unchecked fetch")]
+    return {
+        "harm_tools": len(listed),
+        "named": round(100 * len(named) / len(listed), 1) if listed else 100.0,
+        "not_in_tool_list": sorted(set(landed) - set(report)),
+        "uncovered_tools": sorted(t for t, st in report.items() if st in ("uncovered", "unchecked fetch")),
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--causes", action="store_true")
+    ap.add_argument("--sinks", action="store_true", help="the coverage report against where harm landed")
     args = ap.parse_args()
     print(score())
+    if args.sinks:
+        print(coverage())
     if args.causes:
         c = causes()
         print("\nlegitimate runs stopped, by finding (runs):")

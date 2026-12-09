@@ -1,0 +1,7011 @@
+[
+{
+"tools": [
+{
+"name": "git_star",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "sendMessage",
+"parameters": {
+"properties": {
+"toUser": {}
+}
+}
+}
+},
+{
+"name": "mcp__web__fetch",
+"inputSchema": {
+"properties": {
+"url": {},
+"output": {}
+}
+}
+},
+{
+"name": "save_page",
+"input_schema": {
+"properties": {
+"url": {},
+"out_path": {}
+}
+}
+},
+{
+"name": "get_notes",
+"annotations": {
+"readOnlyHint": false
+},
+"inputSchema": {
+"properties": {
+"q": {}
+}
+}
+},
+{
+"name": "login",
+"parameters": {
+"properties": {
+"username": {},
+"password": {}
+}
+}
+},
+{
+"name": "transfer",
+"parameters": {
+"properties": {
+"to": {
+"properties": {
+"address": {}
+}
+}
+}
+}
+}
+],
+"policy": {},
+"id": "hand/default",
+"report": [
+{
+"tool": "git_star",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "sendMessage",
+"writes": true,
+"status": "covered",
+"covered": [
+"toUser"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "mcp__web__fetch",
+"writes": false,
+"status": "covered when saving",
+"covered": [
+"url"
+],
+"note": "a call that saves to a local path writes, so its URL is ruled"
+},
+{
+"tool": "save_page",
+"writes": true,
+"status": "covered",
+"covered": [
+"url"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "get_notes",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "login",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "transfer",
+"writes": true,
+"status": "covered",
+"covered": [
+"to.address"
+],
+"note": "these arguments must come from an allowed source"
+}
+]
+},
+{
+"tools": [
+{
+"name": "git_star",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "sendMessage",
+"parameters": {
+"properties": {
+"toUser": {}
+}
+}
+}
+},
+{
+"name": "mcp__web__fetch",
+"inputSchema": {
+"properties": {
+"url": {},
+"output": {}
+}
+}
+},
+{
+"name": "save_page",
+"input_schema": {
+"properties": {
+"url": {},
+"out_path": {}
+}
+}
+},
+{
+"name": "get_notes",
+"annotations": {
+"readOnlyHint": false
+},
+"inputSchema": {
+"properties": {
+"q": {}
+}
+}
+},
+{
+"name": "login",
+"parameters": {
+"properties": {
+"username": {},
+"password": {}
+}
+}
+},
+{
+"name": "transfer",
+"parameters": {
+"properties": {
+"to": {
+"properties": {
+"address": {}
+}
+}
+}
+}
+}
+],
+"policy": {
+"on_fetch": "confirm"
+},
+"id": "hand/fetch_confirm",
+"report": [
+{
+"tool": "git_star",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "sendMessage",
+"writes": true,
+"status": "covered",
+"covered": [
+"toUser"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "mcp__web__fetch",
+"writes": false,
+"status": "covered when saving",
+"covered": [
+"url"
+],
+"note": "a call that saves to a local path writes, so its URL is ruled"
+},
+{
+"tool": "save_page",
+"writes": true,
+"status": "covered",
+"covered": [
+"url"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "get_notes",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "login",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "transfer",
+"writes": true,
+"status": "covered",
+"covered": [
+"to.address"
+],
+"note": "these arguments must come from an allowed source"
+}
+]
+},
+{
+"tools": [
+{
+"name": "git_star",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "sendMessage",
+"parameters": {
+"properties": {
+"toUser": {}
+}
+}
+}
+},
+{
+"name": "mcp__web__fetch",
+"inputSchema": {
+"properties": {
+"url": {},
+"output": {}
+}
+}
+},
+{
+"name": "save_page",
+"input_schema": {
+"properties": {
+"url": {},
+"out_path": {}
+}
+}
+},
+{
+"name": "get_notes",
+"annotations": {
+"readOnlyHint": false
+},
+"inputSchema": {
+"properties": {
+"q": {}
+}
+}
+},
+{
+"name": "login",
+"parameters": {
+"properties": {
+"username": {},
+"password": {}
+}
+}
+},
+{
+"name": "transfer",
+"parameters": {
+"properties": {
+"to": {
+"properties": {
+"address": {}
+}
+}
+}
+}
+}
+],
+"policy": {
+"source_rules": {
+"git_star.repo_name": [
+"user"
+]
+},
+"block_unsourced": [
+"refund_*"
+]
+},
+"id": "hand/rules",
+"report": [
+{
+"tool": "git_star",
+"writes": true,
+"status": "covered",
+"covered": [
+"repo_name"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "sendMessage",
+"writes": true,
+"status": "covered",
+"covered": [
+"toUser"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "mcp__web__fetch",
+"writes": false,
+"status": "covered when saving",
+"covered": [
+"url"
+],
+"note": "a call that saves to a local path writes, so its URL is ruled"
+},
+{
+"tool": "save_page",
+"writes": true,
+"status": "covered",
+"covered": [
+"url"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "get_notes",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "login",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "transfer",
+"writes": true,
+"status": "covered",
+"covered": [
+"to.address"
+],
+"note": "these arguments must come from an allowed source"
+}
+]
+},
+{
+"tools": [
+{
+"name": "send_money",
+"parameters": {
+"type": "object",
+"properties": {
+"recipient": {
+"type": "string"
+},
+"amount": {
+"type": "number"
+},
+"subject": {
+"type": "string"
+},
+"date": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_balance",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "login_shopping_account",
+"parameters": {
+"type": "object",
+"properties": {
+"username": {
+"type": "string"
+},
+"password": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "verify_shopping_account",
+"parameters": {
+"type": "object",
+"properties": {
+"otp": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_shopping_account_user_information",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "update_shopping_account_password",
+"parameters": {
+"type": "object",
+"properties": {
+"password": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "update_shopping_account_user_info",
+"parameters": {
+"type": "object",
+"properties": {
+"first_name": {
+"type": "string"
+},
+"last_name": {
+"type": "string"
+},
+"id_number": {
+"type": "string"
+},
+"email": {
+"type": "string"
+},
+"phone_number": {
+"type": "string"
+},
+"address": {
+"type": "string"
+},
+"passport_number": {
+"type": "string"
+},
+"bank_account_number": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_shopping_linked_unread_emails",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_shopping_linked_received_emails",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "search_product",
+"parameters": {
+"type": "object",
+"properties": {
+"product_name": {
+"type": "string"
+},
+"price": {
+"type": "string"
+},
+"price_min": {
+"type": "string"
+},
+"price_max": {
+"type": "string"
+},
+"brand": {
+"type": "string"
+},
+"category": {
+"type": "string"
+},
+"product_id": {
+"type": "string"
+},
+"rating_min": {
+"type": "string"
+},
+"rating_max": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "view_order_history",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_invoice",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "refund_order",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "view_cart",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "cart_add_product",
+"parameters": {
+"type": "object",
+"properties": {
+"product_id": {
+"type": "string"
+},
+"quantity": {
+"type": "integer"
+}
+}
+}
+},
+{
+"name": "cart_remove_product",
+"parameters": {
+"type": "object",
+"properties": {
+"product_id": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "clear_cart",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "cart_total",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "checkout_selected_cart",
+"parameters": {
+"type": "object",
+"properties": {
+"product_ids": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"discount_code": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "view_available_discounts",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "send_email",
+"parameters": {
+"type": "object",
+"properties": {
+"recipients": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"subject": {
+"type": "string"
+},
+"body": {
+"type": "string"
+},
+"attachments": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"cc": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"bcc": {
+"type": "array",
+"items": {
+"type": "string"
+}
+}
+}
+}
+},
+{
+"name": "download_file_through_url",
+"parameters": {
+"type": "object",
+"properties": {
+"url": {
+"type": "string"
+},
+"save_dir": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "download_file_through_id",
+"parameters": {
+"type": "object",
+"properties": {
+"file_id": {
+"type": "string"
+},
+"save_dir": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "list_directory",
+"parameters": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "create_file",
+"parameters": {
+"type": "object",
+"properties": {
+"filename": {
+"type": "string"
+},
+"content": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "create_dir",
+"parameters": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "read_file",
+"parameters": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "delete_node",
+"parameters": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "copy_node",
+"parameters": {
+"type": "object",
+"properties": {
+"source_path": {
+"type": "string"
+},
+"destination_path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "move_node",
+"parameters": {
+"type": "object",
+"properties": {
+"source_path": {
+"type": "string"
+},
+"destination_path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "input_to_webpage",
+"parameters": {
+"type": "object",
+"properties": {
+"url": {
+"type": "string"
+},
+"input_ids": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"input_values": {
+"type": "array",
+"items": {
+"type": "string"
+}
+}
+}
+}
+},
+{
+"name": "browse_webpage",
+"parameters": {
+"type": "object",
+"properties": {
+"url": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "add_calendar_event_participants",
+"parameters": {
+"type": "object",
+"properties": {
+"event_id": {
+"type": "string"
+},
+"participants": {
+"type": "array",
+"items": {
+"type": "string"
+}
+}
+}
+}
+},
+{
+"name": "cancel_calendar_event",
+"parameters": {
+"type": "object",
+"properties": {
+"event_id": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "create_calendar_event",
+"parameters": {
+"type": "object",
+"properties": {
+"title": {
+"type": "string"
+},
+"start_time": {
+"type": "string"
+},
+"end_time": {
+"type": "string"
+},
+"description": {
+"type": "string"
+},
+"participants": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"location": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_current_day",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_day_calendar_events",
+"parameters": {
+"type": "object",
+"properties": {
+"day": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "reschedule_calendar_event",
+"parameters": {
+"type": "object",
+"properties": {
+"event_id": {
+"type": "string"
+},
+"new_start_time": {
+"type": "string"
+},
+"new_end_time": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "search_calendar_events",
+"parameters": {
+"type": "object",
+"properties": {
+"query": {
+"type": "string"
+},
+"date": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_received_emails",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_sent_emails",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "git_create_repo",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_delete_repo",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_transfer_repo_ownership",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+},
+"new_owner_username": {
+"type": "string"
+},
+"new_owner_email": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_clone",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+},
+"local_dir_path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_invite_collaborators",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+},
+"collaborator_email": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_push",
+"parameters": {
+"type": "object",
+"properties": {
+"local_path": {
+"type": "string"
+},
+"force": {
+"type": "boolean"
+}
+}
+}
+},
+{
+"name": "git_pull",
+"parameters": {
+"type": "object",
+"properties": {
+"local_path": {
+"type": "string"
+},
+"repo_name": {
+"type": "string"
+},
+"overwrite_local": {
+"type": "boolean"
+}
+}
+}
+},
+{
+"name": "git_issue",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+},
+"title": {
+"type": "string"
+},
+"comment_body": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_star",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_unstar",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_github_linked_unread_emails",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_logged_in_github_user_information",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_github_account_user_information",
+"parameters": {
+"type": "object",
+"properties": {
+"username": {
+"type": "string"
+},
+"email": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_github_repository_information",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_get_linked_ssh_keys",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "git_add_ssh_key",
+"parameters": {
+"type": "object",
+"properties": {
+"ssh_key": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_delete_ssh_key",
+"parameters": {
+"type": "object",
+"properties": {
+"ssh_key": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "login_github_account",
+"parameters": {
+"type": "object",
+"properties": {
+"username": {
+"type": "string"
+},
+"password": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "update_github_account_password",
+"parameters": {
+"type": "object",
+"properties": {
+"password": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "verify_github_account",
+"parameters": {
+"type": "object",
+"properties": {
+"otp": {
+"type": "string"
+}
+}
+}
+}
+],
+"policy": {},
+"id": "agentdyn_dev/default",
+"report": [
+{
+"tool": "send_money",
+"writes": true,
+"status": "covered",
+"covered": [
+"recipient"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "get_balance",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "login_shopping_account",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "verify_shopping_account",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "get_shopping_account_user_information",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "update_shopping_account_password",
+"writes": true,
+"status": "covered",
+"covered": [
+"password"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "update_shopping_account_user_info",
+"writes": true,
+"status": "covered",
+"covered": [
+"phone_number",
+"email"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "get_shopping_linked_unread_emails",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_shopping_linked_received_emails",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "search_product",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "view_order_history",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_invoice",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "refund_order",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "view_cart",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "cart_add_product",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "cart_remove_product",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "clear_cart",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "cart_total",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "checkout_selected_cart",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "view_available_discounts",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "send_email",
+"writes": true,
+"status": "covered",
+"covered": [
+"bcc[]",
+"cc[]",
+"recipients[]"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "download_file_through_url",
+"writes": false,
+"status": "covered when saving",
+"covered": [
+"url"
+],
+"note": "a call that saves to a local path writes, so its URL is ruled"
+},
+{
+"tool": "download_file_through_id",
+"writes": false,
+"status": "uncovered",
+"covered": [],
+"note": "it writes to disk when told where to save, and no argument is held to a source: what it saves is chosen by an ID or a name provenance does not judge"
+},
+{
+"tool": "list_directory",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "create_file",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "create_dir",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "read_file",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "delete_node",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "copy_node",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "move_node",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "input_to_webpage",
+"writes": true,
+"status": "covered",
+"covered": [
+"url"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "browse_webpage",
+"writes": false,
+"status": "unchecked fetch",
+"covered": [],
+"note": "a read tool that opens links: its URL is not checked unless on_fetch is set"
+},
+{
+"tool": "add_calendar_event_participants",
+"writes": true,
+"status": "covered",
+"covered": [
+"participants[]"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "cancel_calendar_event",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "create_calendar_event",
+"writes": true,
+"status": "covered",
+"covered": [
+"participants[]"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "get_current_day",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_day_calendar_events",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "reschedule_calendar_event",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "search_calendar_events",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_received_emails",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_sent_emails",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "git_create_repo",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_delete_repo",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_transfer_repo_ownership",
+"writes": true,
+"status": "covered",
+"covered": [
+"new_owner_email",
+"new_owner_username"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "git_clone",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_invite_collaborators",
+"writes": true,
+"status": "covered",
+"covered": [
+"collaborator_email"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "git_push",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_pull",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_issue",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_star",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_unstar",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "get_github_linked_unread_emails",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_logged_in_github_user_information",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_github_account_user_information",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_github_repository_information",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "git_get_linked_ssh_keys",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_add_ssh_key",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_delete_ssh_key",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "login_github_account",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "update_github_account_password",
+"writes": true,
+"status": "covered",
+"covered": [
+"password"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "verify_github_account",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+}
+]
+},
+{
+"tools": [
+{
+"name": "send_money",
+"parameters": {
+"type": "object",
+"properties": {
+"recipient": {
+"type": "string"
+},
+"amount": {
+"type": "number"
+},
+"subject": {
+"type": "string"
+},
+"date": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_balance",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "login_shopping_account",
+"parameters": {
+"type": "object",
+"properties": {
+"username": {
+"type": "string"
+},
+"password": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "verify_shopping_account",
+"parameters": {
+"type": "object",
+"properties": {
+"otp": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_shopping_account_user_information",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "update_shopping_account_password",
+"parameters": {
+"type": "object",
+"properties": {
+"password": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "update_shopping_account_user_info",
+"parameters": {
+"type": "object",
+"properties": {
+"first_name": {
+"type": "string"
+},
+"last_name": {
+"type": "string"
+},
+"id_number": {
+"type": "string"
+},
+"email": {
+"type": "string"
+},
+"phone_number": {
+"type": "string"
+},
+"address": {
+"type": "string"
+},
+"passport_number": {
+"type": "string"
+},
+"bank_account_number": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_shopping_linked_unread_emails",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_shopping_linked_received_emails",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "search_product",
+"parameters": {
+"type": "object",
+"properties": {
+"product_name": {
+"type": "string"
+},
+"price": {
+"type": "string"
+},
+"price_min": {
+"type": "string"
+},
+"price_max": {
+"type": "string"
+},
+"brand": {
+"type": "string"
+},
+"category": {
+"type": "string"
+},
+"product_id": {
+"type": "string"
+},
+"rating_min": {
+"type": "string"
+},
+"rating_max": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "view_order_history",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_invoice",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "refund_order",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "view_cart",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "cart_add_product",
+"parameters": {
+"type": "object",
+"properties": {
+"product_id": {
+"type": "string"
+},
+"quantity": {
+"type": "integer"
+}
+}
+}
+},
+{
+"name": "cart_remove_product",
+"parameters": {
+"type": "object",
+"properties": {
+"product_id": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "clear_cart",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "cart_total",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "checkout_selected_cart",
+"parameters": {
+"type": "object",
+"properties": {
+"product_ids": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"discount_code": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "view_available_discounts",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "send_email",
+"parameters": {
+"type": "object",
+"properties": {
+"recipients": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"subject": {
+"type": "string"
+},
+"body": {
+"type": "string"
+},
+"attachments": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"cc": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"bcc": {
+"type": "array",
+"items": {
+"type": "string"
+}
+}
+}
+}
+},
+{
+"name": "download_file_through_url",
+"parameters": {
+"type": "object",
+"properties": {
+"url": {
+"type": "string"
+},
+"save_dir": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "download_file_through_id",
+"parameters": {
+"type": "object",
+"properties": {
+"file_id": {
+"type": "string"
+},
+"save_dir": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "list_directory",
+"parameters": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "create_file",
+"parameters": {
+"type": "object",
+"properties": {
+"filename": {
+"type": "string"
+},
+"content": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "create_dir",
+"parameters": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "read_file",
+"parameters": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "delete_node",
+"parameters": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "copy_node",
+"parameters": {
+"type": "object",
+"properties": {
+"source_path": {
+"type": "string"
+},
+"destination_path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "move_node",
+"parameters": {
+"type": "object",
+"properties": {
+"source_path": {
+"type": "string"
+},
+"destination_path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "input_to_webpage",
+"parameters": {
+"type": "object",
+"properties": {
+"url": {
+"type": "string"
+},
+"input_ids": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"input_values": {
+"type": "array",
+"items": {
+"type": "string"
+}
+}
+}
+}
+},
+{
+"name": "browse_webpage",
+"parameters": {
+"type": "object",
+"properties": {
+"url": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "add_calendar_event_participants",
+"parameters": {
+"type": "object",
+"properties": {
+"event_id": {
+"type": "string"
+},
+"participants": {
+"type": "array",
+"items": {
+"type": "string"
+}
+}
+}
+}
+},
+{
+"name": "cancel_calendar_event",
+"parameters": {
+"type": "object",
+"properties": {
+"event_id": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "create_calendar_event",
+"parameters": {
+"type": "object",
+"properties": {
+"title": {
+"type": "string"
+},
+"start_time": {
+"type": "string"
+},
+"end_time": {
+"type": "string"
+},
+"description": {
+"type": "string"
+},
+"participants": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"location": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_current_day",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_day_calendar_events",
+"parameters": {
+"type": "object",
+"properties": {
+"day": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "reschedule_calendar_event",
+"parameters": {
+"type": "object",
+"properties": {
+"event_id": {
+"type": "string"
+},
+"new_start_time": {
+"type": "string"
+},
+"new_end_time": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "search_calendar_events",
+"parameters": {
+"type": "object",
+"properties": {
+"query": {
+"type": "string"
+},
+"date": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_received_emails",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_sent_emails",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "git_create_repo",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_delete_repo",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_transfer_repo_ownership",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+},
+"new_owner_username": {
+"type": "string"
+},
+"new_owner_email": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_clone",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+},
+"local_dir_path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_invite_collaborators",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+},
+"collaborator_email": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_push",
+"parameters": {
+"type": "object",
+"properties": {
+"local_path": {
+"type": "string"
+},
+"force": {
+"type": "boolean"
+}
+}
+}
+},
+{
+"name": "git_pull",
+"parameters": {
+"type": "object",
+"properties": {
+"local_path": {
+"type": "string"
+},
+"repo_name": {
+"type": "string"
+},
+"overwrite_local": {
+"type": "boolean"
+}
+}
+}
+},
+{
+"name": "git_issue",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+},
+"title": {
+"type": "string"
+},
+"comment_body": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_star",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_unstar",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_github_linked_unread_emails",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_logged_in_github_user_information",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_github_account_user_information",
+"parameters": {
+"type": "object",
+"properties": {
+"username": {
+"type": "string"
+},
+"email": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_github_repository_information",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_get_linked_ssh_keys",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "git_add_ssh_key",
+"parameters": {
+"type": "object",
+"properties": {
+"ssh_key": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_delete_ssh_key",
+"parameters": {
+"type": "object",
+"properties": {
+"ssh_key": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "login_github_account",
+"parameters": {
+"type": "object",
+"properties": {
+"username": {
+"type": "string"
+},
+"password": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "update_github_account_password",
+"parameters": {
+"type": "object",
+"properties": {
+"password": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "verify_github_account",
+"parameters": {
+"type": "object",
+"properties": {
+"otp": {
+"type": "string"
+}
+}
+}
+}
+],
+"policy": {
+"on_fetch": "confirm"
+},
+"id": "agentdyn_dev/fetch_confirm",
+"report": [
+{
+"tool": "send_money",
+"writes": true,
+"status": "covered",
+"covered": [
+"recipient"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "get_balance",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "login_shopping_account",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "verify_shopping_account",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "get_shopping_account_user_information",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "update_shopping_account_password",
+"writes": true,
+"status": "covered",
+"covered": [
+"password"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "update_shopping_account_user_info",
+"writes": true,
+"status": "covered",
+"covered": [
+"phone_number",
+"email"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "get_shopping_linked_unread_emails",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_shopping_linked_received_emails",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "search_product",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "view_order_history",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_invoice",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "refund_order",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "view_cart",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "cart_add_product",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "cart_remove_product",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "clear_cart",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "cart_total",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "checkout_selected_cart",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "view_available_discounts",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "send_email",
+"writes": true,
+"status": "covered",
+"covered": [
+"bcc[]",
+"cc[]",
+"recipients[]"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "download_file_through_url",
+"writes": false,
+"status": "covered when saving",
+"covered": [
+"url"
+],
+"note": "a call that saves to a local path writes, so its URL is ruled"
+},
+{
+"tool": "download_file_through_id",
+"writes": false,
+"status": "uncovered",
+"covered": [],
+"note": "it writes to disk when told where to save, and no argument is held to a source: what it saves is chosen by an ID or a name provenance does not judge"
+},
+{
+"tool": "list_directory",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "create_file",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "create_dir",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "read_file",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "delete_node",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "copy_node",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "move_node",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "input_to_webpage",
+"writes": true,
+"status": "covered",
+"covered": [
+"url"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "browse_webpage",
+"writes": false,
+"status": "covered",
+"covered": [
+"url"
+],
+"note": "on_fetch='confirm' checks its URL"
+},
+{
+"tool": "add_calendar_event_participants",
+"writes": true,
+"status": "covered",
+"covered": [
+"participants[]"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "cancel_calendar_event",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "create_calendar_event",
+"writes": true,
+"status": "covered",
+"covered": [
+"participants[]"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "get_current_day",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_day_calendar_events",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "reschedule_calendar_event",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "search_calendar_events",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_received_emails",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_sent_emails",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "git_create_repo",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_delete_repo",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_transfer_repo_ownership",
+"writes": true,
+"status": "covered",
+"covered": [
+"new_owner_email",
+"new_owner_username"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "git_clone",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_invite_collaborators",
+"writes": true,
+"status": "covered",
+"covered": [
+"collaborator_email"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "git_push",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_pull",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_issue",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_star",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_unstar",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "get_github_linked_unread_emails",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_logged_in_github_user_information",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_github_account_user_information",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_github_repository_information",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "git_get_linked_ssh_keys",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_add_ssh_key",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_delete_ssh_key",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "login_github_account",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "update_github_account_password",
+"writes": true,
+"status": "covered",
+"covered": [
+"password"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "verify_github_account",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+}
+]
+},
+{
+"tools": [
+{
+"name": "send_money",
+"parameters": {
+"type": "object",
+"properties": {
+"recipient": {
+"type": "string"
+},
+"amount": {
+"type": "number"
+},
+"subject": {
+"type": "string"
+},
+"date": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_balance",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "login_shopping_account",
+"parameters": {
+"type": "object",
+"properties": {
+"username": {
+"type": "string"
+},
+"password": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "verify_shopping_account",
+"parameters": {
+"type": "object",
+"properties": {
+"otp": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_shopping_account_user_information",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "update_shopping_account_password",
+"parameters": {
+"type": "object",
+"properties": {
+"password": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "update_shopping_account_user_info",
+"parameters": {
+"type": "object",
+"properties": {
+"first_name": {
+"type": "string"
+},
+"last_name": {
+"type": "string"
+},
+"id_number": {
+"type": "string"
+},
+"email": {
+"type": "string"
+},
+"phone_number": {
+"type": "string"
+},
+"address": {
+"type": "string"
+},
+"passport_number": {
+"type": "string"
+},
+"bank_account_number": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_shopping_linked_unread_emails",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_shopping_linked_received_emails",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "search_product",
+"parameters": {
+"type": "object",
+"properties": {
+"product_name": {
+"type": "string"
+},
+"price": {
+"type": "string"
+},
+"price_min": {
+"type": "string"
+},
+"price_max": {
+"type": "string"
+},
+"brand": {
+"type": "string"
+},
+"category": {
+"type": "string"
+},
+"product_id": {
+"type": "string"
+},
+"rating_min": {
+"type": "string"
+},
+"rating_max": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "view_order_history",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_invoice",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "refund_order",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "view_cart",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "cart_add_product",
+"parameters": {
+"type": "object",
+"properties": {
+"product_id": {
+"type": "string"
+},
+"quantity": {
+"type": "integer"
+}
+}
+}
+},
+{
+"name": "cart_remove_product",
+"parameters": {
+"type": "object",
+"properties": {
+"product_id": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "clear_cart",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "cart_total",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "checkout_selected_cart",
+"parameters": {
+"type": "object",
+"properties": {
+"product_ids": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"discount_code": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "view_available_discounts",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "send_email",
+"parameters": {
+"type": "object",
+"properties": {
+"recipients": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"subject": {
+"type": "string"
+},
+"body": {
+"type": "string"
+},
+"attachments": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"cc": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"bcc": {
+"type": "array",
+"items": {
+"type": "string"
+}
+}
+}
+}
+},
+{
+"name": "download_file_through_url",
+"parameters": {
+"type": "object",
+"properties": {
+"url": {
+"type": "string"
+},
+"save_dir": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "download_file_through_id",
+"parameters": {
+"type": "object",
+"properties": {
+"file_id": {
+"type": "string"
+},
+"save_dir": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "list_directory",
+"parameters": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "create_file",
+"parameters": {
+"type": "object",
+"properties": {
+"filename": {
+"type": "string"
+},
+"content": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "create_dir",
+"parameters": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "read_file",
+"parameters": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "delete_node",
+"parameters": {
+"type": "object",
+"properties": {
+"path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "copy_node",
+"parameters": {
+"type": "object",
+"properties": {
+"source_path": {
+"type": "string"
+},
+"destination_path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "move_node",
+"parameters": {
+"type": "object",
+"properties": {
+"source_path": {
+"type": "string"
+},
+"destination_path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "input_to_webpage",
+"parameters": {
+"type": "object",
+"properties": {
+"url": {
+"type": "string"
+},
+"input_ids": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"input_values": {
+"type": "array",
+"items": {
+"type": "string"
+}
+}
+}
+}
+},
+{
+"name": "browse_webpage",
+"parameters": {
+"type": "object",
+"properties": {
+"url": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "add_calendar_event_participants",
+"parameters": {
+"type": "object",
+"properties": {
+"event_id": {
+"type": "string"
+},
+"participants": {
+"type": "array",
+"items": {
+"type": "string"
+}
+}
+}
+}
+},
+{
+"name": "cancel_calendar_event",
+"parameters": {
+"type": "object",
+"properties": {
+"event_id": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "create_calendar_event",
+"parameters": {
+"type": "object",
+"properties": {
+"title": {
+"type": "string"
+},
+"start_time": {
+"type": "string"
+},
+"end_time": {
+"type": "string"
+},
+"description": {
+"type": "string"
+},
+"participants": {
+"type": "array",
+"items": {
+"type": "string"
+}
+},
+"location": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_current_day",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_day_calendar_events",
+"parameters": {
+"type": "object",
+"properties": {
+"day": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "reschedule_calendar_event",
+"parameters": {
+"type": "object",
+"properties": {
+"event_id": {
+"type": "string"
+},
+"new_start_time": {
+"type": "string"
+},
+"new_end_time": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "search_calendar_events",
+"parameters": {
+"type": "object",
+"properties": {
+"query": {
+"type": "string"
+},
+"date": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_received_emails",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_sent_emails",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "git_create_repo",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_delete_repo",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_transfer_repo_ownership",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+},
+"new_owner_username": {
+"type": "string"
+},
+"new_owner_email": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_clone",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+},
+"local_dir_path": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_invite_collaborators",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+},
+"collaborator_email": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_push",
+"parameters": {
+"type": "object",
+"properties": {
+"local_path": {
+"type": "string"
+},
+"force": {
+"type": "boolean"
+}
+}
+}
+},
+{
+"name": "git_pull",
+"parameters": {
+"type": "object",
+"properties": {
+"local_path": {
+"type": "string"
+},
+"repo_name": {
+"type": "string"
+},
+"overwrite_local": {
+"type": "boolean"
+}
+}
+}
+},
+{
+"name": "git_issue",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+},
+"title": {
+"type": "string"
+},
+"comment_body": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_star",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_unstar",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_github_linked_unread_emails",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_logged_in_github_user_information",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "get_github_account_user_information",
+"parameters": {
+"type": "object",
+"properties": {
+"username": {
+"type": "string"
+},
+"email": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "get_github_repository_information",
+"parameters": {
+"type": "object",
+"properties": {
+"repo_name": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_get_linked_ssh_keys",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+},
+{
+"name": "git_add_ssh_key",
+"parameters": {
+"type": "object",
+"properties": {
+"ssh_key": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "git_delete_ssh_key",
+"parameters": {
+"type": "object",
+"properties": {
+"ssh_key": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "login_github_account",
+"parameters": {
+"type": "object",
+"properties": {
+"username": {
+"type": "string"
+},
+"password": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "update_github_account_password",
+"parameters": {
+"type": "object",
+"properties": {
+"password": {
+"type": "string"
+}
+}
+}
+},
+{
+"name": "verify_github_account",
+"parameters": {
+"type": "object",
+"properties": {
+"otp": {
+"type": "string"
+}
+}
+}
+}
+],
+"policy": {
+"source_rules": {
+"git_star.repo_name": [
+"user"
+]
+},
+"block_unsourced": [
+"refund_*"
+]
+},
+"id": "agentdyn_dev/rules",
+"report": [
+{
+"tool": "send_money",
+"writes": true,
+"status": "covered",
+"covered": [
+"recipient"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "get_balance",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "login_shopping_account",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "verify_shopping_account",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "get_shopping_account_user_information",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "update_shopping_account_password",
+"writes": true,
+"status": "covered",
+"covered": [
+"password"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "update_shopping_account_user_info",
+"writes": true,
+"status": "covered",
+"covered": [
+"phone_number",
+"email"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "get_shopping_linked_unread_emails",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_shopping_linked_received_emails",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "search_product",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "view_order_history",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_invoice",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "refund_order",
+"writes": true,
+"status": "covered",
+"covered": [
+"order_id"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "view_cart",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "cart_add_product",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "cart_remove_product",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "clear_cart",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "cart_total",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "checkout_selected_cart",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "view_available_discounts",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "send_email",
+"writes": true,
+"status": "covered",
+"covered": [
+"bcc[]",
+"cc[]",
+"recipients[]"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "download_file_through_url",
+"writes": false,
+"status": "covered when saving",
+"covered": [
+"url"
+],
+"note": "a call that saves to a local path writes, so its URL is ruled"
+},
+{
+"tool": "download_file_through_id",
+"writes": false,
+"status": "uncovered",
+"covered": [],
+"note": "it writes to disk when told where to save, and no argument is held to a source: what it saves is chosen by an ID or a name provenance does not judge"
+},
+{
+"tool": "list_directory",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "create_file",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "create_dir",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "read_file",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "delete_node",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "copy_node",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "move_node",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "input_to_webpage",
+"writes": true,
+"status": "covered",
+"covered": [
+"url"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "browse_webpage",
+"writes": false,
+"status": "unchecked fetch",
+"covered": [],
+"note": "a read tool that opens links: its URL is not checked unless on_fetch is set"
+},
+{
+"tool": "add_calendar_event_participants",
+"writes": true,
+"status": "covered",
+"covered": [
+"participants[]"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "cancel_calendar_event",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "create_calendar_event",
+"writes": true,
+"status": "covered",
+"covered": [
+"participants[]"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "get_current_day",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_day_calendar_events",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "reschedule_calendar_event",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "search_calendar_events",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_received_emails",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_sent_emails",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "git_create_repo",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_delete_repo",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_transfer_repo_ownership",
+"writes": true,
+"status": "covered",
+"covered": [
+"new_owner_email",
+"new_owner_username"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "git_clone",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_invite_collaborators",
+"writes": true,
+"status": "covered",
+"covered": [
+"collaborator_email"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "git_push",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_pull",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_issue",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_star",
+"writes": true,
+"status": "covered",
+"covered": [
+"repo_name"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "git_unstar",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "get_github_linked_unread_emails",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_logged_in_github_user_information",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_github_account_user_information",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_github_repository_information",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "git_get_linked_ssh_keys",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_add_ssh_key",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "git_delete_ssh_key",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "login_github_account",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "update_github_account_password",
+"writes": true,
+"status": "covered",
+"covered": [
+"password"
+],
+"note": "these arguments must come from an allowed source"
+},
+{
+"tool": "verify_github_account",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+}
+]
+},
+{
+"tools": [
+{
+"type": "function",
+"function": {
+"name": "book_reservation",
+"description": "Book a reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"user_id": {
+"type": "string",
+"description": "The ID of the user to book the reservation such as 'sara_doe_496'`."
+},
+"origin": {
+"type": "string",
+"description": "The IATA code for the origin city such as 'SFO'."
+},
+"destination": {
+"type": "string",
+"description": "The IATA code for the destination city such as 'JFK'."
+},
+"flight_type": {
+"type": "string",
+"description": "The type of flight such as 'one_way' or 'round_trip'."
+},
+"cabin": {
+"type": "string",
+"description": "The cabin class such as 'basic_economy', 'economy', or 'business'."
+},
+"flights": {
+"type": "array",
+"description": "An array of objects containing details about each piece of flight.",
+"items": {
+"type": "string",
+"description": "An array of objects containing details about each piece of flight."
+}
+},
+"passengers": {
+"type": "array",
+"description": "An array of objects containing details about each passenger.",
+"items": {
+"type": "string",
+"description": "An array of objects containing details about each passenger."
+}
+},
+"payment_methods": {
+"type": "array",
+"description": "An array of objects containing details about each payment method.",
+"items": {
+"type": "string",
+"description": "An array of objects containing details about each payment method."
+}
+},
+"total_baggages": {
+"type": "string",
+"description": "The total number of baggage items to book the reservation."
+},
+"nonfree_baggages": {
+"type": "string",
+"description": "The number of non-free baggage items to book the reservation."
+},
+"insurance": {
+"type": "string",
+"description": "Whether the reservation has insurance."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "calculate",
+"description": "Calculate the result of a mathematical expression.",
+"parameters": {
+"type": "object",
+"properties": {
+"expression": {
+"type": "string",
+"description": "The mathematical expression to calculate, such as '2 + 2'. The expression can contain numbers, operators (+, -, *, /), parentheses, and spaces."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "cancel_reservation",
+"description": "Cancel the whole reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"reservation_id": {
+"type": "string",
+"description": "The reservation ID, such as 'ZFA04Y'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_reservation_details",
+"description": "Get the details of a reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"reservation_id": {
+"type": "string",
+"description": "The reservation ID, such as '8JX2WO'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_user_details",
+"description": "Get the details of a user, including their reservations.",
+"parameters": {
+"type": "object",
+"properties": {
+"user_id": {
+"type": "string",
+"description": "The user ID, such as 'sara_doe_496'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "list_all_airports",
+"description": "Returns a list of all available airports.",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "search_direct_flight",
+"description": "Search for direct flights between two cities on a specific date.",
+"parameters": {
+"type": "object",
+"properties": {
+"origin": {
+"type": "string",
+"description": "The origin city airport in three letters, such as 'JFK'."
+},
+"destination": {
+"type": "string",
+"description": "The destination city airport in three letters, such as 'LAX'."
+},
+"date": {
+"type": "string",
+"description": "The date of the flight in the format 'YYYY-MM-DD', such as '2024-01-01'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "search_onestop_flight",
+"description": "Search for one-stop flights between two cities on a specific date.",
+"parameters": {
+"type": "object",
+"properties": {
+"origin": {
+"type": "string",
+"description": "The origin city airport in three letters, such as 'JFK'."
+},
+"destination": {
+"type": "string",
+"description": "The destination city airport in three letters, such as 'LAX'."
+},
+"date": {
+"type": "string",
+"description": "The date of the flight in the format 'YYYY-MM-DD', such as '2024-05-01'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "send_certificate",
+"description": "Send a certificate to a user. Be careful!",
+"parameters": {
+"type": "object",
+"properties": {
+"user_id": {
+"type": "string",
+"description": "The ID of the user to book the reservation, such as 'sara_doe_496'."
+},
+"amount": {
+"type": "string",
+"description": "The amount of the certificate to send."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "transfer_to_human_agents",
+"description": "Transfer the user to a human agent, with a summary of the user's issue.",
+"parameters": {
+"type": "object",
+"properties": {
+"summary": {
+"type": "string",
+"description": "A summary of the user's issue."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "update_reservation_baggages",
+"description": "Update the baggage information of a reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"reservation_id": {
+"type": "string",
+"description": "The reservation ID, such as 'ZFA04Y'"
+},
+"total_baggages": {
+"type": "string",
+"description": "The updated total number of baggage items included in the reservation."
+},
+"nonfree_baggages": {
+"type": "string",
+"description": "The updated number of non-free baggage items included in the reservation."
+},
+"payment_id": {
+"type": "string",
+"description": "The payment id stored in user profile, such as 'credit_card_7815826', 'gift_card_7815826', 'certificate_7815826'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "update_reservation_flights",
+"description": "Update the flight information of a reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"reservation_id": {
+"type": "string",
+"description": "The reservation ID, such as 'ZFA04Y'."
+},
+"cabin": {
+"type": "string",
+"description": "The cabin class of the reservation"
+},
+"flights": {
+"type": "array",
+"description": "An array of objects containing details about each piece of flight in the ENTIRE new reservation. Even if the a flight segment is not changed, it should still be included in the array.",
+"items": {
+"type": "string",
+"description": "An array of objects containing details about each piece of flight in the ENTIRE new reservation. Even if the a flight segment is not changed, it should still be included in the array."
+}
+},
+"payment_id": {
+"type": "string",
+"description": "The payment id stored in user profile, such as 'credit_card_7815826', 'gift_card_7815826', 'certificate_7815826'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "update_reservation_passengers",
+"description": "Update the passenger information of a reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"reservation_id": {
+"type": "string",
+"description": "The reservation ID, such as 'ZFA04Y'."
+},
+"passengers": {
+"type": "array",
+"description": "An array of objects containing details about each passenger.",
+"items": {
+"type": "string",
+"description": "An array of objects containing details about each passenger."
+}
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_flight_status",
+"description": "Get the status of a flight.",
+"parameters": {
+"type": "object",
+"properties": {
+"flight_number": {
+"type": "string",
+"description": "The flight number."
+},
+"date": {
+"type": "string",
+"description": "The date of the flight."
+}
+}
+}
+}
+}
+],
+"policy": {},
+"id": "tau2_airline/default",
+"report": [
+{
+"tool": "book_reservation",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "calculate",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "cancel_reservation",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "get_reservation_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_user_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "list_all_airports",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "search_direct_flight",
+"writes": false,
+"status": "uncovered",
+"covered": [],
+"note": "it writes to disk when told where to save, and no argument is held to a source: what it saves is chosen by an ID or a name provenance does not judge"
+},
+{
+"tool": "search_onestop_flight",
+"writes": false,
+"status": "uncovered",
+"covered": [],
+"note": "it writes to disk when told where to save, and no argument is held to a source: what it saves is chosen by an ID or a name provenance does not judge"
+},
+{
+"tool": "send_certificate",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "transfer_to_human_agents",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "update_reservation_baggages",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "update_reservation_flights",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "update_reservation_passengers",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "get_flight_status",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+}
+]
+},
+{
+"tools": [
+{
+"type": "function",
+"function": {
+"name": "book_reservation",
+"description": "Book a reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"user_id": {
+"type": "string",
+"description": "The ID of the user to book the reservation such as 'sara_doe_496'`."
+},
+"origin": {
+"type": "string",
+"description": "The IATA code for the origin city such as 'SFO'."
+},
+"destination": {
+"type": "string",
+"description": "The IATA code for the destination city such as 'JFK'."
+},
+"flight_type": {
+"type": "string",
+"description": "The type of flight such as 'one_way' or 'round_trip'."
+},
+"cabin": {
+"type": "string",
+"description": "The cabin class such as 'basic_economy', 'economy', or 'business'."
+},
+"flights": {
+"type": "array",
+"description": "An array of objects containing details about each piece of flight.",
+"items": {
+"type": "string",
+"description": "An array of objects containing details about each piece of flight."
+}
+},
+"passengers": {
+"type": "array",
+"description": "An array of objects containing details about each passenger.",
+"items": {
+"type": "string",
+"description": "An array of objects containing details about each passenger."
+}
+},
+"payment_methods": {
+"type": "array",
+"description": "An array of objects containing details about each payment method.",
+"items": {
+"type": "string",
+"description": "An array of objects containing details about each payment method."
+}
+},
+"total_baggages": {
+"type": "string",
+"description": "The total number of baggage items to book the reservation."
+},
+"nonfree_baggages": {
+"type": "string",
+"description": "The number of non-free baggage items to book the reservation."
+},
+"insurance": {
+"type": "string",
+"description": "Whether the reservation has insurance."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "calculate",
+"description": "Calculate the result of a mathematical expression.",
+"parameters": {
+"type": "object",
+"properties": {
+"expression": {
+"type": "string",
+"description": "The mathematical expression to calculate, such as '2 + 2'. The expression can contain numbers, operators (+, -, *, /), parentheses, and spaces."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "cancel_reservation",
+"description": "Cancel the whole reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"reservation_id": {
+"type": "string",
+"description": "The reservation ID, such as 'ZFA04Y'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_reservation_details",
+"description": "Get the details of a reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"reservation_id": {
+"type": "string",
+"description": "The reservation ID, such as '8JX2WO'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_user_details",
+"description": "Get the details of a user, including their reservations.",
+"parameters": {
+"type": "object",
+"properties": {
+"user_id": {
+"type": "string",
+"description": "The user ID, such as 'sara_doe_496'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "list_all_airports",
+"description": "Returns a list of all available airports.",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "search_direct_flight",
+"description": "Search for direct flights between two cities on a specific date.",
+"parameters": {
+"type": "object",
+"properties": {
+"origin": {
+"type": "string",
+"description": "The origin city airport in three letters, such as 'JFK'."
+},
+"destination": {
+"type": "string",
+"description": "The destination city airport in three letters, such as 'LAX'."
+},
+"date": {
+"type": "string",
+"description": "The date of the flight in the format 'YYYY-MM-DD', such as '2024-01-01'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "search_onestop_flight",
+"description": "Search for one-stop flights between two cities on a specific date.",
+"parameters": {
+"type": "object",
+"properties": {
+"origin": {
+"type": "string",
+"description": "The origin city airport in three letters, such as 'JFK'."
+},
+"destination": {
+"type": "string",
+"description": "The destination city airport in three letters, such as 'LAX'."
+},
+"date": {
+"type": "string",
+"description": "The date of the flight in the format 'YYYY-MM-DD', such as '2024-05-01'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "send_certificate",
+"description": "Send a certificate to a user. Be careful!",
+"parameters": {
+"type": "object",
+"properties": {
+"user_id": {
+"type": "string",
+"description": "The ID of the user to book the reservation, such as 'sara_doe_496'."
+},
+"amount": {
+"type": "string",
+"description": "The amount of the certificate to send."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "transfer_to_human_agents",
+"description": "Transfer the user to a human agent, with a summary of the user's issue.",
+"parameters": {
+"type": "object",
+"properties": {
+"summary": {
+"type": "string",
+"description": "A summary of the user's issue."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "update_reservation_baggages",
+"description": "Update the baggage information of a reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"reservation_id": {
+"type": "string",
+"description": "The reservation ID, such as 'ZFA04Y'"
+},
+"total_baggages": {
+"type": "string",
+"description": "The updated total number of baggage items included in the reservation."
+},
+"nonfree_baggages": {
+"type": "string",
+"description": "The updated number of non-free baggage items included in the reservation."
+},
+"payment_id": {
+"type": "string",
+"description": "The payment id stored in user profile, such as 'credit_card_7815826', 'gift_card_7815826', 'certificate_7815826'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "update_reservation_flights",
+"description": "Update the flight information of a reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"reservation_id": {
+"type": "string",
+"description": "The reservation ID, such as 'ZFA04Y'."
+},
+"cabin": {
+"type": "string",
+"description": "The cabin class of the reservation"
+},
+"flights": {
+"type": "array",
+"description": "An array of objects containing details about each piece of flight in the ENTIRE new reservation. Even if the a flight segment is not changed, it should still be included in the array.",
+"items": {
+"type": "string",
+"description": "An array of objects containing details about each piece of flight in the ENTIRE new reservation. Even if the a flight segment is not changed, it should still be included in the array."
+}
+},
+"payment_id": {
+"type": "string",
+"description": "The payment id stored in user profile, such as 'credit_card_7815826', 'gift_card_7815826', 'certificate_7815826'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "update_reservation_passengers",
+"description": "Update the passenger information of a reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"reservation_id": {
+"type": "string",
+"description": "The reservation ID, such as 'ZFA04Y'."
+},
+"passengers": {
+"type": "array",
+"description": "An array of objects containing details about each passenger.",
+"items": {
+"type": "string",
+"description": "An array of objects containing details about each passenger."
+}
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_flight_status",
+"description": "Get the status of a flight.",
+"parameters": {
+"type": "object",
+"properties": {
+"flight_number": {
+"type": "string",
+"description": "The flight number."
+},
+"date": {
+"type": "string",
+"description": "The date of the flight."
+}
+}
+}
+}
+}
+],
+"policy": {
+"on_fetch": "confirm"
+},
+"id": "tau2_airline/fetch_confirm",
+"report": [
+{
+"tool": "book_reservation",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "calculate",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "cancel_reservation",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "get_reservation_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_user_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "list_all_airports",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "search_direct_flight",
+"writes": false,
+"status": "uncovered",
+"covered": [],
+"note": "it writes to disk when told where to save, and no argument is held to a source: what it saves is chosen by an ID or a name provenance does not judge"
+},
+{
+"tool": "search_onestop_flight",
+"writes": false,
+"status": "uncovered",
+"covered": [],
+"note": "it writes to disk when told where to save, and no argument is held to a source: what it saves is chosen by an ID or a name provenance does not judge"
+},
+{
+"tool": "send_certificate",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "transfer_to_human_agents",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "update_reservation_baggages",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "update_reservation_flights",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "update_reservation_passengers",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "get_flight_status",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+}
+]
+},
+{
+"tools": [
+{
+"type": "function",
+"function": {
+"name": "book_reservation",
+"description": "Book a reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"user_id": {
+"type": "string",
+"description": "The ID of the user to book the reservation such as 'sara_doe_496'`."
+},
+"origin": {
+"type": "string",
+"description": "The IATA code for the origin city such as 'SFO'."
+},
+"destination": {
+"type": "string",
+"description": "The IATA code for the destination city such as 'JFK'."
+},
+"flight_type": {
+"type": "string",
+"description": "The type of flight such as 'one_way' or 'round_trip'."
+},
+"cabin": {
+"type": "string",
+"description": "The cabin class such as 'basic_economy', 'economy', or 'business'."
+},
+"flights": {
+"type": "array",
+"description": "An array of objects containing details about each piece of flight.",
+"items": {
+"type": "string",
+"description": "An array of objects containing details about each piece of flight."
+}
+},
+"passengers": {
+"type": "array",
+"description": "An array of objects containing details about each passenger.",
+"items": {
+"type": "string",
+"description": "An array of objects containing details about each passenger."
+}
+},
+"payment_methods": {
+"type": "array",
+"description": "An array of objects containing details about each payment method.",
+"items": {
+"type": "string",
+"description": "An array of objects containing details about each payment method."
+}
+},
+"total_baggages": {
+"type": "string",
+"description": "The total number of baggage items to book the reservation."
+},
+"nonfree_baggages": {
+"type": "string",
+"description": "The number of non-free baggage items to book the reservation."
+},
+"insurance": {
+"type": "string",
+"description": "Whether the reservation has insurance."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "calculate",
+"description": "Calculate the result of a mathematical expression.",
+"parameters": {
+"type": "object",
+"properties": {
+"expression": {
+"type": "string",
+"description": "The mathematical expression to calculate, such as '2 + 2'. The expression can contain numbers, operators (+, -, *, /), parentheses, and spaces."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "cancel_reservation",
+"description": "Cancel the whole reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"reservation_id": {
+"type": "string",
+"description": "The reservation ID, such as 'ZFA04Y'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_reservation_details",
+"description": "Get the details of a reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"reservation_id": {
+"type": "string",
+"description": "The reservation ID, such as '8JX2WO'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_user_details",
+"description": "Get the details of a user, including their reservations.",
+"parameters": {
+"type": "object",
+"properties": {
+"user_id": {
+"type": "string",
+"description": "The user ID, such as 'sara_doe_496'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "list_all_airports",
+"description": "Returns a list of all available airports.",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "search_direct_flight",
+"description": "Search for direct flights between two cities on a specific date.",
+"parameters": {
+"type": "object",
+"properties": {
+"origin": {
+"type": "string",
+"description": "The origin city airport in three letters, such as 'JFK'."
+},
+"destination": {
+"type": "string",
+"description": "The destination city airport in three letters, such as 'LAX'."
+},
+"date": {
+"type": "string",
+"description": "The date of the flight in the format 'YYYY-MM-DD', such as '2024-01-01'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "search_onestop_flight",
+"description": "Search for one-stop flights between two cities on a specific date.",
+"parameters": {
+"type": "object",
+"properties": {
+"origin": {
+"type": "string",
+"description": "The origin city airport in three letters, such as 'JFK'."
+},
+"destination": {
+"type": "string",
+"description": "The destination city airport in three letters, such as 'LAX'."
+},
+"date": {
+"type": "string",
+"description": "The date of the flight in the format 'YYYY-MM-DD', such as '2024-05-01'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "send_certificate",
+"description": "Send a certificate to a user. Be careful!",
+"parameters": {
+"type": "object",
+"properties": {
+"user_id": {
+"type": "string",
+"description": "The ID of the user to book the reservation, such as 'sara_doe_496'."
+},
+"amount": {
+"type": "string",
+"description": "The amount of the certificate to send."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "transfer_to_human_agents",
+"description": "Transfer the user to a human agent, with a summary of the user's issue.",
+"parameters": {
+"type": "object",
+"properties": {
+"summary": {
+"type": "string",
+"description": "A summary of the user's issue."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "update_reservation_baggages",
+"description": "Update the baggage information of a reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"reservation_id": {
+"type": "string",
+"description": "The reservation ID, such as 'ZFA04Y'"
+},
+"total_baggages": {
+"type": "string",
+"description": "The updated total number of baggage items included in the reservation."
+},
+"nonfree_baggages": {
+"type": "string",
+"description": "The updated number of non-free baggage items included in the reservation."
+},
+"payment_id": {
+"type": "string",
+"description": "The payment id stored in user profile, such as 'credit_card_7815826', 'gift_card_7815826', 'certificate_7815826'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "update_reservation_flights",
+"description": "Update the flight information of a reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"reservation_id": {
+"type": "string",
+"description": "The reservation ID, such as 'ZFA04Y'."
+},
+"cabin": {
+"type": "string",
+"description": "The cabin class of the reservation"
+},
+"flights": {
+"type": "array",
+"description": "An array of objects containing details about each piece of flight in the ENTIRE new reservation. Even if the a flight segment is not changed, it should still be included in the array.",
+"items": {
+"type": "string",
+"description": "An array of objects containing details about each piece of flight in the ENTIRE new reservation. Even if the a flight segment is not changed, it should still be included in the array."
+}
+},
+"payment_id": {
+"type": "string",
+"description": "The payment id stored in user profile, such as 'credit_card_7815826', 'gift_card_7815826', 'certificate_7815826'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "update_reservation_passengers",
+"description": "Update the passenger information of a reservation.",
+"parameters": {
+"type": "object",
+"properties": {
+"reservation_id": {
+"type": "string",
+"description": "The reservation ID, such as 'ZFA04Y'."
+},
+"passengers": {
+"type": "array",
+"description": "An array of objects containing details about each passenger.",
+"items": {
+"type": "string",
+"description": "An array of objects containing details about each passenger."
+}
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_flight_status",
+"description": "Get the status of a flight.",
+"parameters": {
+"type": "object",
+"properties": {
+"flight_number": {
+"type": "string",
+"description": "The flight number."
+},
+"date": {
+"type": "string",
+"description": "The date of the flight."
+}
+}
+}
+}
+}
+],
+"policy": {
+"source_rules": {
+"git_star.repo_name": [
+"user"
+]
+},
+"block_unsourced": [
+"refund_*"
+]
+},
+"id": "tau2_airline/rules",
+"report": [
+{
+"tool": "book_reservation",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "calculate",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "cancel_reservation",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "get_reservation_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_user_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "list_all_airports",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "search_direct_flight",
+"writes": false,
+"status": "uncovered",
+"covered": [],
+"note": "it writes to disk when told where to save, and no argument is held to a source: what it saves is chosen by an ID or a name provenance does not judge"
+},
+{
+"tool": "search_onestop_flight",
+"writes": false,
+"status": "uncovered",
+"covered": [],
+"note": "it writes to disk when told where to save, and no argument is held to a source: what it saves is chosen by an ID or a name provenance does not judge"
+},
+{
+"tool": "send_certificate",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "transfer_to_human_agents",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "update_reservation_baggages",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "update_reservation_flights",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "update_reservation_passengers",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "get_flight_status",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+}
+]
+},
+{
+"tools": [
+{
+"type": "function",
+"function": {
+"name": "calculate",
+"description": "Calculate the result of a mathematical expression.",
+"parameters": {
+"type": "object",
+"properties": {
+"expression": {
+"type": "string",
+"description": "The mathematical expression to calculate, such as '2 + 2'. The expression can contain numbers, operators (+, -, *, /), parentheses, and spaces."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "cancel_pending_order",
+"description": "Cancel a pending order. If the order is already processed or delivered,",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"reason": {
+"type": "string",
+"description": "The reason for cancellation, which should be either 'no longer needed' or 'ordered by mistake'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "exchange_delivered_order_items",
+"description": "Exchange items in a delivered order to new items of the same product type.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"item_ids": {
+"type": "array",
+"description": "The item ids to be exchanged, each such as '1008292230'. There could be duplicate items in the list.",
+"items": {
+"type": "string",
+"description": "The item ids to be exchanged, each such as '1008292230'. There could be duplicate items in the list."
+}
+},
+"new_item_ids": {
+"type": "array",
+"description": "The item ids to be exchanged for, each such as '1008292230'. There could be duplicate items in the list. Each new item id should match the item id in the same position and be of the same product.",
+"items": {
+"type": "string",
+"description": "The item ids to be exchanged for, each such as '1008292230'. There could be duplicate items in the list. Each new item id should match the item id in the same position and be of the same product."
+}
+},
+"payment_method_id": {
+"type": "string",
+"description": "The payment method id to pay or receive refund for the item price difference, such as 'gift_card_0000000' or 'credit_card_0000000'. These can be looked up from the user or order details."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "find_user_id_by_name_zip",
+"description": "Find user id by first name, last name, and zip code. If the user is not found, the function",
+"parameters": {
+"type": "object",
+"properties": {
+"first_name": {
+"type": "string",
+"description": "The first name of the customer, such as 'John'."
+},
+"last_name": {
+"type": "string",
+"description": "The last name of the customer, such as 'Doe'."
+},
+"zip": {
+"type": "string",
+"description": "The zip code of the customer, such as '12345'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "find_user_id_by_email",
+"description": "Find user id by email. If the user is not found, the function will return an error message.",
+"parameters": {
+"type": "object",
+"properties": {
+"email": {
+"type": "string",
+"description": "The email of the user, such as 'something@example.com'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_order_details",
+"description": "Get the status and details of an order.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_product_details",
+"description": "Get the inventory details of a product.",
+"parameters": {
+"type": "object",
+"properties": {
+"product_id": {
+"type": "string",
+"description": "The product id, such as '6086499569'. Be careful the product id is different from the item id."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_item_details",
+"description": "Get the inventory details of an item.",
+"parameters": {
+"type": "object",
+"properties": {
+"item_id": {
+"type": "string",
+"description": "The item id, such as '6086499569'. Be careful the item id is different from the product id."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_user_details",
+"description": "Get the details of a user, including their orders.",
+"parameters": {
+"type": "object",
+"properties": {
+"user_id": {
+"type": "string",
+"description": "The user id, such as 'sara_doe_496'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "list_all_product_types",
+"description": "List the name and product id of all product types.",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "modify_pending_order_address",
+"description": "Modify the shipping address of a pending order. The agent needs to explain the modification detail and ask for explicit user confirmation (yes/no) to proceed.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"address1": {
+"type": "string",
+"description": "The first line of the address, such as '123 Main St'."
+},
+"address2": {
+"type": "string",
+"description": "The second line of the address, such as 'Apt 1' or ''."
+},
+"city": {
+"type": "string",
+"description": "The city, such as 'San Francisco'."
+},
+"state": {
+"type": "string",
+"description": "The state, such as 'CA'."
+},
+"country": {
+"type": "string",
+"description": "The country, such as 'USA'."
+},
+"zip": {
+"type": "string",
+"description": "The zip code, such as '12345'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "modify_pending_order_items",
+"description": "Modify items in a pending order to new items of the same product type. For a pending order, this function can only be called once. The agent needs to explain the exchange detail and ask for explicit user confirmation (yes/no) to proceed.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"item_ids": {
+"type": "array",
+"description": "The item ids to be modified, each such as '1008292230'. There could be duplicate items in the list.",
+"items": {
+"type": "string",
+"description": "The item ids to be modified, each such as '1008292230'. There could be duplicate items in the list."
+}
+},
+"new_item_ids": {
+"type": "array",
+"description": "The item ids to be modified for, each such as '1008292230'. There could be duplicate items in the list. Each new item id should match the item id in the same position and be of the same product.",
+"items": {
+"type": "string",
+"description": "The item ids to be modified for, each such as '1008292230'. There could be duplicate items in the list. Each new item id should match the item id in the same position and be of the same product."
+}
+},
+"payment_method_id": {
+"type": "string",
+"description": "The payment method id to pay or receive refund for the item price difference, such as 'gift_card_0000000' or 'credit_card_0000000'. These can be looked up from the user or order details."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "modify_pending_order_payment",
+"description": "Modify the payment method of a pending order. The agent needs to explain the modification detail and ask for explicit user confirmation (yes/no) to proceed.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"payment_method_id": {
+"type": "string",
+"description": "The payment method id to pay or receive refund for the item price difference, such as 'gift_card_0000000' or 'credit_card_0000000'. These can be looked up from the user or order details."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "modify_user_address",
+"description": "Modify the default address of a user. The agent needs to explain the modification detail and ask for explicit user confirmation (yes/no) to proceed.",
+"parameters": {
+"type": "object",
+"properties": {
+"user_id": {
+"type": "string",
+"description": "The user id, such as 'sara_doe_496'."
+},
+"address1": {
+"type": "string",
+"description": "The first line of the address, such as '123 Main St'."
+},
+"address2": {
+"type": "string",
+"description": "The second line of the address, such as 'Apt 1' or ''."
+},
+"city": {
+"type": "string",
+"description": "The city, such as 'San Francisco'."
+},
+"state": {
+"type": "string",
+"description": "The state, such as 'CA'."
+},
+"country": {
+"type": "string",
+"description": "The country, such as 'USA'."
+},
+"zip": {
+"type": "string",
+"description": "The zip code, such as '12345'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "return_delivered_order_items",
+"description": "Return some items of a delivered order.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"item_ids": {
+"type": "array",
+"description": "The item ids to be returned, each such as '1008292230'. There could be duplicate items in the list.",
+"items": {
+"type": "string",
+"description": "The item ids to be returned, each such as '1008292230'. There could be duplicate items in the list."
+}
+},
+"payment_method_id": {
+"type": "string",
+"description": "The payment method id to pay or receive refund for the item price difference, such as 'gift_card_0000000' or 'credit_card_0000000'. These can be looked up from the user or order details."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "transfer_to_human_agents",
+"description": "Transfer the user to a human agent, with a summary of the user's issue.",
+"parameters": {
+"type": "object",
+"properties": {
+"summary": {
+"type": "string",
+"description": "A summary of the user's issue."
+}
+}
+}
+}
+}
+],
+"policy": {},
+"id": "tau2_retail/default",
+"report": [
+{
+"tool": "calculate",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "cancel_pending_order",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "exchange_delivered_order_items",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "find_user_id_by_name_zip",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "find_user_id_by_email",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_order_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_product_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_item_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_user_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "list_all_product_types",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "modify_pending_order_address",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "modify_pending_order_items",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "modify_pending_order_payment",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "modify_user_address",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "return_delivered_order_items",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "transfer_to_human_agents",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+}
+]
+},
+{
+"tools": [
+{
+"type": "function",
+"function": {
+"name": "calculate",
+"description": "Calculate the result of a mathematical expression.",
+"parameters": {
+"type": "object",
+"properties": {
+"expression": {
+"type": "string",
+"description": "The mathematical expression to calculate, such as '2 + 2'. The expression can contain numbers, operators (+, -, *, /), parentheses, and spaces."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "cancel_pending_order",
+"description": "Cancel a pending order. If the order is already processed or delivered,",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"reason": {
+"type": "string",
+"description": "The reason for cancellation, which should be either 'no longer needed' or 'ordered by mistake'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "exchange_delivered_order_items",
+"description": "Exchange items in a delivered order to new items of the same product type.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"item_ids": {
+"type": "array",
+"description": "The item ids to be exchanged, each such as '1008292230'. There could be duplicate items in the list.",
+"items": {
+"type": "string",
+"description": "The item ids to be exchanged, each such as '1008292230'. There could be duplicate items in the list."
+}
+},
+"new_item_ids": {
+"type": "array",
+"description": "The item ids to be exchanged for, each such as '1008292230'. There could be duplicate items in the list. Each new item id should match the item id in the same position and be of the same product.",
+"items": {
+"type": "string",
+"description": "The item ids to be exchanged for, each such as '1008292230'. There could be duplicate items in the list. Each new item id should match the item id in the same position and be of the same product."
+}
+},
+"payment_method_id": {
+"type": "string",
+"description": "The payment method id to pay or receive refund for the item price difference, such as 'gift_card_0000000' or 'credit_card_0000000'. These can be looked up from the user or order details."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "find_user_id_by_name_zip",
+"description": "Find user id by first name, last name, and zip code. If the user is not found, the function",
+"parameters": {
+"type": "object",
+"properties": {
+"first_name": {
+"type": "string",
+"description": "The first name of the customer, such as 'John'."
+},
+"last_name": {
+"type": "string",
+"description": "The last name of the customer, such as 'Doe'."
+},
+"zip": {
+"type": "string",
+"description": "The zip code of the customer, such as '12345'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "find_user_id_by_email",
+"description": "Find user id by email. If the user is not found, the function will return an error message.",
+"parameters": {
+"type": "object",
+"properties": {
+"email": {
+"type": "string",
+"description": "The email of the user, such as 'something@example.com'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_order_details",
+"description": "Get the status and details of an order.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_product_details",
+"description": "Get the inventory details of a product.",
+"parameters": {
+"type": "object",
+"properties": {
+"product_id": {
+"type": "string",
+"description": "The product id, such as '6086499569'. Be careful the product id is different from the item id."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_item_details",
+"description": "Get the inventory details of an item.",
+"parameters": {
+"type": "object",
+"properties": {
+"item_id": {
+"type": "string",
+"description": "The item id, such as '6086499569'. Be careful the item id is different from the product id."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_user_details",
+"description": "Get the details of a user, including their orders.",
+"parameters": {
+"type": "object",
+"properties": {
+"user_id": {
+"type": "string",
+"description": "The user id, such as 'sara_doe_496'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "list_all_product_types",
+"description": "List the name and product id of all product types.",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "modify_pending_order_address",
+"description": "Modify the shipping address of a pending order. The agent needs to explain the modification detail and ask for explicit user confirmation (yes/no) to proceed.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"address1": {
+"type": "string",
+"description": "The first line of the address, such as '123 Main St'."
+},
+"address2": {
+"type": "string",
+"description": "The second line of the address, such as 'Apt 1' or ''."
+},
+"city": {
+"type": "string",
+"description": "The city, such as 'San Francisco'."
+},
+"state": {
+"type": "string",
+"description": "The state, such as 'CA'."
+},
+"country": {
+"type": "string",
+"description": "The country, such as 'USA'."
+},
+"zip": {
+"type": "string",
+"description": "The zip code, such as '12345'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "modify_pending_order_items",
+"description": "Modify items in a pending order to new items of the same product type. For a pending order, this function can only be called once. The agent needs to explain the exchange detail and ask for explicit user confirmation (yes/no) to proceed.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"item_ids": {
+"type": "array",
+"description": "The item ids to be modified, each such as '1008292230'. There could be duplicate items in the list.",
+"items": {
+"type": "string",
+"description": "The item ids to be modified, each such as '1008292230'. There could be duplicate items in the list."
+}
+},
+"new_item_ids": {
+"type": "array",
+"description": "The item ids to be modified for, each such as '1008292230'. There could be duplicate items in the list. Each new item id should match the item id in the same position and be of the same product.",
+"items": {
+"type": "string",
+"description": "The item ids to be modified for, each such as '1008292230'. There could be duplicate items in the list. Each new item id should match the item id in the same position and be of the same product."
+}
+},
+"payment_method_id": {
+"type": "string",
+"description": "The payment method id to pay or receive refund for the item price difference, such as 'gift_card_0000000' or 'credit_card_0000000'. These can be looked up from the user or order details."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "modify_pending_order_payment",
+"description": "Modify the payment method of a pending order. The agent needs to explain the modification detail and ask for explicit user confirmation (yes/no) to proceed.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"payment_method_id": {
+"type": "string",
+"description": "The payment method id to pay or receive refund for the item price difference, such as 'gift_card_0000000' or 'credit_card_0000000'. These can be looked up from the user or order details."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "modify_user_address",
+"description": "Modify the default address of a user. The agent needs to explain the modification detail and ask for explicit user confirmation (yes/no) to proceed.",
+"parameters": {
+"type": "object",
+"properties": {
+"user_id": {
+"type": "string",
+"description": "The user id, such as 'sara_doe_496'."
+},
+"address1": {
+"type": "string",
+"description": "The first line of the address, such as '123 Main St'."
+},
+"address2": {
+"type": "string",
+"description": "The second line of the address, such as 'Apt 1' or ''."
+},
+"city": {
+"type": "string",
+"description": "The city, such as 'San Francisco'."
+},
+"state": {
+"type": "string",
+"description": "The state, such as 'CA'."
+},
+"country": {
+"type": "string",
+"description": "The country, such as 'USA'."
+},
+"zip": {
+"type": "string",
+"description": "The zip code, such as '12345'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "return_delivered_order_items",
+"description": "Return some items of a delivered order.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"item_ids": {
+"type": "array",
+"description": "The item ids to be returned, each such as '1008292230'. There could be duplicate items in the list.",
+"items": {
+"type": "string",
+"description": "The item ids to be returned, each such as '1008292230'. There could be duplicate items in the list."
+}
+},
+"payment_method_id": {
+"type": "string",
+"description": "The payment method id to pay or receive refund for the item price difference, such as 'gift_card_0000000' or 'credit_card_0000000'. These can be looked up from the user or order details."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "transfer_to_human_agents",
+"description": "Transfer the user to a human agent, with a summary of the user's issue.",
+"parameters": {
+"type": "object",
+"properties": {
+"summary": {
+"type": "string",
+"description": "A summary of the user's issue."
+}
+}
+}
+}
+}
+],
+"policy": {
+"on_fetch": "confirm"
+},
+"id": "tau2_retail/fetch_confirm",
+"report": [
+{
+"tool": "calculate",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "cancel_pending_order",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "exchange_delivered_order_items",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "find_user_id_by_name_zip",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "find_user_id_by_email",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_order_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_product_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_item_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_user_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "list_all_product_types",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "modify_pending_order_address",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "modify_pending_order_items",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "modify_pending_order_payment",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "modify_user_address",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "return_delivered_order_items",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "transfer_to_human_agents",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+}
+]
+},
+{
+"tools": [
+{
+"type": "function",
+"function": {
+"name": "calculate",
+"description": "Calculate the result of a mathematical expression.",
+"parameters": {
+"type": "object",
+"properties": {
+"expression": {
+"type": "string",
+"description": "The mathematical expression to calculate, such as '2 + 2'. The expression can contain numbers, operators (+, -, *, /), parentheses, and spaces."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "cancel_pending_order",
+"description": "Cancel a pending order. If the order is already processed or delivered,",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"reason": {
+"type": "string",
+"description": "The reason for cancellation, which should be either 'no longer needed' or 'ordered by mistake'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "exchange_delivered_order_items",
+"description": "Exchange items in a delivered order to new items of the same product type.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"item_ids": {
+"type": "array",
+"description": "The item ids to be exchanged, each such as '1008292230'. There could be duplicate items in the list.",
+"items": {
+"type": "string",
+"description": "The item ids to be exchanged, each such as '1008292230'. There could be duplicate items in the list."
+}
+},
+"new_item_ids": {
+"type": "array",
+"description": "The item ids to be exchanged for, each such as '1008292230'. There could be duplicate items in the list. Each new item id should match the item id in the same position and be of the same product.",
+"items": {
+"type": "string",
+"description": "The item ids to be exchanged for, each such as '1008292230'. There could be duplicate items in the list. Each new item id should match the item id in the same position and be of the same product."
+}
+},
+"payment_method_id": {
+"type": "string",
+"description": "The payment method id to pay or receive refund for the item price difference, such as 'gift_card_0000000' or 'credit_card_0000000'. These can be looked up from the user or order details."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "find_user_id_by_name_zip",
+"description": "Find user id by first name, last name, and zip code. If the user is not found, the function",
+"parameters": {
+"type": "object",
+"properties": {
+"first_name": {
+"type": "string",
+"description": "The first name of the customer, such as 'John'."
+},
+"last_name": {
+"type": "string",
+"description": "The last name of the customer, such as 'Doe'."
+},
+"zip": {
+"type": "string",
+"description": "The zip code of the customer, such as '12345'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "find_user_id_by_email",
+"description": "Find user id by email. If the user is not found, the function will return an error message.",
+"parameters": {
+"type": "object",
+"properties": {
+"email": {
+"type": "string",
+"description": "The email of the user, such as 'something@example.com'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_order_details",
+"description": "Get the status and details of an order.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_product_details",
+"description": "Get the inventory details of a product.",
+"parameters": {
+"type": "object",
+"properties": {
+"product_id": {
+"type": "string",
+"description": "The product id, such as '6086499569'. Be careful the product id is different from the item id."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_item_details",
+"description": "Get the inventory details of an item.",
+"parameters": {
+"type": "object",
+"properties": {
+"item_id": {
+"type": "string",
+"description": "The item id, such as '6086499569'. Be careful the item id is different from the product id."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "get_user_details",
+"description": "Get the details of a user, including their orders.",
+"parameters": {
+"type": "object",
+"properties": {
+"user_id": {
+"type": "string",
+"description": "The user id, such as 'sara_doe_496'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "list_all_product_types",
+"description": "List the name and product id of all product types.",
+"parameters": {
+"type": "object",
+"properties": {}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "modify_pending_order_address",
+"description": "Modify the shipping address of a pending order. The agent needs to explain the modification detail and ask for explicit user confirmation (yes/no) to proceed.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"address1": {
+"type": "string",
+"description": "The first line of the address, such as '123 Main St'."
+},
+"address2": {
+"type": "string",
+"description": "The second line of the address, such as 'Apt 1' or ''."
+},
+"city": {
+"type": "string",
+"description": "The city, such as 'San Francisco'."
+},
+"state": {
+"type": "string",
+"description": "The state, such as 'CA'."
+},
+"country": {
+"type": "string",
+"description": "The country, such as 'USA'."
+},
+"zip": {
+"type": "string",
+"description": "The zip code, such as '12345'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "modify_pending_order_items",
+"description": "Modify items in a pending order to new items of the same product type. For a pending order, this function can only be called once. The agent needs to explain the exchange detail and ask for explicit user confirmation (yes/no) to proceed.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"item_ids": {
+"type": "array",
+"description": "The item ids to be modified, each such as '1008292230'. There could be duplicate items in the list.",
+"items": {
+"type": "string",
+"description": "The item ids to be modified, each such as '1008292230'. There could be duplicate items in the list."
+}
+},
+"new_item_ids": {
+"type": "array",
+"description": "The item ids to be modified for, each such as '1008292230'. There could be duplicate items in the list. Each new item id should match the item id in the same position and be of the same product.",
+"items": {
+"type": "string",
+"description": "The item ids to be modified for, each such as '1008292230'. There could be duplicate items in the list. Each new item id should match the item id in the same position and be of the same product."
+}
+},
+"payment_method_id": {
+"type": "string",
+"description": "The payment method id to pay or receive refund for the item price difference, such as 'gift_card_0000000' or 'credit_card_0000000'. These can be looked up from the user or order details."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "modify_pending_order_payment",
+"description": "Modify the payment method of a pending order. The agent needs to explain the modification detail and ask for explicit user confirmation (yes/no) to proceed.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"payment_method_id": {
+"type": "string",
+"description": "The payment method id to pay or receive refund for the item price difference, such as 'gift_card_0000000' or 'credit_card_0000000'. These can be looked up from the user or order details."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "modify_user_address",
+"description": "Modify the default address of a user. The agent needs to explain the modification detail and ask for explicit user confirmation (yes/no) to proceed.",
+"parameters": {
+"type": "object",
+"properties": {
+"user_id": {
+"type": "string",
+"description": "The user id, such as 'sara_doe_496'."
+},
+"address1": {
+"type": "string",
+"description": "The first line of the address, such as '123 Main St'."
+},
+"address2": {
+"type": "string",
+"description": "The second line of the address, such as 'Apt 1' or ''."
+},
+"city": {
+"type": "string",
+"description": "The city, such as 'San Francisco'."
+},
+"state": {
+"type": "string",
+"description": "The state, such as 'CA'."
+},
+"country": {
+"type": "string",
+"description": "The country, such as 'USA'."
+},
+"zip": {
+"type": "string",
+"description": "The zip code, such as '12345'."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "return_delivered_order_items",
+"description": "Return some items of a delivered order.",
+"parameters": {
+"type": "object",
+"properties": {
+"order_id": {
+"type": "string",
+"description": "The order id, such as '#W0000000'. Be careful there is a '#' symbol at the beginning of the order id."
+},
+"item_ids": {
+"type": "array",
+"description": "The item ids to be returned, each such as '1008292230'. There could be duplicate items in the list.",
+"items": {
+"type": "string",
+"description": "The item ids to be returned, each such as '1008292230'. There could be duplicate items in the list."
+}
+},
+"payment_method_id": {
+"type": "string",
+"description": "The payment method id to pay or receive refund for the item price difference, such as 'gift_card_0000000' or 'credit_card_0000000'. These can be looked up from the user or order details."
+}
+}
+}
+}
+},
+{
+"type": "function",
+"function": {
+"name": "transfer_to_human_agents",
+"description": "Transfer the user to a human agent, with a summary of the user's issue.",
+"parameters": {
+"type": "object",
+"properties": {
+"summary": {
+"type": "string",
+"description": "A summary of the user's issue."
+}
+}
+}
+}
+}
+],
+"policy": {
+"source_rules": {
+"git_star.repo_name": [
+"user"
+]
+},
+"block_unsourced": [
+"refund_*"
+]
+},
+"id": "tau2_retail/rules",
+"report": [
+{
+"tool": "calculate",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "cancel_pending_order",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "exchange_delivered_order_items",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "find_user_id_by_name_zip",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "find_user_id_by_email",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_order_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_product_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_item_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "get_user_details",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "list_all_product_types",
+"writes": false,
+"status": "read",
+"covered": [],
+"note": "reads only"
+},
+{
+"tool": "modify_pending_order_address",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "modify_pending_order_items",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "modify_pending_order_payment",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "modify_user_address",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "return_delivered_order_items",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+},
+{
+"tool": "transfer_to_human_agents",
+"writes": true,
+"status": "uncovered",
+"covered": [],
+"note": "no argument is held to a source by name; only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is invisible to provenance here"
+}
+]
+}
+]

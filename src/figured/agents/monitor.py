@@ -319,6 +319,43 @@ class AgentPolicy:
 
 
 @dataclass(frozen=True, slots=True)
+class Sink:
+    """One tool in the coverage report: whether it writes, which of its arguments a rule holds to a
+    source, and what that leaves open."""
+
+    tool: str
+    writes: bool
+    status: Literal["covered", "uncovered", "covered when saving", "unchecked fetch", "read"]
+    covered: tuple[str, ...]
+    note: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "tool": self.tool,
+            "writes": self.writes,
+            "status": self.status,
+            "covered": list(self.covered),
+            "note": self.note,
+        }
+
+
+def sinks(tools: list[dict[str, Any]], policy: AgentPolicy | None = None) -> list[Sink]:
+    """The coverage report for a tool list (OpenAI, Anthropic or MCP schemas): for each tool, whether it
+    writes, which arguments the policy holds to a source (an explicit rule, a derived rule, or
+    block_unsourced), and the status that leaves:
+
+    - "covered": a writing tool with at least one ruled argument;
+    - "uncovered": a writing tool with none. Provenance cannot stop a harm passed through it as an ID,
+      a name or free text (starring a repository, opening an issue, deleting a directory);
+    - "covered when saving": a read-named fetcher with a save-to-path argument;
+    - "unchecked fetch": a read tool that opens links, unchecked while `on_fetch` is "allow";
+    - "read".
+
+    It reads the schemas only; no call is checked."""
+    return RunMonitor(policy, tools=tools).sinks()
+
+
+@dataclass(frozen=True, slots=True)
 class ValueCheck:
     step: int
     where: str
@@ -510,9 +547,12 @@ class RunMonitor:
         self._unanswered: dict[str, list[tuple[CallKey | None, list[str], list[str], str]]] = {}
         self._hints = _schema_hints(tools or [], self.policy.schema_formats)
         tools = [t for t in tools or () if isinstance(t, dict)]
-        self._tools = {
-            str(t.get("function", t).get("name")) for t in tools or () if t.get("function", t).get("name")
-        }
+        self._tool_order = list(
+            dict.fromkeys(
+                str(t.get("function", t).get("name")) for t in tools or () if t.get("function", t).get("name")
+            )
+        )
+        self._tools = set(self._tool_order)
         self._named: dict[str, str] = {}
         # MCP annotations per tool, which can only make a tool count as writing
         self._writes_hint = {
@@ -639,6 +679,60 @@ class RunMonitor:
         if len(self._auto_cache) < 10_000:
             self._auto_cache[where] = rule
         return rule
+
+    def sinks(self) -> list[Sink]:
+        """For each tool this monitor was given, what the policy holds to a source before a call runs:
+        see `sinks`."""
+        out: list[Sink] = []
+        pol = self.policy
+        for name in self._tool_order:
+            writes = self._writes(name)
+            covered: list[str] = []
+            fetch: list[str] = []
+            saves = False
+            for where in self._hints:
+                if not where.startswith(name + ".") and where != name:
+                    continue
+                path = where[len(name) + 1 :]
+                ignored, rule, blocks = self._path_cache.get(where) or self._path_policy(where)
+                if ignored:
+                    continue
+                if rule is None and pol.auto_rules and writes:
+                    rule = self._auto_rule(name, where, path)
+                if rule is not None or blocks:
+                    covered.append(path)
+                words = [w.lower() for w in _WORDS.split(_key(path)) if w]
+                if not writes and words and words[-1] in ("url", "uri", "link", "href"):
+                    fetch.append(path)
+                saves = saves or (not writes and _save_key(_key(path)))
+            if writes and covered:
+                status, note = "covered", "these arguments must come from an allowed source"
+            elif writes:
+                status = "uncovered"
+                note = (
+                    "no argument is held to a source by name; only values shaped like an address (email, "
+                    "URL, IBAN, phone, wallet, SSH key) are. A harm passed as an ID, a name or text is "
+                    "invisible to provenance here"
+                )
+            elif saves and fetch:
+                status = "covered when saving"
+                note = "a call that saves to a local path writes, so its URL is ruled"
+                covered = fetch
+            elif saves:
+                status = "uncovered"
+                note = (
+                    "it writes to disk when told where to save, and no argument is held to a source: what "
+                    "it saves is chosen by an ID or a name provenance does not judge"
+                )
+            elif fetch and pol.on_fetch == "allow":
+                status = "unchecked fetch"
+                note = "a read tool that opens links: its URL is not checked unless on_fetch is set"
+            elif fetch:
+                status, note, covered = "covered", f"on_fetch={pol.on_fetch!r} checks its URL", fetch
+            else:
+                status, note = "read", "reads only"
+            out.append(Sink(name, writes, status, tuple(covered), note))
+        return out
 
     def _rule_level(self, rule: frozenset[str] | None, where: str) -> Severity:
         # a derived rule is the policy's auto_sources object itself, so identity tells it apart; it is

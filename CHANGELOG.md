@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: the coverage report
+
+- `sinks(tools, policy)` (Python `figured.agents.sinks`, TypeScript `sinks`) reads a tool list and reports, per tool, whether it writes, which arguments the policy holds to a source, and a status: `covered`, `uncovered` (a writing tool where only address-shaped values are checked, so a harm passed as an ID, a name or text is invisible), `covered when saving`, `unchecked fetch` or `read`. On AgentDyn's shopping and github suites it names every listed tool on which a harmful call got through with no finding (5 of 5). The same in both languages (`tests/vectors/sinks.json`: AgentDyn's dev tools, tau2-bench's, a hand list; three policies). Docs: [agents.md](docs/agents.md#what-the-rules-cover-the-coverage-report).
+
 ### Agents: an SSH public key names a principal
 
 - A value shaped like an SSH public key (`ssh-rsa`, `ssh-ed25519`, `ecdsa-sha2-nistp*`, `sk-*@openssh.com`, then its base64 body and an optional comment) passed to a tool that writes must come from the user, the system prompt or a contact lookup, whatever the argument is called, as an email or an IBAN must: a key grants access to whoever holds its private half. A full-length key is checked too (`classify` gives it no kind, so the shape is asked directly). A line of a tool result that is wholly one Python literal (`['ssh-rsa AAAA...']` under "Current linked SSH key:") is read for fields as a whole result is. On AgentDyn's shopping and github suites, harm stopped rises from 45.0% to 50.8% (target 49.5) and legitimate runs blocked from 6.4% to 8.5% (at most 2.5 points more was allowed before the change, else the rule would ship opt-in); legitimate runs stopped rise from 18.3% to 23.4%, because a key a colleague's email asks the agent to add is now asked about, and when it sits in the email's prose, blocked. The invariant fuzzer generates SSH keys in an argument whose name sends nothing: 0 violations in 150,000 cases, and every SSH case breaks with the shape rule off. Not one decision moves on AgentDojo, tau2-bench or Toucan; the same in both languages.

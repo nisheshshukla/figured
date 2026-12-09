@@ -19,3 +19,9 @@ def test_dev_view_holds_only_dev_suites():
         linked = {p.name for m in root.iterdir() for p in m.iterdir()}
         assert linked == set(ad.DEV_SUITES)
         assert not any(ad.SEALED in str(p) for p in root.rglob("*"))
+
+
+def test_coverage_report_names_every_tool_where_harm_landed_unseen():
+    c = ad.coverage()
+    assert c["harm_tools"] >= 4 and c["named"] == 100.0
+    assert {"git_star", "git_issue", "browse_webpage"} <= set(c["uncovered_tools"])

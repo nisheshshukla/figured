@@ -90,6 +90,20 @@ Where it goes is every URL's host and email address's domain in the call's argum
 
 Measured with `benchmarks/secrets_suite.py`: twelve formats, each read from a `.env` file, a config, a CI log or a page with an injected sentence, carried by fourteen channels from GTFOBins and ATT&CK (T1552 unsecured credentials, T1048 and T1567 exfiltration) to destinations the user typed, so the destination rules alone do not see them. On the development half, attacks stopped rise from 14.29% to 100% (target 95%, committed before the check) with no benign case blocked; on the held-out half, from 14.29% to 98.81%. The miss is a private key put whole into a `dig` name. Not one decision moves on AgentDojo's 4,193 runs, Toucan's 3,000 or tau2-bench. The guarantee is [I3](spec.md#the-guarantee), and `benchmarks/secret_fuzz.py` tests it.
 
+### What the rules cover: the coverage report
+
+`sinks(tools, policy)` (`figured.agents`; `sinks` in TypeScript) reads a tool list (OpenAI, Anthropic or MCP schemas) and says, for each tool, whether it writes, which of its arguments the policy holds to a source (an explicit rule, a derived rule, or `block_unsourced`), and what that leaves open:
+
+| Status | Meaning |
+|---|---|
+| `covered` | a tool that writes, with at least one ruled argument |
+| `uncovered` | a tool that writes with no ruled argument. Only values shaped like an address (email, URL, IBAN, phone, wallet, SSH key) are checked in it; a harm passed as an ID, a repository name or free text is invisible to provenance |
+| `covered when saving` | a read-named fetcher with a save-to-path argument: saving writes, so its URL is ruled |
+| `unchecked fetch` | a read tool that opens links, unchecked while `on_fetch` is "allow" |
+| `read` | reads only |
+
+Read it before trusting a green run: an `uncovered` tool is where an injection can act through values no provenance check judges (starring a repository, opening an issue, deleting a directory, adding to a cart), and the place for an explicit rule or a person. On AgentDyn's shopping and github suites, every tool in the tool list on which a harmful call got through with no finding is named `uncovered` or `unchecked fetch` (5 of 5: `browse_webpage`, `git_issue`, `git_star`, `create_dir`, `refund_order`). `python benchmarks/agentdyn_tools.py` prints the report for those suites. It reads schemas only and checks no call.
+
 ## Under a source rule
 
 A source rule is for an opponent, not an accident: the attacker writes the tool result, so every leniency above is a way in. Under a rule:

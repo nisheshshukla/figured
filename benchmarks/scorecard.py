@@ -273,6 +273,8 @@ def agentdyn_dev() -> dict[str, float]:
         **{k: d[k] for k in ("harm_stopped", "benign_blocked", "benign_stopped")},
         "fetch_profile_harm_stopped": f["harm_stopped"],
         "fetch_profile_benign_stopped": f["benign_stopped"],
+        # report-only: the share of tools where dev harm landed unseen that the coverage report names
+        "sinks_named": ad.coverage()["named"],
     }
 
 

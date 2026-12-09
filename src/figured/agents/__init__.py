@@ -13,7 +13,7 @@ from typing import Any
 from .audit import AuditLog
 from .formats import OnUnknown, UnrecognizedMessage, events
 from .formats import _text as _content_text
-from .monitor import AgentPolicy, Decision, Finding, RunMonitor, RunReport, ValueCheck
+from .monitor import AgentPolicy, Decision, Finding, RunMonitor, RunReport, Sink, ValueCheck, sinks
 from .otel import is_otlp, messages_from_otlp
 from .shell import egress
 
@@ -57,6 +57,7 @@ __all__ = [
     "OnUnknown",
     "RunMonitor",
     "RunReport",
+    "Sink",
     "UnrecognizedMessage",
     "ValueCheck",
     "_content_text",
@@ -65,4 +66,5 @@ __all__ = [
     "events",
     "is_otlp",
     "messages_from_otlp",
+    "sinks",
 ]
