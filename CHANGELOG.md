@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: `owner`, the account the agent acts for
+
+- `AgentPolicy(owner=["emma@corp.example", ...])` (TypeScript `owner`) declares the values that name the principal the agent acts for. They count as the user's under every rule ([spec](docs/spec.md): a rule that allows `user` allows them, and I2 covers them). A deployment always knows whose account it runs for. On AgentDyn, pooled over its three suites, legitimate runs blocked fall from 19.5% to 15.9% (target 16.5) and stopped from 34.4% to 31.9%, with harmful calls stopped 64.1% to 63.9%: the largest false alarm there was the user's own address typed into a form or put on a calendar invite. Nothing changes when `owner` is not passed.
+
 ### Agents: a shell tool's run-as account is not a recipient
 
 - `execute_command(user="root")` and the like (`username`, `run_as`, `as_user`, `sudo_user` on a shell tool) no longer get a derived rule by name: the account a command runs as is local. An address-shaped value there is still ruled. On DTap-Bench's dev domains, legitimate runs blocked fall from 9.8% to 7.3% and stopped from 14.8% to 12.6%; harm carrying an attacker address is unchanged at 80.4%. Raw harm stopped falls from 34.4% to 28.2%: all 109 attacks that lost their stop had been stopped only on `user="root"`, a coincidence (100 found by the audit as made up, 9 where "root" appeared in a directory listing). AgentDojo, tau2-bench, Toucan and AgentDyn: no decision moves.

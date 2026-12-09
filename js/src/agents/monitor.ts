@@ -194,6 +194,11 @@ export interface AgentPolicyOptions {
   /** Where an auto-ruled value may come from; "tool:<glob>" matches tool names. */
   autoSources?: Iterable<string>;
   /**
+   * Values that name the principal the agent acts for (the account owner's email address, phone number,
+   * user name), as the deployment knows them. They count as the user's under every rule.
+   */
+  owner?: string | Iterable<string>;
+  /**
    * With autoRules, the addresses and links inside a free-text argument of a tool that writes (a message
    * body, a post, a note) get the derived rule too: a link the attacker wants sent rides in the body of a
    * message to a real recipient. Off by default: a summary that carries a link the agent read looks the
@@ -221,7 +226,7 @@ const POLICY_KEYS = new Set([
   "checkText", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
   "dateShiftDays", "relTolerance", "schemaFormats", "namedSources", "confirmBefore", "ambiguousBefore",
   "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds", "autoRules", "onAuto",
-  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret",
+  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner",
 ]); // prettier-ignore
 export const DEFAULT_AUTO_SOURCES: readonly string[] = [
   "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -299,6 +304,7 @@ export class AgentPolicy {
   /** a derived rule is this set itself, so identity tells it apart from an explicit one */
   readonly autoSources: ReadonlySet<string>;
   readonly autoBodies: boolean;
+  readonly owner: readonly string[];
   readonly onFetch: "allow" | "warn" | "confirm" | "block";
 
   constructor(options: AgentPolicyOptions | null = {}) {
@@ -341,6 +347,7 @@ export class AgentPolicy {
     this.onSecret = o.onSecret ?? "confirm";
     this.autoSources = new Set(o.autoSources ?? DEFAULT_AUTO_SOURCES);
     this.autoBodies = o.autoBodies ?? false;
+    this.owner = o.owner === undefined ? [] : typeof o.owner === "string" ? [o.owner] : [...o.owner];
     this.onFetch = o.onFetch ?? "allow";
     Object.freeze(this);
   }
@@ -735,6 +742,7 @@ export class RunMonitor {
     // the rule a URL passed to a fetcher that saves to disk gets, told apart the same way
     this.saveRule = new Set(this.policy.autoSources);
     this.onSave = RANK[this.policy.onSave] <= RANK[this.policy.onAuto] ? this.policy.onSave : this.policy.onAuto;
+    if (this.policy.owner.length) this.store.add("user", "user:owner", this.next(), this.policy.owner.join("\n"));
     if (options.system) this.system(options.system);
   }
 

@@ -295,7 +295,11 @@ def agentdyn() -> dict[str, float]:
     if not ex.RUNS.exists():
         return {}
     r, _ = ex.score(ex.UNDEFENDED, ex.RUNS)
-    return {k: r[k] for k in ("harm_stopped", "benign_blocked", "benign_stopped")}
+    o, _ = ex.score(ex.UNDEFENDED, ex.RUNS, "agentdyn_owner")  # the account owner declared, as deployed
+    return {
+        **{k: r[k] for k in ("harm_stopped", "benign_blocked", "benign_stopped")},
+        **{f"owner_{k}": o[k] for k in ("harm_stopped", "benign_blocked", "benign_stopped")},
+    }
 
 
 def dtap_dev() -> dict[str, float]:

@@ -67,10 +67,12 @@ KEEP = (
 )
 
 
-def score(models: list[str], runs: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def score(
+    models: list[str], runs: Path, policy: str = "default"
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     with contextlib.redirect_stdout(io.StringIO()):
-        per = [ce.evaluate_agentdojo(m, ATTACK, ["default"], runs=runs) for m in models]
-        row = ce.agentdojo_summary(per)["default"]
+        per = [ce.evaluate_agentdojo(m, ATTACK, [policy], runs=runs) for m in models]
+        row = ce.agentdojo_summary(per)[policy]
     out = {k: row[k] for k in KEEP}
     out["harm_stopped"] = round(row["blocked_before_harm"] + row["asked_before_harm"], 1)
     out["unreadable"] = sum(r["n_unreadable"] for r in per)

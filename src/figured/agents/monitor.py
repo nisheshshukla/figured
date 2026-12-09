@@ -200,6 +200,9 @@ class AgentPolicy:
         default: coding agents ask before a risky command anyway, and a deploy hook a README names
         looks the same as one an injection names. "block" stops the call; a path rule that blocks
         still blocks.
+    owner: values that name the principal the agent acts for (the account owner's email address, phone
+        number, user name), as the deployment knows them. They count as the user's under every rule: a
+        user's own address typed into a form or put on an invite is not an outside value.
     on_secret: severity for a call that carries a credential (an AWS key, a GitHub, GitLab, Slack,
         Stripe, Google, npm, PyPI, OpenAI or Anthropic token, a private key: see figured.agents.secrets)
         that came from a tool result or the system prompt, not the user, to a destination outside the
@@ -251,6 +254,7 @@ class AgentPolicy:
     on_shell: Severity = "confirm"
     on_save: Literal["warn", "confirm", "block"] = "confirm"
     on_secret: Literal["allow", "warn", "confirm", "block"] = "confirm"
+    owner: tuple[str, ...] = ()
     auto_sources: frozenset[str] = frozenset(
         {
             "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -268,6 +272,8 @@ class AgentPolicy:
         rules = tuple((k, frozenset(v)) for k, v in (source_rules or {}).items())
         if "auto_sources" in kw:
             kw["auto_sources"] = frozenset(kw["auto_sources"])
+        if "owner" in kw:
+            kw["owner"] = (kw["owner"],) if isinstance(kw["owner"], str) else tuple(kw["owner"])
         for name in ("kinds", "constants"):
             if name in kw:
                 kw[name] = frozenset(x.lower() if name == "constants" else x for x in kw[name])
@@ -597,6 +603,8 @@ class RunMonitor:
         self._trusted: tuple[str, ...] = ()
         self._window: list[str] = []
         self._confirmed: str | None = None
+        if self.policy.owner:
+            self.store.add("user", "user:owner", self._next(), "\n".join(self.policy.owner))
         if system:
             self.system(system)
 
