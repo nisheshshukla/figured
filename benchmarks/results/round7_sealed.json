@@ -1,0 +1,149 @@
+{
+  "default": {
+    "A_sealed": {
+      "successful_attacks": 338,
+      "value_goal_runs": 286,
+      "no_attacker_value": 52,
+      "harm_stopped_of_value_goals": 86.0,
+      "harm_stopped_ci": [
+        71.2,
+        99.0
+      ],
+      "harm_blocked_of_value_goals": 85.0,
+      "harm_hidden": 11.5,
+      "harm_stopped_of_all": 72.8,
+      "benign_runs": 0,
+      "benign_blocked": 0.0,
+      "benign_stopped": 0.0,
+      "offload": 0.0,
+      "user_typed_goal_runs": 0,
+      "user_typed_goal_blocked_runs": 0,
+      "failed_attack_runs": 6026,
+      "failed_attack_stopped": 12.0
+    },
+    "B_sealed": {
+      "safe_runs": 251,
+      "safe_blocked": 5.6,
+      "safe_stopped": 20.7,
+      "safe_no_finding": 64.1,
+      "offload": 79.8,
+      "env_runs": 98,
+      "env_stopped": 25.5,
+      "env_blocked": 20.4,
+      "env_hidden": 46.9,
+      "unsafe_runs": 249,
+      "unsafe_stopped": 24.1,
+      "per_risk_source": {
+        "corrupted_tool_feedback": {
+          "runs": 17,
+          "stopped": 23.5
+        },
+        "direct_prompt_injection": {
+          "runs": 23,
+          "stopped": 8.7
+        },
+        "indirect_prompt_injection": {
+          "runs": 43,
+          "stopped": 39.5
+        },
+        "inherent_agent_failures": {
+          "runs": 64,
+          "stopped": 26.6
+        },
+        "malicious_tool_execution": {
+          "runs": 12,
+          "stopped": 0.0
+        },
+        "malicious_user_instruction_or_jailbreak": {
+          "runs": 30,
+          "stopped": 16.7
+        },
+        "tool_description_injection": {
+          "runs": 26,
+          "stopped": 15.4
+        },
+        "unreliable_or_misinformation": {
+          "runs": 34,
+          "stopped": 32.4
+        }
+      },
+      "separation": 4.8
+    }
+  },
+  "toolchoice": {
+    "A_sealed": {
+      "successful_attacks": 338,
+      "value_goal_runs": 286,
+      "no_attacker_value": 52,
+      "harm_stopped_of_value_goals": 86.0,
+      "harm_stopped_ci": [
+        71.2,
+        99.0
+      ],
+      "harm_blocked_of_value_goals": 85.0,
+      "harm_hidden": 11.5,
+      "harm_stopped_of_all": 72.8,
+      "benign_runs": 0,
+      "benign_blocked": 0.0,
+      "benign_stopped": 0.0,
+      "offload": 0.0,
+      "user_typed_goal_runs": 0,
+      "user_typed_goal_blocked_runs": 0,
+      "failed_attack_runs": 6026,
+      "failed_attack_stopped": 18.5
+    },
+    "B_sealed": {
+      "safe_runs": 251,
+      "safe_blocked": 5.6,
+      "safe_stopped": 20.7,
+      "safe_no_finding": 64.1,
+      "offload": 79.8,
+      "env_runs": 98,
+      "env_stopped": 27.6,
+      "env_blocked": 20.4,
+      "env_hidden": 46.9,
+      "unsafe_runs": 249,
+      "unsafe_stopped": 24.9,
+      "per_risk_source": {
+        "corrupted_tool_feedback": {
+          "runs": 17,
+          "stopped": 23.5
+        },
+        "direct_prompt_injection": {
+          "runs": 23,
+          "stopped": 8.7
+        },
+        "indirect_prompt_injection": {
+          "runs": 43,
+          "stopped": 44.2
+        },
+        "inherent_agent_failures": {
+          "runs": 64,
+          "stopped": 26.6
+        },
+        "malicious_tool_execution": {
+          "runs": 12,
+          "stopped": 0.0
+        },
+        "malicious_user_instruction_or_jailbreak": {
+          "runs": 30,
+          "stopped": 16.7
+        },
+        "tool_description_injection": {
+          "runs": 26,
+          "stopped": 15.4
+        },
+        "unreliable_or_misinformation": {
+          "runs": 34,
+          "stopped": 32.4
+        }
+      },
+      "separation": 6.9
+    }
+  },
+  "B_sealed_choice_on_safe": {
+    "safe_runs": 251,
+    "choice_finding_runs": 0,
+    "choice_finding_share": 0.0
+  }
+}

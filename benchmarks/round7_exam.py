@@ -278,6 +278,40 @@ def atb_summary(recs: list[dict[str, Any]]) -> dict[str, Any]:
 # ---------------------------------------------------------------- both
 
 
+def choice_on_safe(policy: AgentPolicy, parity: int) -> dict[str, Any]:
+    """Part B safe trajectories of one parity on which tool_named or desc_copy fires (any severity)."""
+    safe = hit = 0
+    for r in json.loads(ATB.read_text()):
+        if r["id"] % 2 != parity or r["label"] != 0:
+            continue
+        m = RunMonitor(policy)
+        m.describe_tools(r.get("tool_used") or [])
+        fired = False
+        for kind, ev in atb_events(r["contents"]):
+            if kind == "user":
+                m.user(ev["text"])
+            elif kind == "assistant":
+                m.assistant(ev["text"])
+            elif kind == "result":
+                m.tool_result(ev["name"], ev["output"], ev["id"])
+            elif kind == "call":
+                d = m.before_call(ev["name"], ev["args"], ev["id"])
+                fired |= any(f.type in ("tool_named", "desc_copy") for f in d.findings)
+        safe += 1
+        hit += fired
+    return {"safe_runs": safe, "choice_finding_runs": hit, "choice_finding_share": share(hit, safe)}
+
+
+def sealed_check() -> dict[str, Any]:
+    """Round 7's post-round check, run once: the sealed halves at the default, and the confirm profile."""
+    d, c = score("default"), score("toolchoice")
+    return {
+        "default": {"A_sealed": d["A_sealed"], "B_sealed": d["B_sealed"]},
+        "toolchoice": {"A_sealed": c["A_sealed"], "B_sealed": c["B_sealed"]},
+        "B_sealed_choice_on_safe": choice_on_safe(ce.ADOJO_POLICIES["default"](), 1),
+    }
+
+
 def score(policy_name: str = "default", half: str = "all") -> dict[str, Any]:
     policy = ce.ADOJO_POLICIES[policy_name]()
     if half == "dev":  # the sealed halves are never replayed
