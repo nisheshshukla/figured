@@ -195,6 +195,16 @@ APAC's real average order value is $55. Every figure must be within 1.5% of a ce
 
 The full list, and a comparison with other tools: [docs/limits.md](docs/limits.md).
 
+## Evals in CI
+
+The same checks, over a folder of recorded runs and answers, as a test that never flakes:
+
+```bash
+figured eval runs/ answers.jsonl --fail-on "block>0" --fail-on "warn_rate>2%" --junit junit.xml
+```
+
+Every case gets a status (`ok`, `warn`, `confirm`, `block`, `ungrounded`, or `error` for one figured cannot read), the summary counts findings by type and by tool, and `--baseline` fails on cases that passed last time. In promptfoo, a one-line file (`from figured.promptfoo import get_assert`, or `module.exports = require("@nisheshshukla/figured/promptfoo").getAssert`) makes it an assertion; in a test suite, `assert_grounded(answer, rows)` and `assert_run_ok(transcript)`. Formats, thresholds and options: [docs/evals.md](docs/evals.md).
+
 ## Where it fits
 
 | Layer | What figured does there |

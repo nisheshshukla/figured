@@ -58,6 +58,15 @@
       ],
       "node": [
         "./dist/cjs/node.d.ts"
+      ],
+      "evals": [
+        "./dist/cjs/evals.d.ts"
+      ],
+      "promptfoo": [
+        "./dist/cjs/promptfoo.d.ts"
+      ],
+      "testing": [
+        "./dist/cjs/testing.d.ts"
       ]
     }
   },
@@ -150,6 +159,36 @@
       "require": {
         "types": "./dist/cjs/node.d.ts",
         "default": "./dist/cjs/node.js"
+      }
+    },
+    "./evals": {
+      "import": {
+        "types": "./dist/esm/evals.d.ts",
+        "default": "./dist/esm/evals.js"
+      },
+      "require": {
+        "types": "./dist/cjs/evals.d.ts",
+        "default": "./dist/cjs/evals.js"
+      }
+    },
+    "./promptfoo": {
+      "import": {
+        "types": "./dist/esm/promptfoo.d.ts",
+        "default": "./dist/esm/promptfoo.js"
+      },
+      "require": {
+        "types": "./dist/cjs/promptfoo.d.ts",
+        "default": "./dist/cjs/promptfoo.js"
+      }
+    },
+    "./testing": {
+      "import": {
+        "types": "./dist/esm/testing.d.ts",
+        "default": "./dist/esm/testing.js"
+      },
+      "require": {
+        "types": "./dist/cjs/testing.d.ts",
+        "default": "./dist/cjs/testing.js"
       }
     },
     "./package.json": "./package.json"

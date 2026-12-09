@@ -41,6 +41,9 @@ jobs:
           /tmp/clean/bin/figured "Revenue was $4.82M." --rows /tmp/rows.json
           cd /tmp && /tmp/clean/bin/python "$GITHUB_WORKSPACE/examples/basic.py" > /dev/null
           cd /tmp && /tmp/clean/bin/python "$GITHUB_WORKSPACE/examples/agent_guard.py" > /dev/null
+          echo '{"id": "a", "answer": "Revenue was $4.82M.", "rows": [{"revenue": 4820000}]}' > /tmp/cases.jsonl
+          /tmp/clean/bin/figured eval /tmp/cases.jsonl --json /tmp/report.json
+          /tmp/clean/bin/python -c "from figured.promptfoo import get_assert; assert get_assert('Revenue was \$4.82M.', {'vars': {'rows': [{'r': 4820000}]}})['pass']"
 
   js:
     runs-on: ubuntu-latest
@@ -68,3 +71,5 @@ jobs:
           mkdir /tmp/clean && cd /tmp/clean && npm init -y > /dev/null && npm install /tmp/nisheshshukla-figured-*.tgz
           node -e 'const { trace } = require("@nisheshshukla/figured"); const { RunMonitor } = require("@nisheshshukla/figured/agents"); if (!trace("Revenue was $4.82M.", [{ revenue: 4820000 }]).ok) process.exit(1); new RunMonitor().beforeCall("f", {});'
           node --input-type=module -e 'import { trace } from "@nisheshshukla/figured"; import { checkRun } from "@nisheshshukla/figured/agents"; if (!trace("Revenue was $4.82M.", [{ revenue: 4820000 }]).ok || !checkRun([]).ok) process.exit(1);'
+          echo 'module.exports = require("@nisheshshukla/figured/promptfoo").getAssert;' > figured_assert.cjs
+          node -e 'if (!require("./figured_assert.cjs")("Revenue was $4.82M.", { vars: { rows: [{ r: 4820000 }] } }).pass) process.exit(1);'

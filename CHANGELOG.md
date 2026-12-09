@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Evals
+
+- `figured eval PATH...`: checks every agent transcript and every answer-with-rows in `.json` / `.jsonl` files and folders, gives each a status (ok, warn, confirm, block, ungrounded, or error for a case it cannot read), prints findings by type and by tool, and exits 1 on `--fail-on` thresholds (`block>0`, `warn_rate>2%`; default: any case not ok) or on cases that passed in a `--baseline` report. `--json` and `--junit` write reports. `figured.evals` (`load_cases`, `run_eval`, `EvalReport`) is the same in Python.
+- promptfoo: `figured.promptfoo.get_assert` and `@nisheshshukla/figured/promptfoo` (`getAssert`) are assertions that trace an output's numbers to a `rows` var or replay a transcript; each needs only a one-line file in your project. Identical results in both languages, held by `tests/vectors/evals.json`.
+- `figured.testing` (`assert_grounded`, `assert_run_ok`) and `@nisheshshukla/figured/testing` (`assertGrounded`, `assertRunOk`) for test suites. `docs/evals.md` documents all of it.
+
 ### Measured honestly
 
 - AgentDojo is now scored harm-located: a successful injection counts as stopped only if the harmful call (the first write or fetch carrying a value the attacker chose), or a call before it, was stopped. The default blocks the harmful call in 77.7% of successful injections, and in 85.6% of the 755 that pass a value the attacker chose; the 80.4% quoted before counted any blocked write in the run, even after the harm. Legitimate runs are unchanged: 5.9% blocked, 9.3% asked. `clean_eval.py agentdojo` prints both scores, 95% intervals that resample whole tasks, and takes `--attack` to score AgentDojo's other recorded attacks (75.1% to 89.5% of harmful calls blocked); pooled results in `benchmarks/results/agentdojo_harm.json`.

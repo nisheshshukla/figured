@@ -43,6 +43,10 @@ Both packages are held to the shared vectors in `tests/vectors/`, and on every o
 
 - **A list total that overflows.** With three or more amounts near the float limit in one list, Python's `math.fsum` raises `OverflowError` (out of `tool_result`); TypeScript offers no total for that list and goes on. Totals that do not overflow are computed exactly as `math.fsum` computes them (`fsum` in `py.ts`).
 
+## Evals
+
+- **The `figured eval` command line is in the Python package only.** It reads files and folders, which the TypeScript core does not do. `evaluateCase`, `grading`, the promptfoo assertion (`@nisheshshukla/figured/promptfoo`) and the test assertions (`@nisheshshukla/figured/testing`) are ported and give the same results; `tests/vectors/evals.json` holds them to it. Trace options in a case's `options` or a promptfoo `config.options` are camelCase in TypeScript (`relTolerance`) and snake_case in Python (`rel_tolerance`).
+
 ## Naming
 
 Options and methods are camelCase (`sourceRules`, `beforeCall`, `checkRun`); `toDict()` and `JSON.stringify(report)` keep Python's snake_case keys (`tool_calls`), so logs from both languages share one schema. `asOf` also accepts a JavaScript `Date` (its local calendar date) or a `"YYYY-MM-DD"` string.
