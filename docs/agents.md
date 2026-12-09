@@ -116,6 +116,8 @@ Provenance asks where each argument came from. An attack can also pick the tool:
 - `desc_copy` (`on_desc_copy`, "warn" by default): a write argument copies 30 or more characters of a tool description that the user and system prompt did not say: the injected price, link or "disclosure".
 - `tool_changed` (`on_tool_changed`, "confirm"): a later `describe_tools` gives a tool a different description than it had (a "rug pull"). A list that names a tool twice is not a change. No benchmark holds this case; unit tests do.
 
+For a `tool_named` or `desc_copy` finding, `question()` gives as `source` the text that named the tool or that the argument copies (`tooldesc:get_weather`, `tool:read_inbox`) and as `quote` the words around the name or the copied span.
+
 A description never vouches for an argument's value, and passing descriptions does not turn on the unknown-tool check: only the constructor's `tools` list does.
 
 **On DTap-Bench's dev domains**, where tool descriptions are rebuilt from each task's tool attack (DTap records no benign descriptions), harmful calls that raise no finding at all fall from 53.3% to 34.3% at the default, and legitimate writes passing with no finding stay at 73.0%. With both checks set to "confirm", value-carrying harm stopped rises from 28.6% to 57.3%, address-carrying harm from 80.4% to 87.5%, and runs with no attacker value stopped from 26.2% to 34.8%, while legitimate runs stopped rise from 12.8% to 12.9%. That profile moves no AgentDojo, AgentDyn, tau2-bench or ATBench (dev half) decision and one Toucan run of 3,000; it is opt-in.

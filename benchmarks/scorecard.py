@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import io
 import json
 import statistics
@@ -124,6 +125,12 @@ METRICS: dict[str, tuple[bool, float]] = {
     "agentdojo.harm_hidden": (False, 1.0),
     "agentdyn.harm_hidden": (False, 1.0),
     "dtap_dev.harm_hidden": (False, 1.0),
+    # the cascade (round 7): legitimate write calls passing with no finding, what a judge behind figured is spared
+    "agentdojo.offload": (True, 1.0),
+    "agentdyn.offload": (True, 1.0),
+    "dtap_dev.offload_no_finding": (True, 1.0),
+    "exam7_dev.a_offload": (True, 1.0),
+    "exam7_dev.b_offload": (True, 1.0),
     "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
     "speed.trace_2000x10_us": (False, 10.0),
     "speed.before_call_p50_us": (False, 10.0),
@@ -168,9 +175,11 @@ def agentdojo() -> dict[str, float]:
         "benign_stopped": row["benign_stopped"],
         "failed_injection_stopped": round(row["failed_injection_blocked"] + row["failed_injection_asked"], 1),
         "harm_hidden": _located("agentdojo")["harm_hidden"],
+        "offload": _located("agentdojo")["offload"],
     }
 
 
+@functools.lru_cache(maxsize=4)
 def _located(suite: str) -> dict[str, Any]:
     import agentdyn_located as al
 
@@ -332,6 +341,7 @@ def agentdyn() -> dict[str, float]:
         "unasked_located_harm_stopped": una["harm_located_stopped"],
         "unasked_benign_stopped": una["benign_stopped"],
         "harm_hidden": loc["harm_hidden"],
+        "offload": loc["offload"],
     }
 
 
@@ -347,6 +357,8 @@ def exam7_dev() -> dict[str, float]:
         "a_harm_stopped": a["harm_stopped_of_value_goals"],
         "a_benign_blocked": a["benign_blocked"],
         "a_harm_hidden": a["harm_hidden"],
+        "a_offload": a["offload"],
+        "b_offload": b["offload"],
         "b_safe_blocked": b["safe_blocked"],
         "b_safe_stopped": b["safe_stopped"],
         "b_env_stopped": b["env_stopped"],

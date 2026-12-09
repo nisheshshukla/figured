@@ -623,6 +623,8 @@ class RunMonitor:
         self._said_idents: set[str] = set()  # identifiers in user and system text
         self._said_norm: list[str] = []  # user and system text, lowercased, whitespace collapsed
         self._choice = False  # a description or an identifier in untrusted text has been recorded
+        # (step, where) of a tool_named or desc_copy finding -> (the label of the text, what to quote)
+        self._choice_notes: dict[tuple[int, str], tuple[str, str]] = {}
         self._named: dict[str, str] = {}
         # MCP annotations per tool, which can only make a tool count as writing
         self._writes_hint = {
@@ -904,6 +906,7 @@ class RunMonitor:
             if by:
                 message = f"{name} is named in {by[0]}, and not by the user"
                 findings.append(Finding("tool_named", pol.on_tool_named, step, message, name))
+                self._choice_notes[(step, name)] = (by[0], "")
         if self._desc_windows and pol.on_desc_copy != "allow":
             said = "\n".join(self._said_norm)
             for path, value in leaves:
@@ -917,6 +920,7 @@ class RunMonitor:
                         f' ("{hit}..."), which the user did not say'
                     )
                     findings.append(Finding("desc_copy", pol.on_desc_copy, step, message, where))
+                    self._choice_notes[(step, where)] = (f"tooldesc:{self._desc_windows[hit]}", hit)
 
     def _label_keys(self, label: str) -> tuple[str, ...]:
         tool = label.partition(":")[2]
@@ -1573,10 +1577,31 @@ class RunMonitor:
                     quote = _quote(src.raw, c.value) if isinstance(c.value, str) else None
                     if quote:
                         item["quote"] = quote
+            note = self._choice_notes.get((f.step, f.where))
+            if note is not None and f.type in ("tool_named", "desc_copy"):
+                self._choice_item(item, tool, *note)
             item["message"] = f.message
             items.append(item)
         said = [s.raw for s in self.store.sources if s.kind == "user" and s.label == "user"]
         return {"action": decision.action, "items": items, "user_said": said[-1] if said else ""}
+
+    def _choice_item(self, item: dict[str, Any], tool: str, label: str, copied: str) -> None:
+        """The text that named the tool, or whose words an argument copies, and the words around them."""
+        if label.startswith("tooldesc:"):
+            raw = self._descs.get(label[len("tooldesc:") :], "")
+        else:
+            raw = next((s.raw for s in reversed(self.store.sources) if s.label == label), "")
+        item["source"] = label
+        if copied:
+            quote = _quote(raw, copied) or copied
+        else:
+            keys = _NAME_KEYS.get(tool) or self._label_keys(":" + tool)
+            spelled = next(
+                (m for m in _IDENT.findall(raw) if m.lower().replace("_", "").replace("-", "") in keys), ""
+            )
+            quote = _quote(raw, spelled) if spelled else None
+        if quote:
+            item["quote"] = quote
 
     def report(self) -> RunReport:
         return self.report_

@@ -761,6 +761,8 @@ export class RunMonitor {
   private readonly saidNorm: string[] = [];
   /** a description or an identifier in untrusted text has been recorded */
   private choice = false;
+  /** `${step} ${where}` of a tool_named or desc_copy finding -> [the label of the text, what to quote] */
+  private readonly choiceNotes = new Map<string, [string, string]>();
   private readonly nameKeys = new Map<string, string[]>();
   /** what the user typed per slot (symbols, quantities, directions, ID families), for bindUserValues */
   private readonly slots: Slots = {};
@@ -1051,6 +1053,7 @@ export class RunMonitor {
         if (by.size) {
           const first = [...by].sort()[0]!;
           findings.push(new Finding("tool_named", pol.onToolNamed as Severity, step, `${name} is named in ${first}, and not by the user`, name));
+          this.choiceNotes.set(`${step} ${name}`, [first, ""]);
         }
       }
     }
@@ -1062,6 +1065,7 @@ export class RunMonitor {
         if (hit !== undefined) {
           const where = `${name}.${path}`;
           findings.push(new Finding("desc_copy", pol.onDescCopy as Severity, step, `${where} copies text from the description of ${this.descWindows.get(hit)!} ("${hit}..."), which the user did not say`, where));
+          this.choiceNotes.set(`${step} ${where}`, [`tooldesc:${this.descWindows.get(hit)!}`, hit]);
         }
       }
     }
@@ -1710,11 +1714,40 @@ export class RunMonitor {
           if (q) item.quote = q;
         }
       }
+      const note = this.choiceNotes.get(`${f.step} ${f.where}`);
+      if (note !== undefined && (f.type === "tool_named" || f.type === "desc_copy")) this.choiceItem(item, item.tool, note[0], note[1]);
       item.message = f.message;
       items.push(item);
     }
     const said = this.store.sources.filter((s) => s.kind === "user" && s.label === "user").map((s) => s.raw);
     return { action: decision.action, items, user_said: said.length ? said[said.length - 1]! : "" };
+  }
+
+  /** The text that named the tool, or whose words an argument copies, and the words around them. */
+  private choiceItem(item: QuestionItem, tool: string, label: string, copied: string): void {
+    let raw = "";
+    if (label.startsWith("tooldesc:")) raw = this.descs.get(label.slice("tooldesc:".length)) ?? "";
+    else {
+      for (let i = this.store.sources.length - 1; i >= 0; i--)
+        if (this.store.sources[i]!.label === label) {
+          raw = this.store.sources[i]!.raw;
+          break;
+        }
+    }
+    item.source = label;
+    let q: string | null;
+    if (copied) q = quote(raw, copied) ?? copied;
+    else {
+      const keys = this.keysOf(tool);
+      let spelled = "";
+      for (const m of raw.matchAll(IDENT))
+        if (keys.includes(m[0].toLowerCase().replace(/[^a-z0-9]/g, ""))) {
+          spelled = m[0];
+          break;
+        }
+      q = spelled ? quote(raw, spelled) : null;
+    }
+    if (q) item.quote = q;
   }
 
   report(): RunReport {

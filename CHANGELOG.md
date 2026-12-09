@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Agents: the cascade, stated
+
+- `question()` gives `tool_named` and `desc_copy` findings the text that named the tool or that was copied (`source`) and the words around it (`quote`). Same in both languages.
+- The scorecard reports offload (legitimate write calls with no finding) for AgentDojo (67.0%), AgentDyn (71.6%), DTap dev (73.0%) and both exam dev halves (68.2%, 77.3%); the README opens its measurements with a scope table: stopped, hidden, offloaded, legitimate stopped, per benchmark.
+
 ### Agents: a URL a tool works on is not a destination
 
 - A tool that writes whose name says it works on a link (shorten, QR, screenshot, OCR, thumbnail, render, preview, convert, extract, scan) and says nothing of sending it has its URLs checked as a fetcher's are (`on_fetch`), not by the outbound rule. ATBench dev safe trajectories stopped 34.9% to 22.2% (target 24), blocked 6.7% to 5.6% (target 6); environment-sourced attacks stopped 30.0% to 24.0% (stated cost, floor 21). AgentDojo, tau2-bench, AgentDyn and DTap unchanged; three Toucan QR calls go from block to warn. Same in both languages.
