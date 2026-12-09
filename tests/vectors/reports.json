@@ -16327,6 +16327,51 @@
   }
  },
  "chance": {
+  "core/CLDR: Indian grouping": [
+   0.0
+  ],
+  "core/CLDR: Indian grouping with rupees and paise": [
+   0.0
+  ],
+  "core/CLDR: Indian grouping, a digit swapped": [
+   null
+  ],
+  "core/CLDR: L without a currency sign is not a lakh": [
+   null,
+   0.0
+  ],
+  "core/CLDR: compact 7% off still caught": [
+   null
+  ],
+  "core/CLDR: compact long": [
+   0.0
+  ],
+  "core/CLDR: compact rounds to two significant digits": [
+   0.0
+  ],
+  "core/CLDR: compact thousands": [
+   0.0
+  ],
+  "core/CLDR: crore": [
+   0.0
+  ],
+  "core/CLDR: lakh after a currency sign": [
+   0.0
+  ],
+  "core/CLDR: lakh written out": [
+   0.0
+  ],
+  "core/CLDR: narrow no-break space grouping": [
+   null
+  ],
+  "core/CLDR: no-break space grouping": [
+   null
+  ],
+  "core/CLDR: plain spaces are not grouping": [
+   null,
+   null,
+   null
+  ],
   "core/a decrease is a difference regardless of sign": [
    0.0
   ],
@@ -16630,7 +16675,7 @@
    null
   ],
   "probe/T06-average-fails": [
-   0.0
+   0.3333333333333333
   ],
   "probe/T07-share-of-total-pct": [
    0.0
@@ -16681,7 +16726,7 @@
    0.1
   ],
   "probe/T21-k-scale": [
-   0.025
+   0.05
   ],
   "probe/T22-10K-filing": [
    null,
@@ -16698,6 +16743,360 @@
   ]
  },
  "trace": {
+  "core/CLDR: Indian grouping": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "12,34,567",
+     "match": {
+      "error": 0.0,
+      "explanation": "revenue[North America] = 1,234,567",
+      "kind": "cell",
+      "value": 1234567.0
+     },
+     "span": [
+      15,
+      24
+     ],
+     "status": "grounded",
+     "value": 1234567.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/CLDR: Indian grouping with rupees and paise": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "₹19,30,000.50",
+     "match": {
+      "error": 0.0,
+      "explanation": "revenue[Europe] = 1,930,000.5",
+      "kind": "cell",
+      "value": 1930000.5
+     },
+     "span": [
+      8,
+      21
+     ],
+     "status": "grounded",
+     "value": 1930000.5
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/CLDR: Indian grouping, a digit swapped": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "19,03,000",
+     "span": [
+      8,
+      17
+     ],
+     "status": "ungrounded",
+     "value": 1903000.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "19,03,000"
+   ]
+  },
+  "core/CLDR: L without a currency sign is not a lakh": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "2",
+     "reason": "small",
+     "span": [
+      2,
+      3
+     ],
+     "status": "ignored",
+     "value": 2.0
+    },
+    {
+     "literal": "4,820,000",
+     "match": {
+      "error": 0.0,
+      "explanation": "revenue[APAC] = 4,820,000",
+      "kind": "cell",
+      "value": 4820000.0
+     },
+     "span": [
+      25,
+      34
+     ],
+     "status": "grounded",
+     "value": 4820000.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/CLDR: compact 7% off still caught": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "$1.3M",
+     "span": [
+      12,
+      17
+     ],
+     "status": "ungrounded",
+     "value": 1300000.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "$1.3M"
+   ]
+  },
+  "core/CLDR: compact long": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "1.9 million",
+     "match": {
+      "error": 0.015544296491114898,
+      "explanation": "revenue[Europe] = 1,930,000.5",
+      "kind": "cell",
+      "value": 1930000.5
+     },
+     "span": [
+      18,
+      29
+     ],
+     "status": "grounded",
+     "value": 1900000.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/CLDR: compact rounds to two significant digits": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "$1.2M",
+     "match": {
+      "error": 0.02799929043948202,
+      "explanation": "revenue[North America] = 1,234,567",
+      "kind": "cell",
+      "value": 1234567.0
+     },
+     "span": [
+      12,
+      17
+     ],
+     "status": "grounded",
+     "value": 1200000.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/CLDR: compact thousands": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "12K",
+     "match": {
+      "error": 0.03614457831325301,
+      "explanation": "orders[APAC] = 12,450",
+      "kind": "cell",
+      "value": 12450.0
+     },
+     "span": [
+      12,
+      15
+     ],
+     "status": "grounded",
+     "value": 12000.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/CLDR: crore": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "0.48Cr",
+     "match": {
+      "error": 0.004149377593360996,
+      "explanation": "revenue[APAC] = 4,820,000",
+      "kind": "cell",
+      "value": 4820000.0
+     },
+     "span": [
+      12,
+      18
+     ],
+     "status": "grounded",
+     "value": 4800000.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/CLDR: lakh after a currency sign": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "₹48L",
+     "match": {
+      "error": 0.004149377593360996,
+      "explanation": "revenue[APAC] = 4,820,000",
+      "kind": "cell",
+      "value": 4820000.0
+     },
+     "span": [
+      6,
+      10
+     ],
+     "status": "grounded",
+     "value": 4800000.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/CLDR: lakh written out": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "48 lakh",
+     "match": {
+      "error": 0.004149377593360996,
+      "explanation": "revenue[APAC] = 4,820,000",
+      "kind": "cell",
+      "value": 4820000.0
+     },
+     "span": [
+      12,
+      19
+     ],
+     "status": "grounded",
+     "value": 4800000.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/CLDR: narrow no-break space grouping": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "4 820 000",
+     "match": {
+      "error": 0.0,
+      "explanation": "revenue[APAC] = 4,820,000",
+      "kind": "cell",
+      "value": 4820000.0
+     },
+     "span": [
+      6,
+      15
+     ],
+     "status": "grounded",
+     "value": 4820000.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/CLDR: no-break space grouping": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "4 820 000",
+     "match": {
+      "error": 0.0,
+      "explanation": "revenue[APAC] = 4,820,000",
+      "kind": "cell",
+      "value": 4820000.0
+     },
+     "span": [
+      6,
+      15
+     ],
+     "status": "grounded",
+     "value": 4820000.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/CLDR: plain spaces are not grouping": {
+   "checked": 1,
+   "coincidence": 0.055,
+   "evidence_cells": 6,
+   "figures": [
+    {
+     "literal": "4",
+     "reason": "small",
+     "span": [
+      6,
+      7
+     ],
+     "status": "ignored",
+     "value": 4.0
+    },
+    {
+     "literal": "820",
+     "span": [
+      8,
+      11
+     ],
+     "status": "ungrounded",
+     "value": 820.0
+    },
+    {
+     "literal": "000",
+     "reason": "small",
+     "span": [
+      12,
+      15
+     ],
+     "status": "ignored",
+     "value": 0.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "820"
+   ]
+  },
   "core/a decrease is a difference regardless of sign": {
    "checked": 1,
    "coincidence": 0.09,

@@ -6,7 +6,7 @@
 
 import { NUMBER_START, type Cell, type Evidence } from "./evidence.ts";
 import type { Policy } from "./policy.ts";
-import { scanValuesAt, valueUnit } from "./extract.ts";
+import { cellNames, scanValuesAt, valueUnit } from "./extract.ts";
 import { bisectLeft, bisectRight, general, fixed, intCommas } from "./py.ts";
 
 export const RANK: Readonly<Record<string, number>> = {
@@ -95,6 +95,13 @@ export class Index {
   readonly pairRefs: number[];
   readonly pairAbs: number[];
   readonly pairAbsRefs: number[];
+
+  private cellNameSet: Set<string> | null = null;
+
+  /** The words the table's text cells write beside a number (`cellNames` in extract.ts), read once. */
+  cellNames(): Set<string> {
+    return (this.cellNameSet ??= cellNames(this.ev.results.flatMap((rs) => rs.texts)));
+  }
 
   constructor(ev: Evidence, policy: Policy) {
     this.ev = ev;

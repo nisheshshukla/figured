@@ -15,13 +15,21 @@ export const SCALES: Readonly<Record<string, number>> = {
   trillion: 1e12,
   tn: 1e12,
   t: 1e12,
+  // Indian numbering, as CLDR's en-IN writes it: "12L", "₹1.4Cr", "48 lakh", "2.5 crore"
+  lakh: 1e5,
+  lakhs: 1e5,
+  l: 1e5,
+  crore: 1e7,
+  crores: 1e7,
+  cr: 1e7,
 };
 export const PERCENT_WORDS: ReadonlySet<string> = new Set(["%", "percent", "pct", "percentage points", "pp"]);
 /**
  * Lowercase letters that are a scale only after a currency sign: "$4m" is four million, "100 m" is a
  * distance, "155 mm" a calibre, "4 t" a weight. Capitals ("50M units", "2B") always scale.
  */
-export const CURRENCY_ONLY_SCALES: ReadonlySet<string> = new Set(["m", "mm", "b", "t"]);
+// "L" is a lakh only after a currency sign in either case: "₹12L" is 1,200,000, "a 2L bottle" two litres.
+export const CURRENCY_ONLY_SCALES: ReadonlySet<string> = new Set(["m", "mm", "b", "t", "l", "L"]);
 /**
  * What comes before a four-digit number that makes it a date: a month (with a day), or a word that
  * introduces one. Lets "July 4, 1861" and "born 1889" count as years below `yearRange`.
@@ -118,6 +126,19 @@ function word(w: string): string {
 }
 
 /**
+ * Half the place value of the second significant digit of `value`, or of its written `unit` if that is
+ * finer: how far "1.2M" (1,234,567) or "12K" (12,450) may be from the number they round.
+ */
+export function rounding(value: number, unit: number): number {
+  const a = Math.abs(value);
+  if (!a || !Number.isFinite(a)) return 0;
+  let e = Math.floor(Math.log10(a));
+  if (10 ** (e + 1) <= a) e += 1;
+  else if (10 ** e > a) e -= 1;
+  return Math.min(unit, 10 ** (e - 1)) / 2;
+}
+
+/**
  * The words that make the figure part of a name, or []: a designation ("U-371", "Flight 940"), an event
  * and its unit ("800 metre freestyle"), the event a year before 1900 names ("the 1874 German federal
  * election"), or "x" for one side of a dimension ("720×576"). Only a plain integer of two to four digits
@@ -164,16 +185,19 @@ export function cellNames(texts: Iterable<string>): Set<string> {
 const NUMBER = re(
   String.raw`(?<![\w.])` +
     String.raw`(?P<sign>[-−]\s?)?` +
-    String.raw`(?P<currency>[$€£¥])?` +
-    String.raw`(?P<body>\d+(?:\.\d+)?[eE][+-]?\d{1,3}(?![0-9a-fA-F])|\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<=[$€£¥])\d{1,3}(?:[\u0020\u00a0\u202f]\d{3})+\.\d{2}(?!\d)|\d+(?:\.\d+)?)` +
+    String.raw`(?P<currency>[$€£¥₹])?` +
+    String.raw`(?P<body>\d+(?:\.\d+)?[eE][+-]?\d{1,3}(?![0-9a-fA-F])|\d{1,3}(?:,\d{3})+(?:\.\d+)?` +
+    String.raw`|(?<=[$€£¥₹])\d{1,3}(?:[\u0020\u00a0\u202f]\d{3})+\.\d{2}(?!\d)` +
+    String.raw`|(?=\d{1,3}[,\u00a0\u202f]\d)(?:\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d{1,3}(?:[\u00a0\u202f]\d{3})+(?:\.\d+)?)` +
+    String.raw`|\d+(?:\.\d+)?)` +
     String.raw`(?!\d)` +
     String.raw`(?!(?:st|nd|rd|th)\b)` +
-    String.raw`(?:\s?(?P<pct>%)|\s?(?P<word>percentage points|percent|pct|pp|thousand|million|billion|trillion|mn|mm|bn|tn|k|m|b|t)\b(?![-'][A-Za-z]))?` +
+    String.raw`(?:\s?(?P<pct>%)|\s?(?P<word>percentage points|percent|pct|pp|thousand|million|billion|trillion|mn|mm|bn|tn|k|m|b|t|lakhs?|crores?|cr|l)\b(?![-'][A-Za-z]))?` +
     String.raw`(?:(?=(?:ml|mg|kg|km|cm|mm|gb|mb|kb|tb|oz|lbs?|ft|hrs?|mins?|secs?|ms|[glmhsx])\b)|(?![A-Za-z_]))`,
   "i",
 );
-const START = re(String.raw`(?:[-−]\s?)?[$€£¥]?\d`);
-const RANGE_JOIN = re(String.raw`^\s*(?:to|and|or|-|–|—)\s*[$€£¥]?$`, "i");
+const START = re(String.raw`(?:[-−]\s?)?[$€£¥₹]?\d`);
+const RANGE_JOIN = re(String.raw`^\s*(?:to|and|or|-|–|—)\s*[$€£¥₹]?$`, "i");
 // Words before a figure that say it is approximate: its written precision then applies even where it is
 // looser than `relTolerance` ("about $5M" for 4.82M). A figure is hedged when one of these, with the
 // spaces after it, ends exactly where the figure (with its sign and currency) starts.
@@ -245,7 +269,7 @@ export class Figure {
   get looksLikeYear(): boolean {
     const v = Math.abs(this.value);
     if (!(v >= 1000 && v <= 9999) || this.isPercent || this.hasScale) return false;
-    const body = strip(lstrip(this.literal, "-−$€£¥ "));
+    const body = strip(lstrip(this.literal, "-−$€£¥₹ "));
     return isDigits(body) && body.length === 4;
   }
 }

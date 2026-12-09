@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from itertools import accumulate
 
 from figured.evidence import NUMBER_START, Cell, Evidence
-from figured.extract import scan_values_at, value_unit
+from figured.extract import cell_names, scan_values_at, value_unit
 from figured.policy import Policy
 
 RANK = {
@@ -86,6 +86,7 @@ class Index:
 
     def __init__(self, ev: Evidence, policy: Policy) -> None:
         self.ev = ev
+        self._cell_names: set[str] | None = None
         self.policy = policy
         allowed = policy.derivations
         self.allowed = allowed
@@ -143,6 +144,12 @@ class Index:
     def cell(self, g: int) -> Cell:
         rs_i = bisect_right(self.set_start, g) - 1
         return self.ev.results[rs_i].cell(g - self.set_start[rs_i])
+
+    def cell_names(self) -> set[str]:
+        """The words the table's text cells write beside a number (`extract.cell_names`), read once."""
+        if self._cell_names is None:
+            self._cell_names = cell_names(s for rs in self.ev.results for s in rs.texts)
+        return self._cell_names
 
     def lookup(
         self,

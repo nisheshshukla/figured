@@ -15,11 +15,11 @@ from decimal import Decimal
 from typing import Any
 
 _NUMERIC_STRING = re.compile(
-    r"^[-+]?[$€£¥]?\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[eE][-+]?\d+)?(?:\s?%)?$"
+    r"^[-+]?[$€£¥₹]?\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[eE][-+]?\d+)?(?:\s?%)?$"
 )
 # A text cell can hold a number only where a digit is not glued to a letter ("row12" holds none).
-NUMBER_START = re.compile(r"(?<![\w.])[-−$€£¥]?\d")
-_MONEY = str.maketrans("", "", ",$€£¥")
+NUMBER_START = re.compile(r"(?<![\w.])[-−$€£¥₹]?\d")
+_MONEY = str.maketrans("", "", ",$€£¥₹")
 
 
 @dataclass(frozen=True, slots=True)

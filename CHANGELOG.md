@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### trace: numbers as CLDR writes them
+
+- A figure with a scale word is matched the way CLDR's compact formats round, to two significant digits: "$1.2M" grounds 1,234,567, "12K" grounds 12,450, "1.9 million" grounds 1,930,000.5; "$1.3M" for 1,234,567 is still caught. Indian grouping (`12,34,567`), no-break and narrow no-break space grouping, `₹`, and the scale words lakh, crore and `Cr` (and `L` after a currency sign) are read. New suite `benchmarks/numfmt_suite.py`, its cases rendered by Node's ICU (CLDR 47) from FeTaQA dev cells in ten English locales and nine styles (`tests/vectors/numfmt.json`, replayed in TypeScript): on its development half, correct renderings grounded rise from 92.23% to 99.83% against a 97% target committed before the change, and corruptions caught from 98.48% to 98.73%. FeTaQA, tau2, AgentDojo and Toucan numbers are unchanged.
+
 ### trace: numbers inside names are not claims
 
 - A plain integer of two to four digits that nothing grounds and that is part of a name is ignored with reason `name`: a designation (`U-371`, `HX 229`, `Bf 109`, `Flight 940`, `darmstadtium-270`), an event's distance ("800 metre freestyle"), a year before 1900 naming an event ("the 1874 German federal election"), or a side of a dimension ("720×576"). It is still checked when the table's text cells pair a word of the same kind with a number (a route table's "NY 454", "110 m hurdles", "704×576"), because then a wrong one is a wrong claim about the table. On FeTaQA dev, answers flagged fall from 6.19% to 2.22% with digit swaps, 7%-off values, calibration and coverage unchanged. `Policy(ignore_names=False)` / `ignoreNames: false` turns it off; it needs the default `text` derivation. Identical in both languages, held by `tests/vectors/core.json`; the `ISO 9001` probe from review 0.4.1 now passes.

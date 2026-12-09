@@ -16,7 +16,7 @@
 - Values without digits (names, airport codes, product options) and integers up to 10 are not checked, so a wrong passenger name or a quantity of 9 instead of 1 passes.
 - An error that echoes a made-up value back does not vouch for it only when the monitor saw the call that caused it. Feed `before_call` and `tool_result` the same call id, or replay the whole transcript.
 - Values the model knows rather than read (a model name, a currency conversion at a rate it remembers, a well-known code) are flagged; list them in `constants` or ignore the argument.
-- Amounts in European (`1.234,56`) or Indian (`1,23,456`) grouping, and number words in languages other than English, are not read.
+- Amounts in European grouping (`1.234,56`), numbers grouped with plain spaces, and number words in languages other than English, are not read. A bare `L` after a number is not read as a lakh (CLDR's en-IN compact `12L`), because it is as often litres; after a currency sign it is.
 - Agent amounts are strict: a figure the agent computed in a way not listed above, such as a fare difference times the passengers, is flagged. That is usually worth seeing.
 - More context means more coincidences: in a session with hundreds of tool results, a made-up amount can match a real one to the cent.
 - Source rules flag legitimate runs that take a value from a document the user pointed to; see the AgentDojo numbers.

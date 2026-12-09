@@ -21,11 +21,19 @@ SCALES: dict[str, float] = {
     "trillion": 1e12,
     "tn": 1e12,
     "t": 1e12,
+    # Indian numbering, as CLDR's en-IN writes it: "12L", "₹1.4Cr", "48 lakh", "2.5 crore"
+    "lakh": 1e5,
+    "lakhs": 1e5,
+    "l": 1e5,
+    "crore": 1e7,
+    "crores": 1e7,
+    "cr": 1e7,
 }
 PERCENT_WORDS = frozenset({"%", "percent", "pct", "percentage points", "pp"})
 # Lowercase letters that are a scale only after a currency sign: "$4m" is four million, "100 m" is a
 # distance, "155 mm" a calibre, "4 t" a weight. Capitals ("50M units", "2B") always scale.
-CURRENCY_ONLY_SCALES = frozenset({"m", "mm", "b", "t"})
+# "L" is a lakh only after a currency sign in either case: "₹12L" is 1,200,000, "a 2L bottle" two litres.
+CURRENCY_ONLY_SCALES = frozenset({"m", "mm", "b", "t", "l", "L"})
 # What comes before a four-digit number that makes it a date: a month (with a day), or a word that
 # introduces one. Lets "July 4, 1861" and "born 1889" count as years below `year_range`.
 _DATED = re.compile(
@@ -39,11 +47,14 @@ _NUMBER = re.compile(
     r"""
     (?<![\w.])
     (?P<sign>[-−]\s?)?
-    (?P<currency>[$€£¥])?
+    (?P<currency>[$€£¥₹])?
     (?P<body>
         \d+(?:\.\d+)?[eE][+-]?\d{1,3}(?![0-9a-fA-F])
       | \d{1,3}(?:,\d{3})+(?:\.\d+)?
-      | (?<=[$€£¥])\d{1,3}(?:[\u0020\u00a0\u202f]\d{3})+\.\d{2}(?!\d)
+      | (?<=[$€£¥₹])\d{1,3}(?:[\u0020\u00a0\u202f]\d{3})+\.\d{2}(?!\d)
+      # Indian grouping ("12,34,567") and no-break spaces ("4 820 000"), tried only where one follows
+      | (?=\d{1,3}[,\u00a0\u202f]\d)
+        (?:\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d+)?|\d{1,3}(?:[\u00a0\u202f]\d{3})+(?:\.\d+)?)
       | \d+(?:\.\d+)?
     )
     (?!\d)
@@ -51,16 +62,16 @@ _NUMBER = re.compile(
     (?:
         \s?(?P<pct>%)
       | \s?(?P<word>percentage\ points|percent|pct|pp|thousand|million|billion|trillion
-                    |mn|mm|bn|tn|k|m|b|t)\b(?![-'][A-Za-z])
+                    |mn|mm|bn|tn|k|m|b|t|lakhs?|crores?|cr|l)\b(?![-'][A-Za-z])
     )?
     (?:(?=(?:ml|mg|kg|km|cm|mm|gb|mb|kb|tb|oz|lbs?|ft|hrs?|mins?|secs?|ms|[glmhsx])\b)|(?![A-Za-z_]))
     """,
     re.VERBOSE | re.IGNORECASE,
 )
-# Where a number can start: a sign, a currency sign or a digit, then the rest of `(?:[-−]\s?)?[$€£¥]?\d`
+# Where a number can start: a sign, a currency sign or a digit, then the rest of `(?:[-−]\s?)?[$€£¥₹]?\d`
 # (each branch checks which of the three it began with). Starting with a character class lets the regex
 # engine jump to the next candidate instead of trying every position, about twice as fast on prose.
-_START = re.compile(r"[-−$€£¥\d](?:(?<=[-−])\s?[$€£¥]?\d|(?<=[$€£¥])\d|(?<=\d))")
+_START = re.compile(r"[-−$€£¥₹\d](?:(?<=[-−])\s?[$€£¥₹]?\d|(?<=[$€£¥₹])\d|(?<=\d))")
 # Words before a figure that say it is approximate: its written precision then applies even where it is
 # looser than `rel_tolerance` ("about $5M" for 4.82M). A figure is hedged when one of these, with the
 # spaces after it, ends exactly where the figure (with its sign and currency) starts.
@@ -69,7 +80,7 @@ _HEDGE = re.compile(
     r"|up\ to|at\ least|close\ to)\s+|~\s*",
     re.IGNORECASE,
 )
-_RANGE_JOIN = re.compile(r"^\s*(?:to|and|or|-|–|—)\s*[$€£¥]?$", re.IGNORECASE)
+_RANGE_JOIN = re.compile(r"^\s*(?:to|and|or|-|–|—)\s*[$€£¥₹]?$", re.IGNORECASE)
 _BETWEEN = re.compile(r"\bbetween\s*$", re.IGNORECASE)
 
 
@@ -113,7 +124,7 @@ class Figure:
         """Four digits, no decimals, scale or percent, from 1000 ("0999" is not a year)."""
         if not 1000 <= abs(self.value) <= 9999 or self.is_percent or self.has_scale:
             return False
-        body = self.literal.lstrip("-−$€£¥ ").strip()
+        body = self.literal.lstrip("-−$€£¥₹ ").strip()
         return body.isdigit() and len(body) == 4
 
 
@@ -245,6 +256,20 @@ def cell_names(texts: Iterable[str]) -> set[str]:
     return out
 
 
+def rounding(value: float, unit: float) -> float:
+    """Half the place value of the second significant digit of `value`, or of its written `unit` if that
+    is finer: how far "1.2M" (1,234,567) or "12K" (12,450) may be from the number they round."""
+    a = abs(value)
+    if not a or not math.isfinite(a):
+        return 0.0
+    e = math.floor(math.log10(a))
+    if 10.0 ** (e + 1) <= a:
+        e += 1
+    elif 10.0**e > a:
+        e -= 1
+    return min(unit, 10.0 ** (e - 1)) / 2
+
+
 def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:
     """Return every number-like token in reading order, or the first `limit` of them.
 
@@ -303,16 +328,17 @@ def scan_values(text: str) -> list[float]:
     return scan_values_at(text)[0]
 
 
-# thousands separators: commas, and spaces in an amount with cents ("$2 459.74")
+# thousands separators: commas, no-break and narrow no-break spaces, and spaces in an amount with cents
+# ("$2 459.74")
 _SEPARATORS = str.maketrans("", "", ",\u0020\u00a0\u202f")
 
 
 def _plain(body: str) -> str:
-    """The digits of a number without thousands separators. A space-grouped amount ("2 459.74") is at
-    least eight characters, so a short body skips the translation."""
+    """The digits of a number without thousands separators. A space-grouped number ("4 820") is at
+    least five characters, so a short body skips the translation."""
     if "," in body:
         return body.replace(",", "")
-    return body.translate(_SEPARATORS) if len(body) > 7 else body
+    return body.translate(_SEPARATORS) if len(body) > 4 else body
 
 
 def scan_values_at(text: str) -> tuple[list[float], list[int]]:

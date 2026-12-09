@@ -7,8 +7,8 @@ from typing import Any
 
 from figured.bind import bind_rows, says_total
 from figured.derive import Index
-from figured.evidence import Evidence, build_evidence
-from figured.extract import Figure, cell_names, dated, extract_numbers, hedged, named
+from figured.evidence import build_evidence
+from figured.extract import Figure, dated, extract_numbers, hedged, named, rounding
 from figured.policy import Policy
 from figured.report import Report, Result
 
@@ -45,35 +45,9 @@ def trace(
         return Report(text, [_without_evidence(f, pol, text) for f in figures], 0)
     index = Index(ev, pol)
     checked = [_check(f, index, pol, text) for f in figures]
-    if pol.ignore_names and "text" in pol.derivations:
-        checked = _names(text, checked, ev)
     if pol.bind == "rows":
         checked = bind_rows(text, checked, ev)
     return Report(text, checked, ev.size, _index=index, _policy=pol)
-
-
-def _names(text: str, checked: list[Result], ev: Evidence) -> list[Result]:
-    """An ungrounded figure that is part of a name is ignored, unless the table's text cells name things
-    of the same kind with numbers: then a wrong one is a wrong claim about the table."""
-    # named() reads only plain integers of two to four digits; most figures fail that at once
-    hits = [
-        i
-        for i, r in enumerate(checked)
-        if r.status == "ungrounded" and 2 <= len(r.figure.literal) <= 4 and r.figure.literal.isdigit()
-    ]
-    words: set[str] | None = None
-    out = checked
-    for i in hits:
-        r = checked[i]
-        if not (w := named(text, r.figure)):
-            continue
-        if words is None:
-            words = cell_names(s for rs in ev.results for s in rs.texts)
-        if words.isdisjoint(w):
-            if out is checked:
-                out = list(checked)
-            out[i] = Result(r.figure, "ignored", reason="name")
-    return out
 
 
 def _without_evidence(fig: Figure, pol: Policy, text: str = "") -> Result:
@@ -101,6 +75,13 @@ def _check(fig: Figure, index: Index, pol: Policy, text: str = "") -> Result:
     if pol.precision == "written":
         unit = fig.unit
         hedge = unit > 0 and hedged(text, fig)
+        if fig.has_scale and not hedge and unit > 2 * abs(fig.value) * pol.rel_tolerance:
+            # a scaled figure ("1.2M", "16 thousand", "₹48L") is rounded the way CLDR's compact formats
+            # round, to two significant digits: it may be off by half that digit's place value, where
+            # that is wider than rel_tolerance (it can be only where half the written unit is)
+            r = rounding(fig.value, unit)
+            if r > abs(fig.value) * pol.rel_tolerance:
+                unit, hedge = r, True
         match = index.lookup(
             fig.value, pol, is_percent=fig.is_percent, unit=unit, hedged=hedge, row_sums=sums
         )
@@ -110,6 +91,18 @@ def _check(fig: Figure, index: Index, pol: Policy, text: str = "") -> Result:
         match = index.lookup_range(*fig.bounds, pol, is_percent=fig.is_percent, row_sums=sums)
     if match is not None:
         return Result(fig, "grounded", match)
+    # a figure that is part of a name ("U-371", "800 metre freestyle") is not a claim, unless the table's
+    # text cells name things of the same kind with numbers: then a wrong one is a wrong claim about it
+    lit = fig.literal
+    if (
+        2 <= len(lit) <= 4
+        and lit.isdigit()
+        and pol.ignore_names
+        and "text" in pol.derivations
+        and (words := named(text, fig))
+        and index.cell_names().isdisjoint(words)
+    ):
+        return Result(fig, "ignored", reason="name")
     if fig.is_percent and pol.unmatched_percent == "pass":
         return Result(fig, "ignored", reason="unmatched percent allowed by policy")
     return Result(fig, "ungrounded")

@@ -6,10 +6,10 @@
 
 import { re, strip, toFloat, PyFloat, bisectRight, isPlainObject, decodeBytes, isBytes } from "./py.ts";
 
-const NUMERIC_STRING = re(String.raw`^[-+]?[$€£¥]?\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[eE][-+]?\d+)?(?:\s?%)?$`);
+const NUMERIC_STRING = re(String.raw`^[-+]?[$€£¥₹]?\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:[eE][-+]?\d+)?(?:\s?%)?$`);
 /** A text cell can hold a number only where a digit is not glued to a letter ("row12" holds none). */
-export const NUMBER_START = re(String.raw`(?<![\w.])[-−$€£¥]?\d`);
-const MONEY_CHARS = /[,$€£¥]/g;
+export const NUMBER_START = re(String.raw`(?<![\w.])[-−$€£¥₹]?\d`);
+const MONEY_CHARS = /[,$€£¥₹]/g;
 
 export class Cell {
   readonly value: number;

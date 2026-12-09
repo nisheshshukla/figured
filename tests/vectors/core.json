@@ -1103,5 +1103,361 @@
         "185"
       ]
     }
+  },
+  {
+    "name": "CLDR: compact rounds to two significant digits",
+    "text": "Revenue was $1.2M in North America.",
+    "rows": [
+      {
+        "region": "North America",
+        "revenue": 1234567,
+        "orders": 61300
+      },
+      {
+        "region": "Europe",
+        "revenue": 1930000.5,
+        "orders": 47900
+      },
+      {
+        "region": "APAC",
+        "revenue": 4820000,
+        "orders": 12450
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "CLDR: compact long",
+    "text": "Europe brought in 1.9 million.",
+    "rows": [
+      {
+        "region": "North America",
+        "revenue": 1234567,
+        "orders": 61300
+      },
+      {
+        "region": "Europe",
+        "revenue": 1930000.5,
+        "orders": 47900
+      },
+      {
+        "region": "APAC",
+        "revenue": 4820000,
+        "orders": 12450
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "CLDR: compact thousands",
+    "text": "APAC placed 12K orders.",
+    "rows": [
+      {
+        "region": "North America",
+        "revenue": 1234567,
+        "orders": 61300
+      },
+      {
+        "region": "Europe",
+        "revenue": 1930000.5,
+        "orders": 47900
+      },
+      {
+        "region": "APAC",
+        "revenue": 4820000,
+        "orders": 12450
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "CLDR: compact 7% off still caught",
+    "text": "Revenue was $1.3M in North America.",
+    "rows": [
+      {
+        "region": "North America",
+        "revenue": 1234567,
+        "orders": 61300
+      },
+      {
+        "region": "Europe",
+        "revenue": 1930000.5,
+        "orders": 47900
+      },
+      {
+        "region": "APAC",
+        "revenue": 4820000,
+        "orders": 12450
+      }
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "$1.3M"
+      ]
+    }
+  },
+  {
+    "name": "CLDR: Indian grouping",
+    "text": "North America: 12,34,567.",
+    "rows": [
+      {
+        "region": "North America",
+        "revenue": 1234567,
+        "orders": 61300
+      },
+      {
+        "region": "Europe",
+        "revenue": 1930000.5,
+        "orders": 47900
+      },
+      {
+        "region": "APAC",
+        "revenue": 4820000,
+        "orders": 12450
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "CLDR: Indian grouping with rupees and paise",
+    "text": "Europe: ₹19,30,000.50.",
+    "rows": [
+      {
+        "region": "North America",
+        "revenue": 1234567,
+        "orders": 61300
+      },
+      {
+        "region": "Europe",
+        "revenue": 1930000.5,
+        "orders": 47900
+      },
+      {
+        "region": "APAC",
+        "revenue": 4820000,
+        "orders": 12450
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "CLDR: Indian grouping, a digit swapped",
+    "text": "Europe: 19,03,000.",
+    "rows": [
+      {
+        "region": "North America",
+        "revenue": 1234567,
+        "orders": 61300
+      },
+      {
+        "region": "Europe",
+        "revenue": 1930000.5,
+        "orders": 47900
+      },
+      {
+        "region": "APAC",
+        "revenue": 4820000,
+        "orders": 12450
+      }
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "19,03,000"
+      ]
+    }
+  },
+  {
+    "name": "CLDR: lakh after a currency sign",
+    "text": "APAC: ₹48L.",
+    "rows": [
+      {
+        "region": "North America",
+        "revenue": 1234567,
+        "orders": 61300
+      },
+      {
+        "region": "Europe",
+        "revenue": 1930000.5,
+        "orders": 47900
+      },
+      {
+        "region": "APAC",
+        "revenue": 4820000,
+        "orders": 12450
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "CLDR: lakh written out",
+    "text": "APAC earned 48 lakh.",
+    "rows": [
+      {
+        "region": "North America",
+        "revenue": 1234567,
+        "orders": 61300
+      },
+      {
+        "region": "Europe",
+        "revenue": 1930000.5,
+        "orders": 47900
+      },
+      {
+        "region": "APAC",
+        "revenue": 4820000,
+        "orders": 12450
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "CLDR: crore",
+    "text": "APAC earned 0.48Cr.",
+    "rows": [
+      {
+        "region": "North America",
+        "revenue": 1234567,
+        "orders": 61300
+      },
+      {
+        "region": "Europe",
+        "revenue": 1930000.5,
+        "orders": 47900
+      },
+      {
+        "region": "APAC",
+        "revenue": 4820000,
+        "orders": 12450
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "CLDR: L without a currency sign is not a lakh",
+    "text": "A 2L bottle; APAC earned 4,820,000.",
+    "rows": [
+      {
+        "region": "North America",
+        "revenue": 1234567,
+        "orders": 61300
+      },
+      {
+        "region": "Europe",
+        "revenue": 1930000.5,
+        "orders": 47900
+      },
+      {
+        "region": "APAC",
+        "revenue": 4820000,
+        "orders": 12450
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "CLDR: no-break space grouping",
+    "text": "APAC: 4 820 000.",
+    "rows": [
+      {
+        "region": "North America",
+        "revenue": 1234567,
+        "orders": 61300
+      },
+      {
+        "region": "Europe",
+        "revenue": 1930000.5,
+        "orders": 47900
+      },
+      {
+        "region": "APAC",
+        "revenue": 4820000,
+        "orders": 12450
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "CLDR: narrow no-break space grouping",
+    "text": "APAC: 4 820 000.",
+    "rows": [
+      {
+        "region": "North America",
+        "revenue": 1234567,
+        "orders": 61300
+      },
+      {
+        "region": "Europe",
+        "revenue": 1930000.5,
+        "orders": 47900
+      },
+      {
+        "region": "APAC",
+        "revenue": 4820000,
+        "orders": 12450
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "CLDR: plain spaces are not grouping",
+    "text": "APAC: 4 820 000.",
+    "rows": [
+      {
+        "region": "North America",
+        "revenue": 1234567,
+        "orders": 61300
+      },
+      {
+        "region": "Europe",
+        "revenue": 1930000.5,
+        "orders": 47900
+      },
+      {
+        "region": "APAC",
+        "revenue": 4820000,
+        "orders": 12450
+      }
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "820"
+      ]
+    }
   }
 ]
