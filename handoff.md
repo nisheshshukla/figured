@@ -23,7 +23,7 @@ The README's "Against other deterministic guards" table is the pitch: figured bl
 
 - **npm name.** npm refused the unscoped name `figured` as too close to `figures`, so the package is scoped. Every import in the code, docs and READMEs already uses `@nisheshshukla/figured/...`.
 - **npm 2FA.** The owner's account uses passkey or security-key 2FA, which gives no OTP code. Publish with `--auth-type=web` and approve in the browser.
-- **CI.** Green through `50d779a`. The rename commit `b8ff7dc` failed only in the JS smoke step, which still looked for `figured-*.tgz` and imported `figured`. `.github/workflows/ci.yml` now uses the scoped name, and the step passes locally. Push that fix and confirm CI goes green.
+- **CI.** Green on `main` at `240d055`, on every Python and Node version, including the smoke tests.
 
 ## Rules for working in this repo (from the owner)
 
@@ -153,16 +153,14 @@ The headline numbers are unchanged by everything above:
 
 ## What needs to be done next
 
-1. **Confirm npm 0.1.0 is live.** Run `npm view @nisheshshukla/figured version`, then install it in a clean folder and run the README example. The registry said "may take a few minutes" right after publishing.
-2. **Tick the npm item in `TODO.md`** once it's confirmed.
-3. **npm trusted publishing, so later releases come from CI:**
+1. Done on 2026-12-09: npm 0.1.0 is live. A fresh `npm install @nisheshshukla/figured` runs the README example and `figured-mcp`.
+2. **npm trusted publishing, so later releases come from CI:**
    - The owner adds a trusted publisher on npmjs.com: repository `nisheshshukla/figured`, workflow `release.yml`.
    - You add an npm job to `.github/workflows/release.yml`: Node 22+, `npm publish --provenance --access public` in `js/`.
    - Decide with the owner how npm versions are tagged. The npm version (0.1.x) is independent of PyPI's (0.5.x); one option is `js-v*` tags.
    - Update `CONTRIBUTING.md` → Releasing.
-4. **Confirm CI is green** after the `ci.yml` fix for the scoped name is pushed.
-5. **Upstreaming is the owner's job** (see `TODO.md`): LangChain middleware, OpenAI Agents and Claude Agent SDK examples, a Vercel AI SDK example, MCP gateway plugins, and registering figured as an AgentDojo defence. Help if asked, but don't open PRs or post anything upstream without permission.
-6. **Small cleanups:**
+3. **Upstreaming is the owner's job** (see `TODO.md`): LangChain middleware, OpenAI Agents and Claude Agent SDK examples, a Vercel AI SDK example, MCP gateway plugins, and registering figured as an AgentDojo defence. Help if asked, but don't open PRs or post anything upstream without permission.
+4. **Small cleanups:**
    - The README install line and `js/README.md` say `npm install @nisheshshukla/figured`; check that the npm page renders `js/README.md` properly.
    - `docs/review-0.4.3/repros/typescript-port/F14_dual_package.mjs` still imports the old name `figured`. It's a historical repro, so leave it or note it.
 
