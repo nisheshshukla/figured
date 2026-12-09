@@ -231,6 +231,13 @@ def flatten(card: dict[str, Any]) -> dict[str, float]:
     return {f"{g}.{k}": v for g, d in card.items() if isinstance(d, dict) for k, v in d.items()}
 
 
+# From round 3 a new metric no longer counts as improvement by existing. A suite whose cases come from a
+# source outside figured's code counts only when it meets the target committed with its baseline, before
+# the fix: metric -> (baseline, target), higher or lower is better by METRICS.
+TARGETS: dict[str, tuple[float, float]] = {}
+STRICT_FROM = 3
+
+
 def compare(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     """Each metric: better, worse, or same, by its tolerance (speed in percent)."""
     a, b = flatten(old), flatten(new)
@@ -247,12 +254,22 @@ def compare(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     better = [m for m, v in moves.items() if v == "better"]
     worse = [m for m, v in moves.items() if v == "worse"]
     accuracy_worse = [m for m in worse if not m.startswith("speed.")]
+    met = []
+    for m, (_, target) in TARGETS.items():
+        if m in b:
+            higher = METRICS.get(m, (True, 0.0))[0]
+            if (b[m] >= target) if higher else (b[m] <= target):
+                met.append(m)
+    strict = new.get("round", 0) >= STRICT_FROM
+    gain = bool(better or met) if strict else bool(better or new_metrics)
     return {
         "moves": moves,
         "better": better,
         "worse": worse,
         "new_metrics": new_metrics,
-        "improved": bool(better or new_metrics) and not accuracy_worse,
+        "targets_met": met,
+        "rule": "strict" if strict else "lenient",
+        "improved": gain and not accuracy_worse,
     }
 
 
@@ -294,6 +311,7 @@ def main() -> None:
     if "comparison" in card:
         c = card["comparison"]
         print(f"\nvs round {prev}: better {c['better']}, worse {c['worse']}, new {c['new_metrics']}")
+        print(f"targets met {c['targets_met']} (rule: {c['rule']})")
         print("IMPROVED" if c["improved"] else "NOT IMPROVED")
 
 

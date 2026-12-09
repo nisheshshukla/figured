@@ -148,9 +148,9 @@ The last row is the honest one: most agent errors are real values wrongly chosen
 
 Earlier clean measurements, with the protocol committed before each run, and three independent reviews are in [docs/agent-eval-results.md](docs/agent-eval-results.md) and [docs/review-0.4.3.md](docs/review-0.4.3.md). Per call: 21 µs median and 0.12 ms p99 on tau-bench; 49 µs with 400 KB of context, 72 µs with 2 MB. No input makes it raise or take superlinear time ([tests/test_hostile.py](tests/test_hostile.py)).
 
-### Nothing else does this check in-process
+### Where it sits among the alternatives
 
-As of October 2026, AWS, Microsoft, OpenAI, Anthropic and Google all gate tool calls, but none of them traces an argument back to its source in the conversation: AWS's session rules can't see user turns, Microsoft's taint labels are experimental and whole-context, and the OpenAI and Anthropic checks are model judges that cost a request and about a second. Research systems such as CaMeL get stronger guarantees by rewriting the agent around a planner and an interpreter; figured asks for no change to the agent, only a call before each tool.
+As of December 2026, the platform guards gate tool calls without tracing an argument back to its source in the conversation: AWS's session rules can't see user turns, and the OpenAI and Anthropic checks are model judges that cost a request and about a second. The closest shipping work is Microsoft's FIDES, an experimental part of Microsoft Agent Framework that labels content by trust and keeps untrusted text out of the planner as variables; it asks you to build the agent on that framework. Research systems such as CaMeL get stronger guarantees by rewriting the agent around a planner and an interpreter, and argument-level provenance has been published (PACT, Agent-Sentry) without a library to install. figured's place is narrower: no change to the agent, one call before each tool, about 20 µs, the same verdicts in Python and TypeScript, and its trade-offs measured on public runs. On AgentDojo its detection is close to a substring check on the same arguments; what differs is that it asks rather than blocks where a legitimate run looks like an attack.
 
 ## Numbers in answers
 
