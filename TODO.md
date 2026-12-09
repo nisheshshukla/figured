@@ -10,5 +10,5 @@
 
 - [x] npm: first publish of the TypeScript package as `@nisheshshukla/figured` (npm refused `figured` as too close to `figures`): `cd js && npm publish --access public --auth-type=web`
 - [x] npm: a job in `.github/workflows/release.yml` publishes on `js-v*` tags with provenance (see `CONTRIBUTING.md`, Releasing).
-- [ ] npm: on npmjs.com, add the trusted publisher (GitHub Actions, user `nisheshshukla`, repository `figured`, workflow `release.yml`, environment `npm`), and create a GitHub environment named `npm`. Until then a `js-v*` tag fails at the publish step.
-- [ ] npm: optionally `npm deprecate @nisheshshukla/figured@0.0.0-stage "placeholder"`; it is not `latest`, so installs never get it.
+- [x] npm: trusted publisher added on npmjs.com (GitHub Actions, `nisheshshukla/figured`, `release.yml`, environment `npm`; permissions publish and stage publish) and the `npm` GitHub environment created, on 2026-12-08. The first `js-v*` tag is the first end-to-end run.
+- [x] npm: deprecated the stray `0.0.0-stage` version ("Placeholder from the first publish. Install 0.1.0 or later.") on 2026-12-08.

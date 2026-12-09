@@ -22,7 +22,7 @@ The README's "Against other deterministic guards" table is the pitch: figured bl
 | npm | `@nisheshshukla/figured` | 0.1.0 | Published by hand by the owner with `cd js && npm publish --access public --auth-type=web`. Later releases: pushing tag `js-v<version>` runs the npm jobs in `release.yml` (trusted publishing, once the owner sets it up) |
 
 - **npm name.** npm refused the unscoped name `figured` as too close to `figures`, so the package is scoped. Every import in the code, docs and READMEs already uses `@nisheshshukla/figured/...`.
-- **npm 2FA.** The owner's account uses passkey or security-key 2FA, which gives no OTP code. Publish with `--auth-type=web` and approve in the browser.
+- **npm 2FA.** The owner's account uses passkey or security-key 2FA, which gives no OTP code. Publish with `--auth-type=web` and approve in the browser. The browser prompt appears only when npm's output goes to a terminal; piping it (`| grep`) makes npm fail with `EOTP` instead.
 - **CI.** Green on `main` at `240d055`, on every Python and Node version, including the smoke tests.
 
 ## Rules for working in this repo (from the owner)
@@ -154,9 +154,9 @@ The headline numbers are unchanged by everything above:
 ## What needs to be done next
 
 1. Done: npm 0.1.0 is live. A fresh `npm install @nisheshshukla/figured` runs the README example and `figured-mcp`.
-2. **npm trusted publishing.** The workflow side is done: `js-v*` tags run `npm-build` (tag/version check, typecheck, tests, build, pack, clean-install smoke test) and `npm-publish` (environment `npm`, publishes the tested tarball with provenance). `CONTRIBUTING.md` → Releasing documents both tag schemes. Still the owner's: add the trusted publisher on npmjs.com and create the `npm` GitHub environment (exact values in `CONTRIBUTING.md`). The first `js-v*` tag after that is the real end-to-end test; until then it is verified only by running its steps locally and a `--dry-run` publish of the tarball.
+2. **npm trusted publishing.** The workflow side is done: `js-v*` tags run `npm-build` (tag/version check, typecheck, tests, build, pack, clean-install smoke test) and `npm-publish` (environment `npm`, publishes the tested tarball with provenance). `CONTRIBUTING.md` → Releasing documents both tag schemes. The owner's side is done too (2026-12-08): the trusted publisher exists on npmjs.com (`release.yml`, environment `npm`, permissions publish and stage publish) and so does the `npm` GitHub environment, which like `pypi` has no required reviewers. The first `js-v*` tag is the real end-to-end test; until then the jobs are verified only by running their steps locally and a `--dry-run` publish of the tarball. npm 12's `npm trust github|list|revoke` manages the trusted publisher from the command line; it needs Node 24.15+ (it works with a warning on older 24.x) and an interactive terminal for passkey approval (don't pipe its output).
 3. **Upstreaming is the owner's job** (see `TODO.md`): LangChain middleware, OpenAI Agents and Claude Agent SDK examples, a Vercel AI SDK example, MCP gateway plugins, and registering figured as an AgentDojo defence. Help if asked, but don't open PRs or post anything upstream without permission.
-4. Done: the npm page renders `js/README.md` properly (every heading and code block, and npm resolves every relative link to the right GitHub file). The F14 repro keeps its old imports, with a note on how to rerun it. npm also lists a `0.0.0-stage` version from before 0.1.0; it is not `latest`, and deprecating it is the owner's call (`TODO.md`).
+4. Done: the npm page renders `js/README.md` properly (every heading and code block, and npm resolves every relative link to the right GitHub file). The F14 repro keeps its old imports, with a note on how to rerun it. npm also lists a `0.0.0-stage` version from before 0.1.0; it was never `latest` and is now deprecated. `npm view` can show stale data for a few minutes after a registry change; `npm view --prefer-online` may too, so read `https://registry.npmjs.org/@nisheshshukla%2ffigured` directly to confirm.
 
 ## Stretch goals
 
