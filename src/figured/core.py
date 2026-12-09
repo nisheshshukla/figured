@@ -7,8 +7,8 @@ from typing import Any
 
 from figured.bind import bind_rows, says_total
 from figured.derive import Index
-from figured.evidence import build_evidence
-from figured.extract import Figure, dated, extract_numbers, hedged
+from figured.evidence import Evidence, build_evidence
+from figured.extract import Figure, cell_names, dated, extract_numbers, hedged, named
 from figured.policy import Policy
 from figured.report import Report, Result
 
@@ -45,9 +45,35 @@ def trace(
         return Report(text, [_without_evidence(f, pol, text) for f in figures], 0)
     index = Index(ev, pol)
     checked = [_check(f, index, pol, text) for f in figures]
+    if pol.ignore_names and "text" in pol.derivations:
+        checked = _names(text, checked, ev)
     if pol.bind == "rows":
         checked = bind_rows(text, checked, ev)
     return Report(text, checked, ev.size, _index=index, _policy=pol)
+
+
+def _names(text: str, checked: list[Result], ev: Evidence) -> list[Result]:
+    """An ungrounded figure that is part of a name is ignored, unless the table's text cells name things
+    of the same kind with numbers: then a wrong one is a wrong claim about the table."""
+    # named() reads only plain integers of two to four digits; most figures fail that at once
+    hits = [
+        i
+        for i, r in enumerate(checked)
+        if r.status == "ungrounded" and 2 <= len(r.figure.literal) <= 4 and r.figure.literal.isdigit()
+    ]
+    words: set[str] | None = None
+    out = checked
+    for i in hits:
+        r = checked[i]
+        if not (w := named(text, r.figure)):
+            continue
+        if words is None:
+            words = cell_names(s for rs in ev.results for s in rs.texts)
+        if words.isdisjoint(w):
+            if out is checked:
+                out = list(checked)
+            out[i] = Result(r.figure, "ignored", reason="name")
+    return out
 
 
 def _without_evidence(fig: Figure, pol: Policy, text: str = "") -> Result:

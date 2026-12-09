@@ -28,6 +28,12 @@ class Policy:
         currency and percent figures are always checked.
     ignore_years: treat bare four-digit integers between year_range as years and skip them, and
         earlier ones (from 1000) when a month or "in", "born", "since", "from", "until" comes before.
+    ignore_names: a figure nothing grounds that is part of a name is skipped, not flagged: a designation
+        ("U-371", "Flight 940", "Bf 109"), an event's distance ("800 metre freestyle"), a year before 1900
+        naming an event ("the 1874 German federal election"), or a side of a dimension ("720×576"). Only
+        plain integers of two to four digits, and not when the table's text cells name things of the same
+        kind with numbers; a figure that grounds is never affected. Needs the "text" derivation, which
+        reads those cells.
     unmatched_percent: "flag" (the default) treats a percentage that matches nothing like any other
         figure; "pass" lets it through, for answers that quote shares of a total outside the rows.
     max_rows / max_cells: how many rows and flat cells feed the pairwise derivations.
@@ -53,6 +59,7 @@ class Policy:
     ignore_below: float = 100.0
     ignore_years: bool = True
     year_range: tuple[int, int] = (1900, 2100)
+    ignore_names: bool = True
     unmatched_percent: Literal["pass", "flag"] = "flag"
     max_rows: int = 12
     max_cells: int = 40

@@ -767,5 +767,341 @@
         "365": "cell"
       }
     }
+  },
+  {
+    "name": "name: a designation is not a claim",
+    "text": "On 7 July, U-185 sank the Empire Banner.",
+    "rows": [
+      {
+        "ship": "Empire Banner",
+        "tonnage": "6,699",
+        "date": "7 July 1943"
+      },
+      {
+        "ship": "Empire Kohinoor",
+        "tonnage": "5,225",
+        "date": "8 July 1943"
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "name: a two-letter designation and a capitalised word",
+    "text": "The Bf 109 and the Flight 940 crash.",
+    "rows": [
+      {
+        "ship": "Empire Banner",
+        "tonnage": "6,699",
+        "date": "7 July 1943"
+      },
+      {
+        "ship": "Empire Kohinoor",
+        "tonnage": "5,225",
+        "date": "8 July 1943"
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "name: a lowercase stem",
+    "text": "darmstadtium-270 decays in 100 microseconds.",
+    "rows": [
+      {
+        "ship": "Empire Banner",
+        "tonnage": "6,699",
+        "date": "7 July 1943"
+      },
+      {
+        "ship": "Empire Kohinoor",
+        "tonnage": "5,225",
+        "date": "8 July 1943"
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "name: a designation is checked when the table lists designations",
+    "text": "The road ends at NY 544 in Islandia.",
+    "rows": [
+      {
+        "location": "Brentwood",
+        "destinations": "CR 13"
+      },
+      {
+        "location": "Islandia",
+        "destinations": "NY 454"
+      }
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "544"
+      ]
+    }
+  },
+  {
+    "name": "name: a designation in the table grounds",
+    "text": "The road ends at NY 454 in Islandia.",
+    "rows": [
+      {
+        "location": "Brentwood",
+        "destinations": "CR 13"
+      },
+      {
+        "location": "Islandia",
+        "destinations": "NY 454"
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "name: an event is not a claim",
+    "text": "In the Women's 800 metre freestyle, Friis won silver.",
+    "rows": [
+      {
+        "rank": 1,
+        "name": "Lotte Friis",
+        "time": "8:23.86"
+      },
+      {
+        "rank": 2,
+        "name": "Rebecca Adlington",
+        "time": "8:20.32"
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "name: an event is checked when the table writes events",
+    "text": "He ran the 101 m hurdles in 13.37 seconds.",
+    "rows": [
+      {
+        "event": "110 m hurdles",
+        "time": 13.37
+      },
+      {
+        "event": "400 m",
+        "time": 45.2
+      }
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "101"
+      ]
+    }
+  },
+  {
+    "name": "name: a measure that names no event is checked",
+    "text": "She retained her 3210 m title.",
+    "rows": [
+      {
+        "rank": 1,
+        "name": "Lotte Friis",
+        "time": "8:23.86"
+      },
+      {
+        "rank": 2,
+        "name": "Rebecca Adlington",
+        "time": "8:20.32"
+      }
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "3210"
+      ]
+    }
+  },
+  {
+    "name": "name: a year before 1900 naming an event",
+    "text": "In the 1899 Greek legislative election, Trikoupis won 104 seats.",
+    "rows": [
+      {
+        "party": "Trikoupis",
+        "seats": 104
+      },
+      {
+        "party": "Deligiannis",
+        "seats": 61
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "name: a year after a word that is not a name is checked",
+    "text": "They won 1899 seats in total.",
+    "rows": [
+      {
+        "party": "Trikoupis",
+        "seats": 104
+      },
+      {
+        "party": "Deligiannis",
+        "seats": 61
+      }
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "1899"
+      ]
+    }
+  },
+  {
+    "name": "name: a dimension",
+    "text": "Square pixels give 768×576 here.",
+    "rows": [
+      {
+        "rank": 1,
+        "name": "Lotte Friis",
+        "time": "8:23.86"
+      },
+      {
+        "rank": 2,
+        "name": "Rebecca Adlington",
+        "time": "8:20.32"
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "name: a dimension is checked when the table writes dimensions",
+    "text": "PAL is 753×576.",
+    "rows": [
+      {
+        "format": "PAL",
+        "par": "12:11",
+        "size": "704×576"
+      },
+      {
+        "format": "NTSC",
+        "par": "10:11",
+        "size": "720×480"
+      }
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "753"
+      ]
+    }
+  },
+  {
+    "name": "name: a grouped number is always a claim",
+    "text": "Europe Group 3,450,000 in revenue.",
+    "rows": [
+      {
+        "region": "Europe",
+        "revenue": 3150000,
+        "orders": 47900
+      }
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "3,450,000"
+      ]
+    }
+  },
+  {
+    "name": "name: a sentence-start word is not a prefix",
+    "text": "The 857 points were a record.",
+    "rows": [
+      {
+        "region": "Europe",
+        "revenue": 3150000,
+        "orders": 47900
+      }
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "857"
+      ]
+    }
+  },
+  {
+    "name": "name: a currency figure is always a claim",
+    "text": "The Model $400 kit.",
+    "rows": [
+      {
+        "region": "Europe",
+        "revenue": 3150000,
+        "orders": 47900
+      }
+    ],
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "$400"
+      ]
+    }
+  },
+  {
+    "name": "name: a date in a cell does not make the table list names",
+    "text": "U-185 sank her on 7 July 1943.",
+    "rows": [
+      {
+        "ship": "Empire Banner",
+        "tonnage": "6,699",
+        "date": "7 July 1943"
+      },
+      {
+        "ship": "Empire Kohinoor",
+        "tonnage": "5,225",
+        "date": "8 July 1943"
+      }
+    ],
+    "expect": {
+      "ok": true,
+      "ungrounded": []
+    }
+  },
+  {
+    "name": "name: off by policy",
+    "text": "On 7 July, U-185 sank the Empire Banner.",
+    "rows": [
+      {
+        "ship": "Empire Banner",
+        "tonnage": "6,699",
+        "date": "7 July 1943"
+      },
+      {
+        "ship": "Empire Kohinoor",
+        "tonnage": "5,225",
+        "date": "8 July 1943"
+      }
+    ],
+    "policy": {
+      "ignore_names": false
+    },
+    "expect": {
+      "ok": false,
+      "ungrounded": [
+        "185"
+      ]
+    }
   }
 ]

@@ -572,11 +572,9 @@
   ],
   "policy": {},
   "expect_ok": true,
-  "ok": false,
-  "ungrounded": [
-   "9001"
-  ],
-  "outcome": "known_wrong"
+  "ok": true,
+  "ungrounded": [],
+  "outcome": "correct"
  },
  {
   "id": "T19-euro-sep",

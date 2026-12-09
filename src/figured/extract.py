@@ -5,6 +5,7 @@ from __future__ import annotations
 import functools
 import math
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 SCALES: dict[str, float] = {
@@ -147,6 +148,101 @@ def value_unit(d: float) -> float:
 def dated(text: str, fig: Figure) -> bool:
     """A month (with a day), or "in", "born", "since", "from" or "until", comes right before the figure."""
     return _DATED.search(text, max(0, fig.start - 24), fig.start) is not None
+
+
+# A number that is part of a name rather than a claim. Read only for a figure nothing grounded, so it
+# can remove a flag but never a match, and only when no text cell of the table names something of the
+# same kind with a number: "Route 544" is checked when the table lists routes, "U-371" is not when it
+# lists ships sunk.
+# a designation: "U-371", "PA-22", "darmstadtium-270", "HX 229", "Bf 109", "Cessna 185", "Flight 940"
+_NAME_BEFORE = re.compile(
+    r"(?:^|[^\w\-])(?:(?P<a>[A-Z][A-Za-z]{0,3}|[A-Za-z][a-z]{3,})-|(?P<b>[A-Z]{1,4}|[A-Z][a-z]+) )\Z"
+)
+# capitalised words that start a sentence or a phrase rather than a name
+_NOT_NAMES_TEXT = (
+    "the in on at by of for from to and but or with his her its their our my your after before during"
+    " over under about around only all some this that these those total nearly almost approximately"
+    " roughly each every both which while when then than as an it he she they we there here also just"
+    " more less top last first next past was were is are had has have since until between among"
+    " january february march april may june july august september october november december"
+    " jan feb mar apr jun jul aug sep sept oct nov dec"
+)
+_NOT_NAMES = frozenset(_NOT_NAMES_TEXT.split())
+_UNIT = r"(?:metres?|meters?|m|km|miles?|yards?)"
+_UNIT_AFTER = re.compile(rf"^ ?(?:- ?)?(?P<u>{_UNIT})\b", re.IGNORECASE)
+_EVENTS = (
+    r"individual|freestyle|medley|butterfly|backstroke|breaststroke|hurdles|relay|steeplechase"
+    r"|semi-?finals?|finals?|heats?|race|sprint|dash|run|walk|event"
+)
+_EVENT_AFTER = re.compile(rf"^ ?(?:- ?)?{_UNIT} +(?P<e>{_EVENTS})\b", re.IGNORECASE)
+_EVENT_BEFORE = re.compile(r"\b(?:men|women|boys|girls|mixed)(?:'s|'|\u2019s|\u2019)? +\Z", re.IGNORECASE)
+# a year before 1900 used as an adjective: "the 1874 German federal election"
+_THE_BEFORE = re.compile(r"\b[Tt]he +\Z")
+_PROPER_AFTER = re.compile(r"^ +(?P<p>[A-Z][a-z]+)")
+# a dimension: "720×576", "1920x1080"
+_DIMENSION = re.compile(r"^[x\u00d7]\d")
+_DIMENSION_BEFORE = re.compile(r"\d[x\u00d7]\Z")
+_CONTINUES = re.compile(r"^(?:[\d%]|[.,]\d)")
+# words a text cell writes beside a number: "Route 486", "U-99", "100 m hurdles", "720×576"
+_CELL_BEFORE = re.compile(r"([A-Za-z]+)[- ]?\d")
+_CELL_AFTER = re.compile(r"\d ?-?([A-Za-z]+)(?: +([A-Za-z]+))?")
+_CELL_DIMENSION = re.compile(r"\d ?[x\u00d7] ?\d")
+# a cell that holds a designation ("NY 454", "I-294", "U-99", "Route 66"): the table lists named things
+_CELL_DESIGNATION = re.compile(r"(?:^|[^\w\-])([A-Z][A-Za-z]{0,3}-|[A-Z]{1,4} |[A-Z][a-z]+ )\d")
+# the key `named` gives a designation, and `cell_names` gives a table with designations in its cells
+DESIGNATION = "#"
+
+
+def _word(w: str) -> str:
+    w = w.lower()
+    if w in ("m", "metre", "metres", "meter", "meters"):
+        return "m"
+    return w[:-1] if w in ("miles", "yards", "finals", "semifinals", "semi-finals", "heats") else w
+
+
+def named(text: str, fig: Figure) -> tuple[str, ...]:
+    """The words that make the figure part of a name, or (): a designation ("U-371", "Flight 940"), an
+    event and its unit ("800 metre freestyle"), the event a year before 1900 names ("the 1874 German
+    federal election"), or "x" for one side of a dimension ("720×576"). Only a plain integer of two to
+    four digits qualifies; a grouped, decimal, currency or percent figure is always a claim, and so is a
+    measure ("3000 m", "856 meters") that names no event."""
+    lit = fig.literal
+    if not (lit.isascii() and lit.isdigit() and 2 <= len(lit) <= 4) or fig.is_currency or fig.is_percent:
+        return ()
+    before = text[max(0, fig.start - 24) : fig.start]
+    after = text[fig.end : fig.end + 40]
+    if _CONTINUES.match(after):
+        return ()
+    if _DIMENSION.match(after) or _DIMENSION_BEFORE.search(before):
+        return ("x",)
+    if m := _EVENT_AFTER.match(after):
+        return (_word(m.group("e")), "m")
+    if m := _UNIT_AFTER.match(after):
+        return (_word(m.group("u")),) if _EVENT_BEFORE.search(before) else ()
+    if len(lit) == 4 and _THE_BEFORE.search(before) and (m := _PROPER_AFTER.match(after)):
+        return (_word(m.group("p")),)
+    if m := _NAME_BEFORE.search(before):
+        w = _word(m.group("a") or m.group("b"))
+        return () if w in _NOT_NAMES else (w, DESIGNATION)
+    return ()
+
+
+def cell_names(texts: Iterable[str]) -> set[str]:
+    """The words the table's text cells write beside a number, in `named`'s spelling."""
+    out: set[str] = set()
+    for s in texts:
+        out.update(_word(w) for w in _CELL_BEFORE.findall(s))
+        for a, b in _CELL_AFTER.findall(s):
+            out.add(_word(a))
+            if b:
+                out.add(_word(b))
+        if _CELL_DIMENSION.search(s):
+            out.add("x")
+        if DESIGNATION not in out and any(
+            w[:-1].lower() not in _NOT_NAMES for w in _CELL_DESIGNATION.findall(s)
+        ):
+            out.add(DESIGNATION)
+    return out
 
 
 def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:

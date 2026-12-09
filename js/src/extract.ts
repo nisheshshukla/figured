@@ -68,6 +68,98 @@ export function dated(text: string, fig: Figure): boolean {
   return DATED.test(text.slice(Math.max(0, fig.start - 24), fig.start));
 }
 
+// A number that is part of a name rather than a claim. Read only for a figure nothing grounded, so it
+// can remove a flag but never a match, and only when no text cell of the table names something of the
+// same kind with a number: "Route 544" is checked when the table lists routes, "U-371" is not when it
+// lists ships sunk.
+// a designation: "U-371", "PA-22", "darmstadtium-270", "HX 229", "Bf 109", "Cessna 185", "Flight 940"
+const NAME_BEFORE = re(
+  String.raw`(?:^|[^\w\-])(?:(?<a>[A-Z][A-Za-z]{0,3}|[A-Za-z][a-z]{3,})-|(?<b>[A-Z]{1,4}|[A-Z][a-z]+) )\Z`,
+);
+// capitalised words that start a sentence or a phrase rather than a name
+const NOT_NAMES: ReadonlySet<string> = new Set(
+  (
+    "the in on at by of for from to and but or with his her its their our my your after before during" +
+    " over under about around only all some this that these those total nearly almost approximately" +
+    " roughly each every both which while when then than as an it he she they we there here also just" +
+    " more less top last first next past was were is are had has have since until between among" +
+    " january february march april may june july august september october november december" +
+    " jan feb mar apr jun jul aug sep sept oct nov dec"
+  ).split(" "),
+);
+const UNIT = String.raw`(?:metres?|meters?|m|km|miles?|yards?)`;
+const UNIT_AFTER = re(String.raw`^ ?(?:- ?)?(?<u>${UNIT})\b`, "i");
+const EVENTS =
+  String.raw`individual|freestyle|medley|butterfly|backstroke|breaststroke|hurdles|relay|steeplechase` +
+  String.raw`|semi-?finals?|finals?|heats?|race|sprint|dash|run|walk|event`;
+const EVENT_AFTER = re(String.raw`^ ?(?:- ?)?${UNIT} +(?<e>${EVENTS})\b`, "i");
+const EVENT_BEFORE = re(String.raw`\b(?:men|women|boys|girls|mixed)(?:'s|'|’s|’)? +\Z`, "i");
+// a year before 1900 used as an adjective: "the 1874 German federal election"
+const THE_BEFORE = re(String.raw`\b[Tt]he +\Z`);
+const PROPER_AFTER = re(String.raw`^ +(?<p>[A-Z][a-z]+)`);
+// a dimension: "720×576", "1920x1080"
+const DIMENSION = re(String.raw`^[x×]\d`);
+const DIMENSION_BEFORE = re(String.raw`\d[x×]\Z`);
+const CONTINUES = re(String.raw`^(?:[\d%]|[.,]\d)`);
+// words a text cell writes beside a number: "Route 486", "U-99", "100 m hurdles", "720×576"
+const CELL_BEFORE = re(String.raw`([A-Za-z]+)[- ]?\d`, "g");
+const CELL_AFTER = re(String.raw`\d ?-?([A-Za-z]+)(?: +([A-Za-z]+))?`, "g");
+const CELL_DIMENSION = re(String.raw`\d ?[x×] ?\d`);
+// a cell that holds a designation ("NY 454", "I-294", "U-99", "Route 66"): the table lists named things
+const CELL_DESIGNATION = re(String.raw`(?:^|[^\w\-])([A-Z][A-Za-z]{0,3}-|[A-Z]{1,4} |[A-Z][a-z]+ )\d`, "g");
+/** The key `named` gives a designation, and `cellNames` gives a table with designations in its cells. */
+export const DESIGNATION = "#";
+const SINGULAR = new Set(["miles", "yards", "finals", "semifinals", "semi-finals", "heats"]);
+
+function word(w: string): string {
+  w = w.toLowerCase();
+  if (w === "m" || w === "metre" || w === "metres" || w === "meter" || w === "meters") return "m";
+  return SINGULAR.has(w) ? w.slice(0, -1) : w;
+}
+
+/**
+ * The words that make the figure part of a name, or []: a designation ("U-371", "Flight 940"), an event
+ * and its unit ("800 metre freestyle"), the event a year before 1900 names ("the 1874 German federal
+ * election"), or "x" for one side of a dimension ("720×576"). Only a plain integer of two to four digits
+ * qualifies; a grouped, decimal, currency or percent figure is always a claim, and so is a measure
+ * ("3000 m", "856 meters") that names no event.
+ */
+export function named(text: string, fig: Figure): string[] {
+  const lit = fig.literal;
+  if (!/^[0-9]{2,4}$/.test(lit) || fig.isCurrency || fig.isPercent) return [];
+  const before = text.slice(Math.max(0, fig.start - 24), fig.start);
+  const after = text.slice(fig.end, fig.end + 40);
+  if (CONTINUES.test(after)) return [];
+  if (DIMENSION.test(after) || DIMENSION_BEFORE.test(before)) return ["x"];
+  let m = EVENT_AFTER.exec(after);
+  if (m) return [word(m.groups!.e!), "m"];
+  m = UNIT_AFTER.exec(after);
+  if (m) return EVENT_BEFORE.test(before) ? [word(m.groups!.u!)] : [];
+  if (lit.length === 4 && THE_BEFORE.test(before) && (m = PROPER_AFTER.exec(after))) return [word(m.groups!.p!)];
+  m = NAME_BEFORE.exec(before);
+  if (m) {
+    const w = word(m.groups!.a ?? m.groups!.b!);
+    return NOT_NAMES.has(w) ? [] : [w, DESIGNATION];
+  }
+  return [];
+}
+
+/** The words the table's text cells write beside a number, in `named`'s spelling. */
+export function cellNames(texts: Iterable<string>): Set<string> {
+  const out = new Set<string>();
+  for (const s of texts) {
+    for (const m of s.matchAll(CELL_BEFORE)) out.add(word(m[1]!));
+    for (const m of s.matchAll(CELL_AFTER)) {
+      out.add(word(m[1]!));
+      if (m[2]) out.add(word(m[2]));
+    }
+    if (CELL_DIMENSION.test(s)) out.add("x");
+    if (!out.has(DESIGNATION) && [...s.matchAll(CELL_DESIGNATION)].some((m) => !NOT_NAMES.has(m[1]!.slice(0, -1).toLowerCase())))
+      out.add(DESIGNATION);
+  }
+  return out;
+}
+
 // the Python pattern is written with re.VERBOSE; this is the same pattern without the layout
 const NUMBER = re(
   String.raw`(?<![\w.])` +

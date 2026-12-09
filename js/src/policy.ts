@@ -28,6 +28,14 @@ export interface PolicyOptions {
    */
   ignoreYears?: boolean;
   yearRange?: readonly [number, number];
+  /**
+   * A figure nothing grounds that is part of a name is skipped, not flagged: a designation ("U-371",
+   * "Flight 940", "Bf 109"), an event's distance ("800 metre freestyle"), a year before 1900 naming an
+   * event ("the 1874 German federal election"), or a side of a dimension ("720×576"). Only plain integers
+   * of two to four digits, and not when the table's text cells name things of the same kind with
+   * numbers; a figure that grounds is never affected. Needs the "text" derivation, which reads those cells.
+   */
+  ignoreNames?: boolean;
   /** "flag" treats a percentage that matches nothing like any other figure; "pass" lets it through. */
   unmatchedPercent?: "pass" | "flag";
   /** How many rows and flat cells feed the pairwise derivations. */
@@ -53,8 +61,8 @@ export interface PolicyOptions {
 }
 
 const FIELDS = [
-  "relTolerance", "absTolerance", "precision", "ignoreBelow", "ignoreYears", "yearRange", "unmatchedPercent",
-  "maxRows", "maxCells", "derivations", "parseStrings", "flagWithoutEvidenceAbove", "bind",
+  "relTolerance", "absTolerance", "precision", "ignoreBelow", "ignoreYears", "yearRange", "ignoreNames",
+  "unmatchedPercent", "maxRows", "maxCells", "derivations", "parseStrings", "flagWithoutEvidenceAbove", "bind",
 ] as const; // prettier-ignore
 
 /** How strictly to match, what to ignore, and which derivations to allow. Immutable. */
@@ -65,6 +73,7 @@ export class Policy {
   readonly ignoreBelow: number = 100;
   readonly ignoreYears: boolean = true;
   readonly yearRange: readonly [number, number] = [1900, 2100];
+  readonly ignoreNames: boolean = true;
   readonly unmatchedPercent: "pass" | "flag" = "flag";
   readonly maxRows: number = 12;
   readonly maxCells: number = 40;

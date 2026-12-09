@@ -16385,6 +16385,67 @@
    0.0,
    null
   ],
+  "core/name: a currency figure is always a claim": [
+   null
+  ],
+  "core/name: a date in a cell does not make the table list names": [
+   null,
+   null,
+   null
+  ],
+  "core/name: a designation in the table grounds": [
+   0.0
+  ],
+  "core/name: a designation is checked when the table lists designations": [
+   null
+  ],
+  "core/name: a designation is not a claim": [
+   null,
+   null
+  ],
+  "core/name: a dimension": [
+   null,
+   null
+  ],
+  "core/name: a dimension is checked when the table writes dimensions": [
+   null,
+   0.025
+  ],
+  "core/name: a grouped number is always a claim": [
+   null
+  ],
+  "core/name: a lowercase stem": [
+   null,
+   null
+  ],
+  "core/name: a measure that names no event is checked": [
+   null
+  ],
+  "core/name: a sentence-start word is not a prefix": [
+   null
+  ],
+  "core/name: a two-letter designation and a capitalised word": [
+   null,
+   null
+  ],
+  "core/name: a year after a word that is not a name is checked": [
+   null
+  ],
+  "core/name: a year before 1900 naming an event": [
+   null,
+   0.475
+  ],
+  "core/name: an event is checked when the table writes events": [
+   null,
+   null
+  ],
+  "core/name: an event is not a claim": [
+   null
+  ],
+  "core/name: off by policy": [
+   null,
+   null
+  ],
   "core/no evidence flags only large figures": [
    null,
    null
@@ -17155,6 +17216,453 @@
    ],
    "ok": true,
    "ungrounded": []
+  },
+  "core/name: a currency figure is always a claim": {
+   "checked": 1,
+   "coincidence": 0.015,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "$400",
+     "span": [
+      10,
+      14
+     ],
+     "status": "ungrounded",
+     "value": 400.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "$400"
+   ]
+  },
+  "core/name: a date in a cell does not make the table list names": {
+   "checked": 0,
+   "coincidence": 0.245,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "185",
+     "reason": "name",
+     "span": [
+      2,
+      5
+     ],
+     "status": "ignored",
+     "value": 185.0
+    },
+    {
+     "literal": "7",
+     "reason": "small",
+     "span": [
+      18,
+      19
+     ],
+     "status": "ignored",
+     "value": 7.0
+    },
+    {
+     "literal": "1943",
+     "reason": "year",
+     "span": [
+      25,
+      29
+     ],
+     "status": "ignored",
+     "value": 1943.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/name: a designation in the table grounds": {
+   "checked": 1,
+   "coincidence": 0.025,
+   "evidence_cells": 0,
+   "figures": [
+    {
+     "literal": "454",
+     "match": {
+      "error": 0.0,
+      "explanation": "destinations[Islandia] reads \"NY 454\"",
+      "kind": "text",
+      "value": 454.0
+     },
+     "span": [
+      20,
+      23
+     ],
+     "status": "grounded",
+     "value": 454.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/name: a designation is checked when the table lists designations": {
+   "checked": 1,
+   "coincidence": 0.025,
+   "evidence_cells": 0,
+   "figures": [
+    {
+     "literal": "544",
+     "span": [
+      20,
+      23
+     ],
+     "status": "ungrounded",
+     "value": 544.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "544"
+   ]
+  },
+  "core/name: a designation is not a claim": {
+   "checked": 0,
+   "coincidence": 0.245,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "7",
+     "reason": "small",
+     "span": [
+      3,
+      4
+     ],
+     "status": "ignored",
+     "value": 7.0
+    },
+    {
+     "literal": "185",
+     "reason": "name",
+     "span": [
+      13,
+      16
+     ],
+     "status": "ignored",
+     "value": 185.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/name: a dimension": {
+   "checked": 0,
+   "coincidence": 0.08,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "768",
+     "reason": "name",
+     "span": [
+      19,
+      22
+     ],
+     "status": "ignored",
+     "value": 768.0
+    },
+    {
+     "literal": "576",
+     "reason": "name",
+     "span": [
+      23,
+      26
+     ],
+     "status": "ignored",
+     "value": 576.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/name: a dimension is checked when the table writes dimensions": {
+   "checked": 2,
+   "coincidence": 0.075,
+   "evidence_cells": 0,
+   "figures": [
+    {
+     "literal": "753",
+     "span": [
+      7,
+      10
+     ],
+     "status": "ungrounded",
+     "value": 753.0
+    },
+    {
+     "literal": "576",
+     "match": {
+      "error": 0.0,
+      "explanation": "size[PAL] reads \"704×576\"",
+      "kind": "text",
+      "value": 576.0
+     },
+     "span": [
+      11,
+      14
+     ],
+     "status": "grounded",
+     "value": 576.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "753"
+   ]
+  },
+  "core/name: a grouped number is always a claim": {
+   "checked": 1,
+   "coincidence": 0.015,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "3,450,000",
+     "span": [
+      13,
+      22
+     ],
+     "status": "ungrounded",
+     "value": 3450000.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "3,450,000"
+   ]
+  },
+  "core/name: a lowercase stem": {
+   "checked": 0,
+   "coincidence": 0.245,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "270",
+     "reason": "name",
+     "span": [
+      13,
+      16
+     ],
+     "status": "ignored",
+     "value": 270.0
+    },
+    {
+     "literal": "100",
+     "reason": "small",
+     "span": [
+      27,
+      30
+     ],
+     "status": "ignored",
+     "value": 100.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/name: a measure that names no event is checked": {
+   "checked": 1,
+   "coincidence": 0.08,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "3210",
+     "span": [
+      17,
+      21
+     ],
+     "status": "ungrounded",
+     "value": 3210.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "3210"
+   ]
+  },
+  "core/name: a sentence-start word is not a prefix": {
+   "checked": 1,
+   "coincidence": 0.015,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "857",
+     "span": [
+      4,
+      7
+     ],
+     "status": "ungrounded",
+     "value": 857.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "857"
+   ]
+  },
+  "core/name: a two-letter designation and a capitalised word": {
+   "checked": 0,
+   "coincidence": 0.245,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "109",
+     "reason": "name",
+     "span": [
+      7,
+      10
+     ],
+     "status": "ignored",
+     "value": 109.0
+    },
+    {
+     "literal": "940",
+     "reason": "name",
+     "span": [
+      26,
+      29
+     ],
+     "status": "ignored",
+     "value": 940.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/name: a year after a word that is not a name is checked": {
+   "checked": 1,
+   "coincidence": 0.1,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "1899",
+     "span": [
+      9,
+      13
+     ],
+     "status": "ungrounded",
+     "value": 1899.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "1899"
+   ]
+  },
+  "core/name: a year before 1900 naming an event": {
+   "checked": 1,
+   "coincidence": 0.1,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "1899",
+     "reason": "name",
+     "span": [
+      7,
+      11
+     ],
+     "status": "ignored",
+     "value": 1899.0
+    },
+    {
+     "literal": "104",
+     "match": {
+      "error": 0.0,
+      "explanation": "seats[Trikoupis] = 104",
+      "kind": "cell",
+      "value": 104.0
+     },
+     "span": [
+      54,
+      57
+     ],
+     "status": "grounded",
+     "value": 104.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/name: an event is checked when the table writes events": {
+   "checked": 1,
+   "coincidence": 0.045,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "101",
+     "span": [
+      11,
+      14
+     ],
+     "status": "ungrounded",
+     "value": 101.0
+    },
+    {
+     "literal": "13.37",
+     "reason": "small",
+     "span": [
+      28,
+      33
+     ],
+     "status": "ignored",
+     "value": 13.37
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "101"
+   ]
+  },
+  "core/name: an event is not a claim": {
+   "checked": 0,
+   "coincidence": 0.08,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "800",
+     "reason": "name",
+     "span": [
+      15,
+      18
+     ],
+     "status": "ignored",
+     "value": 800.0
+    }
+   ],
+   "ok": true,
+   "ungrounded": []
+  },
+  "core/name: off by policy": {
+   "checked": 1,
+   "coincidence": 0.245,
+   "evidence_cells": 2,
+   "figures": [
+    {
+     "literal": "7",
+     "reason": "small",
+     "span": [
+      3,
+      4
+     ],
+     "status": "ignored",
+     "value": 7.0
+    },
+    {
+     "literal": "185",
+     "span": [
+      13,
+      16
+     ],
+     "status": "ungrounded",
+     "value": 185.0
+    }
+   ],
+   "ok": false,
+   "ungrounded": [
+    "185"
+   ]
   },
   "core/no evidence flags only large figures": {
    "checked": 1,
@@ -18901,17 +19409,18 @@
    ]
   },
   "probe/T17-phone-in-answer": {
-   "checked": 4,
+   "checked": 3,
    "coincidence": 0.095,
    "evidence_cells": 6,
    "figures": [
     {
      "literal": "415",
+     "reason": "name",
      "span": [
       5,
       8
      ],
-     "status": "ungrounded",
+     "status": "ignored",
      "value": 415.0
     },
     {
@@ -18950,23 +19459,23 @@
    ],
    "ok": false,
    "ungrounded": [
-    "415",
     "555",
     "0132"
    ]
   },
   "probe/T18-ISO-9001": {
-   "checked": 2,
+   "checked": 1,
    "coincidence": 0.095,
    "evidence_cells": 6,
    "figures": [
     {
      "literal": "9001",
+     "reason": "name",
      "span": [
       20,
       24
      ],
-     "status": "ungrounded",
+     "status": "ignored",
      "value": 9001.0
     },
     {
@@ -18985,10 +19494,8 @@
      "value": 9900000.0
     }
    ],
-   "ok": false,
-   "ungrounded": [
-    "9001"
-   ]
+   "ok": true,
+   "ungrounded": []
   },
   "probe/T19-euro-sep": {
    "checked": 0,

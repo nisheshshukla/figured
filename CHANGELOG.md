@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### trace: numbers inside names are not claims
+
+- A plain integer of two to four digits that nothing grounds and that is part of a name is ignored with reason `name`: a designation (`U-371`, `HX 229`, `Bf 109`, `Flight 940`, `darmstadtium-270`), an event's distance ("800 metre freestyle"), a year before 1900 naming an event ("the 1874 German federal election"), or a side of a dimension ("720×576"). It is still checked when the table's text cells pair a word of the same kind with a number (a route table's "NY 454", "110 m hurdles", "704×576"), because then a wrong one is a wrong claim about the table. On FeTaQA dev, answers flagged fall from 6.19% to 2.22% with digit swaps, 7%-off values, calibration and coverage unchanged. `Policy(ignore_names=False)` / `ignoreNames: false` turns it off; it needs the default `text` derivation. Identical in both languages, held by `tests/vectors/core.json`; the `ISO 9001` probe from review 0.4.1 now passes.
+
 ### Evals
 
 - `figured eval PATH...`: checks every agent transcript and every answer-with-rows in `.json` / `.jsonl` files and folders, gives each a status (ok, warn, confirm, block, ungrounded, or error for a case it cannot read), prints findings by type and by tool, and exits 1 on `--fail-on` thresholds (`block>0`, `warn_rate>2%`; default: any case not ok) or on cases that passed in a `--baseline` report. `--json` and `--junit` write reports. `figured.evals` (`load_cases`, `run_eval`, `EvalReport`) is the same in Python.
