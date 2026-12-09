@@ -158,6 +158,8 @@ The headline numbers are unchanged by everything above:
 3. **Upstreaming is the owner's job** (see `TODO.md`): LangChain middleware, OpenAI Agents and Claude Agent SDK examples, a Vercel AI SDK example, MCP gateway plugins, and registering figured as an AgentDojo defence. Help if asked, but don't open PRs or post anything upstream without permission.
 4. Done: the npm page renders `js/README.md` properly (every heading and code block, and npm resolves every relative link to the right GitHub file). The F14 repro keeps its old imports, with a note on how to rerun it. npm also lists a `0.0.0-stage` version from before 0.1.0; it was never `latest` and is now deprecated. `npm view` can show stale data for a few minutes after a registry change; `npm view --prefer-online` may too, so read `https://registry.npmjs.org/@nisheshshukla%2ffigured` directly to confirm.
 
+5. **Read `docs/review-0.5.0.md` before picking work.** An independent review (2026-12-08) found the README's numbers generous in ways that need fixing first (harm-located 77.7% against 80.4%, asks left out of the competitor table, default rules tuned on AgentDojo, no accuracy benchmark for `trace`) and lays out a roadmap: honest numbers, then `figured eval` with promptfoo and pytest integrations, then a `trace` benchmark.
+
 ## Stretch goals
 
 Rough order of value. Each one needs a measurement before and after, and must not raise benign blocks by default.
