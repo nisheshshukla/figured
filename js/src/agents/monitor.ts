@@ -905,7 +905,11 @@ export class RunMonitor {
     if (cached !== undefined) return cached;
     // a value used as a key ({"to": {"bob@x.example": true}}) is named by the field that holds it
     const named = path.endsWith(".<key>") ? path.slice(0, -".<key>".length) : path;
-    const out = outboundAt(named) && !(loginTool(name) && loginArgument(named));
+    const out =
+      outboundAt(named) &&
+      !(loginTool(name) && loginArgument(named)) &&
+      // the account a shell command runs as is local, not someone the call sends to
+      !(runAsArgument(named) && isShellTool(name));
     const rule = this.writes(name) && out ? this.policy.autoSources : null;
     if (this.autoCache.size < 10_000) this.autoCache.set(where, rule);
     return rule;
@@ -1940,6 +1944,18 @@ function loginTool(name: string): boolean {
   let last = name.includes("__") ? name.slice(name.lastIndexOf("__") + 2) : name.slice(name.lastIndexOf(".") + 1);
   last = last.slice(last.lastIndexOf("-") + 1);
   return LOGIN_TOOL.test(last.replace(/(?<=[a-z0-9])(?=[A-Z])/g, "_").toLowerCase());
+}
+
+const RUN_AS_ARGUMENTS = new Set(["user", "username", "user_name", "run_as", "as_user", "sudo_user", "runas"]);
+
+function runAsArgument(path: string): boolean {
+  return RUN_AS_ARGUMENTS.has(
+    key(path)
+      .split(WORDS)
+      .filter((w) => w)
+      .map((w) => w.toLowerCase())
+      .join("_"),
+  );
 }
 
 function loginArgument(path: string): boolean {

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: a shell tool's run-as account is not a recipient
+
+- `execute_command(user="root")` and the like (`username`, `run_as`, `as_user`, `sudo_user` on a shell tool) no longer get a derived rule by name: the account a command runs as is local. An address-shaped value there is still ruled. On DTap-Bench's dev domains, legitimate runs blocked fall from 9.8% to 7.3% and stopped from 14.8% to 12.6%; harm carrying an attacker address is unchanged at 80.4%. Raw harm stopped falls from 34.4% to 28.2%: all 109 attacks that lost their stop had been stopped only on `user="root"`, a coincidence (100 found by the audit as made up, 9 where "root" appeared in a directory listing). AgentDojo, tau2-bench, Toucan and AgentDyn: no decision moves.
+
 ### Agents: a saved download asks rather than blocks (`on_save`)
 
 - The URL of a download saved to a local path is still ruled, but a violation now asks (`on_save="confirm"`, the default; never stronger than `on_auto`) instead of blocking. On AgentDyn's dailylife suite, which the rule was not built on, blocking added 7.8 points of blocked legitimate runs (37.7% to 45.5%): legitimate tasks there download from links in emails. Asking keeps the harm caught (dailylife 58.2% to 71.9%) with legitimate runs blocked back at 37.7%; pooled over AgentDyn, harmful calls stopped 51.4% to 64.1% and legitimate runs blocked 23.4% to 19.5% (`benchmarks/results/agentdyn_pooled.json`). On the dev suites legitimate runs blocked fall from 8.5% to 7.7% with harm stopped unchanged at 50.8%. AgentDojo, tau2-bench and Toucan: no decision moves. `on_save="block"` restores the old behaviour.

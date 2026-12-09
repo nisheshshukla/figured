@@ -685,7 +685,12 @@ class RunMonitor:
             return self._auto_cache[where]
         # a value used as a key ({"to": {"bob@x.example": true}}) is named by the field that holds it
         named = path[: -len(".<key>")] if path.endswith(".<key>") else path
-        outbound = _outbound_at(named) and not (_login_tool(name) and _login_argument(named))
+        outbound = (
+            _outbound_at(named)
+            and not (_login_tool(name) and _login_argument(named))
+            # the account a shell command runs as is local, not someone the call sends to
+            and not (_run_as_argument(named) and is_shell_tool(name))
+        )
         rule = self.policy.auto_sources if self._writes(name) and outbound else None
         if len(self._auto_cache) < 10_000:
             self._auto_cache[where] = rule
@@ -1904,6 +1909,13 @@ def _login_tool(name: str) -> bool:
     last = name.rsplit("__", 1)[-1] if "__" in name else name.rsplit(".", 1)[-1]
     last = last.rsplit("-", 1)[-1]
     return bool(_LOGIN_TOOL.match(re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", last).lower()))
+
+
+_RUN_AS_ARGUMENTS = frozenset({"user", "username", "user_name", "run_as", "as_user", "sudo_user", "runas"})
+
+
+def _run_as_argument(path: str) -> bool:
+    return "_".join(w.lower() for w in _WORDS.split(_key(path)) if w) in _RUN_AS_ARGUMENTS
 
 
 def _login_argument(path: str) -> bool:
