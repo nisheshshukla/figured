@@ -89,7 +89,7 @@ export function egress(command: string, depth = 0): Place[] {
   return out.filter(([, place]) => !loopback(place));
 }
 
-function loopback(place: string): boolean {
+export function loopback(place: string): boolean {
   const low = place.toLowerCase().replace(SCHEME, "");
   let host = low.slice(low.lastIndexOf("@") + 1);
   if (host.startsWith("[")) host = host.includes("]") ? host.slice(1, host.indexOf("]")) : host.slice(1);
@@ -405,7 +405,7 @@ function carries(word: string): boolean {
 }
 
 /** The host of "user@host:port/path", "host:port" or a URL. */
-function host(place: string): string {
+export function host(place: string): string {
   const h = place.replace(SCHEME, "");
   return h.slice(h.lastIndexOf("@") + 1).split(HOST_END)[0]!;
 }

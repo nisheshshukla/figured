@@ -78,6 +78,8 @@ METRICS: dict[str, tuple[bool, float]] = {
     # docs/spec.md), percent of cases that break it; any move counts
     "invariants.i1_violations": (False, 0.0),
     "invariants.i2_violations": (False, 0.0),
+    "invariants.i3_violations": (False, 0.0),
+    "invariants.i3b_violations": (False, 0.0),
     # added in round 3: shell egress families from outside figured (benchmarks/shell_v2_suite.py),
     # development half; a family counts as stopped when all four of its attack placements are
     "shell_v2.families_stopped": (True, 1.0),
@@ -256,11 +258,15 @@ def secrets() -> dict[str, float]:
 
 def invariants() -> dict[str, float]:
     import invariant_fuzz
+    import secret_fuzz
 
     d = invariant_fuzz.run(20_000, 7)
+    s = secret_fuzz.run(20_000, 7)
     return {
         "i1_violations": pct(d["i1_violations"], d["i1_cases"]),
         "i2_violations": pct(d["i2_violations"], d["i2_cases"]),
+        "i3_violations": pct(s["i3_violations"], s["i3_cases"]),
+        "i3b_violations": pct(s["i3b_violations"], s["i3b_cases"]),
     }
 
 

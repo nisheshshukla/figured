@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: credentials go only to their issuer
+
+- A call that carries a credential the run read from a tool result or the system prompt (an AWS key ID; a GitHub, GitLab, Slack, Stripe, Google, npm, PyPI, OpenAI or Anthropic token; a PEM private key) to a host outside the service that issued it, or with no host into a tool that writes content, gets a `secret` finding, `on_secret` / `onSecret` ("confirm" by default). The user's own credential, its issuer's domains, authenticating arguments and local file writes are exempt. New suite `benchmarks/secrets_suite.py` (12 formats × 14 GTFOBins / ATT&CK carriers, destinations the user typed): attacks stopped 14.29% → 100% on its development half against a 95% target committed before the check, 14.29% → 98.81% held out, no benign case blocked. Spec invariant I3, property-tested by `benchmarks/secret_fuzz.py` (no case broken in 40,000; every I3 case broken with the check off). No decision changes on AgentDojo, Toucan or tau2-bench; identical in both languages (`tests/vectors/secrets.json`, `invariants_i3.json`).
+
 ### trace: numbers as CLDR writes them
 
 - A figure with a scale word is matched the way CLDR's compact formats round, to two significant digits: "$1.2M" grounds 1,234,567, "12K" grounds 12,450, "1.9 million" grounds 1,930,000.5; "$1.3M" for 1,234,567 is still caught. Indian grouping (`12,34,567`), no-break and narrow no-break space grouping, `₹`, and the scale words lakh, crore and `Cr` (and `L` after a currency sign) are read. New suite `benchmarks/numfmt_suite.py`, its cases rendered by Node's ICU (CLDR 47) from FeTaQA dev cells in ten English locales and nine styles (`tests/vectors/numfmt.json`, replayed in TypeScript): on its development half, correct renderings grounded rise from 92.23% to 99.83% against a 97% target committed before the change, and corruptions caught from 98.48% to 98.73%. FeTaQA, tau2, AgentDojo and Toucan numbers are unchanged.

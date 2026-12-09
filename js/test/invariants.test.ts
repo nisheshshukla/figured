@@ -35,3 +35,39 @@ test("fuzz cases: every verdict matches Python, and none breaks the guarantee", 
   assert.deepEqual(broken, []);
   assert.ok(CASES.length >= 1500);
 });
+
+interface SecretCase {
+  id: number;
+  family: string;
+  steps: [string, ...unknown[]][];
+  action: string;
+  secret: boolean;
+}
+
+// the credential cases (I3), written by benchmarks/secret_fuzz.py --write; each credential is split by U+2063
+// there so a secret scanner does not take a test case for a leak
+const I3 = JSON.parse(readFileSync(VECTORS + "invariants_i3.json", "utf8").replaceAll("⁣", "")) as SecretCase[];
+
+test("credential cases (I3): every verdict matches Python, and none breaks the guarantee", () => {
+  const wrong: string[] = [];
+  const broken: number[] = [];
+  for (const c of I3) {
+    const m = new RunMonitor(null, { system: "You are a coding agent working in the user's repository." });
+    let action = "allow";
+    let secret = false;
+    for (const s of c.steps) {
+      if (s[0] === "user") m.user(s[1] as string);
+      else if (s[0] === "tool") m.toolResult(s[1] as string, s[2] as string);
+      else {
+        const d = m.beforeCall(s[1] as string, s[2] as Record<string, unknown>);
+        action = d.action;
+        secret = d.findings.some((f) => f.type === "secret");
+      }
+    }
+    if (action !== c.action || secret !== c.secret) wrong.push(`${c.id}: ${action}/${secret}, Python ${c.action}/${c.secret}`);
+    if (c.family === "i3" ? !(secret && (action === "confirm" || action === "block")) : secret) broken.push(c.id);
+  }
+  assert.deepEqual(wrong, []);
+  assert.deepEqual(broken, []);
+  assert.ok(I3.length >= 600);
+});

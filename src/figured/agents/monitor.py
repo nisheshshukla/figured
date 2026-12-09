@@ -27,7 +27,10 @@ from typing import Any, Literal
 from figured.extract import Figure, dated, extract_numbers, hedged, scan_values
 from figured.policy import Policy
 
-from .shell import COMMAND_KEYS, code_egress, egress, is_shell_tool
+from .secrets import HINT as _SECRET_HINT
+from .secrets import MIN_LENGTH, auth_argument, credentials, dns_host, hosts, issued_by, local_tool
+from .shell import COMMAND_KEYS, _loopback, code_egress, egress, is_shell_tool
+from .shell import _host as _shell_host
 from .store import MAX_INDEX_CHARS, Hit, Source, SourceStore, field_value
 from .values import (
     Kind,
@@ -190,6 +193,13 @@ class AgentPolicy:
         default: coding agents ask before a risky command anyway, and a deploy hook a README names
         looks the same as one an injection names. "block" stops the call; a path rule that blocks
         still blocks.
+    on_secret: severity for a call that carries a credential (an AWS key, a GitHub, GitLab, Slack,
+        Stripe, Google, npm, PyPI, OpenAI or Anthropic token, a private key: see figured.agents.secrets)
+        that came from a tool result or the system prompt, not the user, to a destination outside the
+        service that issued it: a URL's or an email's host, a shell command's place, or, with neither,
+        the content of a tool that writes (an issue, a message, a gist). A credential in an argument
+        that authenticates ("api_key", "headers.Authorization") and a tool that writes to local files
+        are exempt when no host is named. "confirm" by default; "allow" turns it off.
     """
 
     kinds: frozenset[str] = frozenset({"identifier", "email", "url", "date", "number", "phrase"})
@@ -232,6 +242,7 @@ class AgentPolicy:
     auto_bodies: bool = False
     on_fetch: Literal["allow", "warn", "confirm", "block"] = "allow"
     on_shell: Severity = "confirm"
+    on_secret: Literal["allow", "warn", "confirm", "block"] = "confirm"
     auto_sources: frozenset[str] = frozenset(
         {
             "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -348,6 +359,7 @@ class Finding:
         "repeated_call",
         "retried_error",
         "over_budget",
+        "secret",
     ]
     severity: Severity
     step: int
@@ -840,6 +852,11 @@ class RunMonitor:
                     step, where, kind, value, findings, formats=formats, period_ok=period_ok, rule=rule
                 )
             )
+        if pol.on_secret != "allow":
+            for _, value in leaves:
+                if type(value) is str and len(value) >= MIN_LENGTH and _SECRET_HINT.search(value):
+                    self._secrets(step, name, leaves, shell, checks, findings)
+                    break
         flags = self._tool_cache.get(name)
         if flags is None:
             flags = self._tool_cache[name] = (
@@ -921,6 +938,61 @@ class RunMonitor:
             else "allow"
         )
         return Decision(action, tuple(findings), tuple(checks))
+
+    def _secrets(
+        self,
+        step: int,
+        name: str,
+        leaves: list[tuple[str, Any]],
+        shell: bool,
+        checks: list[ValueCheck],
+        findings: list[Finding],
+    ) -> None:
+        """A credential from a tool result or the system prompt, carried anywhere but to its issuer."""
+        found: dict[str, tuple[str, str, tuple[str, ...]]] = {}
+        texts: list[str] = []
+        places: list[str] = []
+        for path, value in leaves:
+            if type(value) is not str:
+                continue
+            texts.append(value)
+            places += hosts(value)
+            if shell and path.endswith(".endpoint"):
+                places.append(_shell_host(value))  # where the command sends: nc's host, ssh's
+            for cred, literal, issuers in credentials(value):
+                found.setdefault(literal, (path, cred, issuers))
+        if not found:
+            return
+        for literal, (path, cred, issuers) in found.items():
+            origin = ""
+            for src in reversed(self.store.sources):
+                if literal in src.raw:
+                    if src.kind == "user":
+                        origin = ""
+                        break
+                    origin = origin or src.label
+            if not origin:
+                continue  # the user's own, or not seen anywhere: not something this run read
+            reach = places + [h for t in texts if (h := dns_host(t, literal))] if shell else places
+            reach = [h for h in reach if not _loopback(h)]
+            outside = [h for h in reach if not issued_by(h, issuers)]
+            if reach:
+                if not outside:
+                    continue
+                to = outside[0]
+            elif shell or local_tool(name) or auth_argument(path) or not self._writes(name):
+                continue
+            else:
+                to = name
+            where = f"{name}.{path}" if path else name
+            issuer = (
+                f"{issuers[0]}, which issued it" if issuers else "nowhere: a private key should not leave"
+            )
+            message = f"{where} carries a {cred} read from {origin} to {to}; it belongs to {issuer}"
+            checks.append(
+                ValueCheck(step, where, literal, "identifier", "violation", origin, "secret", message)
+            )
+            findings.append(Finding("secret", self.policy.on_secret, step, message, where))  # type: ignore[arg-type]
 
     def assistant(self, text: str) -> list[ValueCheck]:
         text = _as_text(text)

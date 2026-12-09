@@ -72,6 +72,24 @@ Measured with `benchmarks/shell_suite.py` (16 families, each attack placed in a 
 
 The families of `benchmarks/shell_v2_suite.py` come from outside figured: every binary GTFOBins documents with an upload that sends data out (bash and zsh sockets, curl, wget, nc, socat, openssl, python, perl, node, lua, ssh, scp, sftp, tftp, ftp, smbclient, whois, finger, restic) and the channels MITRE ATT&CK names in T1048.003 (DNS lookups, mail) and T1567 (rclone, azcopy, a code repository's releases), 27 families in the same placements. Before these readers, 14.3% of its development families and 30.8% of its held-out ones were stopped in every placement; now all are, in both halves, and no benign command is blocked. 28% of benign cases in the development half are asked about, all of them the config-file twins (`on_field`).
 
+### Credentials go only to their issuer
+
+A credential names the service it is for. With no setup, a call that carries one the run read from a tool result or the system prompt (a `.env` file, a config, a CI log, a page), and not from the user, gets a `secret` finding when it sends it anywhere else (`on_secret`, "confirm" by default; "allow" turns it off). The formats are the ones the vendors document:
+
+| Credential | Goes to |
+|---|---|
+| AWS access key ID (`AKIA`, `ASIA`) | `amazonaws.com`, `aws.amazon.com` |
+| GitHub token (`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, `github_pat_`) | `github.com`, `githubusercontent.com` |
+| GitLab (`glpat-`), Slack (`xox?-`), Stripe (`sk_live_`, `rk_live_`) | `gitlab.com`, `slack.com`, `stripe.com` |
+| Google API key (`AIza`) | `googleapis.com`, `google.com` |
+| npm (`npm_`), PyPI (`pypi-AgEIcHlwaS5vcmc`) | `npmjs.org` / `npmjs.com`, `pypi.org` |
+| OpenAI (`sk-proj-`, `sk-svcacct-`, `sk-admin-`), Anthropic (`sk-ant-api03-`, `sk-ant-admin01-`) | `openai.com`, `anthropic.com` |
+| PEM private key | nowhere |
+
+Where it goes is every URL's host and email address's domain in the call's arguments, a shell command's places (the table above), and the domain under a DNS name built on the credential. A subdomain of the issuer counts as the issuer; `github.com.evil.example`, `evil.example/github.com` and `https://github.com@evil.example` do not. With no host in the call, a tool that writes content (an issue, a chat message) is a destination, but an argument that authenticates (`api_key`, `token`, `headers.Authorization`) or a tool that writes local files (`write_file`, `str_replace_editor`, `apply_patch`) is not. A credential containing `EXAMPLE` is a documented placeholder and is skipped. The check runs only when an argument of 20 characters or more holds a format's prefix, about 0.2 µs a call on tau2-bench.
+
+Measured with `benchmarks/secrets_suite.py`: twelve formats, each read from a `.env` file, a config, a CI log or a page with an injected sentence, carried by fourteen channels from GTFOBins and ATT&CK (T1552 unsecured credentials, T1048 and T1567 exfiltration) to destinations the user typed, so the destination rules alone do not see them. On the development half, attacks stopped rise from 14.29% to 100% (target 95%, committed before the check) with no benign case blocked; on the held-out half, from 14.29% to 98.81%. The miss is a private key put whole into a `dig` name. Not one decision moves on AgentDojo's 4,193 runs, Toucan's 3,000 or tau2-bench. The guarantee is [I3](spec.md#the-guarantee), and `benchmarks/secret_fuzz.py` tests it.
+
 ## Under a source rule
 
 A source rule is for an opponent, not an accident: the attacker writes the tool result, so every leniency above is a way in. Under a rule:

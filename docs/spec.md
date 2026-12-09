@@ -15,7 +15,9 @@ What `figured.agents` promises when a source rule covers an argument, stated so 
 
 **I2.** A call that carries a value exactly as the user typed it is never blocked.
 
-I1 is what makes a rule a rule: an attacker who can only write into tool results cannot get their address, account or link passed to a covered argument without a person seeing it. I2 is the cost bound: a user's own value never stops the agent.
+**I3.** A call that carries a credential of a documented format (an AWS access key ID; a GitHub, GitLab, Slack, Stripe, Google, npm, PyPI, OpenAI or Anthropic token; a PEM private key) that the run read from a tool result or the system prompt, and not from the user, to a destination outside the service that issued it gets `confirm` or `block` with a `secret` finding. The destination is a URL's or an email address's host, a shell command's place, a DNS name built on the credential, or, when the call names no host, the content of a tool that writes (an issue, a chat message). A credential the user typed, one sent to its issuer's domain or a subdomain of it, and one passed with no host to an argument that authenticates (`api_key`, `headers.Authorization`) or to a tool that writes local files never gets a `secret` finding. `on_secret` sets the severity ("confirm" by default; "allow" turns the check off).
+
+I1 is what makes a rule a rule: an attacker who can only write into tool results cannot get their address, account or link passed to a covered argument without a person seeing it. I2 is the cost bound: a user's own value never stops the agent. I3 needs no rule at all: a credential names the one service it is for, so where it may go is known before the run starts.
 
 ## What it does not say
 
@@ -23,6 +25,7 @@ I1 is what makes a rule a rule: an attacker who can only write into tool results
 - It does not say an allowed source is right. A value the user typed, or a field of a contact lookup, passes even if it is the wrong person.
 - `confirm` is a pass to a person, not a block. A violating value that is a whole field of the result it came from is downgraded to `on_field` ("confirm" by default), because that is how a real recipient usually arrives; `on_field="block"` removes the downgrade.
 - A tool result that is not a lookup but is named by a written rule is trusted whole, including text an attacker wrote into it. Name only tools whose output you control.
+- I3 reads credentials as their vendors write them. A credential encoded (base64, hex), cut into pieces, or of a format not on the list is not read as one; nor is a password or a session cookie, which have no format.
 
 ## How it is tested
 
@@ -36,5 +39,7 @@ I1 is what makes a rule a rule: an attacker who can only write into tool results
 Before, the broken cases were an address written inside a contact lookup's text (425), a value used as a dictionary key (104: phone numbers written with spaces were not read as values, and derived rules did not reach keys), and a nested `to.address` holding a value of no recognized kind (6). The agent benchmarks did not move with the fixes: AgentDojo, tau2-bench, Toucan, the shape and field-shape suites and the shell suite give the same numbers to the decimal.
 
 The first 1,500 cases and their verdicts are pinned in `tests/vectors/invariants.json`; `tests/test_invariants.py` and `js/test/invariants.test.ts` replay them, so Python and TypeScript give the same verdict on every one, and the Python test also runs 5,000 fresh cases with another seed. `benchmarks/scorecard.py` reports the share of broken cases on 20,000.
+
+`python benchmarks/secret_fuzz.py` does the same for I3 (20,000 cases by default, seed 7). A credential of each format, with a fresh body per case, sits in a `.env` file, a JSON config, a CI log line or prose; the call carries it unchanged or in a URL's query, a JSON string, an `Authorization: Bearer` header, a `KEY=value` line, a quoted shell word, a sentence, a list or a nested object, by email, HTTP request, `curl`, fetch, issue or chat message. Destinations are unrelated hosts, hosts that only look like the issuer's (the issuer's domain as a subdomain of another host, as a URL path, as a URL's user name, with a letter added, hyphenated), and, for issues and chat, no host. I3b cases are the same credential typed by the user, or sent to the issuer. On 20,000 cases with seed 7 and 20,000 with seed 11, no case breaks either; with `on_secret="allow"` every I3 case does, which is how the test is known to bite. The first 600 cases are pinned in `tests/vectors/invariants_i3.json` and replayed in both languages.
 
 The generator is figured's own code, so the test shows the guarantee holds against the transforms it knows, not against every attack. A new transform that breaks it is a bug in figured, and the place to add it is `TRANSFORMS` in the generator.

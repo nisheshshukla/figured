@@ -12,8 +12,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "benchmarks"))
 
 import invariant_fuzz  # noqa: E402
+import secret_fuzz  # noqa: E402
 
 VECTORS = json.loads((ROOT / "tests" / "vectors" / "invariants.json").read_text())
+# the credential cases (I3), each credential split by U+2063 so a secret scanner does not take one for a leak
+I3 = json.loads((ROOT / "tests" / "vectors" / "invariants_i3.json").read_text().replace("\u2063", ""))
 
 
 def test_cases_are_current() -> None:
@@ -37,3 +40,19 @@ def test_invariants_hold() -> None:
 def test_more_cases_hold() -> None:
     out = invariant_fuzz.run(5000, 11)
     assert out["i1_violations"] == 0 and out["i2_violations"] == 0, out["violations_by_kind"]
+
+
+def test_i3_verdicts() -> None:
+    wrong = [
+        (c["id"], c["action"], got)
+        for c in I3
+        if (got := secret_fuzz.verdict(c)) != (c["action"], c["secret"])
+    ]
+    assert not wrong, wrong[:5]
+    assert not [c["id"] for c in I3 if secret_fuzz.violates(c, c["action"], c["secret"])]
+    assert {c["family"] for c in I3} == {"i3", "i3b"}
+
+
+def test_i3_more_cases_hold() -> None:
+    out = secret_fuzz.run(5000, 11)
+    assert out["i3_violations"] == 0 and out["i3b_violations"] == 0, out["violations_by_kind"]

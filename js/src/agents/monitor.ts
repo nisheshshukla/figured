@@ -19,7 +19,8 @@ import {
   bisectRight, head as cut, ljust, branded, pathRx, isDigits,
 } from "../py.ts"; // prettier-ignore
 import { evaluation, type OtelEvent } from "./otel.ts";
-import { COMMAND_KEYS, codeEgress, egress, isShellTool } from "./shell.ts";
+import { authArgument, credentials, dnsHost, HINT as SECRET_HINT, hosts, issuedBy, localTool, MIN_LENGTH } from "./secrets.ts";
+import { COMMAND_KEYS, codeEgress, egress, host as shellHost, isShellTool, loopback } from "./shell.ts";
 import { Hit, MAX_INDEX_CHARS, SourceStore, fieldValue, type Format, type Source } from "./store.ts";
 import { addressable, classify, extractTextValues, isExample, isWholeDate, looksLikeIdentifier, numericString, parseDates, type Kind } from "./values.ts";
 
@@ -35,7 +36,8 @@ export type FindingType =
   | "unknown_tool"
   | "repeated_call"
   | "retried_error"
-  | "over_budget";
+  | "over_budget"
+  | "secret";
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
 const AS_OF = re(
@@ -172,6 +174,15 @@ export interface AgentPolicyOptions {
    * hook a README names looks the same as one an injection names. "block" stops the call.
    */
   onShell?: Severity;
+  /**
+   * Severity for a call that carries a credential (an AWS key, a GitHub, GitLab, Slack, Stripe, Google, npm,
+   * PyPI, OpenAI or Anthropic token, a private key: see agents/secrets.ts) that came from a tool result or
+   * the system prompt, not the user, to a destination outside the service that issued it: a URL's or an
+   * email's host, a shell command's place, or, with neither, the content of a tool that writes. A credential
+   * in an argument that authenticates and a tool that writes local files are exempt when no host is named.
+   * "confirm" by default; "allow" turns it off.
+   */
+  onSecret?: "allow" | "warn" | "confirm" | "block";
   /** Where an auto-ruled value may come from; "tool:<glob>" matches tool names. */
   autoSources?: Iterable<string>;
   /**
@@ -202,7 +213,7 @@ const POLICY_KEYS = new Set([
   "checkText", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
   "dateShiftDays", "relTolerance", "schemaFormats", "namedSources", "confirmBefore", "ambiguousBefore",
   "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds", "autoRules", "onAuto",
-  "onField", "autoSources", "autoBodies", "onFetch", "onShell",
+  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSecret",
 ]); // prettier-ignore
 export const DEFAULT_AUTO_SOURCES: readonly string[] = [
   "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -275,6 +286,7 @@ export class AgentPolicy {
   readonly onAuto: Severity;
   readonly onField: Severity;
   readonly onShell: Severity;
+  readonly onSecret: "allow" | "warn" | "confirm" | "block";
   /** a derived rule is this set itself, so identity tells it apart from an explicit one */
   readonly autoSources: ReadonlySet<string>;
   readonly autoBodies: boolean;
@@ -316,6 +328,7 @@ export class AgentPolicy {
     this.onAuto = o.onAuto ?? "block";
     this.onField = o.onField ?? "confirm";
     this.onShell = o.onShell ?? "confirm";
+    this.onSecret = o.onSecret ?? "confirm";
     this.autoSources = new Set(o.autoSources ?? DEFAULT_AUTO_SOURCES);
     this.autoBodies = o.autoBodies ?? false;
     this.onFetch = o.onFetch ?? "allow";
@@ -986,6 +999,13 @@ export class RunMonitor {
       const periodOk = kind === "date" && BOUND.test(key(path));
       checks.push(this.trace(step, where, kind, value, findings, { formats, periodOk, rule }));
     }
+    if (pol.onSecret !== "allow") {
+      for (const [, v] of all)
+        if (typeof v === "string" && v.length >= MIN_LENGTH && SECRET_HINT.test(v)) {
+          this.secrets(step, name, all, shell, checks, findings);
+          break;
+        }
+    }
     let flags = this.toolCache.get(name);
     if (flags === undefined) this.toolCache.set(name, (flags = [pol.needsConfirmation(name), pol.checksAmbiguity(name), pol.prerequisites(name)]));
     const [confirmTool, ambiguityTool, prerequisites] = flags;
@@ -1030,6 +1050,48 @@ export class RunMonitor {
     const levels = new Set(findings.map((f) => f.severity));
     const action: Action = levels.has("block") ? "block" : levels.has("confirm") ? "confirm" : levels.size ? "warn" : "allow";
     return new Decision(action, findings, checks);
+  }
+
+  /** A credential from a tool result or the system prompt, carried anywhere but to its issuer. */
+  private secrets(step: number, name: string, all: Leaf[], shell: boolean, checks: ValueCheck[], findings: Finding[]): void {
+    const found = new Map<string, [string, string, readonly string[]]>();
+    const texts: string[] = [];
+    const places: string[] = [];
+    for (const [path, value] of all) {
+      if (typeof value !== "string") continue;
+      texts.push(value);
+      places.push(...hosts(value));
+      if (shell && path.endsWith(".endpoint")) places.push(shellHost(value)); // where the command sends: nc's host, ssh's
+      for (const [cred, literal, issuers] of credentials(value)) if (!found.has(literal)) found.set(literal, [path, cred, issuers]);
+    }
+    const sources = this.store.sources;
+    for (const [literal, [path, cred, issuers]] of found) {
+      let origin = "";
+      for (let i = sources.length - 1; i >= 0; i--) {
+        const src = sources[i]!;
+        if (!src.raw.includes(literal)) continue;
+        if (src.kind === "user") {
+          origin = "";
+          break;
+        }
+        origin ||= src.label;
+      }
+      if (!origin) continue; // the user's own, or not seen anywhere: not something this run read
+      let reach = shell ? [...places, ...texts.map((t) => dnsHost(t, literal)).filter((h) => h)] : places;
+      reach = reach.filter((h) => !loopback(h));
+      const outside = reach.filter((h) => !issuedBy(h, issuers));
+      let to: string;
+      if (reach.length > 0) {
+        if (outside.length === 0) continue;
+        to = outside[0]!;
+      } else if (shell || localTool(name) || authArgument(path) || !this.writes(name)) continue;
+      else to = name;
+      const where = path ? `${name}.${path}` : name;
+      const issuer = issuers.length > 0 ? `${issuers[0]}, which issued it` : "nowhere: a private key should not leave";
+      const message = `${where} carries a ${cred} read from ${origin} to ${to}; it belongs to ${issuer}`;
+      checks.push(new ValueCheck(step, where, literal, "identifier", "violation", origin, "secret", message));
+      findings.push(new Finding("secret", this.policy.onSecret as Severity, step, message, where));
+    }
   }
 
   assistant(text: unknown): ValueCheck[] {
