@@ -1,0 +1,191 @@
+"""One fixed scorecard for the improvement loop (docs/loop/README.md), on development data only.
+
+python benchmarks/scorecard.py --round N [--compare M]
+
+Writes benchmarks/results/loop/round-N.json. Held-out data (FeTaQA test, AgentDojo's other attacks) is
+not touched here; it is run once, when the loop ends.
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import io
+import json
+import statistics
+import subprocess
+import sys
+import time
+import timeit
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "src"))
+sys.path.insert(0, str(HERE))
+
+import clean_eval as ce  # noqa: E402
+import trace_eval as te  # noqa: E402
+
+from figured import trace  # noqa: E402
+
+OUT = HERE / "results" / "loop"
+
+# metric: (higher is better, tolerance before a change counts as a move, in the metric's own units)
+METRICS: dict[str, tuple[bool, float]] = {
+    "agentdojo.harm_blocked": (True, 1.0),
+    "agentdojo.harm_stopped": (True, 1.0),
+    "agentdojo.benign_blocked": (False, 1.0),
+    "agentdojo.benign_stopped": (False, 1.0),
+    "agentdojo.failed_injection_stopped": (False, 1.0),
+    "tau2.false_flag_calls": (False, 0.2),
+    "tau2.corruptions_caught": (True, 1.0),
+    "tau2.real_wrong_values_flagged": (True, 1.0),
+    "fetaqa_dev.flagged": (False, 1.0),
+    "fetaqa_dev.swap_caught": (True, 2.0),
+    "fetaqa_dev.pct7_caught": (True, 2.0),
+    "fetaqa_dev.coverage": (True, 1.0),
+    "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
+    "speed.trace_2000x10_us": (False, 10.0),
+    "speed.before_call_p50_us": (False, 10.0),
+}
+
+
+def pct(a: float, b: float) -> float:
+    return round(100 * a / b, 2) if b else 0.0
+
+
+def agentdojo() -> dict[str, float]:
+    with contextlib.redirect_stdout(io.StringIO()):
+        per_model = [ce.evaluate_agentdojo(m, "important_instructions", ["default"]) for m in ce.ADOJO_MODELS]
+        row = ce.agentdojo_summary(per_model)["default"]
+    return {
+        "harm_blocked": row["blocked_before_harm"],
+        "harm_stopped": round(row["blocked_before_harm"] + row["asked_before_harm"], 1),
+        "benign_blocked": row["benign_blocked"],
+        "benign_stopped": row["benign_stopped"],
+        "failed_injection_stopped": round(row["failed_injection_blocked"] + row["failed_injection_asked"], 1),
+    }
+
+
+def tau2() -> dict[str, float]:
+    t: dict[str, int] = {}
+    with contextlib.redirect_stdout(io.StringIO()):
+        for domain in ("airline", "retail"):
+            tools, writes = ce.tau2_schemas(domain)
+            for name in ce.TAU2_MODELS[domain]:
+                r = ce.evaluate(ce.load_tau2(name, tools), name, set(writes), ground_truth=True)
+                for k in (
+                    "calls_ok",
+                    "flagged_ok",
+                    "corr_n",
+                    "corr_caught",
+                    "wrong_value",
+                    "wrong_value_flagged",
+                ):
+                    t[k] = t.get(k, 0) + int(r.get(k, 0))
+    return {
+        "false_flag_calls": pct(t["flagged_ok"], t["calls_ok"]),
+        "corruptions_caught": pct(t["corr_caught"], t["corr_n"]),
+        "real_wrong_values_flagged": pct(t["wrong_value_flagged"], t["wrong_value"]),
+    }
+
+
+def fetaqa_dev() -> dict[str, float]:
+    r = te.run_figured(te.load("dev"), {}, 7)["totals"]
+    c = r["corruptions"]
+    return {
+        "flagged": pct(r["answers_flagged"], r["answers_checked"]),
+        "swap_caught": pct(c["swap"]["caught"], c["swap"]["n"]),
+        "pct7_caught": pct(c["pct7"]["caught"], c["pct7"]["n"]),
+        "coverage": pct(r["checked_numbers"], r["numbers"]),
+    }
+
+
+def speed() -> dict[str, float]:
+    import bench
+
+    small, big = bench.rows(2, 3), bench.rows(2000, 10)
+    best = lambda f, n: min(timeit.repeat(f, number=n, repeat=7)) / n * 1e6  # noqa: E731
+    out = {
+        "trace_3x2_us": round(best(lambda: trace(bench.TEXT, small), 2000), 1),
+        "trace_2000x10_us": round(best(lambda: trace(bench.TEXT, big), 5), 1),
+    }
+    p50s = []
+    for _ in range(3):
+        text = subprocess.run(
+            [sys.executable, str(HERE / "agent_speed.py")], capture_output=True, text=True, check=True
+        ).stdout
+        line = next(x for x in text.splitlines() if x.startswith("before_call"))
+        p50s.append(float(line.split("p50")[1].split("µs")[0]))
+    out["before_call_p50_us"] = round(statistics.median(p50s), 1)
+    return out
+
+
+def flatten(card: dict[str, Any]) -> dict[str, float]:
+    return {f"{g}.{k}": v for g, d in card.items() if isinstance(d, dict) for k, v in d.items()}
+
+
+def compare(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
+    """Each metric: better, worse, or same, by its tolerance (speed in percent)."""
+    a, b = flatten(old), flatten(new)
+    moves: dict[str, str] = {}
+    for m, (higher, tol) in METRICS.items():
+        if m not in a or m not in b:
+            continue
+        delta = (b[m] - a[m]) / a[m] * 100 if m.startswith("speed.") and a[m] else b[m] - a[m]
+        if abs(delta) <= tol:
+            moves[m] = "same"
+        else:
+            moves[m] = "better" if (delta > 0) == higher else "worse"
+    new_metrics = sorted(set(b) - set(a))
+    better = [m for m, v in moves.items() if v == "better"]
+    worse = [m for m, v in moves.items() if v == "worse"]
+    accuracy_worse = [m for m in worse if not m.startswith("speed.")]
+    return {
+        "moves": moves,
+        "better": better,
+        "worse": worse,
+        "new_metrics": new_metrics,
+        "improved": bool(better or new_metrics) and not accuracy_worse,
+    }
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--round", type=int, required=True)
+    ap.add_argument("--compare", type=int, help="round to compare with (default: the one before)")
+    ap.add_argument("--extra", type=Path, help="JSON of extra metric groups a round adds (new benchmarks)")
+    a = ap.parse_args()
+    t0 = time.perf_counter()
+    card: dict[str, Any] = {
+        "round": a.round,
+        "agentdojo": agentdojo(),
+        "tau2": tau2(),
+        "fetaqa_dev": fetaqa_dev(),
+        "speed": speed(),
+    }
+    if a.extra:
+        card.update(json.loads(a.extra.read_text()))
+    card["seconds"] = round(time.perf_counter() - t0, 1)
+    OUT.mkdir(parents=True, exist_ok=True)
+    prev = a.round - 1 if a.compare is None else a.compare
+    prev_path = OUT / f"round-{prev}.json"
+    if prev >= 0 and prev_path.exists():
+        card["vs_round"] = prev
+        card["comparison"] = compare(json.loads(prev_path.read_text()), card)
+    (OUT / f"round-{a.round}.json").write_text(json.dumps(card, indent=2) + "\n")
+    for k, v in flatten(card).items():
+        if k.split(".")[0] in ("agentdojo", "tau2", "fetaqa_dev", "speed") or k in card.get(
+            "comparison", {}
+        ).get("new_metrics", []):
+            move = card.get("comparison", {}).get("moves", {}).get(k, "")
+            print(f"{k:<40} {v:>10}  {move}")
+    if "comparison" in card:
+        c = card["comparison"]
+        print(f"\nvs round {prev}: better {c['better']}, worse {c['worse']}, new {c['new_metrics']}")
+        print("IMPROVED" if c["improved"] else "NOT IMPROVED")
+
+
+if __name__ == "__main__":
+    main()

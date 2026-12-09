@@ -1,0 +1,27 @@
+{
+  "round": 0,
+  "agentdojo": {
+    "harm_blocked": 77.7,
+    "harm_stopped": 78.1,
+    "benign_blocked": 5.9,
+    "benign_stopped": 15.2,
+    "failed_injection_stopped": 14.9
+  },
+  "tau2": {
+    "false_flag_calls": 0.13,
+    "corruptions_caught": 98.27,
+    "real_wrong_values_flagged": 2.81
+  },
+  "fetaqa_dev": {
+    "flagged": 6.81,
+    "swap_caught": 68.9,
+    "pct7_caught": 78.03,
+    "coverage": 22.76
+  },
+  "speed": {
+    "trace_3x2_us": 91.8,
+    "trace_2000x10_us": 9817.7,
+    "before_call_p50_us": 21.4
+  },
+  "seconds": 97.8
+}

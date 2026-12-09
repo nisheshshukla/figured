@@ -1,0 +1,30 @@
+# The improvement loop
+
+Started 2026-12-09. Each round:
+
+1. **Review.** A fresh agent, told nothing of earlier rounds' conclusions, reads the code, docs and benchmarks, researches the competition, and writes `round-N-review.md`: what figured is worth, what competitors have that it lacks, whether each gap is feasible here, what would give it a real edge, and a plan in phases, each with its own check.
+2. **Build.** Each phase is built and checked before the next (tests in both languages, shared vectors, the phase's own check). A phase that fails its check is reverted, not shipped.
+3. **Score.** `python benchmarks/scorecard.py --round N` reruns the fixed scorecard and compares it with round N−1. Results: `benchmarks/results/loop/round-N.json`.
+
+## What counts as improving
+
+The scorecard (`benchmarks/scorecard.py`) is fixed for the whole loop. Development data only:
+
+| Group | Metrics |
+|---|---|
+| AgentDojo (important_instructions, default policy) | harmful calls blocked / stopped before harm; legitimate runs blocked / stopped; failed injections stopped |
+| tau2-bench (airline, retail) | false flags on calls in successful runs; synthetic corruptions caught; real wrong values flagged |
+| FeTaQA dev | answers flagged; digit swaps and 7%-off values caught; share of numbers checked |
+| Speed | trace on 3 and 2,000 rows; `before_call` median |
+
+A metric moves only past its tolerance: 1 point for most rates, 0.2 points for tau2 false flags, 2 points for FeTaQA catches, 10% for speed. A round **improves** when at least one metric gets better, or the round adds a new measured capability (a new metric group with its own benchmark), and no accuracy metric gets worse. A speed regression past 10% is reported and must be justified in the round's notes.
+
+The loop stops when two rounds in a row do not improve, or when the review judges that figured has a real, defensible edge and the scorecard backs it.
+
+## Held out
+
+FeTaQA's test split and AgentDojo's other five attacks are not used in the loop. They are run once, when it ends, to check that the gains were not fitted to development data.
+
+## Rules carried over
+
+No model calls in the library or the benchmarks (live-model evals stay opt-in). Python and TypeScript agree, through the shared vectors. New checks that add false alarms ship opt-in. Downloads need the owner's approval. Nothing is pushed or published.
