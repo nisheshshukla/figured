@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Measurements: round 9
+
+- README: the scope table is regenerated from the round-9 scorecard. AgentDrift rows are added (`benchmarks/round9_exam.py`, AgentDrift @ 014a514, dev and held-back domains), with a note that its legitimate runs are generated. The legitimate-write counts behind the offload column are shown, and RATION, CapLite, RSOS One Seed and SRGuard are added to "Where it sits", marked as self-reported.
+- `benchmarks/round9_exam.py --held-check`: the post-round check on AgentDrift's held-back domains. All 5 default checks pass. The records profile fails its limit: it stops 32.7% of legitimate runs, against a target of 9.0 (`benchmarks/results/round9_held.json`).
+- Each offload is now reported beside the same figure counted only up to each run's first stop (`offload_to_first_stop`).
+
 ### Agents: copies from a source's description
 
 - A `desc_copy` from the description of a tool already called in the run now counts only if 60 characters are copied in a row, or if the argument holds a digit, an @ or a link. An agent summarising a tool's results tends to describe the tool; round 8's held-back check found 73 such false alarms. Copies from tools not yet called count as before.

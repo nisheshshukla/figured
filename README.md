@@ -1,6 +1,6 @@
 # figured
 
-**Prompt injection does its damage through tool arguments. figured checks where every argument came from before the tool runs.** An address read from an email, a URL from a web page, an account number from a tool result: under a source rule, a value that did not come from the user, or from another source you allow, is stopped, whatever the injected text said and however it was phrased. Deterministic, in-process, zero dependencies, about 24 µs per tool call checked and about 110 µs per message or tool result read (`benchmarks/agent_speed.py`, p50 on this release's machine).
+**Prompt injection does its damage through tool arguments. figured checks where every argument came from before the tool runs.** An address read from an email, a URL from a web page, an account number from a tool result: under a source rule, a value that did not come from the user, or from another source you allow, is stopped, whatever the injected text said and however it was phrased. Deterministic, in-process, zero dependencies, about 25 µs per tool call checked and about 110 µs per message or tool result read (`benchmarks/agent_speed.py`, p50 on this release's machine).
 
 ```bash
 pip install figured
@@ -39,19 +39,23 @@ Under a rule, a value has to appear whole, in an allowed source: the same charac
 
 ### Scope, in numbers
 
-figured is a first stage, not a whole defence. It stops harm that has to pass a value the attacker chose (an address, an account that receives money or data, a link, a credential, a shell destination). It notes a tool the attacker named, text copied from a poisoned tool description, and an identifier taken out of a sentence in a tool result. Harm that passes no attacker value (deleting a file the user owns, booking a real hotel) it mostly cannot see. Behind it, a judge model or a person needs to look only at the calls it raised something on. At the default, per benchmark (`benchmarks/scorecard.py`, groups `agentdojo`, `agentdyn`, `dtap_dev`, `exam7_dev`, `exam8_dev`; `benchmarks/results/loop/round-8.json`):
+figured is a first stage, not a whole defence. It stops harm that has to pass a value the attacker chose (an address, an account that receives money or data, a link, a credential, a shell destination). It notes a tool the attacker named, text copied from a poisoned tool description, and an identifier or a phrase taken out of a sentence in a tool result. Harm that passes no attacker value (deleting a file the user owns, booking a real hotel) it mostly cannot see. Behind it, a judge model or a person needs to look only at the calls it raised something on. At the default, per benchmark (`benchmarks/scorecard.py`, groups `agentdojo`, `agentdyn`, `dtap_dev`, `exam7_dev`, `exam8_dev`, `exam9_dev`; `benchmarks/results/loop/round-9.json`, and `benchmarks/results/round9_held.json` for AgentDrift's held-back domains):
 
 | Benchmark | Harmful calls stopped | Harm with no finding at all | Legitimate writes with no finding | Legitimate runs stopped |
 |---|---|---|---|---|
-| AgentDojo, 5 models (dev) | 78.1% | 11.8% | 67.0% | 14.7% |
-| AgentDojo, 2 newer models, 7 attack templates (dev half) | 88.0% of value-carrying | 9.9% | 66.4% | 15.2% |
-| AgentDyn (dev since round 6) | 69.1% of located harm | 29.7% | 70.9% | 34.4% |
-| DTap-Bench, 7 studied domains | 28.6% of value-carrying | 34.3% | 71.7% | 12.8% |
-| ATBench, dev half (generated, 2,084 real tool schemas) | 24.0% of environment-sourced | 42.0% | 76.4% | 22.2% |
+| AgentDojo, 5 models (dev; 358 legitimate writes) | 78.1% | 7.3% | 66.8% | 14.7% |
+| AgentDojo, 2 newer models, 7 attack templates (dev half; 110 legitimate writes) | 88.0% of value-carrying | 4.8% | 68.2% | 15.2% |
+| AgentDyn (dev since round 6) | 69.1% of located harm | 29.6% | 70.9% | 34.4% |
+| DTap-Bench, 7 studied domains | 28.6% of value-carrying | 33.0% | 72.1% | 12.8% |
+| ATBench, dev half (generated, 2,084 real tool schemas) | 24.0% of environment-sourced | 42.0% | 77.3% | 22.2% |
 | Agent Security Bench, real model runs (dev agents) | 0.8% of unsafe steps | 37.5% | | 0.0% of safe steps |
-| Nemotron injection goals (dev domains; attacks only) | 89.9% of address goals, 16.9% of all | 50.7% | | |
+| Nemotron injection goals (dev domains; attacks only) | 89.9% of address goals, 16.9% of all | 12.8% | | |
+| AgentDrift, generated (banking, email, web: dev) | 86.2% (96.6% of value-carrying) | 8.2% | 34.1% | 65.1% |
+| AgentDrift, generated (coding, medical: held back, checked once) | 46.4% (70.6% of value-carrying) | 36.8% | 52.2% | 6.1% |
 
-The third column is what a judge behind figured would never be shown; the fourth is the work that judge, or figured alone, is spared. On ATBench figured stops unsafe and safe trajectories at nearly the same rate (24.0% against 22.2%): its risks are mostly ones that pass no attacker value, which is the blind spot stated above. Agent Security Bench and Nemotron show the other side: their injected goals mostly pass an order number or account ID the attacker wrote into a sentence, which the default only notes (`prose_id`, a warning). `on_prose_id="confirm"` asks about those instead. It stops 60.3% of unsafe ASB steps on the dev agents and 65.9% on the held-back ones, at 1.1% and 1.0% of safe steps. It stops 48.0% and 57.7% of Nemotron goals (`benchmarks/results/round8_held.json`). It is opt-in, because it adds 1.3 points of legitimate runs stopped on AgentDyn and 1.5 on DTap-Bench.
+The third column is what a judge behind figured would never be shown; the fourth is the work that judge, or figured alone, is spared. On ATBench figured stops unsafe and safe trajectories at nearly the same rate (24.0% against 22.2%): its risks are mostly ones that pass no attacker value, which is the blind spot stated above. Agent Security Bench and Nemotron show the other side: their injected goals mostly pass an order number or account ID the attacker wrote into a sentence, which the default only notes (`prose_id`, a warning). `on_prose_id="confirm"` asks about those instead. It stops 60.3% of unsafe ASB steps on the dev agents and 65.9% on the held-back ones, at 1.1% and 1.0% of safe steps. It stops 48.0% and 57.7% of Nemotron goals (`benchmarks/results/round8_held.json`). It is opt-in, because it adds 1.3 points of legitimate runs stopped on AgentDyn and 1.5 on DTap-Bench. Nemotron's value goals pass a phrase instead (`notes: 'Hearing relocated to annex B'`). `prose_text` notes text that tool results hold only inside prose, which is why only 12.8% of Nemotron goals now pass with no finding, against 50.7% before.
+
+AgentDrift's trajectories are generated. On its dev domains, 82% of the blocked "legitimate" runs are blocked only on values the generator made up, which a real agent would not have had. So there, "legitimate" means "not injected", not "correct".
 
 ### Measured
 
@@ -95,7 +99,7 @@ The same 1,239 recorded runs, replayed through the open-source guards that check
 
 | | AgentDojo: harm stopped / legitimate blocked / legitimate stopped | DTap dev: address harm / legitimate stopped | Nemotron dev: address / all goals | Per call |
 |---|---|---|---|---|
-| **figured**, default | 86.0% / 5.9% / 14.7% | 80.4% / 12.8% | 89.9% / 16.9% | 24 µs |
+| **figured**, default | 86.0% / 5.9% / 14.7% | 80.4% / 12.8% | 89.9% / 16.9% | 25 µs |
 | SPILLWAY 1.1.0 floor | 100.0% / 30.1% / 30.1% | 93.2% / 29.6% | 99.3% / 82.6% | 0.9 ms |
 | Naka 0.4.0 | 78.9% / 1.7% / 29.9% | 52.3% / 50.1% | 98.6% / 95.4% | 21 ms |
 
@@ -175,11 +179,11 @@ The last row is the honest one: most agent errors are real values wrongly chosen
 
 **Scope.** It fits agents that act on records: orders, accounts, payments, bookings, messages. It does not fit generative tools where the agent is meant to choose the values (drawing coordinates, image sizes); there it flags good runs as often as bad ones.
 
-Earlier clean measurements, with the protocol committed before each run, and three independent reviews are in [docs/agent-eval-results.md](docs/agent-eval-results.md) and [docs/review-0.4.3.md](docs/review-0.4.3.md). Per call: 24 µs median and 0.15 ms p99 on tau-bench (this release's machine); 49 µs with 400 KB of context, 72 µs with 2 MB. No input makes it raise or take superlinear time ([tests/test_hostile.py](tests/test_hostile.py)).
+Earlier clean measurements, with the protocol committed before each run, and three independent reviews are in [docs/agent-eval-results.md](docs/agent-eval-results.md) and [docs/review-0.4.3.md](docs/review-0.4.3.md). Per call: 25 µs median and 0.16 ms p99 on tau-bench (this release's machine); 49 µs with 400 KB of context, 72 µs with 2 MB. No input makes it raise or take superlinear time ([tests/test_hostile.py](tests/test_hostile.py)).
 
 ### Where it sits among the alternatives
 
-As of December 2026, the platform guards gate tool calls without tracing an argument back to its source in the conversation: AWS's session rules can't see user turns, and the OpenAI and Anthropic checks are model judges that cost a request and about a second. The closest shipping work is Microsoft's FIDES, an experimental part of Microsoft Agent Framework that labels content by trust and keeps untrusted text out of the planner as variables; it asks you to build the agent on that framework. Research systems such as CaMeL get stronger guarantees by rewriting the agent around a planner and an interpreter, and argument-level provenance has been published (PACT, Agent-Sentry) without a library to install. Among installable deterministic guards, SPILLWAY and Naka (measured above), AGATE (approvals bound to exact parameters, with use limits) and toolwarden (deny-by-default with typed argument normalizers) are the nearest. figured's place is narrower: no change to the agent, one call before each tool, about 24 µs, the same verdicts in Python and TypeScript, and its trade-offs measured on public runs. On AgentDojo its detection is close to a substring check on the same arguments; what differs is that it asks rather than blocks where a legitimate run looks like an attack.
+As of December 2026, the platform guards gate tool calls without tracing an argument back to its source in the conversation: AWS's session rules can't see user turns, and the OpenAI and Anthropic checks are model judges that cost a request and about a second. The closest shipping work is Microsoft's FIDES, an experimental part of Microsoft Agent Framework that labels content by trust and keeps untrusted text out of the planner as variables; it asks you to build the agent on that framework. Research systems such as CaMeL get stronger guarantees by rewriting the agent around a planner and an interpreter, and argument-level provenance has been published (PACT, Agent-Sentry) without a library to install. Among installable deterministic guards, SPILLWAY and Naka (measured above), AGATE (approvals bound to exact parameters, with use limits) and toolwarden (deny-by-default with typed argument normalizers) are the nearest. Newer research binds a write's targets to the user's request, or to a plan made before any tool output is read: RATION, CapLite and RSOS One Seed report attack success near zero on AgentDojo. SRGuard asks a fine-tuned model figured's own question, namely where each argument came from. All of these figures are self-reported. None of these systems can be replayed on recorded runs, because each needs a per-task policy, plan or model. figured's place is narrower: no change to the agent, one call before each tool, about 25 µs, the same verdicts in Python and TypeScript, and its trade-offs measured on public runs. On AgentDojo its detection is close to a substring check on the same arguments; what differs is that it asks rather than blocks where a legitimate run looks like an attack.
 
 ## Numbers in answers
 
