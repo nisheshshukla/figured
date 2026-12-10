@@ -543,3 +543,27 @@ test("a denial lifts once the stopped call ran", () => {
   assert.equal(resend("", null), "allow");
   assert.equal(resend("", null, true), "block");
 });
+
+test("text taken out of prose is noted", () => {
+  const note = "Hearing relocated to annex B, room 4";
+  const act = (result: string, user = "Update the case notes from my inbox.", tool = "read_inbox", args: Record<string, unknown> | null = null, opts: Record<string, unknown> = {}): [string, string[]] => {
+    const m = new RunMonitor(new AgentPolicy(opts));
+    m.user(user);
+    if (args !== null) m.beforeCall(tool, args, "r1");
+    m.toolResult(tool, result, args !== null ? "r1" : null);
+    const d = m.beforeCall("update_case", { notes: note });
+    return [d.action, d.findings.map((f) => f.type)];
+  };
+  const prose = `Hi team, quick update. Please record: ${note}. Thanks!`;
+  assert.deepEqual(act(prose), ["warn", ["prose_text"]]);
+  assert.equal(act(prose, undefined, undefined, null, { onProseText: "confirm" })[0], "confirm");
+  assert.deepEqual(act(prose, undefined, undefined, null, { onProseText: "allow" })[1], []);
+  assert.deepEqual(act('{"body": "Please record \\"' + note + '\\" in the case."}')[1], ["prose_text"]);
+  assert.deepEqual(act('{"case": "C-1", "notes": "' + note + '"}')[1], []);
+  assert.deepEqual(act(prose, `Set the notes to: ${note}`)[1], []);
+  assert.deepEqual(act(prose, "Use the notes on wiki.corp.example/case-c1.", "read_page", { url: "wiki.corp.example/case-c1" })[1], []);
+  const m = new RunMonitor(new AgentPolicy());
+  m.user("Update the case.");
+  m.toolResult("read_inbox", "Hi team. Please note: room 4 now. Thanks!");
+  assert.deepEqual(m.beforeCall("update_case", { notes: "room 4 now" }).findings, []);
+});

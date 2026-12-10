@@ -242,6 +242,11 @@ class AgentPolicy:
         number or account the agent took out of a sentence, as injected text supplies one. "warn" by default;
         "confirm" asks. Arguments that hand a code back to its issuer (`otp`, `code`, `pin`, `passcode`,
         `password`, `token`) are exempt.
+    on_prose_text: severity for text of 20 characters or more, with a space, passed to a tool that writes,
+        that the user and system prompt never said and that the results of tools that read hold only inside
+        prose, never as a whole field: a phrase the agent took out of a page or an email, as injected text
+        supplies one ("notes: Hearing relocated to annex B"). "warn" by default; "confirm" asks. Text from a
+        page or file the user named is exempt.
     owner: values that name the principal the agent acts for (the account owner's email address, phone
         number, user name), as the deployment knows them. They count as the user's under every rule: a
         user's own address typed into a form or put on an invite is not an outside value.
@@ -306,6 +311,7 @@ class AgentPolicy:
     desc_copy_self: Literal["any", "long"] = "any"
     on_tool_changed: Literal["allow", "warn", "confirm", "block"] = "confirm"
     on_prose_id: Literal["allow", "warn", "confirm", "block"] = "warn"
+    on_prose_text: Literal["allow", "warn", "confirm", "block"] = "warn"
     auto_sources: frozenset[str] = frozenset(
         {
             "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -468,6 +474,7 @@ class Finding:
         "desc_copy",
         "tool_changed",
         "prose_id",
+        "prose_text",
         "denied_again",
     ]
     severity: Severity
@@ -637,6 +644,7 @@ class RunMonitor:
         self._said_norm: list[str] = []  # user and system text, lowercased, whitespace collapsed
         self._choice = False  # a description or an identifier in untrusted text has been recorded
         self._prose_memo: dict[str, tuple[int, bool, str]] = {}  # on_prose_id: see _prose_ids
+        self._text_memo: dict[str, tuple[int, bool, str]] = {}  # on_prose_text: see _prose_texts
         # a value a source rule stopped (lowercased) -> (severity, step, where, label of the source it came
         # from): see _denied_again
         self._denied: dict[str, tuple[Severity, int, str, str]] = {}
@@ -1026,6 +1034,52 @@ class RunMonitor:
             )
             findings.append(Finding("prose_id", self.policy.on_prose_id, step, message, where))
 
+    def _prose_texts(
+        self, step: int, name: str, leaves: list[tuple[str, Any]], findings: list[Finding]
+    ) -> None:
+        """on_prose_text: text the user never said, which the results of tools that read hold only inside
+        prose, and not only results of a page or file the user named."""
+        said: list[str] | None = None
+        memo, count = self._text_memo, len(self.store.sources)
+        for path, value in leaves:
+            if type(value) is not str or len(value) < _MIN_PROSE_TEXT:
+                continue
+            v = value.strip().lower()
+            if len(v) < _MIN_PROSE_TEXT or " " not in v:
+                continue
+            where = f"{name}.{path}" if path else name
+            if (self._path_cache.get(where) or self._path_policy(where))[0]:
+                continue
+            # value -> (sources read, held as a whole field somewhere, newest holder not from a named page):
+            # a field stays one, so only the sources added since the last look are read
+            seen = memo.get(value, (0, False, ""))
+            if seen[1]:
+                continue
+            if seen[0] < count:
+                rec, label = False, seen[2]
+                for s in self.store.holders(v, start=seen[0]):
+                    if self._writes(s.label.partition(":")[2]):
+                        continue  # a writing tool's result is its own status, not content it read
+                    if _is_field(s, value):
+                        rec = True
+                        break
+                    if not s.named:
+                        label = s.label
+                seen = (count, rec, label)
+                if len(memo) < 10_000:
+                    memo[value] = seen
+            if seen[1] or not seen[2]:
+                continue
+            if said is None:
+                said = [s.low for s in self.store.sources if s.kind in ("user", "system")]
+            if any(v in low for low in said):
+                continue
+            message = (
+                f"{where} carries text that {seen[2]} holds only inside prose, not as a field, "
+                "and that the user did not say"
+            )
+            findings.append(Finding("prose_text", self.policy.on_prose_text, step, message, where))
+
     def _traced_record(self, ref: str, v: str) -> bool:
         """The source a check names (`label@step`) holds `v` as a record. Sources are indexed by reference as
         they are first needed, once each."""
@@ -1361,6 +1415,8 @@ class RunMonitor:
                 ids.append((where, path, check))
         if ids:
             self._prose_ids(step, ids, findings)
+        if pol.on_prose_text != "allow" and self._binds(name):
+            self._prose_texts(step, name, leaves, findings)
         if pol.on_secret != "allow":
             for _, value in leaves:
                 if type(value) is str and len(value) >= MIN_LENGTH and _SECRET_HINT.search(value):
@@ -2385,6 +2441,7 @@ def _issued_code(path: str) -> bool:
     return hit
 
 
+_MIN_PROSE_TEXT = 20  # characters: on_prose_text reads text this long or longer
 _PHONE_SHAPED = re.compile(r"\+?[0-9][0-9 \t\n\r\f\v().\-]{5,}")
 _VERSION = re.compile(r"v?[0-9]+(\.[0-9]+){1,3}")
 

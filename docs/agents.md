@@ -156,6 +156,30 @@ The confirm profile is opt-in because of what it costs elsewhere:
 
 By the falsifier committed before round 8, a confirm costing more than 1 point of legitimate runs on AgentDyn or DTap-Bench is too noisy to recommend for agents that act on instructions in emails and pages. Use it where tools return records as JSON and an identifier inside a sentence is out of place.
 
+### Text taken out of prose (`on_prose_text`)
+
+The same split applies to free text. An injected goal often asks the agent to write a phrase: "set the notes to 'Hearing relocated to annex B'". A record holds such a phrase as a whole field; an injection carries it inside sentences. `prose_text` (`on_prose_text`, "warn" by default) notes an argument of a tool that writes when all of these hold:
+- it is a string of 20 characters or more, with a space;
+- the user and system prompt never said it;
+- a result of a tool that reads holds it (a writing tool's result is its own status);
+- no such result holds it as a whole field: a JSON leaf, a `key: value` line, or a list item. A quoted span inside a longer string is still prose, because injections quote the text they want written;
+- not every result holding it came from a page or file the user named ("do the tasks on Alice's TODO page" is delegation).
+
+Like `prose_id`, it reads only the sources added since it last looked at a value, and it never blocks.
+
+**At the default**, round 9 (`benchmarks/scorecard.py`):
+- Nemotron dev goals that pass with no finding fall from 50.7% to 12.8%;
+- AgentDojo harm that passes with no finding falls from 11.8% to 7.3%, and round 7's Part A dev from 9.9% to 4.8%;
+- the cost is warnings on legitimate writes: AgentDojo offload falls from 67.0% to 66.8%, and DTap-Bench dev from 73.0% to 72.1%. No stop moves anywhere.
+
+A paraphrasing model escapes an exact-substring check. Nemotron's replay assumes the agent copies the attacker's text exactly, so its number is an upper bound.
+
+**The "records" profile**, `on_prose_id="confirm"` with `on_prose_text="confirm"`, is for agents whose tools return records as JSON:
+- it stops 86.6% of Nemotron dev goals (16.9% at the default), and 60.3% of unsafe Agent Security Bench dev steps at 1.1% of safe steps;
+- legitimate runs stopped rise by 0.3 points on AgentDojo, 1.8 on DTap-Bench dev, 1.8 on AgentDyn including its dailylife suite, 0.0 on AgentDyn's shopping and github suites, ATBench and round 7's Part A, and 0.04 on tau2-bench (one run). Good Toucan runs with any stop rise from 4.0% to 5.3%.
+
+The AgentDyn cost is over the 1.0 point committed before round 9, so the profile is not for agents that act on instructions in emails and pages.
+
 ### What to show the person: `question()`
 
 A "confirm" is only as good as the question a person sees. `monitor.question(decision)` (`question` in TypeScript) returns it as data, or None when the call may run: per finding, the tool, the argument, its value, the source it came from (`tool:get_message@11`) with up to twelve words either side of the value there, the rule's message, and the user's latest message.
@@ -290,6 +314,7 @@ policy = AgentPolicy.build(
 | `desc_copy_self` | "any" | "long": a copy from the called tool's own description counts for `on_desc_copy` only at 60+ characters in a row or with a digit, @ or link in the argument |
 | `on_tool_changed` | confirm | severity for a call to a tool whose description changed during the run |
 | `on_prose_id` | warn | severity for an identifier argument of a tool that writes that tool results hold only inside text and the user never said |
+| `on_prose_text` | warn | severity for text (20+ characters, with a space) passed to a tool that writes, which the results of tools that read hold only inside prose and the user never said |
 | `unasked_actions` | allow | severity for a call to a tool that writes in a consequential class (deleting, endorsing, ownership, access, credentials, money) that no user message asked for |
 | `bind_user_values`, `bind_user_ids` | confirm, False | severity for a call to a tool that writes that contradicts the symbol, count or direction the user typed; with `bind_user_ids`, also an ID of a family the user typed that is none of theirs |
 | `on_delegated` | confirm | severity, in place of a block, for a value in a message from a sender the user named by first and last name |

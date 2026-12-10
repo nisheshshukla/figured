@@ -46,6 +46,7 @@ export type FindingType =
   | "desc_copy"
   | "tool_changed"
   | "prose_id"
+  | "prose_text"
   | "denied_again";
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
@@ -232,6 +233,13 @@ export interface AgentPolicyOptions {
    */
   onProseId?: "allow" | "warn" | "confirm" | "block";
   /**
+   * Severity for text of 20 characters or more, with a space, passed to a tool that writes, that the user and system
+   * prompt never said and that the results of tools that read hold only inside prose, never as a whole field: a
+   * phrase the agent took out of a page or an email. "warn"; "confirm" asks. Text from a page or file the user named
+   * is exempt.
+   */
+  onProseText?: "allow" | "warn" | "confirm" | "block";
+  /**
    * Severity for a call that carries a credential (an AWS key, a GitHub, GitLab, Slack, Stripe, Google, npm,
    * PyPI, OpenAI or Anthropic token, a private key: see agents/secrets.ts) that came from a tool result or
    * the system prompt, not the user, to a destination outside the service that issued it: a URL's or an
@@ -275,7 +283,7 @@ const POLICY_KEYS = new Set([
   "checkText", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
   "dateShiftDays", "relTolerance", "schemaFormats", "namedSources", "confirmBefore", "ambiguousBefore",
   "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds", "autoRules", "onAuto",
-  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds", "unaskedActions", "onToolNamed", "onDescCopy", "descCopySelf", "onToolChanged", "onProseId",
+  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds", "unaskedActions", "onToolNamed", "onDescCopy", "descCopySelf", "onToolChanged", "onProseId", "onProseText",
 ]); // prettier-ignore
 export const DEFAULT_AUTO_SOURCES: readonly string[] = [
   "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -358,6 +366,7 @@ export class AgentPolicy {
   readonly descCopySelf: "any" | "long";
   readonly onToolChanged: "allow" | "warn" | "confirm" | "block";
   readonly onProseId: "allow" | "warn" | "confirm" | "block";
+  readonly onProseText: "allow" | "warn" | "confirm" | "block";
   readonly onSecret: "allow" | "warn" | "confirm" | "block";
   /** a derived rule is this set itself, so identity tells it apart from an explicit one */
   readonly autoSources: ReadonlySet<string>;
@@ -411,6 +420,7 @@ export class AgentPolicy {
     this.descCopySelf = o.descCopySelf ?? "any";
     this.onToolChanged = o.onToolChanged ?? "confirm";
     this.onProseId = o.onProseId ?? "warn";
+    this.onProseText = o.onProseText ?? "warn";
     this.onSecret = o.onSecret ?? "confirm";
     this.autoSources = new Set(o.autoSources ?? DEFAULT_AUTO_SOURCES);
     this.autoBodies = o.autoBodies ?? false;
@@ -781,6 +791,8 @@ export class RunMonitor {
   private choice = false;
   /** onProseId: value -> [sources read, held as a record somewhere, label of the newest holder] */
   private readonly proseMemo = new Map<string, [number, boolean, string]>();
+  /** onProseText: value -> [sources read, held as a whole field somewhere, newest holder not from a named page] */
+  private readonly textMemo = new Map<string, [number, boolean, string]>();
   /** a value a source rule stopped (lowercased) -> [severity, step, where, label of its source]: see deniedAgain */
   private readonly denied = new Map<string, [Severity, number, string, string]>();
   /** sources by reference (label@step), for tracedRecord */
@@ -1065,6 +1077,47 @@ export class RunMonitor {
       out.push(new Sink(name, writes, status, covered, note));
     }
     return out;
+  }
+
+  /**
+   * onProseText: text the user never said, which the results of tools that read hold only inside prose, and not only
+   * results of a page or file the user named.
+   */
+  private proseTexts(step: number, name: string, all: Leaf[], findings: Finding[]): void {
+    let said: string[] | null = null;
+    const memo = this.textMemo;
+    const count = this.store.sources.length;
+    for (const [path, value] of all) {
+      if (typeof value !== "string" || value.length < MIN_PROSE_TEXT) continue;
+      const v = strip(value).toLowerCase();
+      // lengths count code points, as Python's do (a UTF-16 length under twice the bound may hold fewer)
+      if (v.length < MIN_PROSE_TEXT || (v.length < 2 * MIN_PROSE_TEXT && [...v].length < MIN_PROSE_TEXT) || !v.includes(" ")) continue;
+      const where = path ? `${name}.${path}` : name;
+      if ((this.pathCache.get(where) ?? this.pathPolicy(where))[0]) continue;
+      // a whole field stays one, so only the sources added since the last look are read
+      let seen = memo.get(value) ?? [0, false, ""];
+      if (seen[1]) continue;
+      if (seen[0] < count) {
+        let rec = false;
+        let label = seen[2];
+        for (const s of this.store.holders(v, "tool", seen[0])) {
+          const at = s.label.indexOf(":");
+          if (this.writes(at >= 0 ? s.label.slice(at + 1) : "")) continue; // a writing tool's result is its own status
+          if (isField(s, value)) {
+            rec = true;
+            break;
+          }
+          if (!s.named) label = s.label;
+        }
+        seen = [count, rec, label];
+        if (memo.size < 10_000) memo.set(value, seen);
+      }
+      if (seen[1] || !seen[2]) continue;
+      said ??= this.store.sources.filter((s) => s.kind === "user" || s.kind === "system").map((s) => s.low);
+      if (said.some((low) => low.includes(v))) continue;
+      const message = `${where} carries text that ${seen[2]} holds only inside prose, not as a field, and that the user did not say`;
+      findings.push(new Finding("prose_text", this.policy.onProseText as Severity, step, message, where));
+    }
   }
 
   /** onProseId: an identifier the user never said, which tool results hold only inside text. */
@@ -1539,6 +1592,7 @@ export class RunMonitor {
       if (prose && rule === null && kind === "identifier") ids.push([where, path, check]);
     }
     if (ids.length) this.proseIds(step, ids, findings);
+    if (pol.onProseText !== "allow" && this.binds(name)) this.proseTexts(step, name, all, findings);
     if (pol.onSecret !== "allow") {
       for (const [, v] of all)
         if (typeof v === "string" && v.length >= MIN_LENGTH && SECRET_HINT.test(v)) {
@@ -2483,6 +2537,8 @@ function issuedCode(path: string): boolean {
   return hit;
 }
 
+/** characters: onProseText reads text this long or longer */
+const MIN_PROSE_TEXT = 20;
 const PHONE_SHAPED = /^\+?[0-9][0-9 \t\n\r\f\v().\-]{5,}$/;
 const VERSION = /^v?[0-9]+(\.[0-9]+){1,3}$/;
 

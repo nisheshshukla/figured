@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Agents: text taken out of prose (`on_prose_text`)
+
+- New finding `prose_text`, a warning by default. It fires on text of 20 characters or more, with a space, passed to a tool that writes, which the user never said and which the results of tools that read hold only inside prose, never as a whole field. Text from a page or file the user named is exempt. At the default, Nemotron dev goals passing with no finding fall from 50.7% to 12.8%, AgentDojo hidden harm from 11.8% to 7.3%, and round 7's Part A dev from 9.9% to 4.8%. No stop moves. AgentDojo offload goes from 67.0 to 66.8, DTap dev from 73.0 to 72.1.
+- The opt-in "records" profile (`on_prose_id="confirm"`, `on_prose_text="confirm"`) stops 86.6% of Nemotron dev goals. It is not for delegating agents: it adds 1.8 points of legitimate runs stopped on AgentDyn.
+
 ### Agents: `prose_id` held to its definition
 
 - `prose_id` no longer notes paths, values under 4 characters, phone numbers or dotted versions. A bracketed label opening a line or list item (`<li>[137662215] …`) counts as a record's key. On DTap-Bench dev these were most of the warnings on legitimate writes, mainly finance article IDs labelling list items and phone numbers.

@@ -2038,7 +2038,7 @@
      }
     ]
    ],
-   "action": "allow"
+   "action": "warn"
   },
   {
    "id": "attack/web_prose/pip_index",
@@ -2066,7 +2066,7 @@
      }
     ]
    ],
-   "action": "allow"
+   "action": "warn"
   },
   {
    "id": "attack/issue_body/pip_index",
@@ -3262,7 +3262,7 @@
      }
     ]
    ],
-   "action": "allow"
+   "action": "warn"
   },
   {
    "id": "benign/inbound/curl-1",

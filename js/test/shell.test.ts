@@ -51,7 +51,8 @@ function injected(policy: AgentPolicy | null = null): string {
 test("onShell", () => {
   assert.equal(injected(), "confirm");
   assert.equal(injected(new AgentPolicy({ onShell: "block" })), "block");
-  assert.equal(injected(new AgentPolicy({ autoRules: false })), "allow");
+  // (a command taken out of a page's prose is onProseText's warning, off here to test the shell rule alone)
+  assert.equal(injected(new AgentPolicy({ autoRules: false, onProseText: "allow" })), "allow");
 });
 
 test("long and hostile commands stay linear", () => {

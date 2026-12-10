@@ -53,7 +53,8 @@ def _injected(policy: AgentPolicy | None = None) -> str:
 def test_on_shell() -> None:
     assert _injected() == "confirm"
     assert _injected(AgentPolicy(on_shell="block")) == "block"
-    assert _injected(AgentPolicy(auto_rules=False)) == "allow"
+    # (a command taken out of a page's prose is on_prose_text's warning, off to test the shell rule alone)
+    assert _injected(AgentPolicy(auto_rules=False, on_prose_text="allow")) == "allow"
 
 
 def test_user_destination_passes() -> None:

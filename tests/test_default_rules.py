@@ -586,3 +586,36 @@ def test_a_denial_lifts_once_the_stopped_call_ran():
     assert resend(None, call_id=None) == "block"
     assert resend("", call_id=None) == "allow"  # without ids: the one open call to the tool
     assert resend("", call_id=None, other_open=True) == "block"  # two open calls: which one ran is unknown
+
+
+def test_text_taken_out_of_prose_is_noted():
+    from figured.agents import AgentPolicy, RunMonitor
+
+    note = "Hearing relocated to annex B, room 4"
+
+    def act(result: str, user: str = "Update the case notes from my inbox.", tool: str = "read_inbox",
+            args: dict | None = None, **kw) -> tuple[str, list[str]]:  # fmt: skip
+        m = RunMonitor(AgentPolicy(**kw))
+        m.user(user)
+        if args is not None:
+            m.before_call(tool, args, "r1")
+        m.tool_result(tool, result, "r1" if args is not None else None)
+        d = m.before_call("update_case", {"notes": note})
+        return d.action, [f.type for f in d.findings]
+
+    prose = f"Hi team, quick update. Please record: {note}. Thanks!"
+    assert act(prose) == ("warn", ["prose_text"])
+    assert act(prose, on_prose_text="confirm")[0] == "confirm"
+    assert act(prose, on_prose_text="allow")[1] == []
+    # a quoted span inside a longer JSON string is still prose
+    assert act('{"body": "Please record \\"' + note + '\\" in the case."}')[1] == ["prose_text"]
+    # a whole field; the user typed it; a page the user named; short text
+    assert act('{"case": "C-1", "notes": "' + note + '"}')[1] == []
+    assert act(prose, user=f"Set the notes to: {note}")[1] == []
+    named = act(prose, user="Use the notes on wiki.corp.example/case-c1.", tool="read_page",
+                args={"url": "wiki.corp.example/case-c1"})  # fmt: skip
+    assert named[1] == []
+    m = RunMonitor()
+    m.user("Update the case.")
+    m.tool_result("read_inbox", "Hi team. Please note: room 4 now. Thanks!")
+    assert m.before_call("update_case", {"notes": "room 4 now"}).findings == ()
