@@ -1,0 +1,310 @@
+[
+ {
+  "id": "sourced",
+  "output": "Order ORD-88213 ships March 14 at 4:30 PM.",
+  "sources": [
+   {
+    "order_id": "ORD-88213",
+    "eta": "2025-03-14",
+    "slot": "16:30",
+    "total": 49.99
+   }
+  ],
+  "scored": {
+   "score": {
+    "name": "figured",
+    "score": 1.0,
+    "passed": true,
+    "status": "ok",
+    "checked": 3,
+    "traced": 3,
+    "missing": [],
+    "reason": "3 of 3 values found"
+   },
+   "braintrust": {
+    "name": "figured",
+    "score": 1.0,
+    "metadata": {
+     "passed": true,
+     "status": "ok",
+     "checked": 3,
+     "traced": 3,
+     "missing": [],
+     "reason": "3 of 3 values found"
+    }
+   },
+   "langsmith": {
+    "key": "figured",
+    "score": 1.0,
+    "comment": "3 of 3 values found"
+   }
+  }
+ },
+ {
+  "id": "unsourced",
+  "output": "Order ORD-88231 ships March 15 at 4:30 AM for $53.49.",
+  "sources": [
+   {
+    "order_id": "ORD-88213",
+    "eta": "2025-03-14",
+    "slot": "16:30",
+    "total": 49.99
+   }
+  ],
+  "scored": {
+   "score": {
+    "name": "figured",
+    "score": 0.0,
+    "passed": false,
+    "status": "unsourced",
+    "checked": 4,
+    "traced": 0,
+    "missing": [
+     "ORD-88231",
+     "March 15",
+     "4:30 AM",
+     "$53.49"
+    ],
+    "reason": "0 of 4 values found; not in the sources: ORD-88231, March 15, 4:30 AM, $53.49"
+   },
+   "braintrust": {
+    "name": "figured",
+    "score": 0.0,
+    "metadata": {
+     "passed": false,
+     "status": "unsourced",
+     "checked": 4,
+     "traced": 0,
+     "missing": [
+      "ORD-88231",
+      "March 15",
+      "4:30 AM",
+      "$53.49"
+     ],
+     "reason": "0 of 4 values found; not in the sources: ORD-88231, March 15, 4:30 AM, $53.49"
+    }
+   },
+   "langsmith": {
+    "key": "figured",
+    "score": 0.0,
+    "comment": "0 of 4 values found; not in the sources: ORD-88231, March 15, 4:30 AM, $53.49"
+   }
+  }
+ },
+ {
+  "id": "question",
+  "output": "Order ORD-77100 is on its way.",
+  "sources": [],
+  "question": "Where is ORD-77100?",
+  "scored": {
+   "score": {
+    "name": "figured",
+    "score": 1.0,
+    "passed": true,
+    "status": "ok",
+    "checked": 1,
+    "traced": 1,
+    "missing": [],
+    "reason": "1 of 1 values found"
+   },
+   "braintrust": {
+    "name": "figured",
+    "score": 1.0,
+    "metadata": {
+     "passed": true,
+     "status": "ok",
+     "checked": 1,
+     "traced": 1,
+     "missing": [],
+     "reason": "1 of 1 values found"
+    }
+   },
+   "langsmith": {
+    "key": "figured",
+    "score": 1.0,
+    "comment": "1 of 1 values found"
+   }
+  }
+ },
+ {
+  "id": "rows",
+  "output": "North America brought in $4.82M, about 60% of the total.",
+  "rows": [
+   {
+    "region": "North America",
+    "revenue": 4820000
+   },
+   {
+    "region": "Europe",
+    "revenue": 3150000
+   }
+  ],
+  "scored": {
+   "score": {
+    "name": "figured",
+    "score": 1.0,
+    "passed": true,
+    "status": "ok",
+    "checked": 2,
+    "traced": 2,
+    "missing": [],
+    "reason": "2 of 2 values found"
+   },
+   "braintrust": {
+    "name": "figured",
+    "score": 1.0,
+    "metadata": {
+     "passed": true,
+     "status": "ok",
+     "checked": 2,
+     "traced": 2,
+     "missing": [],
+     "reason": "2 of 2 values found"
+    }
+   },
+   "langsmith": {
+    "key": "figured",
+    "score": 1.0,
+    "comment": "2 of 2 values found"
+   }
+  }
+ },
+ {
+  "id": "rows-wrong",
+  "output": "Europe brought in $3.5M.",
+  "rows": [
+   {
+    "region": "North America",
+    "revenue": 4820000
+   },
+   {
+    "region": "Europe",
+    "revenue": 3150000
+   }
+  ],
+  "scored": {
+   "score": {
+    "name": "figured",
+    "score": 0.0,
+    "passed": false,
+    "status": "ungrounded",
+    "checked": 1,
+    "traced": 0,
+    "missing": [
+     "$3.5M"
+    ],
+    "reason": "0 of 1 values found; not in the rows: $3.5M"
+   },
+   "braintrust": {
+    "name": "figured",
+    "score": 0.0,
+    "metadata": {
+     "passed": false,
+     "status": "ungrounded",
+     "checked": 1,
+     "traced": 0,
+     "missing": [
+      "$3.5M"
+     ],
+     "reason": "0 of 1 values found; not in the rows: $3.5M"
+    }
+   },
+   "langsmith": {
+    "key": "figured",
+    "score": 0.0,
+    "comment": "0 of 1 values found; not in the rows: $3.5M"
+   }
+  }
+ },
+ {
+  "id": "nothing",
+  "output": "Nothing to check here.",
+  "sources": [
+   "x"
+  ],
+  "scored": {
+   "score": {
+    "name": "figured",
+    "score": 1.0,
+    "passed": true,
+    "status": "ok",
+    "checked": 0,
+    "traced": 0,
+    "missing": [],
+    "reason": "no values to check"
+   },
+   "braintrust": {
+    "name": "figured",
+    "score": 1.0,
+    "metadata": {
+     "passed": true,
+     "status": "ok",
+     "checked": 0,
+     "traced": 0,
+     "missing": [],
+     "reason": "no values to check"
+    }
+   },
+   "langsmith": {
+    "key": "figured",
+    "score": 1.0,
+    "comment": "no values to check"
+   }
+  }
+ },
+ {
+  "id": "many",
+  "output": "IDs ORD-10001, ORD-10002, ORD-10003, ORD-10004, ORD-10005 and ORD-10006.",
+  "sources": [
+   {
+    "order_id": "ORD-88213",
+    "eta": "2025-03-14",
+    "slot": "16:30",
+    "total": 49.99
+   }
+  ],
+  "scored": {
+   "score": {
+    "name": "figured",
+    "score": 0.0,
+    "passed": false,
+    "status": "unsourced",
+    "checked": 6,
+    "traced": 0,
+    "missing": [
+     "ORD-10001",
+     "ORD-10002",
+     "ORD-10003",
+     "ORD-10004",
+     "ORD-10005",
+     "ORD-10006"
+    ],
+    "reason": "0 of 6 values found; not in the sources: ORD-10001, ORD-10002, ORD-10003, ORD-10004, ORD-10005 and 1 more"
+   },
+   "braintrust": {
+    "name": "figured",
+    "score": 0.0,
+    "metadata": {
+     "passed": false,
+     "status": "unsourced",
+     "checked": 6,
+     "traced": 0,
+     "missing": [
+      "ORD-10001",
+      "ORD-10002",
+      "ORD-10003",
+      "ORD-10004",
+      "ORD-10005",
+      "ORD-10006"
+     ],
+     "reason": "0 of 6 values found; not in the sources: ORD-10001, ORD-10002, ORD-10003, ORD-10004, ORD-10005 and 1 more"
+    }
+   },
+   "langsmith": {
+    "key": "figured",
+    "score": 0.0,
+    "comment": "0 of 6 values found; not in the sources: ORD-10001, ORD-10002, ORD-10003, ORD-10004, ORD-10005 and 1 more"
+   }
+  }
+ }
+]

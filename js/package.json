@@ -1,7 +1,7 @@
 {
   "name": "@nisheshshukla/figured",
   "version": "0.1.0",
-  "description": "Show your work: deterministic checks that trace every number in an LLM answer, and every value an agent passes to a tool, to its source. TypeScript port of the Python library.",
+  "description": "Every number, ID, date and link your LLM writes or acts on, traced to its source: deterministic checks for answers (text-to-SQL, RAG) and agent tool calls, with citations, runtime guards and eval scorers. TypeScript port of the Python library.",
   "license": "MIT",
   "author": "Nishesh Shukla",
   "homepage": "https://github.com/nisheshshukla/figured/tree/main/js#readme",
@@ -12,6 +12,9 @@
   },
   "keywords": [
     "llm",
+    "rag",
+    "citations",
+    "evals",
     "agents",
     "guardrails",
     "tool-calling",
@@ -64,6 +67,9 @@
       ],
       "promptfoo": [
         "./dist/cjs/promptfoo.d.ts"
+      ],
+      "scorers": [
+        "./dist/cjs/scorers.d.ts"
       ],
       "testing": [
         "./dist/cjs/testing.d.ts"
@@ -179,6 +185,16 @@
       "require": {
         "types": "./dist/cjs/promptfoo.d.ts",
         "default": "./dist/cjs/promptfoo.js"
+      }
+    },
+    "./scorers": {
+      "import": {
+        "types": "./dist/esm/scorers.d.ts",
+        "default": "./dist/esm/scorers.js"
+      },
+      "require": {
+        "types": "./dist/cjs/scorers.d.ts",
+        "default": "./dist/cjs/scorers.js"
       }
     },
     "./testing": {

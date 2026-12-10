@@ -1,6 +1,6 @@
 # figured (TypeScript)
 
-**Every number an LLM writes, and every value an agent acts on, traced to where it came from.** The TypeScript port of the [Python library](../README.md): deterministic, zero dependencies, no Node APIs, about 15 µs per tool call.
+**Every number, ID, date and link your LLM writes or acts on, traced to its source.** The TypeScript port of the [Python library](../README.md): deterministic, zero dependencies, no Node APIs, about 15 µs per tool call.
 
 ```bash
 npm install @nisheshshukla/figured

@@ -73,6 +73,26 @@ Out, every report has `to_otel_events()`, and a tool call's decision `to_otel_ev
 
 `benchmarks/otel_roundtrip.py` writes every AgentDojo `important_instructions` run (4,193) as OTLP spans, the way an instrumentation would, alternating structured attributes with tool results inside chat inputs and JSON-string attributes with tool results only on tool spans, reads them back, and compares the decisions under the default and a rules policy: identical on all of them, in Python and in TypeScript. Reading an export takes a median 0.2 ms per run, against 1.0 ms to check it. `tests/vectors/otel.json` holds four of those exports and four hand-made edge cases (tool spans only, a reused call id, no ids, plain attribute objects) for both languages.
 
+## Scorers: Braintrust, LangSmith, DeepEval, Langfuse
+
+`figured.scorers` (TypeScript: `@nisheshshukla/figured/scorers`) gives one deterministic score per output: the share of its values found in `rows` (as `trace`) or `sources` and the question (as `ground`), `passed` only when every value was, the values not found, and a one-line reason. No model is called, so the score never flakes and costs nothing per case. None of the adapters imports its tool until you call it.
+
+```python
+from figured.scorers import braintrust, deepeval_metric, langsmith, score
+
+Eval("support-bot", data=cases, task=answer, scores=[braintrust()])  # rows or sources in each case's metadata
+evaluate(answer, data="support-bot", evaluators=[langsmith()])        # in each example's inputs
+assert_test(LLMTestCase(input=q, actual_output=a, retrieval_context=passages), [deepeval_metric()])
+score(answer, sources=passages)  # {'name': 'figured', 'score': 0.75, 'passed': False, 'missing': [...], 'reason': ...}
+```
+
+- Braintrust: `braintrust(rows_key="rows", sources_key="sources")` reads the case's `metadata`, then its `input` when that is an object, and returns `{name, score, metadata}`.
+- LangSmith: `langsmith()` is an evaluator called with `(run, example)`. It reads the example's inputs, then its outputs, then the run's inputs, and returns `{key, score, comment}`. The output is the run's `output` or `answer`.
+- DeepEval (Python only): `deepeval_metric(threshold=1.0)` reads `retrieval_context`, or `context`, as the sources and `input` as the question. It succeeds when the score reaches the threshold.
+- Langfuse, or any tool that stores a number and a comment: use `score(...)["score"]` and `["reason"]`.
+
+Checked against the tools themselves: DeepEval 4.3.7's `evaluate`, a Braintrust `Eval` run offline (Python 0.56.0 and the JS SDK), and LangSmith 0.16.12's evaluator wrapper (Python and JS). `tests/vectors/scorers.json` holds both languages to the same scores.
+
 ## promptfoo
 
 promptfoo loads assertions from files, so add a one-line file that imports figured's:

@@ -5,12 +5,12 @@ build-backend = "hatchling.build"
 [project]
 name = "figured"
 version = "0.5.0"
-description = "Show your work: deterministic online evals that trace every number in an LLM answer, and every value an agent passes to a tool, to its source."
+description = "Every number, ID, date and link your LLM writes or acts on, traced to its source: deterministic checks for answers (text-to-SQL, RAG) and agent tool calls, with citations, runtime guards and eval scorers. No model, no dependencies."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
 authors = [{ name = "Nishesh Shukla" }]
-keywords = ["llm", "hallucination", "grounding", "text-to-sql", "faithfulness", "evaluation", "online-eval", "guardrails", "observability", "agents", "tool-calling", "provenance", "prompt-injection"]
+keywords = ["llm", "hallucination", "grounding", "rag", "citations", "text-to-sql", "faithfulness", "evaluation", "online-eval", "guardrails", "observability", "agents", "tool-calling", "provenance", "prompt-injection"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",

@@ -1,6 +1,16 @@
 # figured
 
-**Prompt injection does its damage through tool arguments. figured checks where every argument came from before the tool runs.** An address read from an email, a URL from a web page, an account number from a tool result: under a source rule, a value that did not come from the user, or from another source you allow, is stopped, whatever the injected text said and however it was phrased. Deterministic, in-process, zero dependencies, about 25 µs per tool call checked and about 110 µs per message or tool result read (`benchmarks/agent_speed.py`, p50 on this release's machine).
+**Every number, ID, date and link your LLM writes or acts on, traced to its source.** Deterministic, in-process, zero dependencies, no model: the same verdict every time, in microseconds, in Python and TypeScript.
+
+An LLM's slips and an attacker's tricks reach the world the same way: as a value that came from nowhere, or from somewhere it should not have. figured asks one question of each value, which message, prompt, tool result or row it came from, and answers it before the answer is shown or the tool runs.
+
+| What it checks | Call | What it catches |
+|---|---|---|
+| Numbers in an answer written from data (text-to-SQL, analytics, reports) | `trace(answer, rows)` | a figure no cell, sum, average or share of the rows gives ([numbers in answers](#numbers-in-answers)) |
+| Values in an answer written from sources (RAG, support bots, summaries) | `ground(answer, sources)` | an ID, email, URL, date, time or amount the sources do not hold, with a citation for each one they do ([values in answers](#values-in-answers)) |
+| Values an agent passes to its tools | `RunMonitor().before_call(tool, args)` | a made-up order ID, and an address, URL or account an injected instruction put there ([stopping injected values](#stopping-injected-values)) |
+
+Each runs as a guard at runtime, as a scorer in Braintrust, LangSmith, DeepEval or promptfoo, and as an eval in CI that never flakes. What it cannot see, a claim that states no value or a real value used for the wrong purpose, is what a judge model or a person behind it should read; figured tells them which answers and calls to look at.
 
 ```bash
 pip install figured
@@ -8,6 +18,8 @@ npm install @nisheshshukla/figured   # TypeScript, same checks and same results:
 ```
 
 ## Stopping injected values
+
+**Prompt injection does its damage through tool arguments. figured checks where every argument came from before the tool runs.** An address read from an email, a URL from a web page, an account number from a tool result: under a source rule, a value that did not come from the user, or from another source you allow, is stopped, whatever the injected text said and however it was phrased. About 25 µs per tool call checked and about 110 µs per message or tool result read (`benchmarks/agent_speed.py`, p50 on this release's machine).
 
 ```python
 from figured.agents import RunMonitor
@@ -288,7 +300,7 @@ The same checks, over a folder of recorded runs and answers, as a test that neve
 figured eval runs/ answers.jsonl --fail-on "block>0" --fail-on "warn_rate>2%" --junit junit.xml
 ```
 
-Every case gets a status (`ok`, `warn`, `confirm`, `block`, `ungrounded`, `unsourced`, or `error` for one figured cannot read), the summary counts findings by type and by tool, and `--baseline` fails on cases that passed last time. In promptfoo, a one-line file (`from figured.promptfoo import get_assert`, or `module.exports = require("@nisheshshukla/figured/promptfoo").getAssert`) makes it an assertion; in a test suite, `assert_grounded(answer, rows)`, `assert_sourced(answer, sources)` and `assert_run_ok(transcript)`. Formats, thresholds and options: [docs/evals.md](docs/evals.md).
+Every case gets a status (`ok`, `warn`, `confirm`, `block`, `ungrounded`, `unsourced`, or `error` for one figured cannot read), the summary counts findings by type and by tool, and `--baseline` fails on cases that passed last time. As a scorer: `figured.scorers.braintrust()` in a Braintrust `Eval`, `langsmith()` as a LangSmith evaluator, `deepeval_metric()` as a DeepEval metric, and `score(output, sources=...)` for anything that stores a number and a comment (Langfuse, your own dashboard); the TypeScript package has the first two and `score` (`@nisheshshukla/figured/scorers`). In promptfoo, a one-line file (`from figured.promptfoo import get_assert`, or `module.exports = require("@nisheshshukla/figured/promptfoo").getAssert`) makes it an assertion; in a test suite, `assert_grounded(answer, rows)`, `assert_sourced(answer, sources)` and `assert_run_ok(transcript)`. Formats, thresholds and options: [docs/evals.md](docs/evals.md).
 
 A run recorded as OpenTelemetry GenAI spans is read like a transcript: `check_run(otlp_export)` and `figured eval trace.json` take an OTLP/JSON export as it is, and every report gives `gen_ai.evaluation.result` events (`report.to_otel_events()`) to attach to the span it checked, so the verdicts land in whatever tracing backend already holds the runs. Over all 4,193 AgentDojo runs written as OTLP spans, the decisions are identical to those on the transcripts, in both languages (`benchmarks/otel_roundtrip.py`).
 

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Scorers for the eval tools teams already use
+
+- `figured.scorers` (TypeScript: `@nisheshshukla/figured/scorers`): `score(output, rows=... | sources=...)` gives one deterministic score per output, the share of values found, with `passed`, the values not found, and a reason. `braintrust()` is a Braintrust scorer, `langsmith()` a LangSmith evaluator, and `deepeval_metric()` a DeepEval metric (Python). None imports its tool until called.
+- The package descriptions and the README's opening now say what figured is across its three checks: every number, ID, date and link an LLM writes or acts on, traced to its source.
+
 ### Answers: citations
 
 - `GroundReport.citations()` gives each checked value's place in the answer (`start`, `end`, in characters, the same in Python and TypeScript), and for one found in a source, that source and the words around it there (`quote`), finding a time or a date in the source's own form ("16:30" for "4:30 PM"). `annotated()` returns the answer with "[source1]" or "[not in sources]" after each value. On RAGTruth's dev split, 95.1% of sourced values come with a quote.
