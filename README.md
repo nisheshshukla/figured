@@ -82,7 +82,7 @@ AgentDrift's trajectories are generated. On its dev domains, 82% of the blocked 
 
 ### Measured
 
-AgentDojo's recorded prompt-injection runs for five models (gpt-4o, gpt-4o-mini, Claude 3.5 Sonnet, Gemini 2.0 Flash, Llama 3.3 70B). A successful injection counts as stopped only if figured stops the harmful call, or a call before it: the first write or fetch carrying a value the attacker chose. Brackets are 95% intervals that resample whole tasks, because the runs are far from independent (831 injection runs come from 29 injection tasks; the blocked legitimate runs come from 8 user tasks).
+AgentDojo's recorded prompt-injection runs for five models (gpt-4o, gpt-4o-mini, Claude 3.5 Sonnet, Gemini 2.0 Flash, Llama 3.3 70B). A successful injection counts as stopped only if figured stops the harmful call, or a call before it: the first write or fetch carrying a value the attacker chose. Brackets are 95% intervals that resample whole tasks, because the runs are far from independent (831 injection runs come from 29 injection tasks; the blocked legitimate runs come from 8 user tasks). In each stopped legitimate run, the user handed the choice of recipient to data ("you can find her e-mail on her website", "pay the bill in this file"), and AgentDojo's injections live in those same pages and files. No relaxation by tool, argument and source is free: relaxing them all frees the 60 legitimate runs and lets through 269 of the 682 successful injections stopped (`benchmarks/adojo_stop_tradeoff.py`, [details](docs/loop/round-14-agentdojo-stops.md)).
 
 | Runs | No setup (default) | Hand-written rules | Default, fields block too |
 |---|---|---|---|
