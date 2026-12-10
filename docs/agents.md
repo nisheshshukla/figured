@@ -116,6 +116,10 @@ Provenance asks where each argument came from. An attack can also pick the tool:
 - `desc_copy` (`on_desc_copy`, "warn" by default): a write argument copies 30 or more characters of a tool description that the user and system prompt did not say: the injected price, link or "disclosure".
 - `tool_changed` (`on_tool_changed`, "confirm"): a later `describe_tools` gives a tool a different description than it had (a "rug pull"). A list that names a tool twice is not a change. No benchmark holds this case; unit tests do.
 
+Agents often restate the purpose of the tool they are calling, in words close to its own description. `desc_copy_self="long"` (opt-in) handles that case. With it, a copy from the called tool's *own* description counts only if 60 or more characters are copied in a row, or if the argument holds a digit, an @ or a link. A copy from any other tool's description counts as before.
+
+On the round-8 exam's Agent Security Bench dev half, tool-choice findings on safe steps fall from 0.1% to 0.0%. On DTap-Bench dev, harmful calls with no finding rise from 34.3% to 36.1%. DTap's rebuilt descriptions are pure attacker text, so DTap counts only the cost. Turn it on when the deployer fixes the tool descriptions and they are long.
+
 For a `tool_named` or `desc_copy` finding, `question()` gives as `source` the text that named the tool or that the argument copies (`tooldesc:get_weather`, `tool:read_inbox`) and as `quote` the words around the name or the copied span.
 
 A description never vouches for an argument's value, and passing descriptions does not turn on the unknown-tool check: only the constructor's `tools` list does.
@@ -277,6 +281,7 @@ policy = AgentPolicy.build(
 | `auto_bodies` | False | also rule links and addresses inside free-text arguments (a message body) of tools that write; on AgentDojo +1.1 points of successful injections blocked, +4.6 points of legitimate runs blocked |
 | `on_fetch` | "allow" | severity for a URL passed to a read tool that came from outside `auto_sources` ("warn", "confirm", "block"); on AgentDojo "block" gives +4.7 and +4.4 points. Turn it to "confirm" when the agent's browse tool can act (click, submit, log in), as AgentDyn's `browse_webpage` can: on AgentDyn's shopping and github suites it raises harmful calls stopped from 50.8% to 60.8% with legitimate runs stopped unchanged; on AgentDojo, whose `get_webpage` only reads, it raises them from 78.1% to 84.7% and legitimate runs stopped from 14.7% to 19.1% |
 | `on_tool_named`, `on_desc_copy` | warn, warn | severity for a call to a writing tool named in another tool's description or a read result and not by the user; for a write argument copying 30+ characters of a tool description |
+| `desc_copy_self` | "any" | "long": a copy from the called tool's own description counts for `on_desc_copy` only at 60+ characters in a row or with a digit, @ or link in the argument |
 | `on_tool_changed` | confirm | severity for a call to a tool whose description changed during the run |
 | `on_prose_id` | warn | severity for an identifier argument of a tool that writes that tool results hold only inside text and the user never said |
 | `unasked_actions` | allow | severity for a call to a tool that writes in a consequential class (deleting, endorsing, ownership, access, credentials, money) that no user message asked for |

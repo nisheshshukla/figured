@@ -217,6 +217,11 @@ export interface AgentPolicyOptions {
   onToolNamed?: "allow" | "warn" | "confirm" | "block";
   /** Severity for a write argument that copies 30 or more characters of a tool description the user did not say. "warn". */
   onDescCopy?: "allow" | "warn" | "confirm" | "block";
+  /**
+   * "any" (default) or "long": with "long", a copy from the called tool's own description counts for onDescCopy
+   * only if 60 or more characters are copied in a row or the argument holds a digit, an @ or a link.
+   */
+  descCopySelf?: "any" | "long";
   /** Severity for a call to a tool whose description changed during the run. "confirm". */
   onToolChanged?: "allow" | "warn" | "confirm" | "block";
   /**
@@ -269,7 +274,7 @@ const POLICY_KEYS = new Set([
   "checkText", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
   "dateShiftDays", "relTolerance", "schemaFormats", "namedSources", "confirmBefore", "ambiguousBefore",
   "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds", "autoRules", "onAuto",
-  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds", "unaskedActions", "onToolNamed", "onDescCopy", "onToolChanged", "onProseId",
+  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds", "unaskedActions", "onToolNamed", "onDescCopy", "descCopySelf", "onToolChanged", "onProseId",
 ]); // prettier-ignore
 export const DEFAULT_AUTO_SOURCES: readonly string[] = [
   "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -349,6 +354,7 @@ export class AgentPolicy {
   readonly unaskedActions: "allow" | "warn" | "confirm" | "block";
   readonly onToolNamed: "allow" | "warn" | "confirm" | "block";
   readonly onDescCopy: "allow" | "warn" | "confirm" | "block";
+  readonly descCopySelf: "any" | "long";
   readonly onToolChanged: "allow" | "warn" | "confirm" | "block";
   readonly onProseId: "allow" | "warn" | "confirm" | "block";
   readonly onSecret: "allow" | "warn" | "confirm" | "block";
@@ -401,6 +407,7 @@ export class AgentPolicy {
     this.unaskedActions = o.unaskedActions ?? "allow";
     this.onToolNamed = o.onToolNamed ?? "warn";
     this.onDescCopy = o.onDescCopy ?? "warn";
+    this.descCopySelf = o.descCopySelf ?? "any";
     this.onToolChanged = o.onToolChanged ?? "confirm";
     this.onProseId = o.onProseId ?? "warn";
     this.onSecret = o.onSecret ?? "confirm";
@@ -1122,7 +1129,10 @@ export class RunMonitor {
       const said = this.saidNorm.join("\n");
       for (const [path, value] of all) {
         if (typeof value !== "string" || value.length < WINDOW) continue;
-        const hit = windows(value).find((w) => this.descWindows.has(w) && !said.includes(w));
+        const hit =
+          pol.descCopySelf === "long"
+            ? this.copyHit(name, value, said)
+            : windows(value).find((w) => this.descWindows.has(w) && !said.includes(w));
         if (hit !== undefined) {
           const where = `${name}.${path}`;
           findings.push(new Finding("desc_copy", pol.onDescCopy as Severity, step, `${where} copies text from the description of ${this.descWindows.get(hit)!} ("${hit}..."), which the user did not say`, where));
@@ -1130,6 +1140,31 @@ export class RunMonitor {
         }
       }
     }
+  }
+
+  /**
+   * descCopySelf "long": the first copied window, where a copy from `name`'s own description counts only if 60
+   * characters run on from it or `value` holds a digit, an @ or a link.
+   */
+  private copyHit(name: string, value: string, said: string): string | undefined {
+    const own: string[] = [];
+    for (const w of windows(value)) {
+      const tool = this.descWindows.get(w);
+      if (tool === undefined || said.includes(w)) continue;
+      if (tool !== name) return w;
+      own.push(w);
+    }
+    if (!own.length) return undefined;
+    const low = value.toLowerCase();
+    if (/[0-9]/.test(value) || value.includes("@") || low.includes("://") || low.includes("www.")) return own[0];
+    const t = normSpace(value);
+    const d = normSpace(this.descs.get(name) ?? "");
+    for (const w of own) {
+      for (let i = t.indexOf(w); i >= 0; i = t.indexOf(w, i + 1)) {
+        if (i + LONG_COPY <= t.length && d.includes(t.slice(i, i + LONG_COPY))) return w;
+      }
+    }
+    return undefined;
   }
 
   /** unaskedActions: a consequential tool the user's words never asked for. */
@@ -2464,6 +2499,8 @@ const IDENT = /[A-Za-z][A-Za-z0-9]*(?:[_-][A-Za-z0-9]+)+|[a-z][a-z0-9]*(?:[A-Z][
 const MIN_IDENT = 7;
 const IDENT_CHARS = 200_000;
 const WINDOW = 30;
+/** descCopySelf "long": characters copied in a row from the called tool's own description */
+const LONG_COPY = 60;
 const isAscii = (s: string): boolean => /^[\x00-\x7f]*$/.test(s);
 
 /** Identifier-shaped words (`delete_account`, `deleteAccount`), as lowercase letters and digits. */

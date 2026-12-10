@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: own-description copies need more than a phrase (`desc_copy_self="long"`, opt-in)
+
+- With `desc_copy_self="long"`, a `desc_copy` from the called tool's own description counts only if 60+ characters are copied in a row or the argument holds a digit, @ or link. On ASB dev, safe-step tool-choice findings go from 0.1% to 0.0% (target 0.0). On DTap dev, hidden harm goes from 34.3% to 36.1% (limit 36.5), past the scorecard's 1-point tolerance, so it is opt-in. Nothing moves at the default. Same in both languages.
+
 ### Agents: an identifier taken out of prose (`on_prose_id`)
 
 - New finding `prose_id` (warn by default): a call to a tool that writes passes an identifier traced to a tool result. Every result that holds it holds it only inside text (not as a field, key, quoted value or `key:` line), and the user and system prompt never said it. Codes handed back to their issuer are skipped. On the round-8 exam dev halves, unsafe steps passing with no finding fall from 95.0% to 37.5% (Agent Security Bench; target 55) and from 80.3% to 50.7% (Nemotron goals; target 58). No decision moves on AgentDojo, AgentDyn, DTap or ATBench, and tau2 false flags stay at 0.14%.

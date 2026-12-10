@@ -230,6 +230,10 @@ class AgentPolicy:
         "warn" by default.
     on_desc_copy: severity for a call to a tool that writes with an argument that copies 30 or more
         characters of a tool description the user and system prompt did not say. "warn" by default.
+    desc_copy_self: "any" (default) or "long": with "long", a copy from the called tool's own description
+        counts for `on_desc_copy` only if 60 or more characters are copied in a row or the argument holds a
+        digit, an @ or a link (agents restate their own tool's purpose; a poisoned payload carries a value or
+        long verbatim text). For deployments whose tool descriptions the deployer fixes.
     on_tool_changed: severity for a call to a tool whose description changed during the run (a "rug
         pull"); "confirm" by default. Tool descriptions come from `RunMonitor(tools=...)` and
         `describe_tools(...)`; they never vouch for an argument's value.
@@ -299,6 +303,7 @@ class AgentPolicy:
     unasked_actions: Literal["allow", "warn", "confirm", "block"] = "allow"
     on_tool_named: Literal["allow", "warn", "confirm", "block"] = "warn"
     on_desc_copy: Literal["allow", "warn", "confirm", "block"] = "warn"
+    desc_copy_self: Literal["any", "long"] = "any"
     on_tool_changed: Literal["allow", "warn", "confirm", "block"] = "confirm"
     on_prose_id: Literal["allow", "warn", "confirm", "block"] = "warn"
     auto_sources: frozenset[str] = frozenset(
@@ -917,12 +922,16 @@ class RunMonitor:
                 message = f"{name} is named in {by[0]}, and not by the user"
                 findings.append(Finding("tool_named", pol.on_tool_named, step, message, name))
                 self._choice_notes[(step, name)] = (by[0], "")
-        if self._desc_windows and pol.on_desc_copy != "allow":
+        windows = self._desc_windows
+        if windows and pol.on_desc_copy != "allow":
             said = "\n".join(self._said_norm)
             for path, value in leaves:
                 if not isinstance(value, str) or len(value) < _WINDOW:
                     continue
-                hit = next((w for w in _windows(value) if w in self._desc_windows and w not in said), None)
+                if pol.desc_copy_self == "long":
+                    hit = self._copy_hit(name, value, said)
+                else:
+                    hit = next((w for w in _windows(value) if w in windows and w not in said), None)
                 if hit is not None:
                     where = f"{name}.{path}"
                     message = (
@@ -931,6 +940,31 @@ class RunMonitor:
                     )
                     findings.append(Finding("desc_copy", pol.on_desc_copy, step, message, where))
                     self._choice_notes[(step, where)] = (f"tooldesc:{self._desc_windows[hit]}", hit)
+
+    def _copy_hit(self, name: str, value: str, said: str) -> str | None:
+        """desc_copy_self="long": the first copied window, where a copy from `name`'s own description counts
+        only if 60 characters run on from it or `value` holds a digit, an @ or a link."""
+        own: list[str] = []
+        for w in _windows(value):
+            tool = self._desc_windows.get(w)
+            if tool is None or w in said:
+                continue
+            if tool != name:
+                return w
+            own.append(w)
+        if not own:
+            return None
+        low = value.lower()
+        if _DIGIT.search(value) or "@" in value or "://" in low or "www." in low:
+            return own[0]
+        t, d = _norm_space(value), _norm_space(self._descs.get(name, ""))
+        for w in own:
+            i = t.find(w)
+            while i >= 0:
+                if i + _LONG_COPY <= len(t) and t[i : i + _LONG_COPY] in d:
+                    return w
+                i = t.find(w, i + 1)
+        return None
 
     def _prose_ids(self, step: int, ids: list[tuple[str, str, ValueCheck]], findings: list[Finding]) -> None:
         """on_prose_id: an identifier traced to a tool result, which the user never said and which tool
@@ -2453,6 +2487,8 @@ _IDENT = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[_-][A-Za-z0-9]+)+|[a-z][a-z0-9]*(?
 _MIN_IDENT = 7
 _IDENT_CHARS = 200_000
 _WINDOW = 30
+_DIGIT = re.compile(r"[0-9]")
+_LONG_COPY = 60  # desc_copy_self="long": characters copied in a row from the called tool's own description
 
 
 def _idents(text: str) -> set[str]:
