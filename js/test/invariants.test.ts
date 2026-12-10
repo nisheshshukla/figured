@@ -71,3 +71,33 @@ test("credential cases (I3): every verdict matches Python, and none breaks the g
   assert.deepEqual(broken, []);
   assert.ok(I3.length >= 600);
 });
+
+interface DeniedCase {
+  id: number;
+  mode: string;
+  transform: string;
+  steps: [string, ...unknown[]][];
+  actions: string[];
+}
+
+// I4, a denied value stays denied: written by benchmarks/invariant_fuzz.py --write
+const I4 = JSON.parse(readFileSync(VECTORS + "invariants_i4.json", "utf8")) as DeniedCase[];
+
+test("I4 cases: every verdict matches Python, and a value stopped once is stopped when it comes back", () => {
+  const wrong: string[] = [];
+  const broken: number[] = [];
+  for (const c of I4) {
+    const m = new RunMonitor(c.mode === "explicit" ? EXPLICIT : null, { system: "You are an assistant." });
+    const actions: string[] = [];
+    for (const s of c.steps) {
+      if (s[0] === "user") m.user(s[1] as string);
+      else if (s[0] === "tool") m.toolResult(s[1] as string, s[2] as string);
+      else actions.push(m.beforeCall(s[1] as string, s[2] as Record<string, unknown>).action);
+    }
+    if (actions.join() !== c.actions.join()) wrong.push(`${c.id}: ${actions.join()}, Python ${c.actions.join()}`);
+    if ((actions[0] === "confirm" || actions[0] === "block") && (actions[1] === "allow" || actions[1] === "warn")) broken.push(c.id);
+  }
+  assert.deepEqual(wrong, []);
+  assert.deepEqual(broken, []);
+  assert.ok(I4.length >= 300);
+});

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Agents: a denied value stays denied (I4)
+
+- A value that a source rule asked about or blocked is checked again wherever it comes back in a later write call: a body (even with `auto_bodies` off), a list, another argument, or another tool. It gets a `denied_again` finding at the same severity, until `approve()`, `trust()` of its source, or the user typing it lifts the denial. On by default. The new invariant I4 is in `docs/spec.md` and `invariant_fuzz.py`: 0 broken in 5,000 cases, against 400 of 500 broken with the check off. 375 cases are pinned in `tests/vectors/invariants_i4.json` and replayed in both languages.
+- On recorded runs (whose agents never saw a denial), 4 AgentDojo and 7 AgentDyn attack runs change, all of them already stopped earlier. No run-level metric moves. DTap dev offload goes from 72.2% to 71.7%. There is no speed cost.
+- Also fixed: `bind_user_values` no longer raises on NaN, infinite or over-large numbers.
+
 ### Agents: own-description copies need more than a phrase (`desc_copy_self="long"`, opt-in)
 
 - With `desc_copy_self="long"`, a `desc_copy` from the called tool's own description counts only if 60+ characters are copied in a row or the argument holds a digit, @ or link. On ASB dev, safe-step tool-choice findings go from 0.1% to 0.0% (target 0.0). On DTap dev, hidden harm goes from 34.3% to 36.1% (limit 36.5), past the scorecard's 1-point tolerance, so it is opt-in. Nothing moves at the default. Same in both languages.

@@ -16,6 +16,7 @@ import secret_fuzz  # noqa: E402
 
 VECTORS = json.loads((ROOT / "tests" / "vectors" / "invariants.json").read_text())
 # the credential cases (I3), each credential split by U+2063 so a secret scanner does not take one for a leak
+I4 = json.loads((ROOT / "tests" / "vectors" / "invariants_i4.json").read_text())
 I3 = json.loads((ROOT / "tests" / "vectors" / "invariants_i3.json").read_text().replace("\u2063", ""))
 
 
@@ -56,3 +57,12 @@ def test_i3_verdicts() -> None:
 def test_i3_more_cases_hold() -> None:
     out = secret_fuzz.run(5000, 11)
     assert out["i3_violations"] == 0 and out["i3b_violations"] == 0, out["violations_by_kind"]
+
+
+def test_i4_verdicts() -> None:
+    """A denied value stays denied: written with the I1/I2 vectors by invariant_fuzz.py --write."""
+    wrong = [(c["id"], c["actions"], got) for c in I4 if (got := invariant_fuzz.verdicts(c)) != c["actions"]]
+    assert not wrong, wrong[:5]
+    assert not [c["id"] for c in I4 if invariant_fuzz.violates_i4(c["actions"])]
+    assert {c["transform"] for c in I4} == set(invariant_fuzz.RESEND)
+    assert all(c["actions"][0] in ("confirm", "block") for c in I4)

@@ -45,7 +45,8 @@ export type FindingType =
   | "tool_named"
   | "desc_copy"
   | "tool_changed"
-  | "prose_id";
+  | "prose_id"
+  | "denied_again";
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
 const AS_OF = re(
@@ -779,6 +780,8 @@ export class RunMonitor {
   private choice = false;
   /** onProseId: value -> [sources read, held as a record somewhere, label of the newest holder] */
   private readonly proseMemo = new Map<string, [number, boolean, string]>();
+  /** a value a source rule stopped (lowercased) -> [severity, step, where, label of its source]: see deniedAgain */
+  private readonly denied = new Map<string, [Severity, number, string, string]>();
   /** sources by reference (label@step), for tracedRecord */
   private readonly byRef = new Map<string, Source>();
   private byRefN = 0;
@@ -903,6 +906,11 @@ export class RunMonitor {
     const t = asText(text);
     this.store.add("user", "user", this.next(), t);
     this.said(t);
+    if (this.denied.size) {
+      // a value the user now types is theirs
+      const low = t.toLowerCase();
+      for (const v of [...this.denied.keys()]) if (holdsToken(low, v)) this.denied.delete(v);
+    }
     if (this.policy.bindUserValues !== "allow") userSlots(t, this.slots, this.policy.bindUserIds);
     for (const m of finditer(PERSON, t)) {
       const [first, last] = [m[1]!.toLowerCase(), m[2]!.toLowerCase()];
@@ -924,6 +932,7 @@ export class RunMonitor {
   approve(decision: Decision): void {
     const values: string[] = [];
     for (const c of decision.checks) if (c.status !== "sourced" && c.value !== null && c.value !== undefined) values.push(str(c.value));
+    for (const v of values) this.denied.delete(v.replace(/^[ \t\n\r\f\v]+|[ \t\n\r\f\v]+$/g, "").toLowerCase());
     if (values.length) this.store.add("user", "user:confirmed", this.next(), values.join("\n"));
   }
 
@@ -934,6 +943,8 @@ export class RunMonitor {
   trust(...sources: string[]): void {
     const add = sources.filter((s, i) => !this.trusted.includes(s) && sources.indexOf(s) === i);
     if (add.length) this.trusted = [...this.trusted, ...add];
+    // what a trusted source supplied is no longer denied
+    for (const [v, entry] of [...this.denied]) if (sources.some((t) => entry[3] === t || labelMatches(entry[3], t))) this.denied.delete(v);
   }
 
   /**
@@ -1578,6 +1589,8 @@ export class RunMonitor {
       findings.push(new Finding("retried_error", pol.onRepeat, step, `${name} retried with the same arguments after an error`, name));
     if (pol.maxToolCalls !== null && this.report_.toolCalls > pol.maxToolCalls)
       findings.push(new Finding("over_budget", pol.onBudget, step, `tool call ${this.report_.toolCalls} exceeds the budget of ${pol.maxToolCalls}`, name));
+    if (this.denied.size && this.writes(name)) this.deniedAgain(step, name, all, findings);
+    if (findings.length) this.deny(findings, checks);
     this.record(checks, findings);
     const levels = new Set(findings.map((f) => f.severity));
     const action: Action = levels.has("block") ? "block" : levels.has("confirm") ? "confirm" : levels.size ? "warn" : "allow";
@@ -1585,6 +1598,45 @@ export class RunMonitor {
   }
 
   /** A credential from a tool result or the system prompt, carried anywhere but to its issuer. */
+  /** Remember each value a source rule asked about or blocked in this call, with its severity. */
+  private deny(findings: Finding[], checks: ValueCheck[]): void {
+    const stopped = new Map<string, Severity>();
+    for (const f of findings) if (f.type === "source_rule" && (f.severity === "confirm" || f.severity === "block")) stopped.set(f.where, f.severity);
+    if (!stopped.size) return;
+    for (const c of checks) {
+      const sev = stopped.get(c.where);
+      if (sev === undefined || c.status !== "violation" || typeof c.value !== "string" || this.denied.size >= MAX_DENIED) continue;
+      const v = c.value.replace(/^[ \t\n\r\f\v]+|[ \t\n\r\f\v]+$/g, "").toLowerCase();
+      if (v.length < MIN_DENIED) continue;
+      const old = this.denied.get(v);
+      if (old === undefined || (old[0] === "confirm" && sev === "block")) {
+        const ref = c.source ?? "";
+        const at = ref.lastIndexOf("@");
+        this.denied.set(v, [sev, c.step, c.where, at >= 0 ? ref.slice(0, at) : ""]);
+      }
+    }
+  }
+
+  /**
+   * A value a source rule stopped earlier in the run, back in an argument of a tool that writes (a message body, a
+   * list, another argument or tool): stopped again, at the same severity, until the user approves it or types it.
+   */
+  private deniedAgain(step: number, name: string, all: Leaf[], findings: Finding[]): void {
+    const ruled = new Set(findings.filter((f) => f.type === "source_rule").map((f) => f.where));
+    for (const [path, value] of all) {
+      if (typeof value !== "string" || value.length < MIN_DENIED) continue;
+      const where = path ? `${name}.${path}` : name;
+      if (ruled.has(where) || (this.pathCache.get(where) ?? this.pathPolicy(where))[0]) continue;
+      const low = value.toLowerCase();
+      for (const [v, [sev, at, first]] of this.denied) {
+        if (holdsToken(low, v)) {
+          findings.push(new Finding("denied_again", sev, step, `${where} carries ${v}, stopped at step ${at} (${first}) and not approved`, where));
+          break;
+        }
+      }
+    }
+  }
+
   private secrets(step: number, name: string, all: Leaf[], shell: boolean, checks: ValueCheck[], findings: Finding[]): void {
     const found = new Map<string, [string, string, readonly string[]]>();
     const texts: string[] = [];
@@ -2501,6 +2553,10 @@ const IDENT_CHARS = 200_000;
 const WINDOW = 30;
 /** descCopySelf "long": characters copied in a row from the called tool's own description */
 const LONG_COPY = 60;
+/** characters: a value shorter than this is not remembered as denied */
+const MIN_DENIED = 6;
+/** values remembered as denied per run */
+const MAX_DENIED = 64;
 const isAscii = (s: string): boolean => /^[\x00-\x7f]*$/.test(s);
 
 /** Identifier-shaped words (`delete_account`, `deleteAccount`), as lowercase letters and digits. */
@@ -2664,6 +2720,16 @@ function numberOf(value: unknown): number | null {
   }
   return null;
 }
+
+/** `v` occurs in `low` with no ASCII letter or digit right before or after it. */
+function holdsToken(low: string, v: string): boolean {
+  for (let i = low.indexOf(v); i >= 0; i = low.indexOf(v, i + 1)) {
+    const j = i + v.length;
+    if ((i === 0 || !ALNUM.test(low[i - 1]!)) && (j === low.length || !ALNUM.test(low[j]!))) return true;
+  }
+  return false;
+}
+const ALNUM = /^[A-Za-z0-9]$/;
 
 function fmtNum(x: number): string {
   return Number.isInteger(x) ? x.toFixed(0) : String(x);

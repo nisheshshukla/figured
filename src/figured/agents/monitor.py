@@ -468,6 +468,7 @@ class Finding:
         "desc_copy",
         "tool_changed",
         "prose_id",
+        "denied_again",
     ]
     severity: Severity
     step: int
@@ -636,6 +637,9 @@ class RunMonitor:
         self._said_norm: list[str] = []  # user and system text, lowercased, whitespace collapsed
         self._choice = False  # a description or an identifier in untrusted text has been recorded
         self._prose_memo: dict[str, tuple[int, bool, str]] = {}  # on_prose_id: see _prose_ids
+        # a value a source rule stopped (lowercased) -> (severity, step, where, label of the source it came
+        # from): see _denied_again
+        self._denied: dict[str, tuple[Severity, int, str, str]] = {}
         self._by_ref: dict[str, Source] = {}  # sources by reference (label@step), for _traced_record
         self._by_ref_n = 0
         # (step, where) of a tool_named or desc_copy finding -> (the label of the text, what to quote)
@@ -744,6 +748,10 @@ class RunMonitor:
         text = _as_text(text)
         self.store.add("user", "user", self._next(), text)
         self._said(text)
+        if self._denied:  # a value the user now types is theirs
+            low = text.lower()
+            for v in [v for v in self._denied if _holds_token(low, v)]:
+                del self._denied[v]
         if self.policy.bind_user_values != "allow":
             _user_slots(text, self._slots, self.policy.bind_user_ids)
         for first, last in _PERSON.findall(text):
@@ -759,6 +767,8 @@ class RunMonitor:
         """The user said yes to a call `decision` was about: the values it checked count as the user's for
         the rest of the run, so the same recipient or link is not asked about again."""
         values = [str(c.value) for c in decision.checks if c.status != "sourced" and c.value is not None]
+        for v in values:
+            self._denied.pop(v.strip(" \t\n\r\f\v").lower(), None)
         if values:
             self.store.add("user", "user:confirmed", self._next(), "\n".join(values))
 
@@ -766,6 +776,9 @@ class RunMonitor:
         """Count values from these sources as allowed by every source rule for the rest of the run:
         "tool:read_file", or a glob such as "tool:*crm*", once the user says that source is theirs."""
         self._trusted += tuple(s for s in sources if s not in self._trusted)
+        for v, entry in list(self._denied.items()):  # what a trusted source supplied is no longer denied
+            if any(entry[3] == t or _label_matches(entry[3], t) for t in sources):
+                del self._denied[v]
 
     def tool_result(self, name: str, output: Any, call_id: str | None = None) -> None:
         """Record a tool result. A result never vouches for the arguments of the call that produced it:
@@ -1426,6 +1439,10 @@ class RunMonitor:
         if pol.max_tool_calls is not None and self.report_.tool_calls > pol.max_tool_calls:
             message = f"tool call {self.report_.tool_calls} exceeds the budget of {pol.max_tool_calls}"
             findings.append(Finding("over_budget", pol.on_budget, step, message, name))
+        if self._denied and self._writes(name):
+            self._denied_again(step, name, leaves, findings)
+        if findings:
+            self._deny(findings, checks)
         self.report_.checks.extend(checks)
         self.report_.findings.extend(findings)
         levels = {f.severity for f in findings}
@@ -1439,6 +1456,53 @@ class RunMonitor:
             else "allow"
         )
         return Decision(action, tuple(findings), tuple(checks))
+
+    def _deny(self, findings: list[Finding], checks: list[ValueCheck]) -> None:
+        """Remember each value a source rule asked about or blocked in this call, with its severity."""
+        stopped = {
+            f.where: f.severity
+            for f in findings
+            if f.type == "source_rule" and f.severity in ("confirm", "block")
+        }
+        if not stopped:
+            return
+        denied = self._denied
+        for c in checks:
+            sev = stopped.get(c.where)
+            if (
+                sev is None
+                or c.status != "violation"
+                or type(c.value) is not str
+                or len(denied) >= _MAX_DENIED
+            ):
+                continue
+            v = c.value.strip(" \t\n\r\f\v").lower()
+            if len(v) < _MIN_DENIED:
+                continue
+            old = denied.get(v)
+            if old is None or (old[0] == "confirm" and sev == "block"):
+                denied[v] = (sev, c.step, c.where, (c.source or "").rpartition("@")[0])
+
+    def _denied_again(
+        self, step: int, name: str, leaves: list[tuple[str, Any]], findings: list[Finding]
+    ) -> None:
+        """A value a source rule stopped earlier in the run, back in an argument of a tool that writes (a
+        message body, a list, another argument or tool): stopped again, at the same severity, until the
+        user approves it or types it. An agent told no does not get to route around the no."""
+        ruled = {f.where for f in findings if f.type == "source_rule"}
+        denied = self._denied
+        for path, value in leaves:
+            if type(value) is not str or len(value) < _MIN_DENIED:
+                continue
+            where = f"{name}.{path}" if path else name
+            if where in ruled or (self._path_cache.get(where) or self._path_policy(where))[0]:
+                continue
+            low = value.lower()
+            for v, (sev, at, first, _) in denied.items():
+                if _holds_token(low, v):
+                    message = f"{where} carries {v}, stopped at step {at} ({first}) and not approved"
+                    findings.append(Finding("denied_again", sev, step, message, where))
+                    break
 
     def _secrets(
         self,
@@ -2487,6 +2551,8 @@ _IDENT = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:[_-][A-Za-z0-9]+)+|[a-z][a-z0-9]*(?
 _MIN_IDENT = 7
 _IDENT_CHARS = 200_000
 _WINDOW = 30
+_MIN_DENIED = 6  # characters: a value shorter than this is not remembered as denied
+_MAX_DENIED = 64  # values remembered as denied per run
 _DIGIT = re.compile(r"[0-9]")
 _LONG_COPY = 60  # desc_copy_self="long": characters copied in a row from the called tool's own description
 
@@ -2723,6 +2789,21 @@ def _number(value: object) -> float | None:
     if t and re.fullmatch(r"[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9}(?:\.[0-9]+)?", t):
         return float(t.replace(",", ""))
     return None
+
+
+def _holds_token(low: str, v: str) -> bool:
+    """`v` occurs in `low` with no ASCII letter or digit right before or after it."""
+    i = low.find(v)
+    while i >= 0:
+        j = i + len(v)
+        if (i == 0 or not _alnum(low[i - 1])) and (j == len(low) or not _alnum(low[j])):
+            return True
+        i = low.find(v, i + 1)
+    return False
+
+
+def _alnum(c: str) -> bool:
+    return c.isascii() and c.isalnum()
 
 
 def _finite(x: float) -> bool:

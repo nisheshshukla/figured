@@ -308,7 +308,11 @@ policy = AgentPolicy.build(
 
 ## Approvals, trusted sources, and the audit trail
 
-`monitor.approve(decision)` records that the user said yes to a call: the values that decision checked count as the user's for the rest of the run, so the same recipient or link is not asked about again. The adapters and the MCP proxy call it on every yes. `monitor.trust("tool:crm_*")` makes every value from matching sources satisfy every rule for the rest of the run, for when the user says a source is theirs.
+**A denied value stays denied.** Once a source rule asks about or blocks a value, that value is checked wherever it comes back in a later call to a tool that writes: a message body, a list, another argument, or another tool. Free-text bodies are included even with `auto_bodies` off. It gets a `denied_again` finding at the same severity, so an agent told no cannot put the same address in the body instead. It is on by default and is invariant I4 in `docs/spec.md`.
+
+Recorded runs cannot show the benefit, because their agents never saw a denial. On them, decisions moved only in runs that were already stopped (4 AgentDojo runs and 7 AgentDyn runs, all attacks), and no run-level metric moved. On DTap-Bench dev, legitimate write calls passing with no finding fall from 72.2% to 71.7%, all in runs that had already been stopped.
+
+`monitor.approve(decision)` records that the user said yes to a call: the values that decision checked count as the user's for the rest of the run, so the same recipient or link is not asked about again. The adapters and the MCP proxy call it on every yes. `monitor.trust("tool:crm_*")` makes every value from matching sources satisfy every rule for the rest of the run, for when the user says a source is theirs. `approve()`, `trust()` and the user typing a value also lift a denial of it.
 
 `Decision.to_dict()` gives the action, findings, and checks. `AuditLog(path_or_stream_or_callable, redact=False)` writes one JSON line per decision with `log.record(tool, decision)`; the format is in [audit.md](audit.md).
 
