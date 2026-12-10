@@ -20,7 +20,7 @@ import {
   isAlnumChar, isAlphaChar, isDigitChar, str, repr, general, signed, loads, isPlainObject, isInt, isDigitLikeChar, isDigitsLike, hasDigitLike,
   isNumber, num, PyFloat, PyDate, pushTo, asciiDigits, int, unmark, fold, isSpaceChar, fullmatch, strip, splitlines, fsum,
 } from "../py.ts"; // prettier-ignore
-import { DateSet, datePeriods, numberWords, parseDates, type DateKey } from "./values.ts";
+import { DateSet, datePeriods, numberWords, parseDates, sourceTimes, type DateKey } from "./values.ts";
 
 const NUM_WORDS: Readonly<Record<string, number>> = {
   a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6,
@@ -113,6 +113,7 @@ export class Source {
   records: Map<string, Set<string>> | null = null;
   private collapsedText: string | null = null;
   private fieldSet: ReadonlySet<string> | null = null;
+  times: ReadonlySet<number> | null = null;
 
   constructor(kind: string, label: string, step: number, raw: string, numbers: number[] | null, tainted: boolean, echoes: ReadonlySet<string>, named: string) {
     this.kind = kind;
@@ -137,6 +138,19 @@ export class Source {
     if (this.fieldSet === null) this.fieldSet = fieldsOf(this.low);
     return this.fieldSet;
   }
+}
+
+const RUNS = /[A-Za-z]+|[0-9]+|[^A-Za-z0-9]+/g;
+
+function shapeRx(token: string): RegExp {
+  const parts: string[] = [];
+  for (const run of token.matchAll(RUNS)) {
+    const g = run[0];
+    if (/^[A-Za-z]/.test(g)) parts.push(`[a-z]{${g.length}}`);
+    else if (/^[0-9]/.test(g)) parts.push(`[0-9]{${g.length}}`);
+    else parts.push(g.toLowerCase().replace(/[.*+?^${}()|[\]\\\/-]/g, "\\$&"));
+  }
+  return new RegExp(`(?<![a-z0-9])${parts.join("")}(?![a-z0-9])`);
 }
 
 export class Hit {
@@ -485,6 +499,31 @@ export class SourceStore {
       const src = this.sources[hits[k]!]!;
       if (src.tainted || src.echoes.has(digits)) continue;
       if (src.low.includes(double) || src.low.includes(single)) return new Hit(src, "exact", "the same digits, as a quoted string");
+    }
+    return null;
+  }
+
+  /**
+   * The newest untainted source stating a time of day the answer's time can mean. A source's times are
+   * read the first time one is asked for, so a run that states none pays nothing.
+   */
+  /**
+   * Whether an untainted source holds a token of the same shape as `token`: the same runs of letters and
+   * digits, of the same lengths, with the same separators ("14C" for "12A"). An answer's "COVID-19" is a
+   * name when no source lists anything like it, and a seat or a code when one does.
+   */
+  hasShape(token: string): boolean {
+    const rx = shapeRx(token);
+    return this.sources.some((src) => !src.tainted && rx.test(src.low.slice(0, this.maxIndexChars)));
+  }
+
+  findTime(minutes: readonly number[]): Hit | null {
+    for (let k = this.sources.length - 1; k >= 0; k--) {
+      const src = this.sources[k]!;
+      if (src.tainted) continue;
+      if (src.times === null) src.times = sourceTimes(src.low.slice(0, this.maxIndexChars));
+      const times = src.times;
+      if (minutes.some((m) => times.has(m))) return new Hit(src, "exact", "the same time of day");
     }
     return null;
   }

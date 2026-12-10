@@ -50,3 +50,18 @@ def test_answer_does_not_vouch_for_itself() -> None:
     # a value the answer states twice is still unsourced twice; a made-up operand makes no total
     r = ground("Pay $300 + $113 = $413. Again: $413.", [{"note": "no amounts here"}])
     assert r.unsourced == ["$300", "$113", "$413", "$413"]
+
+
+def test_times_are_checked_in_answers_not_by_default_in_agent_messages() -> None:
+    from figured.agents import AgentPolicy, RunMonitor
+
+    hours = {"hours": {"Tuesday": "16:30-21:0"}}
+    assert ground("Open 4:30 PM to 9 PM.", [hours]).ok
+    assert ground("Open 4:30 AM to 9 PM.", [hours]).unsourced == ["4:30 AM"]
+    assert ground("Open 4:30 AM.", [hours], policy=AgentPolicy()).ok  # a policy of your own: no "time"
+    m = RunMonitor()
+    m.tool_result("hours", hours)
+    assert m.assistant("Open 4:30 AM.") == []  # advice and conversions in an agent's messages
+    timed = RunMonitor(AgentPolicy(kinds=AgentPolicy().kinds | {"time"}))
+    timed.tool_result("hours", hours)
+    assert [c.status for c in timed.assistant("Open 4:30 AM.")] == ["unsourced"]

@@ -365,9 +365,13 @@
    }
   ],
   "report": {
-   "ok": true,
-   "checked": 5,
-   "unsourced": [],
+   "ok": false,
+   "checked": 8,
+   "unsourced": [
+    "14:00",
+    "16:30",
+    "18:00"
+   ],
    "values": [
     {
      "value": "HAT190",
@@ -380,6 +384,21 @@
      "kind": "identifier",
      "status": "sourced",
      "source": "source1"
+    },
+    {
+     "value": "14:00",
+     "kind": "time",
+     "status": "unsourced"
+    },
+    {
+     "value": "16:30",
+     "kind": "time",
+     "status": "unsourced"
+    },
+    {
+     "value": "18:00",
+     "kind": "time",
+     "status": "unsourced"
     },
     {
      "value": "$126",
@@ -715,6 +734,169 @@
    "values": [
     {
      "value": "#W0000000",
+     "kind": "identifier",
+     "status": "unsourced"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "hours-from-a-record",
+  "answer": "Open 4:30 PM to 9 p.m. on Tuesdays, from noon on Sundays, closing at 11 PM.",
+  "sources": [
+   {
+    "hours": {
+     "Tuesday": "16:30-21:0",
+     "Sunday": "12:0-23:0"
+    }
+   }
+  ],
+  "report": {
+   "ok": true,
+   "checked": 4,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "4:30 PM",
+     "kind": "time",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "9 p.m.",
+     "kind": "time",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "noon",
+     "kind": "time",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "11 PM",
+     "kind": "time",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "hours-off",
+  "answer": "It opens at 4:30 AM and closes at 10pm. The 9:30 show sells out.",
+  "sources": [
+   {
+    "hours": {
+     "Tuesday": "16:30-21:0"
+    }
+   },
+   "Doors at 9:30."
+  ],
+  "report": {
+   "ok": false,
+   "checked": 3,
+   "unsourced": [
+    "4:30 AM",
+    "10pm"
+   ],
+   "values": [
+    {
+     "value": "4:30 AM",
+     "kind": "time",
+     "status": "unsourced"
+    },
+    {
+     "value": "10pm",
+     "kind": "time",
+     "status": "unsourced"
+    },
+    {
+     "value": "9:30",
+     "kind": "time",
+     "status": "sourced",
+     "source": "source2"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "times-in-prose",
+  "answer": "A medic was called at 9:24 a.m. and the forecast for midnight is 21 degrees.",
+  "sources": [
+   "At 9:24:10 a.m. a medic was called.",
+   "passage 2:12am:The low is 21 degrees."
+  ],
+  "report": {
+   "ok": true,
+   "checked": 2,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "9:24 a.m.",
+     "kind": "time",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "midnight",
+     "kind": "time",
+     "status": "sourced",
+     "source": "source2"
+    }
+   ],
+   "findings": []
+  }
+ },
+ {
+  "id": "ages-and-names",
+  "answer": "The 25-year-old and a 31-year-old praised its COVID-19 rules&#160;in room AB-12, not AB-14, with code DISCOUNT20.",
+  "sources": [
+   "John Smith, 25, of Leeds, wrote about the pandemic.",
+   {
+    "rooms": [
+     "AB-14",
+     "AB-15"
+    ]
+   }
+  ],
+  "report": {
+   "ok": false,
+   "checked": 5,
+   "unsourced": [
+    "31-year-old",
+    "AB-12",
+    "DISCOUNT20"
+   ],
+   "values": [
+    {
+     "value": "25-year-old",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "31-year-old",
+     "kind": "number",
+     "status": "unsourced"
+    },
+    {
+     "value": "AB-12",
+     "kind": "identifier",
+     "status": "unsourced"
+    },
+    {
+     "value": "AB-14",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "value": "DISCOUNT20",
      "kind": "identifier",
      "status": "unsourced"
     }

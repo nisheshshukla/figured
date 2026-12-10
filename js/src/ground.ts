@@ -15,7 +15,7 @@
  * not checked. Same results as figured.ground in Python.
  */
 
-import { AgentPolicy, RunMonitor, type AgentPolicyOptions, type Finding, type FindingDict, type ValueCheck } from "./agents/monitor.ts";
+import { AgentPolicy, RunMonitor, type AgentPolicyOptions, type Finding, type FindingDict, type Kinds, type ValueCheck } from "./agents/monitor.ts";
 import { evaluation, type OtelEvent } from "./agents/otel.ts";
 import { ljust, str } from "./py.ts";
 
@@ -129,9 +129,15 @@ export interface GroundOptions {
  * `sources` is one source or an array of them: strings (retrieved passages), objects or rows (tool and
  * database results). A Map names its sources by key, and `labels` names them all at once; unnamed
  * sources are "source1", "source2", ...
+ * With no `policy`, times of day are checked too ("4:30 PM" against a record's "16:30"); a policy of your
+ * own checks them when its `kinds` include "time".
  */
+// an answer written from sources states times as claims; an agent's own messages mostly give advice,
+// time-zone conversions and durations, so RunMonitor leaves "time" out of its default kinds
+const ANSWERS = new AgentPolicy({ kinds: [...(new AgentPolicy().kinds as ReadonlySet<Kinds>), "time"] });
+
 export function ground(answer: unknown, sources?: unknown, opts: GroundOptions = {}): GroundReport {
-  const m = new RunMonitor(opts.policy ?? null, { system: opts.system ?? null });
+  const m = new RunMonitor(opts.policy ?? ANSWERS, { system: opts.system ?? null });
   const q = opts.question;
   if (q !== undefined && q !== null) for (const turn of typeof q === "string" ? [q] : q) m.user(turn);
   let pairs = labelled(sources);

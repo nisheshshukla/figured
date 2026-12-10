@@ -38,6 +38,7 @@ from .values import (
     classify,
     dates_in_order,
     extract_text_values,
+    extract_times,
     is_example,
     is_whole_date,
     looks_like_identifier,
@@ -1824,15 +1825,35 @@ class RunMonitor:
                 and not self._skip(v.kind, v.value)
                 and not is_example(text, v.start)
             ):
+                age = _AGE.fullmatch(v.literal) if v.kind == "identifier" else None
+                if age is None and v.kind == "identifier" and _short_name(v.literal, self.store):
+                    continue
                 if budget == 0:
                     break
                 budget -= 1
-                checks.append(self._trace(step, "text", v.kind, v.literal, findings))
+                if age is not None:
+                    checks.append(self._age(step, v.literal, int(age.group(1)), findings))
+                else:
+                    checks.append(self._trace(step, "text", v.kind, v.literal, findings))
+        if "time" in self.policy.kinds:
+            for lit, minutes, at, end in extract_times(text, 4 * MAX_TEXT_VALUES):
+                if _overlaps(values, starts, at, end) or is_example(text, at):
+                    continue
+                if budget == 0:
+                    break
+                budget -= 1
+                hit = self.store.find_time(minutes)
+                if hit is not None:
+                    checks.append(_check(step, "text", lit, "time", "sourced", hit))
+                else:
+                    checks.append(ValueCheck(step, "text", lit, "time", "unsourced"))
+                    message = f"text={lit} is not in context (as a time of day)"
+                    findings.append(Finding("unsourced", self.policy.on_unsourced, step, message, "text"))
         if "number" in self.policy.kinds:
             figs = [
                 f
                 for f in extract_numbers(text, 4 * MAX_TEXT_VALUES)
-                if not _overlaps(values, starts, f.start, f.end)
+                if not _overlaps(values, starts, f.start, f.end) and not _char_ref(text, f.start, f.end)
             ]
             rel = self.policy.rel_tolerance
             eqs, wrong = _equations(text, figs, rel)
@@ -2131,6 +2152,17 @@ class RunMonitor:
                     f"singles it out from {len(others)} other value{plural} of the same shape ({listed})"
                 )
                 findings.append(Finding("ambiguous_selection", pol.on_selection, step, message, c.where))
+
+    def _age(self, step: int, literal: str, n: int, findings: list[Finding]) -> ValueCheck:
+        """"25-year-old": an age, found when a source states the number ("Smith, 25,"), not as a token."""
+        hit = self.store.find("number", float(n), strict=True)
+        if hit is not None:
+            return _check(step, "text", literal, "number", "sourced", hit)
+        if self.store.has_count(float(n)):
+            return ValueCheck(step, "text", literal, "number", "sourced", "user", "a count the user stated")
+        message = f"text={literal} is not in context (as an age)"
+        findings.append(Finding("unsourced", self.policy.on_unsourced, step, message, "text"))
+        return ValueCheck(step, "text", literal, "number", "unsourced")
 
     def _small_is_sourced(self, v: float) -> bool:
         return self.store.has_count(v) or self.store.find("number", v, strict=True) is not None
@@ -2471,6 +2503,29 @@ def _unit(text: str, fig: Figure) -> float:
     if fig.is_currency and not fig.has_scale and fig.unit > 1 and not hedged(text, fig):
         return 1.0
     return fig.unit
+
+
+# "25-year-old", "12-year-olds": an age, not an identifier
+_AGE = re.compile(r"([0-9]{1,3})-years?-olds?", re.IGNORECASE)
+
+
+def _short_name(token: str, store: SourceStore) -> bool:
+    """An identifier in prose with at most two digits, hyphenated or not all capitals ("COVID-19",
+    "Whole30", "OAuth2"), that no source lists anything shaped like: a name the model knows, not a code it
+    could have mistyped. A snake_case name ("sprint1_summary"), a code in capitals ("DISCOUNT20") and
+    anything with more than twelve letters and digits ("nEsGWXEDV1JfC") are still checked."""
+    return (
+        sum(c in "0123456789" for c in token) <= 2
+        and sum(c.isascii() and c.isalnum() for c in token) <= 12
+        and "_" not in token
+        and ("-" in token or any("a" <= c <= "z" for c in token))
+        and not store.has_shape(token)
+    )
+
+
+def _char_ref(text: str, start: int, end: int) -> bool:
+    """The digits of an HTML character reference ("&#160;"), not a number the answer states."""
+    return text[max(0, start - 2) : start] == "&#" and text[end : end + 1] == ";"
 
 
 def _clock(text: str, fig: Figure) -> bool:

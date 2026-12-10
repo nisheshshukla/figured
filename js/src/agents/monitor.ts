@@ -23,7 +23,7 @@ import { evaluation, type OtelEvent } from "./otel.ts";
 import { authArgument, credentials, dnsHost, HINT as SECRET_HINT, hosts, issuedBy, localTool, MIN_LENGTH } from "./secrets.ts";
 import { COMMAND_KEYS, codeEgress, egress, host as shellHost, isShellTool, loopback } from "./shell.ts";
 import { Hit, MAX_INDEX_CHARS, SourceStore, fieldValue, type Format, type Source } from "./store.ts";
-import { addressable, classify, extractTextValues, isExample, isWholeDate, looksLikeIdentifier, numericString, parseDates, type Kind } from "./values.ts";
+import { addressable, classify, extractTextValues, extractTimes, isExample, isWholeDate, looksLikeIdentifier, numericString, parseDates, type Kind } from "./values.ts";
 
 export type Severity = "warn" | "confirm" | "block";
 const RANK: Record<Severity, number> = { warn: 0, confirm: 1, block: 2 };
@@ -103,7 +103,7 @@ const CAMEL = /(?<=[a-z0-9])(?=[A-Z])/g;
 const RESOURCE_SCHEME = re(String.raw`^[a-z]+://(?:www\.)?|^www\.`);
 const SEP_SPACE_DASH = re(String.raw`[\s\-]`);
 
-export type Kinds = "identifier" | "email" | "url" | "date" | "number" | "phrase";
+export type Kinds = "identifier" | "email" | "url" | "date" | "number" | "phrase" | "time";
 
 export interface AgentPolicyOptions {
   /** Value kinds that need a source. */
@@ -1923,13 +1923,29 @@ export class RunMonitor {
     let budget = MAX_TEXT_VALUES;
     for (const v of values) {
       if (this.policy.kinds.has(v.kind) && !this.skip(v.kind, v.value) && !isExample(t, v.start)) {
+        const age = v.kind === "identifier" ? AGE.exec(v.literal) : null;
+        if (age === null && v.kind === "identifier" && shortName(v.literal, this.store)) continue;
         if (budget === 0) break;
         budget--;
-        checks.push(this.trace(step, "text", v.kind, v.literal, findings));
+        if (age !== null) checks.push(this.age(step, v.literal, parseInt(age[1]!, 10), findings));
+        else checks.push(this.trace(step, "text", v.kind, v.literal, findings));
+      }
+    }
+    if (this.policy.kinds.has("time")) {
+      for (const [lit, minutes, at, end] of extractTimes(t, 4 * MAX_TEXT_VALUES)) {
+        if (overlaps(values, starts, at, end) || isExample(t, at)) continue;
+        if (budget === 0) break;
+        budget--;
+        const hit = this.store.findTime(minutes);
+        if (hit !== null) checks.push(check(step, "text", lit, "time", "sourced", hit));
+        else {
+          checks.push(new ValueCheck(step, "text", lit, "time", "unsourced"));
+          findings.push(new Finding("unsourced", this.policy.onUnsourced, step, `text=${lit} is not in context (as a time of day)`, "text"));
+        }
       }
     }
     if (this.policy.kinds.has("number")) {
-      const figs = extractNumbers(t, 4 * MAX_TEXT_VALUES).filter((f) => !overlaps(values, starts, f.start, f.end));
+      const figs = extractNumbers(t, 4 * MAX_TEXT_VALUES).filter((f) => !overlaps(values, starts, f.start, f.end) && !charRef(t, f.start, f.end));
       const rel = this.policy.relTolerance;
       const [eqs, wrong] = equations(t, figs, rel);
       const operands = new Set<number>();
@@ -2201,6 +2217,15 @@ export class RunMonitor {
         findings.push(new Finding("ambiguous_selection", pol.onSelection, step, message, c.where));
       }
     }
+  }
+
+  /** "25-year-old": an age, found when a source states the number ("Smith, 25,"), not as a token. */
+  private age(step: number, literal: string, n: number, findings: Finding[]): ValueCheck {
+    const hit = this.store.find("number", n, null, { strict: true });
+    if (hit !== null) return check(step, "text", literal, "number", "sourced", hit);
+    if (this.store.hasCount(n)) return new ValueCheck(step, "text", literal, "number", "sourced", "user", "a count the user stated");
+    findings.push(new Finding("unsourced", this.policy.onUnsourced, step, `text=${literal} is not in context (as an age)`, "text"));
+    return new ValueCheck(step, "text", literal, "number", "unsourced");
   }
 
   private smallIsSourced(v: number): boolean {
@@ -2513,6 +2538,30 @@ function exactUnit(text: string, fig: Figure): number {
 }
 
 /** Part of a time of day: the 14 or the 00 of "departs 14:00". */
+/** "25-year-old", "12-year-olds": an age, not an identifier */
+const AGE = /^([0-9]{1,3})-years?-olds?$/i;
+
+/**
+ * An identifier in prose with at most two digits, hyphenated or not all capitals ("COVID-19", "Whole30",
+ * "OAuth2"), that no source lists anything shaped like: a name the model knows, not a code it could have
+ * mistyped. A snake_case name ("sprint1_summary"), a code in capitals ("DISCOUNT20") and anything with
+ * more than twelve letters and digits ("nEsGWXEDV1JfC") are still checked.
+ */
+function shortName(token: string, store: SourceStore): boolean {
+  let digits = 0;
+  let alnum = 0;
+  for (const c of token) {
+    if (c >= "0" && c <= "9") digits++;
+    if ((c >= "0" && c <= "9") || (c >= "a" && c <= "z") || (c >= "A" && c <= "Z")) alnum++;
+  }
+  return digits <= 2 && alnum <= 12 && !token.includes("_") && (token.includes("-") || /[a-z]/.test(token)) && !store.hasShape(token);
+}
+
+/** The digits of an HTML character reference ("&#160;"), not a number the answer states. */
+function charRef(text: string, start: number, end: number): boolean {
+  return text.slice(Math.max(0, start - 2), start) === "&#" && text.slice(end, end + 1) === ";";
+}
+
 function clock(text: string, fig: Figure): boolean {
   const before = text.slice(Math.max(0, fig.start - 2), fig.start);
   const after = text.slice(fig.end, fig.end + 3);

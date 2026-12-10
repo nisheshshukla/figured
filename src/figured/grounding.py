@@ -108,13 +108,16 @@ def ground(
     and database results), or `(label, source)` pairs, which name a source in the report; `labels`
     names them all at once, one label per source. Unlabelled sources are "source1", "source2", ...
 
+    With no `policy`, times of day are checked too ("4:30 PM" against a record's "16:30"); a policy of
+    your own checks them when its `kinds` include "time".
+
     `question` is what the user said (a string or the user's turns); `system` a system prompt, whose
     values count but whose examples ("IDs look like #W0000000") do not. `history` is the assistant's
     earlier turns in the same conversation: a total it worked out there from sourced values may be
     quoted again ("the $2,010 difference"); what it made up there is still not a source. `policy` is
     an AgentPolicy: `kinds`, `rel_tolerance`, `constants` and `as_of` apply.
     """
-    m = RunMonitor(policy, system=system)
+    m = RunMonitor(policy if policy is not None else _ANSWERS, system=system)
     if question is not None:
         for q in [question] if isinstance(question, str) else question:
             m.user(q)
@@ -132,6 +135,11 @@ def ground(
     checks = m.assistant(answer if isinstance(answer, str) else str(answer))
     findings = [f for f in m.report().findings[before:] if f.type == "unchecked"]
     return GroundReport(answer, checks, findings)
+
+
+# an answer written from sources states times as claims; an agent's own messages mostly give advice,
+# time-zone conversions and durations, so RunMonitor leaves "time" out of its default kinds
+_ANSWERS = AgentPolicy(kinds=AgentPolicy().kinds | {"time"})
 
 
 def _labelled(sources: Any) -> list[tuple[str, Any]]:

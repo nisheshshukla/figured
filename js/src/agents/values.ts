@@ -6,7 +6,7 @@ import {
   divmod, isNumber, truthy, bisectRight,
 } from "../py.ts"; // prettier-ignore
 
-export type Kind = "identifier" | "email" | "url" | "date" | "number" | "phrase";
+export type Kind = "identifier" | "email" | "url" | "date" | "number" | "phrase" | "time";
 
 /** (year or null, month, day): a calendar date as mentioned, the year missing when the text omits it. */
 export type DateKey = readonly [number | null, number, number];
@@ -123,6 +123,64 @@ const NUMBER_WORDS = re(
 );
 const NUMBER_SPLIT = re(String.raw`[\s-]+`);
 const NUMBER_HINTS = ["teen", "hundred", "thousand", "illion", ...TEN_NAMES];
+
+// a time of day as an answer states one: "4:30 PM", "9am", "10.30 a.m.", "16:30", "noon", "midnight"
+const TIME = /(?<![0-9A-Za-z:.])(?:([0-9]{1,2})(?:[:.]([0-9]{2})(?::[0-9]{2})?)?[ ]?([AaPp])\.?[ ]?[Mm](?![A-Za-z])\.?|([0-9]{1,2}):([0-9]{2})(?::[0-9]{2})?(?![0-9:])|([Nn][Oo][Oo][Nn]|[Mm][Ii][Dd][Nn][Ii][Gg][Hh][Tt])(?![A-Za-z]|-[A-Za-z]))/g;
+// the same in a source, lowercased, in two passes that may overlap ("passage 3:6pm"), where a record may
+// write a minute with one digit ("16:30-21:0")
+const SOURCE_AMPM = /(?<![0-9a-z.])([0-9]{1,2})(?:[:.]([0-9]{2})(?::[0-9]{2})?)?[ ]?([ap])\.?[ ]?m(?![a-z])|(?<![a-z])(noon|midnight)(?![a-z])/g;
+const SOURCE_CLOCK = /(?<![0-9.])([0-9]{1,2}):([0-9]{1,2})(?::[0-9]{2})?(?![0-9])/g;
+// an hour glued to what precedes it ("passage 2:12am"), which the first pass reads as 2:12
+const SOURCE_HOUR = /(?<![0-9])([0-9]{1,2})[ ]?([ap])\.?[ ]?m(?![a-z])/g;
+
+/**
+ * The minutes past midnight a time can mean. A clock time with no AM or PM before 12:00 ("9:30", a
+ * record's "7:0-3:0") may be either: people and records write both ways.
+ */
+function clockMinutes(h: string, mm: string | undefined, ap: string | undefined, word: string | undefined, source: boolean): number[] {
+  if (word !== undefined) return word === "noon" ? [720] : [0];
+  const hh = parseInt(h, 10);
+  const mi = parseInt(mm ?? "0", 10);
+  if (mi > 59) return [];
+  if (ap !== undefined) {
+    if (source && hh === 0) return [mi]; // a forecast's "0am"
+    if (hh < 1 || hh > 12) return [];
+    return [((hh % 12) + (ap === "p" ? 12 : 0)) * 60 + mi];
+  }
+  if (hh === 24 && mi === 0) return [0];
+  if (hh > 23) return [];
+  if (hh === 0 || hh >= 12 || (h[0] === "0" && h.length === 2)) return [hh * 60 + mi];
+  return [hh * 60 + mi, (hh + 12) * 60 + mi];
+}
+
+/** Times of day in an answer, in reading order: [literal, the minutes it can mean, start, end]. */
+export function extractTimes(text: string, limit: number | null = null): [string, number[], number, number][] {
+  if (!/[:mMnN]/.test(text)) return [];
+  const out: [string, number[], number, number][] = [];
+  for (const m of text.matchAll(TIME)) {
+    if (limit !== null && out.length >= limit) break;
+    const [, h, mm, ap, h2, m2, word] = m;
+    let minutes: number[];
+    if (word !== undefined) minutes = clockMinutes("0", undefined, undefined, word.toLowerCase(), false);
+    else if (ap !== undefined) minutes = clockMinutes(h!, mm, ap.toLowerCase(), undefined, false);
+    else minutes = clockMinutes(h2!, m2, undefined, undefined, false);
+    if (minutes.length) {
+      let lit = m[0];
+      if (lit.length > 2 && lit[lit.length - 1] === "." && lit[lit.length - 3] !== ".") lit = lit.slice(0, -1); // "5 pm." ends a sentence; "5 p.m." keeps its own dot
+      out.push([lit, minutes, m.index!, m.index! + lit.length]);
+    }
+  }
+  return out;
+}
+
+/** Every time of day a lowercased source states, as minutes past midnight. */
+export function sourceTimes(low: string): Set<number> {
+  const out = new Set<number>();
+  for (const m of low.matchAll(SOURCE_AMPM)) for (const t of clockMinutes(m[1] ?? "0", m[2], m[3], m[4], true)) out.add(t);
+  for (const m of low.matchAll(SOURCE_CLOCK)) for (const t of clockMinutes(m[1]!, m[2], undefined, undefined, true)) out.add(t);
+  for (const m of low.matchAll(SOURCE_HOUR)) for (const t of clockMinutes(m[1]!, undefined, m[2], undefined, true)) out.add(t);
+  return out;
+}
 
 export interface TextValue {
   readonly kind: Kind;

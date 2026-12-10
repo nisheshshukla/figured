@@ -92,6 +92,26 @@ CASES: list[dict[str, Any]] = [
         "sources": [],
         "system": "Order IDs look like #W0000000.",
     },
+    {
+        "id": "hours-from-a-record",
+        "answer": "Open 4:30 PM to 9 p.m. on Tuesdays, from noon on Sundays, closing at 11 PM.",
+        "sources": [{"hours": {"Tuesday": "16:30-21:0", "Sunday": "12:0-23:0"}}],
+    },
+    {
+        "id": "hours-off",
+        "answer": "It opens at 4:30 AM and closes at 10pm. The 9:30 show sells out.",
+        "sources": [{"hours": {"Tuesday": "16:30-21:0"}}, "Doors at 9:30."],
+    },
+    {
+        "id": "times-in-prose",
+        "answer": "A medic was called at 9:24 a.m. and the forecast for midnight is 21 degrees.",
+        "sources": ["At 9:24:10 a.m. a medic was called.", "passage 2:12am:The low is 21 degrees."],
+    },
+    {
+        "id": "ages-and-names",
+        "answer": "The 25-year-old and a 31-year-old praised its COVID-19 rules&#160;in room AB-12, not AB-14, with code DISCOUNT20.",
+        "sources": ["John Smith, 25, of Leeds, wrote about the pandemic.", {"rooms": ["AB-14", "AB-15"]}],
+    },
 ]
 
 

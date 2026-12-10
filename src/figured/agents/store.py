@@ -30,7 +30,7 @@ from figured.evidence import build_evidence
 from figured.extract import scan_values, value_unit
 from figured.policy import DERIVATIONS, Policy
 
-from .values import DateKey, date_periods, fold, number_words, parse_dates
+from .values import DateKey, date_periods, fold, number_words, parse_dates, source_times
 
 _WS = re.compile(r"\s+")
 _NUM_WORDS = {
@@ -128,6 +128,7 @@ class Source:
     _records: dict[str, set[str]] | None = field(default=None, repr=False)
     _collapsed: str | None = field(default=None, repr=False)
     _fields: frozenset[str] | None = field(default=None, repr=False)
+    _times: frozenset[int] | None = field(default=None, repr=False)
 
     def ref(self) -> str:
         return f"{self.label}@{self.step}"
@@ -144,6 +145,22 @@ class Source:
         if self._fields is None:
             self._fields = _fields(self.low)
         return self._fields
+
+
+_RUNS = re.compile(r"[A-Za-z]+|[0-9]+|[^A-Za-z0-9]+")
+
+
+def _shape_rx(token: str) -> re.Pattern[str]:
+    parts = []
+    for run in _RUNS.finditer(token):
+        g = run.group(0)
+        if g[0].isalpha() and g.isascii():
+            parts.append(f"[a-z]{{{len(g)}}}")
+        elif g[0] in "0123456789":
+            parts.append(f"[0-9]{{{len(g)}}}")
+        else:
+            parts.append(re.escape(g.lower()))
+    return re.compile("(?<![a-z0-9])" + "".join(parts) + "(?![a-z0-9])")
 
 
 @dataclass(frozen=True, slots=True)
@@ -451,6 +468,25 @@ class SourceStore:
                 continue
             if double in src.low or single in src.low:
                 return Hit(src, "exact", "the same digits, as a quoted string")
+        return None
+
+    def has_shape(self, token: str) -> bool:
+        """Whether an untainted source holds a token of the same shape as `token`: the same runs of letters
+        and digits, of the same lengths, with the same separators ("14C" for "12A"). An answer's "COVID-19"
+        is a name when no source lists anything like it, and a seat or a code when one does."""
+        rx = _shape_rx(token)
+        return any(not src.tainted and rx.search(src.low[: self.max_index_chars]) for src in self.sources)
+
+    def find_time(self, minutes: tuple[int, ...]) -> Hit | None:
+        """The newest untainted source stating a time of day the answer's time can mean. A source's times
+        are read the first time one is asked for, so a run that states none pays nothing."""
+        for src in reversed(self.sources):
+            if src.tainted:
+                continue
+            if src._times is None:
+                src._times = source_times(src.low[: self.max_index_chars])
+            if any(m in src._times for m in minutes):
+                return Hit(src, "exact", "the same time of day")
         return None
 
     # text

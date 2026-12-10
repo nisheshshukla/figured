@@ -13,6 +13,7 @@ Arguments are checked strictly, because they are acted on. Values in the agent's
 | date | the calendar date appears in any format, including ISO timestamps (`2025-08-02T23:59:59Z`), `YY-MM-DD` in tool results, Spanish, French, German, Portuguese, Italian, and Chinese or Japanese dates; "tomorrow", weekdays, and "end of the month" resolve against the system prompt's date; a date without a year takes the year nearest that date; the first or last day of a period the user names, or the day after ("August" → 08-01, 08-31, 09-01; "in 2024"; "last month"), as search tools take them; a shift the user asked for, in the direction they asked ("a day later", "two weeks earlier") | a shift in the other direction; a shift applied to a birth date or any date years from now |
 | amount | the number appears, to the cent and with its sign; or it is a sourced amount times or divided by a count the user stated or a tool reported (`passengers: 3`), a percentage the user stated of an amount (a tip), or two values of the same money field in one list added (two item prices); English number words count ("two hundred fifty"); a bare run of digits after a money word ("send 15000"); with no source rule on the argument, an integer whose digits a source holds as a whole quoted string (`{"zipcode": "69238"}`, then `cityA=69238`) | a multiple by a count nobody stated or by a list's length; two different fields added (a fee plus a tax); a percentage that appears only in a tool result; a sum over a search result with dozens of fares |
 | phrase | a short string with digits (an address line) appears, or every number and word in it does, with each number beside words in its source | a house number borrowed from a price |
+| time (`ground` answers by default; an agent's own messages when `kinds` includes `"time"`; never tool arguments) | the same time of day appears in any common form: `4:30 PM`, `4:30pm`, `16:30`, `9 a.m.`, `10.30am`, `noon`, `midnight`, a record's `21:0`; a clock time with no AM or PM before 12:00 (`9:30`, `7:0-3:0`) may be either, on both sides | another time; `4:30 AM` against a record's `16:30` |
 
 Nothing laundered counts as a source: a total in the agent's own message counts only if every operand was found, the output of a pure tool such as a calculator does not vouch for made-up inputs, an error that echoes a made-up ID back does not vouch for it, and a value the system prompt gives as an example ("IDs look like #W0000000") is not data.
 
@@ -339,7 +340,7 @@ policy = AgentPolicy.build(
 | `search_bounds` | "skip" | on read calls, do not check range bounds and paging (`start_date`, `min_amount`, `limit`), which agents choose themselves; identifiers in read calls are still checked |
 | `on_selection`, `on_requires`, `on_unknown_tool` | confirm, warn, block | severity for those checks |
 | `on_unsourced`, `on_rule`, `on_repeat`, `on_budget` | warn, block, warn, block | severity for each finding type: "warn", "confirm", or "block" |
-| `kinds` | all six | which value kinds need a source |
+| `kinds` | all six (`ground` adds `time`) | which value kinds need a source |
 | `ignore`, `constants` | none | arguments to skip; values that are always allowed |
 | `small_ints` | 10 | integers up to this are counts and are not checked |
 | `free_text` | "extract" | scan long string arguments for values, or "skip" them |

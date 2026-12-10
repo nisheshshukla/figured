@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Literal
 
-Kind = Literal["identifier", "email", "url", "date", "number", "phrase"]
+Kind = Literal["identifier", "email", "url", "date", "number", "phrase", "time"]
 
 # the lookbehind starts a match only where a local part starts, so a long run without "@" is one
 # linear scan instead of one per character
@@ -529,6 +529,81 @@ def extract_text_values(text: str, limit: int | None = None) -> list[TextValue]:
             taken.append((m.start(), m.end()))
     found.sort(key=lambda v: v.start)
     return found
+
+
+# a time of day as an answer states one: "4:30 PM", "9am", "10.30 a.m.", "16:30", "noon", "midnight"
+_TIME = re.compile(
+    r"(?<![0-9A-Za-z:.])(?:([0-9]{1,2})(?:[:.]([0-9]{2})(?::[0-9]{2})?)?[ ]?([AaPp])\.?[ ]?[Mm](?![A-Za-z])\.?"
+    r"|([0-9]{1,2}):([0-9]{2})(?::[0-9]{2})?(?![0-9:])|([Nn][Oo][Oo][Nn]|[Mm][Ii][Dd][Nn][Ii][Gg][Hh][Tt])(?![A-Za-z]|-[A-Za-z]))"
+)
+# the same in a source, lowercased, in two passes that may overlap ("passage 3:6pm"), where a record may
+# write a minute with one digit ("16:30-21:0")
+_SOURCE_AMPM = re.compile(
+    r"(?<![0-9a-z.])([0-9]{1,2})(?:[:.]([0-9]{2})(?::[0-9]{2})?)?[ ]?([ap])\.?[ ]?m(?![a-z])"
+    r"|(?<![a-z])(noon|midnight)(?![a-z])"
+)
+_SOURCE_CLOCK = re.compile(r"(?<![0-9.])([0-9]{1,2}):([0-9]{1,2})(?::[0-9]{2})?(?![0-9])")
+# an hour glued to what precedes it ("passage 2:12am"), which the first pass reads as 2:12
+_SOURCE_HOUR = re.compile(r"(?<![0-9])([0-9]{1,2})[ ]?([ap])\.?[ ]?m(?![a-z])")
+
+
+def _clock_minutes(h: str, mm: str | None, ap: str | None, word: str | None, source: bool) -> tuple[int, ...]:
+    """The minutes past midnight a time can mean. A clock time with no AM or PM before 12:00 ("9:30",
+    a record's "7:0-3:0") may be either: people and records write both ways."""
+    if word is not None:
+        return (720,) if word == "noon" else (0,)
+    hh, mi = int(h), int(mm or "0")
+    if mi > 59:
+        return ()
+    if ap is not None:
+        if source and hh == 0:
+            return (mi,)  # a forecast's "0am"
+        if not 1 <= hh <= 12:
+            return ()
+        return ((hh % 12 + (12 if ap == "p" else 0)) * 60 + mi,)
+    if hh == 24 and mi == 0:
+        return (0,)
+    if hh > 23:
+        return ()
+    if hh == 0 or hh >= 12 or (h[0] == "0" and len(h) == 2):
+        return (hh * 60 + mi,)
+    return (hh * 60 + mi, (hh + 12) * 60 + mi)
+
+
+def extract_times(text: str, limit: int | None = None) -> list[tuple[str, tuple[int, ...], int, int]]:
+    """Times of day in an answer, in reading order: (literal, the minutes it can mean, start, end)."""
+    if not any(c in text for c in ":mMnN"):
+        return []
+    out = []
+    for m in _TIME.finditer(text):
+        if limit is not None and len(out) >= limit:
+            break
+        h, mm, ap, h2, m2, word = m.groups()
+        if word is not None:
+            minutes = _clock_minutes("0", None, None, word.lower(), False)
+        elif ap is not None:
+            minutes = _clock_minutes(h, mm, ap.lower(), None, False)
+        else:
+            minutes = _clock_minutes(h2, m2, None, None, False)
+        if minutes:
+            lit = m.group(0)
+            if len(lit) > 2 and lit[-1] == "." and lit[-3] != ".":
+                lit = lit[:-1]  # "5 pm." ends a sentence; "5 p.m." keeps its own dot
+            out.append((lit, minutes, m.start(), m.start() + len(lit)))
+    return out
+
+
+def source_times(low: str) -> frozenset[int]:
+    """Every time of day a lowercased source states, as minutes past midnight."""
+    out: set[int] = set()
+    for m in _SOURCE_AMPM.finditer(low):
+        h, mm, ap, word = m.groups()
+        out.update(_clock_minutes(h or "0", mm, ap, word, True))
+    for m in _SOURCE_CLOCK.finditer(low):
+        out.update(_clock_minutes(m.group(1), m.group(2), None, None, True))
+    for m in _SOURCE_HOUR.finditer(low):
+        out.update(_clock_minutes(m.group(1), None, m.group(2), None, True))
+    return frozenset(out)
 
 
 def spans_of(values: list[TextValue]) -> list[tuple[int, int]]:

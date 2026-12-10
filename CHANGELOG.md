@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Answers: times of day
+
+- `ground` checks a time of day ("4:30 PM", "9am", "10.30 a.m.", "16:30", "noon", "midnight") against the times its sources state, as the new value kind `time`. A record's "16:30-21:0" sources "4:30 PM" and "9 PM", not "4:30 AM". A clock time with no AM or PM before 12:00 may be either, in the answer and in the source. `RunMonitor` leaves `time` out of its default `kinds`: in an agent's own messages, times are mostly advice, time-zone conversions and durations ("1 hour (01:00)"), and on AgentDojo and Toucan the check warned on a quarter and a ninth of runs. Never applied to tool arguments.
+- In answers and an agent's own messages: an age ("25-year-old") is found when a source states the number ("Smith, 25,"), not only the same token; an identifier with at most two digits ("COVID-19", "Whole30") is checked only when a source lists a token of the same shape ("AB-14" for "AB-12"), since otherwise it is a name the model knows; the digits of an HTML character reference ("&#160;") are not a number.
+- On RAGTruth's dev split (six models' answers, hallucinated spans marked by annotators; `benchmarks/ragtruth_suite.py`): hallucinated spans holding a value `ground` checks 3.65% to 9.31%, spans caught 1.53% to 3.83%, correct answers flagged 2.40% to 1.52%, response-level precision 63.3% to 81.5%. Business overviews: hallucinated ones flagged 2.3% to 8.5%, at 97.5% precision.
+
 ### Agents: an argument the tool does not declare
 
 - `undeclared_arg` (`on_undeclared_arg`, "warn"): a call passing a top-level argument that its tool's JSON schema, from the constructor's `tools`, does not declare. Silent for a schema without `properties` or with `additionalProperties: true`, for an empty key, and for arguments that are not JSON.

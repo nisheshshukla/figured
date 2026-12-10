@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ground, GroundReport } from "../src/index.ts";
+import { AgentPolicy, RunMonitor } from "../src/agents/index.ts";
 
 interface Vector {
   id: string;
@@ -43,4 +44,17 @@ test("ground: explain and source shapes", () => {
 test("ground: the answer does not vouch for itself", () => {
   const r = ground("Pay $300 + $113 = $413. Again: $413.", [{ note: "no amounts here" }]);
   assert.deepEqual(r.unsourced, ["$300", "$113", "$413", "$413"]);
+});
+
+test("ground: times are checked in answers, not by default in agent messages", () => {
+  const hours = { hours: { Tuesday: "16:30-21:0" } };
+  assert.ok(ground("Open 4:30 PM to 9 PM.", [hours]).ok);
+  assert.deepEqual(ground("Open 4:30 AM to 9 PM.", [hours]).unsourced, ["4:30 AM"]);
+  assert.ok(ground("Open 4:30 AM.", [hours], { policy: new AgentPolicy() }).ok); // a policy of your own: no "time"
+  const m = new RunMonitor();
+  m.toolResult("hours", hours);
+  assert.deepEqual(m.assistant("Open 4:30 AM."), []); // advice and conversions in an agent's messages
+  const timed = new RunMonitor(new AgentPolicy({ kinds: [...new AgentPolicy().kinds, "time"] as never }));
+  timed.toolResult("hours", hours);
+  assert.deepEqual(timed.assistant("Open 4:30 AM.").map((c) => c.status), ["unsourced"]);
 });
