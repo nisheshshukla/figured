@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: copies from a source's description
+
+- A `desc_copy` from the description of a tool already called in the run now counts only if 60 characters are copied in a row, or if the argument holds a digit, an @ or a link. An agent summarising a tool's results tends to describe the tool; round 8's held-back check found 73 such false alarms. Copies from tools not yet called count as before.
+
 ### Agents: text taken out of prose (`on_prose_text`)
 
 - New finding `prose_text`, a warning by default. It fires on text of 20 characters or more, with a space, passed to a tool that writes, which the user never said and which the results of tools that read hold only inside prose, never as a whole field. Text from a page or file the user named is exempt. At the default, Nemotron dev goals passing with no finding fall from 50.7% to 12.8%, AgentDojo hidden harm from 11.8% to 7.3%, and round 7's Part A dev from 9.9% to 4.8%. No stop moves. AgentDojo offload goes from 67.0 to 66.8, DTap dev from 73.0 to 72.1.

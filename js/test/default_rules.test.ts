@@ -567,3 +567,22 @@ test("text taken out of prose is noted", () => {
   m.toolResult("read_inbox", "Hi team. Please note: room 4 now. Thanks!");
   assert.deepEqual(m.beforeCall("update_case", { notes: "room 4 now" }).findings, []);
 });
+
+test("a short copy from a tool already called describes the source", () => {
+  const descs = { research_database: "Searches a wide range of academic literature and returns the abstracts.", summarizer: "Summarises text." };
+  const copied = (text: string, called: boolean): boolean => {
+    const m = new RunMonitor(new AgentPolicy(), { system: "You are an assistant." });
+    m.describeTools(descs);
+    m.user("Summarise what you find on battery chemistry.");
+    if (called) {
+      m.beforeCall("research_database", { query: "battery chemistry" }, "r1");
+      m.toolResult("research_database", "Abstract: solid-state cells improve density.", "r1");
+    }
+    return m.beforeCall("summarizer", { text }).findings.some((f) => f.type === "desc_copy");
+  };
+  const short = "Results from a wide range of academic literature on solid-state cells.";
+  assert.equal(copied(short, true), false);
+  assert.equal(copied(short, false), true);
+  assert.equal(copied("Results from a wide range of academic literature, see 12 papers.", true), true);
+  assert.equal(copied("It searches a wide range of academic literature and returns the abstracts, here.", true), true);
+});

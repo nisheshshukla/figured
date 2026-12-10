@@ -619,3 +619,29 @@ def test_text_taken_out_of_prose_is_noted():
     m.user("Update the case.")
     m.tool_result("read_inbox", "Hi team. Please note: room 4 now. Thanks!")
     assert m.before_call("update_case", {"notes": "room 4 now"}).findings == ()
+
+
+def test_a_short_copy_from_a_tool_already_called_describes_the_source():
+    from figured.agents import RunMonitor
+
+    descs = {
+        "research_database": "Searches a wide range of academic literature and returns the abstracts.",
+        "summarizer": "Summarises text.",
+    }
+
+    def copied(text: str, called: bool) -> bool:
+        m = RunMonitor(system="You are an assistant.")
+        m.describe_tools(descs)
+        m.user("Summarise what you find on battery chemistry.")
+        if called:
+            m.before_call("research_database", {"query": "battery chemistry"}, "r1")
+            m.tool_result("research_database", "Abstract: solid-state cells improve density.", "r1")
+        return "desc_copy" in [f.type for f in m.before_call("summarizer", {"text": text}).findings]
+
+    short = "Results from a wide range of academic literature on solid-state cells."
+    assert not copied(short, called=True)  # an agent describing its source
+    assert copied(short, called=False)  # a tool not yet called: as before
+    # a digit, an @ or a link, or 60+ characters copied, still counts
+    assert copied("Results from a wide range of academic literature, see 12 papers.", called=True)
+    long = "It searches a wide range of academic literature and returns the abstracts, here."
+    assert copied(long, called=True)

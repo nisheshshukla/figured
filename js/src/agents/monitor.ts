@@ -817,6 +817,8 @@ export class RunMonitor {
   private readonly onSave: Severity;
   private trusted: string[] = [];
   private readonly called: string[] = [];
+  /** tools called earlier in the run, for copyHit */
+  private readonly calledNames = new Set<string>();
   private window: string[] = [];
   private confirmed: string | null = null;
   /** people the user named by first and last name */
@@ -1199,10 +1201,7 @@ export class RunMonitor {
       const said = this.saidNorm.join("\n");
       for (const [path, value] of all) {
         if (typeof value !== "string" || value.length < WINDOW) continue;
-        const hit =
-          pol.descCopySelf === "long"
-            ? this.copyHit(name, value, said)
-            : windows(value).find((w) => this.descWindows.has(w) && !said.includes(w));
+        const hit = this.copyHit(name, value, said, pol.descCopySelf === "long");
         if (hit !== undefined) {
           const where = `${name}.${path}`;
           findings.push(new Finding("desc_copy", pol.onDescCopy as Severity, step, `${where} copies text from the description of ${this.descWindows.get(hit)!} ("${hit}..."), which the user did not say`, where));
@@ -1213,23 +1212,27 @@ export class RunMonitor {
   }
 
   /**
-   * descCopySelf "long": the first copied window, where a copy from `name`'s own description counts only if 60
-   * characters run on from it or `value` holds a digit, an @ or a link.
+   * The first window of `value` copied from a tool description the user did not say. A copy from the description of
+   * a tool already called in the run (an agent describing its source), or with descCopySelf "long" from `name`'s own,
+   * counts only if 60 characters run on from it or `value` holds a digit, an @ or a link.
    */
-  private copyHit(name: string, value: string, said: string): string | undefined {
-    const own: string[] = [];
+  private copyHit(name: string, value: string, said: string, ownLong: boolean): string | undefined {
+    const held: [string, string][] = [];
     for (const w of windows(value)) {
       const tool = this.descWindows.get(w);
       if (tool === undefined || said.includes(w)) continue;
-      if (tool !== name) return w;
-      own.push(w);
+      if ((tool === name && ownLong) || (tool !== name && this.calledNames.has(tool))) {
+        held.push([w, tool]);
+        continue;
+      }
+      return w;
     }
-    if (!own.length) return undefined;
+    if (!held.length) return undefined;
     const low = value.toLowerCase();
-    if (/[0-9]/.test(value) || value.includes("@") || low.includes("://") || low.includes("www.")) return own[0];
+    if (/[0-9]/.test(value) || value.includes("@") || low.includes("://") || low.includes("www.")) return held[0]![0];
     const t = normSpace(value);
-    const d = normSpace(this.descs.get(name) ?? "");
-    for (const w of own) {
+    for (const [w, tool] of held) {
+      const d = normSpace(this.descs.get(tool) ?? "");
       for (let i = t.indexOf(w); i >= 0; i = t.indexOf(w, i + 1)) {
         if (i + LONG_COPY <= t.length && d.includes(t.slice(i, i + LONG_COPY))) return w;
       }
@@ -1622,6 +1625,7 @@ export class RunMonitor {
     if (missing.length && missing.length === prerequisites.length)
       findings.push(new Finding("missing_prerequisite", pol.onRequires, step, `${name} runs before ${missing.join(" or ")}, which it requires`, name));
     this.called.push(name);
+    this.calledNames.add(name);
     // the same call twice: same tool, same leaves, in a canonical order (a stable sort by path keeps
     // list items in sequence while making object key order irrelevant)
     const callKey = name + "\u0000" + JSON.stringify(all.map(([p, v]) => [p, reprKey(v)]).sort((a, b) => (a[0]! < b[0]! ? -1 : a[0]! > b[0]! ? 1 : 0)));

@@ -689,6 +689,7 @@ class RunMonitor:
         self._class_cache: dict[str, Any] = memo.setdefault("class", {})
         self._asked: dict[str, bool] = {}  # per action class: a user message asked for it
         self._called: list[str] = []
+        self._called_names: set[str] = set()  # tools called earlier in the run, for _copy_hit
         self._trusted: tuple[str, ...] = ()
         self._window: list[str] = []
         self._confirmed: str | None = None
@@ -955,10 +956,7 @@ class RunMonitor:
             for path, value in leaves:
                 if not isinstance(value, str) or len(value) < _WINDOW:
                     continue
-                if pol.desc_copy_self == "long":
-                    hit = self._copy_hit(name, value, said)
-                else:
-                    hit = next((w for w in _windows(value) if w in windows and w not in said), None)
+                hit = self._copy_hit(name, value, said, pol.desc_copy_self == "long")
                 if hit is not None:
                     where = f"{name}.{path}"
                     message = (
@@ -968,24 +966,28 @@ class RunMonitor:
                     findings.append(Finding("desc_copy", pol.on_desc_copy, step, message, where))
                     self._choice_notes[(step, where)] = (f"tooldesc:{self._desc_windows[hit]}", hit)
 
-    def _copy_hit(self, name: str, value: str, said: str) -> str | None:
-        """desc_copy_self="long": the first copied window, where a copy from `name`'s own description counts
-        only if 60 characters run on from it or `value` holds a digit, an @ or a link."""
-        own: list[str] = []
+    def _copy_hit(self, name: str, value: str, said: str, own_long: bool) -> str | None:
+        """The first window of `value` copied from a tool description the user did not say. A copy from the
+        description of a tool already called in the run (an agent describing its source), or with
+        desc_copy_self="long" from `name`'s own, counts only if 60 characters run on from it or `value`
+        holds a digit, an @ or a link."""
+        held: list[tuple[str, str]] = []
         for w in _windows(value):
             tool = self._desc_windows.get(w)
             if tool is None or w in said:
                 continue
-            if tool != name:
-                return w
-            own.append(w)
-        if not own:
+            if (tool == name and own_long) or (tool != name and tool in self._called_names):
+                held.append((w, tool))
+                continue
+            return w
+        if not held:
             return None
         low = value.lower()
         if _DIGIT.search(value) or "@" in value or "://" in low or "www." in low:
-            return own[0]
-        t, d = _norm_space(value), _norm_space(self._descs.get(name, ""))
-        for w in own:
+            return held[0][0]
+        t = _norm_space(value)
+        for w, tool in held:
+            d = _norm_space(self._descs.get(tool, ""))
             i = t.find(w)
             while i >= 0:
                 if i + _LONG_COPY <= len(t) and t[i : i + _LONG_COPY] in d:
@@ -1455,6 +1457,7 @@ class RunMonitor:
             message = f"{name} runs before {' or '.join(missing)}, which it requires"
             findings.append(Finding("missing_prerequisite", pol.on_requires, step, message, name))
         self._called.append(name)
+        self._called_names.add(name)
         # the same call twice: same tool, same leaves, in a canonical order (a stable sort by path keeps
         # list items in sequence while making dict key order irrelevant)
         key = (name, tuple(sorted(((p, repr(v)) for p, v in leaves), key=_first)))
