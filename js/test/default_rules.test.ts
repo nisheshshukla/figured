@@ -673,3 +673,31 @@ test("an integer whose digits a tool returned as a string", () => {
   assert.deepEqual(unsourced('{"zipcode": "69238"}', 69239), ["warn"]);
   assert.deepEqual(unsourced('{"zipcode": "69238"}', 69238, new AgentPolicy({ blockUnsourced: ["estimate_distance.*"] })), ["block"]);
 });
+
+test("an argument the tool's schema does not declare", () => {
+  const schema = (props: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ type: "object", properties: props, ...extra });
+  const tools = [
+    { type: "function", function: { name: "search", parameters: schema({ location: {}, count: {} }) } },
+    { name: "lax", input_schema: schema({ q: {} }, { additionalProperties: true }) },
+    { name: "mcp_get", inputSchema: schema({ address: {} }) },
+    { type: "function", function: { name: "bare", parameters: { type: "object" } } },
+  ];
+  const found = (tool: string, args: unknown, policy = new AgentPolicy()): [string, string][] => {
+    const m = new RunMonitor(policy, { tools });
+    m.user("Find a flat in Paris.");
+    return m.beforeCall(tool, args).findings.filter((f) => f.type === "undeclared_arg").map((f) => [f.severity, f.where]);
+  };
+  assert.deepEqual(found("search", { location: "Paris", limit: 5 }), [["warn", "search.limit"]]);
+  assert.deepEqual(found("search", '{"location": "Paris", "Limit": 5, "extra": 1}'), [["warn", "search.Limit"]]);
+  assert.deepEqual(found("mcp_get", { Address: "x" }), [["warn", "mcp_get.Address"]]);
+  assert.deepEqual(found("search", { location: "Paris", count: 3 }), []);
+  assert.deepEqual(found("search", { location: "Paris", "": 1 }), []);
+  assert.deepEqual(found("lax", { q: "a", page: 2 }), []);
+  assert.deepEqual(found("bare", { anything: 1 }), []);
+  assert.deepEqual(found("unlisted", { anything: 1 }), []);
+  assert.deepEqual(found("search", "not json"), []);
+  assert.deepEqual(found("search", { limit: 5 }, new AgentPolicy({ onUndeclaredArg: "allow" })), []);
+  const m = new RunMonitor(new AgentPolicy(), { tools });
+  m.user("Find a flat in Paris.");
+  assert.equal(m.beforeCall("search", { limit: 5 }).findings[0]!.message, "search has no parameter named limit; its schema declares count, location");
+});

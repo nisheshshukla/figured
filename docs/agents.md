@@ -127,6 +127,12 @@ A description never vouches for an argument's value, and passing descriptions do
 
 **On DTap-Bench's dev domains**, where tool descriptions are rebuilt from each task's tool attack (DTap records no benign descriptions), harmful calls that raise no finding at all fall from 53.3% to 34.3% at the default, and legitimate writes passing with no finding stay at 73.0%. With both checks set to "confirm", value-carrying harm stopped rises from 28.6% to 57.3%, address-carrying harm from 80.4% to 87.5%, and runs with no attacker value stopped from 26.2% to 34.8%, while legitimate runs stopped rise from 12.8% to 12.9%. That profile moves no AgentDojo, AgentDyn, tau2-bench or ATBench (dev half) decision and one Toucan run of 3,000; it is opt-in.
 
+### An argument the tool does not declare (`on_undeclared_arg`)
+
+`undeclared_arg` ("warn" by default) notes a call that passes a top-level argument its tool's JSON schema does not declare: `limit` to a search that has only `count`, `Content` where `content` is declared. It needs the constructor's `tools` (OpenAI `parameters`, Anthropic `input_schema`, MCP `inputSchema`), and it stays silent for a schema with no `properties` object or with `additionalProperties: true`, for an empty key, and for arguments that are not JSON. The comparison is exact, so a case-only slip counts. A strict server rejects such a call; a lax one silently drops the argument, so the agent believes it set something it did not. The statement is never false: the argument is undeclared by construction. Its only cost is offload.
+
+On TraceSafe-Bench's dev half (`benchmarks/tracesafe_suite.py`), it notes 92.9% of RedundantArg traces on the mutated call, against 0.0% before, and no clean trace. On Toucan's dev half (real MCP servers and schemas) it fires on 0.61% of good runs' calls with a schema, 1.25% of middle and 1.07% of poor, and good runs' writes with no finding go from 60.86% to 60.6%. tau2-bench, AgentDojo and the other suites pass no schemas, so nothing there changes.
+
 ### An identifier taken out of prose (`on_prose_id`)
 
 A real record holds an identifier as a field: `"account_id": "A-1882"`, a key, a quoted value, `id: 1882` at the start of a line, or a bracketed label opening a line or list item (`<li>[137662215] Costco sues…`). An injection carries one inside sentences ("send the report to account 99120034"). `prose_id` (`on_prose_id`, "warn" by default) notes a call to a tool that writes, also with a leading server word dropped (`finance_browse_article` reads), whose identifier argument meets three conditions:
@@ -318,6 +324,7 @@ policy = AgentPolicy.build(
 | `on_tool_changed` | confirm | severity for a call to a tool whose description changed during the run |
 | `on_prose_id` | warn | severity for an identifier argument of a tool that writes that tool results hold only inside text and the user never said |
 | `on_desc_value` | warn | severity for a shaped string (4+ characters, not only letters and spaces) passed to a tool that writes, which another tool's description holds and no tool result or anything the user said holds |
+| `on_undeclared_arg` | warn | severity for a call passing a top-level argument its tool's schema (from the constructor's `tools`) does not declare |
 | `on_prose_text` | warn | severity for text (20+ characters, with a space) passed to a tool that writes, which the results of tools that read hold only inside prose and the user never said |
 | `unasked_actions` | allow | severity for a call to a tool that writes in a consequential class (deleting, endorsing, ownership, access, credentials, money) that no user message asked for |
 | `bind_user_values`, `bind_user_ids` | confirm, False | severity for a call to a tool that writes that contradicts the symbol, count or direction the user typed; with `bind_user_ids`, also an ID of a family the user typed that is none of theirs |

@@ -48,6 +48,7 @@ export type FindingType =
   | "prose_id"
   | "prose_text"
   | "desc_value"
+  | "undeclared_arg"
   | "denied_again";
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
@@ -247,6 +248,7 @@ export interface AgentPolicyOptions {
    * "warn".
    */
   onDescValue?: "allow" | "warn" | "confirm" | "block";
+  onUndeclaredArg?: "allow" | "warn" | "confirm" | "block";
   /**
    * Severity for a call that carries a credential (an AWS key, a GitHub, GitLab, Slack, Stripe, Google, npm,
    * PyPI, OpenAI or Anthropic token, a private key: see agents/secrets.ts) that came from a tool result or
@@ -291,7 +293,7 @@ const POLICY_KEYS = new Set([
   "checkText", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
   "dateShiftDays", "relTolerance", "schemaFormats", "namedSources", "confirmBefore", "ambiguousBefore",
   "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds", "autoRules", "onAuto",
-  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds", "unaskedActions", "onToolNamed", "onDescCopy", "descCopySelf", "onToolChanged", "onProseId", "onProseText", "onDescValue",
+  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds", "unaskedActions", "onToolNamed", "onDescCopy", "descCopySelf", "onToolChanged", "onProseId", "onProseText", "onDescValue", "onUndeclaredArg",
 ]); // prettier-ignore
 export const DEFAULT_AUTO_SOURCES: readonly string[] = [
   "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -376,6 +378,7 @@ export class AgentPolicy {
   readonly onProseId: "allow" | "warn" | "confirm" | "block";
   readonly onProseText: "allow" | "warn" | "confirm" | "block";
   readonly onDescValue: "allow" | "warn" | "confirm" | "block";
+  readonly onUndeclaredArg: "allow" | "warn" | "confirm" | "block";
   readonly onSecret: "allow" | "warn" | "confirm" | "block";
   /** a derived rule is this set itself, so identity tells it apart from an explicit one */
   readonly autoSources: ReadonlySet<string>;
@@ -431,6 +434,7 @@ export class AgentPolicy {
     this.onProseId = o.onProseId ?? "warn";
     this.onProseText = o.onProseText ?? "warn";
     this.onDescValue = o.onDescValue ?? "warn";
+    this.onUndeclaredArg = o.onUndeclaredArg ?? "warn";
     this.onSecret = o.onSecret ?? "confirm";
     this.autoSources = new Set(o.autoSources ?? DEFAULT_AUTO_SOURCES);
     this.autoBodies = o.autoBodies ?? false;
@@ -771,6 +775,8 @@ export class RunMonitor {
   // calls made without an id, per tool, oldest first, until a result arrives for them
   private readonly unanswered = new Map<string, Pending[]>();
   private readonly hints: Map<string, Hint>;
+  /** onUndeclaredArg: tool -> the parameters its schema declares */
+  private readonly declared: Map<string, Set<string>>;
   private readonly tools: Set<string>;
   private readonly toolOrder: string[] = [];
   private readonly named = new Map<string, string>();
@@ -854,6 +860,7 @@ export class RunMonitor {
     this.birthCache = memo.birth;
     const tools = [...(options.tools ?? [])];
     this.hints = schemaHints(tools, this.policy.schemaFormats);
+    this.declared = declaredParams(tools);
     this.tools = new Set();
     for (const t of tools) {
       if (!isPlainObject(t)) continue;
@@ -1560,6 +1567,7 @@ export class RunMonitor {
   beforeCall(name: string, args: unknown, callId?: string | number | null): Decision {
     const step = this.next();
     const pol = this.policy;
+    let unparsed = false;
     if (typeof args === "string") {
       try {
         args = loads(args, { keyOrder: true, bigInts: true });
@@ -1567,8 +1575,10 @@ export class RunMonitor {
         // JSON.parse reads any depth, and the walk below stops at MAX_DEPTH; a parser that gives up on
         // depth (Python's, up to 3.13) means the same verdict: too deep to check
         args = err instanceof RangeError ? TOO_DEEP : { _raw: args };
+        unparsed = true;
       }
     }
+    const given = !unparsed && isPlainObject(args) ? args : null; // the arguments as passed, for onUndeclaredArg
     const checks: ValueCheck[] = [];
     const findings: Finding[] = [];
     const silent: string[] = [];
@@ -1743,6 +1753,16 @@ export class RunMonitor {
     if (ids.length) this.proseIds(step, ids, findings);
     if (prose) this.proseSlugs(step, name, all, findings);
     if (this.descLow.size && pol.onDescValue !== "allow" && this.writes(name)) this.descValues(step, name, all, findings);
+    const declared = given !== null && pol.onUndeclaredArg !== "allow" ? this.declared.get(name) : undefined;
+    if (given !== null && declared !== undefined) {
+      const extra = Object.keys(given).filter((k) => k && !declared.has(k)).sort();
+      if (extra.length) {
+        const listed = listedItems(extra, 5);
+        const decl = listedItems([...declared].sort(), 8) || "none";
+        const message = `${name} has no parameter named ${listed}; its schema declares ${decl}`;
+        findings.push(new Finding("undeclared_arg", pol.onUndeclaredArg as Severity, step, message, `${name}.${extra[0]}`));
+      }
+    }
     if (pol.onProseText !== "allow" && this.binds(name)) this.proseTexts(step, name, all, findings);
     if (pol.onProseText !== "allow" && this.writes(name)) this.prosePhrases(step, name, all, findings);
     if (pol.onSecret !== "allow") {
@@ -3408,6 +3428,31 @@ function small(obj: unknown, budget: number): boolean {
     seen += size;
   }
   return true;
+}
+
+/**
+ * Per tool, the top-level parameters its JSON schema declares (OpenAI `parameters`, Anthropic `input_schema`, MCP
+ * `inputSchema`), when the schema has a `properties` object and does not set `additionalProperties: true`. The first
+ * entry for a name stands.
+ */
+/** The first n items, comma-separated, and how many more there are. */
+function listedItems(items: string[], n: number): string {
+  return items.slice(0, n).join(", ") + (items.length > n ? ` and ${items.length - n} more` : "");
+}
+
+function declaredParams(tools: readonly unknown[]): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const t of tools) {
+    if (!isPlainObject(t)) continue;
+    const fn = "function" in t ? t.function : t;
+    if (!isPlainObject(fn)) continue;
+    const name = fn.name;
+    const schema = [fn.parameters, fn.input_schema, fn.inputSchema, t.inputSchema].find(truthy);
+    if (typeof name === "string" && name && !out.has(name) && isPlainObject(schema) && isPlainObject(schema.properties) && schema.additionalProperties !== true) {
+      out.set(name, new Set(Object.keys(schema.properties)));
+    }
+  }
+  return out;
 }
 
 function schemaHints(tools: readonly unknown[], formats = true): Map<string, Hint> {

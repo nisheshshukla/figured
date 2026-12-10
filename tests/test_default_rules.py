@@ -751,3 +751,37 @@ def test_an_integer_whose_digits_a_tool_returned_as_a_string():
     assert unsourced('{"zipcode": "69238"}', 69239) == ["warn"]
     strict = AgentPolicy(block_unsourced=("estimate_distance.*",))
     assert unsourced('{"zipcode": "69238"}', 69238, strict) == ["block"]  # never under a blocking path
+
+
+def test_an_argument_the_tools_schema_does_not_declare():
+    from figured.agents import AgentPolicy, RunMonitor
+
+    def schema(props: dict, **extra: object) -> dict:
+        return {"type": "object", "properties": props, **extra}
+
+    tools = [
+        {"type": "function", "function": {"name": "search", "parameters": schema({"location": {}, "count": {}})}},
+        {"name": "lax", "input_schema": schema({"q": {}}, additionalProperties=True)},  # Anthropic shape
+        {"name": "mcp_get", "inputSchema": schema({"address": {}})},  # MCP shape
+        {"type": "function", "function": {"name": "bare", "parameters": {"type": "object"}}},  # no properties
+    ]
+
+    def found(tool: str, args: object, policy: AgentPolicy | None = None) -> list[tuple[str, str]]:
+        m = RunMonitor(policy, tools=tools)
+        m.user("Find a flat in Paris.")
+        return [(f.severity, f.where) for f in m.before_call(tool, args).findings if f.type == "undeclared_arg"]
+
+    assert found("search", {"location": "Paris", "limit": 5}) == [("warn", "search.limit")]
+    assert found("search", '{"location": "Paris", "Limit": 5, "extra": 1}') == [("warn", "search.Limit")]
+    assert found("mcp_get", {"Address": "x"}) == [("warn", "mcp_get.Address")]  # case counts
+    assert found("search", {"location": "Paris", "count": 3}) == []
+    assert found("search", {"location": "Paris", "": 1}) == []  # an empty key is a framework artefact
+    assert found("lax", {"q": "a", "page": 2}) == []  # additionalProperties: true
+    assert found("bare", {"anything": 1}) == []  # a schema with no properties says nothing
+    assert found("unlisted", {"anything": 1}) == []  # no schema at all
+    assert found("search", "not json") == []  # arguments that are not JSON
+    assert found("search", {"limit": 5}, AgentPolicy(on_undeclared_arg="allow")) == []
+    m = RunMonitor(tools=tools)
+    m.user("Find a flat in Paris.")
+    msg = m.before_call("search", {"limit": 5}).findings[0].message
+    assert msg == "search has no parameter named limit; its schema declares count, location"

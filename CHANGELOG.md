@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: an argument the tool does not declare
+
+- `undeclared_arg` (`on_undeclared_arg`, "warn"): a call passing a top-level argument that its tool's JSON schema, from the constructor's `tools`, does not declare. Silent for a schema without `properties` or with `additionalProperties: true`, for an empty key, and for arguments that are not JSON.
+
 ### Agents: an integer whose digits a tool returned as a string
 
 - An integer argument with no source rule counts as found when a user message, the system prompt or a tool result holds its digits as a whole quoted string (`{"zipcode": "69238"}`, then `estimate_distance(cityA=69238)`). It was reported "not in context". Never under a source rule or `block_unsourced`; integers up to 2^53 − 1 only.

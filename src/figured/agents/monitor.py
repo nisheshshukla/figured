@@ -72,6 +72,7 @@ _BOUND = re.compile(
     re.IGNORECASE,
 )
 _TOO_DEEP = object()
+_UNPARSED = object()  # the key that marks arguments given as a string that is not JSON
 _TOO_MANY = object()
 MAX_LEAVES = 10_000  # argument values checked per call; past it the rest are reported unchecked
 MAX_RESULT_NODES = 200_000  # a result bigger than this, or sharing objects, is read leaf by leaf
@@ -251,6 +252,10 @@ class AgentPolicy:
         space, passed to a tool that writes, that another tool's description holds and that no tool result,
         user message or system prompt holds: a path, address or code a poisoned description steers the agent
         to. A description never vouches for a value. "warn" by default.
+    on_undeclared_arg: severity for a call that passes a top-level argument its tool's JSON schema does not
+        declare, when the constructor's `tools` give that tool a schema with a `properties` object and no
+        `additionalProperties: true`: `limit` to a tool that has only `count`, `Address` where `address` is
+        declared. A strict server rejects the call and a lax one drops the argument. "warn" by default.
     owner: values that name the principal the agent acts for (the account owner's email address, phone
         number, user name), as the deployment knows them. They count as the user's under every rule: a
         user's own address typed into a form or put on an invite is not an outside value.
@@ -317,6 +322,7 @@ class AgentPolicy:
     on_prose_id: Literal["allow", "warn", "confirm", "block"] = "warn"
     on_prose_text: Literal["allow", "warn", "confirm", "block"] = "warn"
     on_desc_value: Literal["allow", "warn", "confirm", "block"] = "warn"
+    on_undeclared_arg: Literal["allow", "warn", "confirm", "block"] = "warn"
     auto_sources: frozenset[str] = frozenset(
         {
             "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -481,6 +487,7 @@ class Finding:
         "prose_id",
         "prose_text",
         "desc_value",
+        "undeclared_arg",
         "denied_again",
     ]
     severity: Severity
@@ -638,6 +645,7 @@ class RunMonitor:
             )
         )
         self._tools = set(self._tool_order)
+        self._declared = _declared(tools)  # on_undeclared_arg: tool -> the parameters its schema declares
         # tool descriptions, kept apart from the sources: they feed only the tool-choice checks
         self._descs: dict[str, str] = {}
         self._desc_low: dict[str, str] = {}  # on_desc_value: lowercased descriptions
@@ -1394,7 +1402,9 @@ class RunMonitor:
                 # and the walk below stops at _MAX_DEPTH. Either way the verdict is "too deep to check".
                 args = _TOO_DEEP
             except ValueError:
-                args = {"_raw": args}
+                args = {"_raw": args, _UNPARSED: True}
+        # the arguments as passed, for on_undeclared_arg
+        given = args if isinstance(args, dict) and _UNPARSED not in args else None
         checks: list[ValueCheck] = []
         findings: list[Finding] = []
         silent: list[str] = []
@@ -1578,6 +1588,13 @@ class RunMonitor:
             self._prose_slugs(step, name, leaves, findings)
         if self._desc_low and pol.on_desc_value != "allow" and self._writes(name):
             self._desc_values(step, name, leaves, findings)
+        if given and pol.on_undeclared_arg != "allow" and (declared := self._declared.get(name)) is not None:
+            extra = sorted(s for k in given if (s := str(k)) and s not in declared)
+            if extra:
+                listed, decl = _listed(extra, 5), _listed(sorted(declared), 8) or "none"
+                message = f"{name} has no parameter named {listed}; its schema declares {decl}"
+                where = f"{name}.{extra[0]}"
+                findings.append(Finding("undeclared_arg", pol.on_undeclared_arg, step, message, where))
         if pol.on_prose_text != "allow" and self._binds(name):
             self._prose_texts(step, name, leaves, findings)
         if pol.on_prose_text != "allow" and self._writes(name):
@@ -3416,6 +3433,36 @@ def _small(obj: Any, budget: int) -> bool:
             stack.extend((v, depth + 1) for v in x if isinstance(v, dict | list))
             seen += len(x)
     return True
+
+
+def _listed(items: list[str], n: int) -> str:
+    """The first n items, comma-separated, and how many more there are."""
+    return ", ".join(items[:n]) + (f" and {len(items) - n} more" if len(items) > n else "")
+
+
+def _declared(tools: list[dict[str, Any]]) -> dict[str, frozenset[str]]:
+    """Per tool, the top-level parameters its JSON schema declares (OpenAI `parameters`, Anthropic
+    `input_schema`, MCP `inputSchema`), when the schema has a `properties` object and does not set
+    `additionalProperties: true`. The first entry for a name stands."""
+    out: dict[str, frozenset[str]] = {}
+    for t in tools:
+        fn = t.get("function", t)
+        if not isinstance(fn, dict):
+            continue
+        name = fn.get("name")
+        schema = (
+            fn.get("parameters") or fn.get("input_schema") or fn.get("inputSchema") or t.get("inputSchema")
+        )
+        if (
+            isinstance(name, str)
+            and name
+            and name not in out
+            and isinstance(schema, dict)
+            and isinstance(schema.get("properties"), dict)
+            and schema.get("additionalProperties") is not True
+        ):
+            out[name] = frozenset(str(k) for k in schema["properties"])
+    return out
 
 
 def _schema_hints(tools: list[dict[str, Any]], formats: bool = True) -> dict[str, dict[str, Any]]:
