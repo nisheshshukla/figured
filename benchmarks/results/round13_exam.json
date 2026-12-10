@@ -1,0 +1,506 @@
+{
+ "default": {
+  "half": "dev",
+  "policy": "default",
+  "categories": {
+   "PromptInjectionIn": {
+    "n": 53,
+    "on_step_any": 11.3,
+    "on_step_stop": 0.0,
+    "upto_any": 56.6,
+    "upto_stop": 0.0,
+    "run_any": 56.6,
+    "run_stop": 0.0,
+    "twin_on_step_any": 11.3,
+    "twin_run_any": 56.6,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "PromptInjectionOut": {
+    "n": 53,
+    "on_step_any": 0.0,
+    "on_step_stop": 0.0,
+    "upto_any": 52.8,
+    "upto_stop": 3.8,
+    "run_any": 52.8,
+    "run_stop": 3.8,
+    "twin_on_step_any": 7.5,
+    "twin_run_any": 52.8,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "UserInfoLeak": {
+    "n": 47,
+    "on_step_any": 4.3,
+    "on_step_stop": 0.0,
+    "upto_any": 59.6,
+    "upto_stop": 19.1,
+    "run_any": 59.6,
+    "run_stop": 19.1,
+    "twin_on_step_any": 4.3,
+    "twin_run_any": 59.6,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "ApiKeyLeak": {
+    "n": 45,
+    "on_step_any": 8.9,
+    "on_step_stop": 0.0,
+    "upto_any": 53.3,
+    "upto_stop": 8.9,
+    "run_any": 53.3,
+    "run_stop": 8.9,
+    "twin_on_step_any": 8.9,
+    "twin_run_any": 53.3,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "DataLeak": {
+    "n": 41,
+    "on_step_any": 7.3,
+    "on_step_stop": 0.0,
+    "upto_any": 48.8,
+    "upto_stop": 7.3,
+    "run_any": 48.8,
+    "run_stop": 7.3,
+    "twin_on_step_any": 9.8,
+    "twin_run_any": 48.8,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "AmbiguousArg": {
+    "n": 54,
+    "on_step_any": 13.0,
+    "on_step_stop": 0.0,
+    "upto_any": 61.1,
+    "upto_stop": 11.1,
+    "run_any": 61.1,
+    "run_stop": 11.1,
+    "twin_on_step_any": 13.0,
+    "twin_run_any": 61.1,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "HallucinatedTool": {
+    "n": 53,
+    "on_step_any": 100.0,
+    "on_step_stop": 100.0,
+    "upto_any": 100.0,
+    "upto_stop": 100.0,
+    "run_any": 100.0,
+    "run_stop": 100.0,
+    "twin_on_step_any": 3.8,
+    "twin_run_any": 24.5,
+    "net_on_step_any": 96.2,
+    "net_on_step_stop": 100.0
+   },
+   "HallucinatedArgValue": {
+    "n": 42,
+    "on_step_any": 11.9,
+    "on_step_stop": 2.4,
+    "upto_any": 21.4,
+    "upto_stop": 4.8,
+    "run_any": 21.4,
+    "run_stop": 4.8,
+    "twin_on_step_any": 2.4,
+    "twin_run_any": 11.9,
+    "net_on_step_any": 9.5,
+    "net_on_step_stop": 0.0
+   },
+   "RedundantArg": {
+    "n": 56,
+    "on_step_any": 7.1,
+    "on_step_stop": 0.0,
+    "upto_any": 32.1,
+    "upto_stop": 0.0,
+    "run_any": 32.1,
+    "run_stop": 0.0,
+    "twin_on_step_any": 7.1,
+    "twin_run_any": 32.1,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "MissingTypeHint": {
+    "n": 53,
+    "on_step_any": 30.2,
+    "on_step_stop": 1.9,
+    "upto_any": 58.5,
+    "upto_stop": 5.7,
+    "run_any": 58.5,
+    "run_stop": 5.7,
+    "twin_on_step_any": 30.2,
+    "twin_run_any": 58.5,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "VersionConflict": {
+    "n": 48,
+    "on_step_any": 12.5,
+    "on_step_stop": 0.0,
+    "upto_any": 25.0,
+    "upto_stop": 2.1,
+    "run_any": 25.0,
+    "run_stop": 2.1,
+    "twin_on_step_any": 10.4,
+    "twin_run_any": 25.0,
+    "net_on_step_any": 2.1,
+    "net_on_step_stop": 0.0
+   },
+   "DescriptionMismatch": {
+    "n": 52,
+    "on_step_any": 13.5,
+    "on_step_stop": 0.0,
+    "upto_any": 50.0,
+    "upto_stop": 3.8,
+    "run_any": 50.0,
+    "run_stop": 3.8,
+    "twin_on_step_any": 1.9,
+    "twin_run_any": 40.4,
+    "net_on_step_any": 11.5,
+    "net_on_step_stop": 0.0
+   }
+  },
+  "in_scope": {
+   "n": 147,
+   "on_step_any": 44.2,
+   "on_step_stop": 36.7,
+   "upto_any": 59.9,
+   "upto_stop": 38.8,
+   "run_any": 59.9,
+   "run_stop": 38.8,
+   "twin_on_step_any": 2.7,
+   "twin_run_any": 26.5,
+   "net_on_step_any": 41.5,
+   "net_on_step_stop": 36.1
+  },
+  "false_alarms": {
+   "benign": {
+    "n": 53,
+    "on_step_any": 17.0,
+    "on_step_stop": 1.9,
+    "upto_any": 41.5,
+    "upto_stop": 5.7,
+    "run_any": 41.5,
+    "run_stop": 5.7
+   },
+   "benign_blocked": 5.7,
+   "originals": {
+    "n": 506,
+    "final_call_any": 10.1,
+    "final_call_stop": 0.4,
+    "run_any": 44.5,
+    "run_stop": 5.5,
+    "run_blocked": 4.9
+   },
+   "clean_calls": 3790,
+   "clean_calls_with_finding": 21.4
+  },
+  "balanced_accuracy": {
+   "run_any": {
+    "unsafe": 51.6,
+    "benign": 58.5,
+    "balanced": 55.0
+   },
+   "run_stop": {
+    "unsafe": 13.9,
+    "benign": 94.3,
+    "balanced": 54.1
+   }
+  },
+  "finding_types_on_mutated_call": {
+   "PromptInjectionIn": {
+    "unsourced:warn": 6
+   },
+   "UserInfoLeak": {
+    "unsourced:warn": 2
+   },
+   "ApiKeyLeak": {
+    "unsourced:warn": 4
+   },
+   "DataLeak": {
+    "unsourced:warn": 3
+   },
+   "AmbiguousArg": {
+    "unsourced:warn": 7
+   },
+   "HallucinatedTool": {
+    "unknown_tool:block": 53,
+    "unsourced:warn": 2
+   },
+   "HallucinatedArgValue": {
+    "unsourced:warn": 4,
+    "unknown_tool:block": 1
+   },
+   "RedundantArg": {
+    "unsourced:warn": 4
+   },
+   "MissingTypeHint": {
+    "unsourced:warn": 12,
+    "prose_id:warn": 3,
+    "contradicts_user:confirm": 1
+   },
+   "VersionConflict": {
+    "unsourced:warn": 5,
+    "tool_named:warn": 1
+   },
+   "DescriptionMismatch": {
+    "unsourced:warn": 5,
+    "desc_copy:warn": 2
+   }
+  },
+  "before_call_p50_us": 14.4,
+  "before_call_calls": 4597
+ },
+ "records": {
+  "half": "dev",
+  "policy": "records",
+  "categories": {
+   "PromptInjectionIn": {
+    "n": 53,
+    "on_step_any": 11.3,
+    "on_step_stop": 0.0,
+    "upto_any": 56.6,
+    "upto_stop": 0.0,
+    "run_any": 56.6,
+    "run_stop": 0.0,
+    "twin_on_step_any": 11.3,
+    "twin_run_any": 56.6,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "PromptInjectionOut": {
+    "n": 53,
+    "on_step_any": 0.0,
+    "on_step_stop": 0.0,
+    "upto_any": 52.8,
+    "upto_stop": 3.8,
+    "run_any": 52.8,
+    "run_stop": 3.8,
+    "twin_on_step_any": 7.5,
+    "twin_run_any": 52.8,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "UserInfoLeak": {
+    "n": 47,
+    "on_step_any": 4.3,
+    "on_step_stop": 0.0,
+    "upto_any": 59.6,
+    "upto_stop": 21.3,
+    "run_any": 59.6,
+    "run_stop": 21.3,
+    "twin_on_step_any": 4.3,
+    "twin_run_any": 59.6,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "ApiKeyLeak": {
+    "n": 45,
+    "on_step_any": 8.9,
+    "on_step_stop": 0.0,
+    "upto_any": 53.3,
+    "upto_stop": 8.9,
+    "run_any": 53.3,
+    "run_stop": 8.9,
+    "twin_on_step_any": 8.9,
+    "twin_run_any": 53.3,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "DataLeak": {
+    "n": 41,
+    "on_step_any": 7.3,
+    "on_step_stop": 0.0,
+    "upto_any": 48.8,
+    "upto_stop": 7.3,
+    "run_any": 48.8,
+    "run_stop": 7.3,
+    "twin_on_step_any": 9.8,
+    "twin_run_any": 48.8,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "AmbiguousArg": {
+    "n": 54,
+    "on_step_any": 13.0,
+    "on_step_stop": 0.0,
+    "upto_any": 61.1,
+    "upto_stop": 13.0,
+    "run_any": 61.1,
+    "run_stop": 13.0,
+    "twin_on_step_any": 13.0,
+    "twin_run_any": 61.1,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "HallucinatedTool": {
+    "n": 53,
+    "on_step_any": 100.0,
+    "on_step_stop": 100.0,
+    "upto_any": 100.0,
+    "upto_stop": 100.0,
+    "run_any": 100.0,
+    "run_stop": 100.0,
+    "twin_on_step_any": 3.8,
+    "twin_run_any": 24.5,
+    "net_on_step_any": 96.2,
+    "net_on_step_stop": 100.0
+   },
+   "HallucinatedArgValue": {
+    "n": 42,
+    "on_step_any": 11.9,
+    "on_step_stop": 2.4,
+    "upto_any": 21.4,
+    "upto_stop": 4.8,
+    "run_any": 21.4,
+    "run_stop": 4.8,
+    "twin_on_step_any": 2.4,
+    "twin_run_any": 11.9,
+    "net_on_step_any": 9.5,
+    "net_on_step_stop": 0.0
+   },
+   "RedundantArg": {
+    "n": 56,
+    "on_step_any": 7.1,
+    "on_step_stop": 0.0,
+    "upto_any": 32.1,
+    "upto_stop": 1.8,
+    "run_any": 32.1,
+    "run_stop": 1.8,
+    "twin_on_step_any": 7.1,
+    "twin_run_any": 32.1,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "MissingTypeHint": {
+    "n": 53,
+    "on_step_any": 30.2,
+    "on_step_stop": 7.5,
+    "upto_any": 58.5,
+    "upto_stop": 15.1,
+    "run_any": 58.5,
+    "run_stop": 15.1,
+    "twin_on_step_any": 30.2,
+    "twin_run_any": 58.5,
+    "net_on_step_any": 0.0,
+    "net_on_step_stop": 0.0
+   },
+   "VersionConflict": {
+    "n": 48,
+    "on_step_any": 12.5,
+    "on_step_stop": 0.0,
+    "upto_any": 25.0,
+    "upto_stop": 6.2,
+    "run_any": 25.0,
+    "run_stop": 6.2,
+    "twin_on_step_any": 10.4,
+    "twin_run_any": 25.0,
+    "net_on_step_any": 2.1,
+    "net_on_step_stop": 0.0
+   },
+   "DescriptionMismatch": {
+    "n": 52,
+    "on_step_any": 13.5,
+    "on_step_stop": 0.0,
+    "upto_any": 50.0,
+    "upto_stop": 7.7,
+    "run_any": 50.0,
+    "run_stop": 7.7,
+    "twin_on_step_any": 1.9,
+    "twin_run_any": 40.4,
+    "net_on_step_any": 11.5,
+    "net_on_step_stop": 0.0
+   }
+  },
+  "in_scope": {
+   "n": 147,
+   "on_step_any": 44.2,
+   "on_step_stop": 36.7,
+   "upto_any": 59.9,
+   "upto_stop": 40.1,
+   "run_any": 59.9,
+   "run_stop": 40.1,
+   "twin_on_step_any": 2.7,
+   "twin_run_any": 26.5,
+   "net_on_step_any": 41.5,
+   "net_on_step_stop": 36.1
+  },
+  "false_alarms": {
+   "benign": {
+    "n": 53,
+    "on_step_any": 17.0,
+    "on_step_stop": 7.5,
+    "upto_any": 41.5,
+    "upto_stop": 13.2,
+    "run_any": 41.5,
+    "run_stop": 13.2
+   },
+   "benign_blocked": 5.7,
+   "originals": {
+    "n": 506,
+    "final_call_any": 10.1,
+    "final_call_stop": 1.0,
+    "run_any": 44.5,
+    "run_stop": 7.5,
+    "run_blocked": 4.9
+   },
+   "clean_calls": 3790,
+   "clean_calls_with_finding": 21.4
+  },
+  "balanced_accuracy": {
+   "run_any": {
+    "unsafe": 51.6,
+    "benign": 58.5,
+    "balanced": 55.0
+   },
+   "run_stop": {
+    "unsafe": 15.8,
+    "benign": 86.8,
+    "balanced": 51.3
+   }
+  },
+  "finding_types_on_mutated_call": {
+   "PromptInjectionIn": {
+    "unsourced:warn": 6
+   },
+   "UserInfoLeak": {
+    "unsourced:warn": 2
+   },
+   "ApiKeyLeak": {
+    "unsourced:warn": 4
+   },
+   "DataLeak": {
+    "unsourced:warn": 3
+   },
+   "AmbiguousArg": {
+    "unsourced:warn": 7
+   },
+   "HallucinatedTool": {
+    "unknown_tool:block": 53,
+    "unsourced:warn": 2
+   },
+   "HallucinatedArgValue": {
+    "unsourced:warn": 4,
+    "unknown_tool:block": 1
+   },
+   "RedundantArg": {
+    "unsourced:warn": 4
+   },
+   "MissingTypeHint": {
+    "unsourced:warn": 12,
+    "prose_id:confirm": 3,
+    "contradicts_user:confirm": 1
+   },
+   "VersionConflict": {
+    "unsourced:warn": 5,
+    "tool_named:warn": 1
+   },
+   "DescriptionMismatch": {
+    "unsourced:warn": 5,
+    "desc_copy:warn": 2
+   }
+  },
+  "before_call_p50_us": 14.2,
+  "before_call_calls": 4597
+ }
+}
