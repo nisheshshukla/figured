@@ -437,6 +437,22 @@ class SourceStore:
     def has_count(self, n: float) -> bool:
         return n.is_integer() and int(n) in self.counts
 
+    def quoted(self, digits: str) -> Hit | None:
+        """The newest untainted source holding `digits` as a whole quoted string ("69238" or '69238'): an ID a
+        tool returned as a string, which an agent then passes as an integer. Candidates come from the token
+        index, so the cost does not grow with the session."""
+        hits = self._tokens.get(digits.lstrip("-"))
+        if not hits:
+            return None
+        double, single = f'"{digits}"', f"'{digits}'"
+        for k in reversed(hits):
+            src = self.sources[k]
+            if src.tainted or digits in src.echoes:
+                continue
+            if double in src.low or single in src.low:
+                return Hit(src, "exact", "the same digits, as a quoted string")
+        return None
+
     # text
 
     def _search(

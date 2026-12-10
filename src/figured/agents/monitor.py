@@ -2241,11 +2241,20 @@ class RunMonitor:
             message = f"{where}={shown!s} is not in context{seen}, and must come from {_sources(rule)}"
             findings.append(Finding("source_rule", self._rule_level(rule, where), step, message, where))
         else:
-            severity: Severity = (
-                "block"
-                if where != "text" and (self._path_cache.get(where) or self._path_policy(where))[2]
-                else self.policy.on_unsourced
-            )
+            blocks = where != "text" and (self._path_cache.get(where) or self._path_policy(where))[2]
+            if (
+                not blocks
+                and where != "text"
+                and kind == "number"
+                and isinstance(value, (int, float))
+                and not isinstance(value, bool)
+                and abs(value) < _MAX_SAFE_INT
+                and float(value).is_integer()
+                and (quoted := self.store.quoted(str(int(value)))) is not None
+            ):
+                # {"zipcode": "69238"}, then cityA=69238: the digits of an ID a tool returned as a string
+                return _check(step, where, shown, kind, "sourced", quoted)
+            severity: Severity = "block" if blocks else self.policy.on_unsourced
             message = f"{where}={shown!s} is not in context"
             echo = self.store.tainted_mention(kind, value)
             if echo is not None and echo.kind == "system":

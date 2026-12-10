@@ -472,6 +472,23 @@ export class SourceStore {
     return Number.isInteger(n) && this.counts.has(n);
   }
 
+  /**
+   * The newest untainted source holding `digits` as a whole quoted string ("69238" or '69238'): an ID a tool
+   * returned as a string, which an agent then passes as an integer. Candidates come from the token index.
+   */
+  quoted(digits: string): Hit | null {
+    const hits = this.tokens.get(digits.replace(/^-+/, ""));
+    if (!hits || !hits.length) return null;
+    const double = `"${digits}"`;
+    const single = `'${digits}'`;
+    for (let k = hits.length - 1; k >= 0; k--) {
+      const src = this.sources[hits[k]!]!;
+      if (src.tainted || src.echoes.has(digits)) continue;
+      if (src.low.includes(double) || src.low.includes(single)) return new Hit(src, "exact", "the same digits, as a quoted string");
+    }
+    return null;
+  }
+
   // text
 
   /**

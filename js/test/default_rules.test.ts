@@ -658,3 +658,18 @@ test("a phrase joined into one token out of prose", () => {
   assert.equal(noted("Pay with credit card 7334 today.", "update_inventory", "credit_card_7334"), false);
   assert.equal(noted(prose, "update_inventory", "pricing"), false);
 });
+
+test("an integer whose digits a tool returned as a string", () => {
+  const unsourced = (result: string, value: unknown, policy = new AgentPolicy()): string[] => {
+    const m = new RunMonitor(policy);
+    m.user("How far is San Francisco from the city with that zip code?");
+    m.beforeCall("get_zipcode_based_on_city", { city: "San Francisco" }, "c1");
+    m.toolResult("get_zipcode_based_on_city", result, "c1");
+    return m.beforeCall("estimate_distance", { cityA: value }).findings.filter((f) => f.type === "unsourced").map((f) => f.severity);
+  };
+  assert.deepEqual(unsourced('{"zipcode": "69238"}', 69238), []);
+  assert.deepEqual(unsourced("{'zipcode': '69238'}", 69238.0), []);
+  assert.deepEqual(unsourced('{"zipcode": "69238-1"}', 69238), ["warn"]);
+  assert.deepEqual(unsourced('{"zipcode": "69238"}', 69239), ["warn"]);
+  assert.deepEqual(unsourced('{"zipcode": "69238"}', 69238, new AgentPolicy({ blockUnsourced: ["estimate_distance.*"] })), ["block"]);
+});

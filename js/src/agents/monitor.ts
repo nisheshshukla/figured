@@ -2272,8 +2272,14 @@ export class RunMonitor {
       const seen = near && near.explanation ? ` as written (${near.explanation} in ${near.source.label})` : "";
       findings.push(new Finding("source_rule", this.ruleLevel(rule, where), step, `${where}=${str(shown)} is not in context${seen}, and must come from ${ruleText}`, where));
     } else {
-      const severity: Severity =
-        where !== "text" && (this.pathCache.get(where) ?? this.pathPolicy(where))[2] ? "block" : this.policy.onUnsourced;
+      const blocks = where !== "text" && (this.pathCache.get(where) ?? this.pathPolicy(where))[2];
+      const f = !blocks && where !== "text" && kind === "number" && isNumber(value) ? num(value) : NaN;
+      if (Number.isInteger(f) && Math.abs(f) <= Number.MAX_SAFE_INTEGER) {
+        // {"zipcode": "69238"}, then cityA=69238: the digits of an ID a tool returned as a string
+        const quoted = this.store.quoted(String(f));
+        if (quoted !== null) return check(step, where, shown, kind, "sourced", quoted);
+      }
+      const severity: Severity = blocks ? "block" : this.policy.onUnsourced;
       let message = `${where}=${str(shown)} is not in context`;
       const echo = this.store.taintedMention(kind, value);
       if (echo !== null && echo.kind === "system") message += ` (it appears only as an example in ${echo.ref()})`;

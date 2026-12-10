@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: an integer whose digits a tool returned as a string
+
+- An integer argument with no source rule counts as found when a user message, the system prompt or a tool result holds its digits as a whole quoted string (`{"zipcode": "69238"}`, then `estimate_distance(cityA=69238)`). It was reported "not in context". Never under a source rule or `block_unsourced`; integers up to 2^53 − 1 only.
+
 ### Agents: a phrase joined into one token
 
 - `prose_text` also notes a snake_case or kebab-case token (`review_and_adjust_pricing`) whose words stand inside the prose of a tool result and that the user never said, unless its last word names the called tool's own object.

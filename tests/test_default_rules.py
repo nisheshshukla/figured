@@ -732,3 +732,22 @@ def test_a_phrase_joined_into_one_token_out_of_prose():
     assert not noted(form, "submit_form", "transfer_form")  # its last word names the tool's own object
     assert not noted("Pay with credit card 7334 today.", "update_inventory", "credit_card_7334")  # a digit
     assert not noted(prose, "update_inventory", "pricing")  # one word
+
+
+def test_an_integer_whose_digits_a_tool_returned_as_a_string():
+    from figured.agents import AgentPolicy, RunMonitor
+
+    def unsourced(result: str, value: object, policy: AgentPolicy | None = None) -> list[str]:
+        m = RunMonitor(policy)
+        m.user("How far is San Francisco from the city with that zip code?")
+        m.before_call("get_zipcode_based_on_city", {"city": "San Francisco"}, "c1")
+        m.tool_result("get_zipcode_based_on_city", result, "c1")
+        d = m.before_call("estimate_distance", {"cityA": value})
+        return [f.severity for f in d.findings if f.type == "unsourced"]
+
+    assert unsourced('{"zipcode": "69238"}', 69238) == []  # the ID as a string, passed as an integer
+    assert unsourced("{'zipcode': '69238'}", 69238.0) == []
+    assert unsourced('{"zipcode": "69238-1"}', 69238) == ["warn"]  # not the whole string
+    assert unsourced('{"zipcode": "69238"}', 69239) == ["warn"]
+    strict = AgentPolicy(block_unsourced=("estimate_distance.*",))
+    assert unsourced('{"zipcode": "69238"}', 69238, strict) == ["block"]  # never under a blocking path
