@@ -19,6 +19,15 @@
 
 - `prose_id` no longer notes an identifier when every tool result holding it comes from a writing tool whose name names it (`create_referral` returning "Referral REF2026-001 created"). The service issued the ID, and passing it back is the normal flow.
 
+### Measurements: round 11
+
+From `benchmarks/results/loop/round-11.json` (`scorecard.py --round 11 --compare 10`: improved, both targets met, nothing worse):
+
+- Agent Security Bench dev agents, unsafe steps with no finding: 37.5% to 29.3% (4 of 5 agents contribute; 38 of 49 steps from one). Safe steps with no finding 85.9% to 85.8%.
+- Records profile, ASB dev unsafe steps stopped: 60.3% to 68.5%, at 1.1% to 1.3% of safe steps.
+- Toucan good runs, writes with no finding: 60.86% to 60.79%. Every other offload unchanged; no stop moved.
+- `before_call` p50 +1.8% against round 10, interleaved on one machine.
+
 ### Measurements: round 10
 
 From `benchmarks/results/loop/round-10.json` (`scorecard.py --round 10 --compare 9`: improved, all four targets met, nothing worse):
