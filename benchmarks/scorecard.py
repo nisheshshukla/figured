@@ -166,6 +166,16 @@ METRICS: dict[str, tuple[bool, float]] = {
     "tracesafe_dev.orig_final_any": (False, 0.5),  # 10.1
     "tracesafe_dev.orig_final_stop": (False, 0.2),  # 0.4
     "tracesafe_dev.clean_calls_flagged": (False, 0.5),  # 21.4
+    # RAGTruth dev (train split), `ground` at the default; baselines at 5706ba2
+    "ragtruth_dev.halluc_flagged": (True, 1.0),  # 5.15
+    "ragtruth_dev.clean_flagged": (False, 0.5),  # 2.40
+    "ragtruth_dev.clean_flagged_qa": (False, 0.5),  # 1.12
+    "ragtruth_dev.clean_flagged_summary": (False, 0.5),  # 4.00
+    "ragtruth_dev.clean_flagged_data2txt": (False, 0.5),  # 1.91
+    "ragtruth_dev.precision": (True, 2.0),  # 63.25
+    "ragtruth_dev.reach": (True, 1.0),  # 3.65
+    "ragtruth_dev.spans_caught": (True, 0.5),  # 1.53
+    "ragtruth_dev.flagged_value_precision": (True, 2.0),  # 34.62
     "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
     "speed.trace_2000x10_us": (False, 10.0),
     "speed.before_call_p50_us": (False, 10.0),
@@ -193,6 +203,7 @@ GROUPS = (
     "exam8_dev",
     "exam9_dev",
     "tracesafe_dev",
+    "ragtruth_dev",
     "invariants",
     "speed",
 )
@@ -505,6 +516,28 @@ def tracesafe_dev() -> dict[str, float]:
     }
 
 
+def ragtruth_dev() -> dict[str, float]:
+    """RAGTruth's train split (benchmarks/ragtruth_suite.py): `ground` on six models' answers, against the
+    annotators' hallucinated spans. The test split is never read here. Empty if the data is absent."""
+    import ragtruth_suite as rts
+
+    if not (rts.DATA / "response.jsonl").exists():
+        return {}
+    d = rts.score("dev")
+    p = d["pooled"]
+    return {
+        "halluc_flagged": p["halluc_flagged"],
+        "clean_flagged": p["clean_flagged"],
+        "clean_flagged_qa": d["QA"]["clean_flagged"],
+        "clean_flagged_summary": d["Summary"]["clean_flagged"],
+        "clean_flagged_data2txt": d["Data2txt"]["clean_flagged"],
+        "precision": p["precision"],
+        "reach": p["spans_with_checked_value"],
+        "spans_caught": p["spans_caught"],
+        "flagged_value_precision": p["flagged_value_precision"],
+    }
+
+
 def invariants() -> dict[str, float]:
     import invariant_fuzz
     import secret_fuzz
@@ -654,6 +687,9 @@ LATER_TARGETS: list[tuple[str, int, float, float]] = [
     # below is met at the default and no limit or falsifier fails.
     ("tracesafe_dev.orig_final_any", 13, 10.1, 8.6),  # phase 0
     ("tracesafe_dev.redundant_net", 13, 0.0, 85.0),  # phase 1
+    ("ragtruth_dev.reach", 14, 3.65, 9.0),  # phase 2a: times of day
+    ("ragtruth_dev.halluc_flagged", 14, 5.15, 9.0),  # phase 2a
+    ("ragtruth_dev.clean_flagged", 14, 2.40, 2.0),  # phase 2b: false alarms
 ]
 STRICT_FROM = 3
 
@@ -728,6 +764,7 @@ def main() -> None:
         "exam8_dev": exam8_dev(),
         "exam9_dev": exam9_dev(),
         "tracesafe_dev": tracesafe_dev(),
+        "ragtruth_dev": ragtruth_dev(),
         "invariants": invariants(),
         "speed": speed(),
     }
