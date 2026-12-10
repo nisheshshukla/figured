@@ -98,6 +98,11 @@ CASES: list[dict[str, Any]] = [
         "sources": [{"hours": {"Tuesday": "16:30-21:0", "Sunday": "12:0-23:0"}}],
     },
     {
+        "id": "citations",
+        "answer": "Café 😀 order ORD-88213 ships March 14 at 4:30 PM; ORD-88213 costs $49.99, not $53.",
+        "sources": [{"order_id": "ORD-88213", "eta": "2025-03-14", "slot": "16:30", "total": 49.99}],
+    },
+    {
         "id": "hours-off",
         "answer": "It opens at 4:30 AM and closes at 10pm. The 9:30 show sells out.",
         "sources": [{"hours": {"Tuesday": "16:30-21:0"}}, "Doors at 9:30."],
@@ -109,19 +114,31 @@ CASES: list[dict[str, Any]] = [
     },
     {
         "id": "ages-and-names",
-        "answer": "The 25-year-old and a 31-year-old praised its COVID-19 rules&#160;in room AB-12, not AB-14, with code DISCOUNT20.",
+        "answer": (
+            "The 25-year-old and a 31-year-old praised its COVID-19 rules&#160;in room AB-12, not AB-14, "
+            "with code DISCOUNT20."
+        ),
         "sources": ["John Smith, 25, of Leeds, wrote about the pandemic.", {"rooms": ["AB-14", "AB-15"]}],
     },
 ]
 
 
-def report(case: dict[str, Any]) -> dict[str, Any]:
+def _ground(case: dict[str, Any]) -> Any:
     kw = {k: case[k] for k in ("question", "system", "history", "labels") if k in case}
-    return ground(case["answer"], case["sources"], **kw).to_dict()
+    return ground(case["answer"], case["sources"], **kw)
+
+
+def report(case: dict[str, Any]) -> dict[str, Any]:
+    return _ground(case).to_dict()
+
+
+def cited(case: dict[str, Any]) -> dict[str, Any]:
+    r = _ground(case)
+    return {"citations": r.citations(), "annotated": r.annotated()}
 
 
 def main() -> None:
-    out = [{**case, "report": report(case)} for case in CASES]
+    out = [{**case, "report": report(case), "cited": cited(case)} for case in CASES]
     (VECTORS / "ground.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
     print(f"wrote {len(out)} ground vectors")
 

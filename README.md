@@ -250,7 +250,21 @@ report = ground("Order ORD-88231 arrives March 15.", [{"order_id": "ORD-88213", 
 report.unsourced  # ["ORD-88231", "March 15"]
 ```
 
-`ground` checks a free-text answer against what it was written from: every identifier, email, URL, date and amount must be in a retrieved passage, a tool result, or the user's question, with the agent check's matching. Arithmetic the answer writes out is checked too: "$148 × 3 passengers = $444" passes, "$126 × 3 = $380" does not, and a total of made-up amounts is three made-up amounts. Format examples ("for example, #W0001234") are not claims.
+`ground` checks a free-text answer against what it was written from: every identifier, email, URL, date, time of day and amount must be in a retrieved passage, a tool result, or the user's question, with the agent check's matching. A record's `"16:30-21:0"` sources "4:30 PM" and "9 PM", not "4:30 AM". Arithmetic the answer writes out is checked too: "$148 × 3 passengers = $444" passes, "$126 × 3 = $380" does not, and a total of made-up amounts is three made-up amounts. Format examples ("for example, #W0001234") are not claims.
+
+Each value comes back with its evidence, for a UI to link or a reviewer to read:
+
+```python
+r = ground("Order ORD-88213 ships March 14 at 4:30 PM, for $53.49.",
+           [{"order_id": "ORD-88213", "eta": "2025-03-14", "slot": "16:30", "total": 49.99}])
+r.annotated()
+# Order ORD-88213 [source1] ships March 14 [source1] at 4:30 PM [source1], for $53.49 [not in sources].
+r.citations()[2]
+# {'value': '4:30 PM', 'kind': 'time', 'status': 'sourced', 'start': 34, 'end': 41, 'source': 'source1',
+#  'quote': {'start': 56, 'end': 61, 'text': '…D-88213", "eta": "2025-03-14", "slot": "16:30", "total": 49.99}'}}
+```
+
+**On real model hallucinations** (RAGTruth, ACL 2024: six models' answers to retrieved passages, news articles and business records, with every hallucinated span marked by annotators; its train split, `benchmarks/ragtruth_suite.py`), `ground` flags 1.5% of correct answers and 8.3% of hallucinated ones, at 81.5% precision; on business overviews written from a record, 8.5% at 97.5%. Most hallucinations carry no value it reads ("the restaurant is popular with families"): 9.3% of the marked spans hold one, and it catches 41% of those. It is a check on the values an answer states, not a hallucination detector, and the claims it cannot see are what a judge behind it should read. 95.1% of the values it finds come with a quote from the source.
 
 On the replies of 8 models in successful tau2-bench conversations (development data: these rules were tuned on it), each grounded in what the agent had seen up to that point, it flags 1.0% of the 7,169 replies that state a value, and catches 99.7% of identifiers with two digits swapped, 83.8% of amounts 7% off, and 66.7% of dates a day off (most misses: the shifted date is elsewhere in context). `benchmarks/ground_eval.py`; results in `benchmarks/results/ground_tau2.json`. Most remaining flags are totals and differences the model worked out without writing the arithmetic ("the price difference of $42.55", "a total refund of $3,646.68"): unless the operands are a pair or one list in context, `ground` cannot tell those from made-up amounts.
 

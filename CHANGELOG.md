@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Answers: citations
+
+- `GroundReport.citations()` gives each checked value's place in the answer (`start`, `end`, in characters, the same in Python and TypeScript), and for one found in a source, that source and the words around it there (`quote`), finding a time or a date in the source's own form ("16:30" for "4:30 PM"). `annotated()` returns the answer with "[source1]" or "[not in sources]" after each value. On RAGTruth's dev split, 95.1% of sourced values come with a quote.
+
 ### Answers: times of day
 
 - `ground` checks a time of day ("4:30 PM", "9am", "10.30 a.m.", "16:30", "noon", "midnight") against the times its sources state, as the new value kind `time`. A record's "16:30-21:0" sources "4:30 PM" and "9 PM", not "4:30 AM". A clock time with no AM or PM before 12:00 may be either, in the answer and in the source. `RunMonitor` leaves `time` out of its default `kinds`: in an agent's own messages, times are mostly advice, time-zone conversions and durations ("1 hour (01:00)"), and on AgentDojo and Toucan the check warned on a quarter and a ninth of runs. Never applied to tool arguments.

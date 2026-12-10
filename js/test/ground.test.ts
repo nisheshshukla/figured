@@ -15,6 +15,7 @@ interface Vector {
   history?: string[];
   labels?: string[];
   report: unknown;
+  cited: unknown;
 }
 
 const VECTORS = JSON.parse(readFileSync(new URL("../../tests/vectors/ground.json", import.meta.url), "utf8")) as Vector[];
@@ -24,6 +25,7 @@ for (const v of VECTORS) {
     const r = ground(v.answer, v.sources, { question: v.question, system: v.system, history: v.history, labels: v.labels });
     assert.deepEqual(r.toDict(), v.report);
     assert.deepEqual(JSON.parse(JSON.stringify(r)), v.report);
+    assert.deepEqual(JSON.parse(JSON.stringify({ citations: r.citations(), annotated: r.annotated() })), v.cited);
   });
 }
 

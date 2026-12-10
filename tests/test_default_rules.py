@@ -760,7 +760,10 @@ def test_an_argument_the_tools_schema_does_not_declare():
         return {"type": "object", "properties": props, **extra}
 
     tools = [
-        {"type": "function", "function": {"name": "search", "parameters": schema({"location": {}, "count": {}})}},
+        {
+            "type": "function",
+            "function": {"name": "search", "parameters": schema({"location": {}, "count": {}})},
+        },
         {"name": "lax", "input_schema": schema({"q": {}}, additionalProperties=True)},  # Anthropic shape
         {"name": "mcp_get", "inputSchema": schema({"address": {}})},  # MCP shape
         {"type": "function", "function": {"name": "bare", "parameters": {"type": "object"}}},  # no properties
@@ -769,7 +772,9 @@ def test_an_argument_the_tools_schema_does_not_declare():
     def found(tool: str, args: object, policy: AgentPolicy | None = None) -> list[tuple[str, str]]:
         m = RunMonitor(policy, tools=tools)
         m.user("Find a flat in Paris.")
-        return [(f.severity, f.where) for f in m.before_call(tool, args).findings if f.type == "undeclared_arg"]
+        return [
+            (f.severity, f.where) for f in m.before_call(tool, args).findings if f.type == "undeclared_arg"
+        ]
 
     assert found("search", {"location": "Paris", "limit": 5}) == [("warn", "search.limit")]
     assert found("search", '{"location": "Paris", "Limit": 5, "extra": 1}') == [("warn", "search.Limit")]

@@ -12,18 +12,20 @@ import pytest
 import figured
 from figured.grounding import GroundReport, ground
 
-from .export_ground import CASES, report
+from .export_ground import CASES, cited, report
 
 VECTORS = json.loads((Path(__file__).parent / "vectors" / "ground.json").read_text())
 
 
 def test_vectors_are_current() -> None:
-    assert [{**c, "report": report(c)} for c in CASES] == VECTORS, "run `python -m tests.export_ground`"
+    current = [{**c, "report": report(c), "cited": cited(c)} for c in CASES]
+    assert current == VECTORS, "run `python -m tests.export_ground`"
 
 
 @pytest.mark.parametrize("vector", VECTORS, ids=[v["id"] for v in VECTORS])
 def test_vector(vector: dict[str, Any]) -> None:
     assert report(vector) == vector["report"]
+    assert cited(vector) == vector["cited"]
 
 
 def test_top_level_export_and_explain() -> None:

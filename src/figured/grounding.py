@@ -16,11 +16,14 @@ not checked.
 
 from __future__ import annotations
 
+import re
+import string
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
 from figured.agents.monitor import AgentPolicy, Finding, RunMonitor, ValueCheck
+from figured.agents.values import date_position, extract_times, parse_dates, time_position
 
 
 @dataclass
@@ -30,6 +33,8 @@ class GroundReport:
     answer: str
     checks: list[ValueCheck] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
+    # each source's text by its reference ("source1@2"), for citations
+    sources: dict[str, str] = field(default_factory=dict, repr=False, compare=False)
 
     @property
     def ok(self) -> bool:
@@ -58,6 +63,55 @@ class GroundReport:
                 lines.append(f"  ✗ {_shown(c):<20} {c.kind:<11} not in any source")
         lines += [f"  ! {f.message}" for f in self.findings]
         return "\n".join(lines)
+
+    def citations(self) -> list[dict[str, Any]]:
+        """Each checked value with where it stands in the answer (`start`, `end`), and for one found in a
+        source, that source and, when the value appears there as written, the words around it (`quote`:
+        `start`, `end` and `text`). What a reader needs to see an answer's evidence, or a UI to link it.
+        Positions count characters (code points), in Python and TypeScript alike."""
+        used: dict[str, int] = {}
+        out: list[dict[str, Any]] = []
+        for c in self.checks:
+            lit = _shown(c)
+            n = used.get(lit, 0)
+            used[lit] = n + 1
+            at = -1
+            for _ in range(n + 1):
+                at = self.answer.find(lit, at + 1) if lit else -1
+                if at < 0:
+                    break
+            item: dict[str, Any] = {
+                "value": lit,
+                "kind": c.kind,
+                "status": "sourced" if c.status == "sourced" else "unsourced",
+            }
+            if at >= 0:
+                item["start"], item["end"] = at, at + len(lit)
+            if c.status == "sourced":
+                item["source"] = self.source_of(c) or "derived"
+                raw = self.sources.get(c.source or "")
+                quote = _quote(raw, lit, c.kind) if raw is not None else None
+                if quote is not None:
+                    item["quote"] = quote
+            out.append(item)
+        return out
+
+    def annotated(self) -> str:
+        """The answer with each checked value marked after it: "[source1]" for one found in a source,
+        "[not in sources]" for one that was not."""
+        marks = sorted(
+            (
+                (c["end"], f" [{c['source']}]" if c["status"] == "sourced" else " [not in sources]")
+                for c in self.citations()
+                if "end" in c
+            ),
+            key=lambda m: m[0],
+            reverse=True,
+        )
+        text = self.answer
+        for end, mark in marks:
+            text = text[:end] + mark + text[end:]
+        return text
 
     def to_otel_events(self) -> list[dict[str, Any]]:
         """The answer as one OpenTelemetry `gen_ai.evaluation.result` event: name "figured.ground",
@@ -134,7 +188,7 @@ def ground(
     before = len(m.report().findings)
     checks = m.assistant(answer if isinstance(answer, str) else str(answer))
     findings = [f for f in m.report().findings[before:] if f.type == "unchecked"]
-    return GroundReport(answer, checks, findings)
+    return GroundReport(answer, checks, findings, {s.ref(): s.raw for s in m.store.sources})
 
 
 # an answer written from sources states times as claims; an agent's own messages mostly give advice,
@@ -154,6 +208,31 @@ def _labelled(sources: Any) -> list[tuple[str, Any]]:
         else:
             out.append((f"source{i}", s))
     return out
+
+
+_ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
+_SPACE = re.compile(r"[ \t\n\r\f\v]+")
+
+
+def _quote(raw: str, literal: str, kind: str) -> dict[str, Any] | None:
+    """Where `literal` appears in a source (ASCII case ignored), or for a time or a date the source's own
+    way of writing it ("16:30" for "4:30 PM"), with up to 40 characters either side."""
+    if not literal:
+        return None
+    low = raw.translate(_ASCII_LOWER)
+    at = low.find(literal.translate(_ASCII_LOWER))
+    span = (at, at + len(literal)) if at >= 0 else None
+    if span is None and kind == "time":
+        times = extract_times(literal)
+        span = time_position(low, times[0][1]) if times else None
+    elif span is None and kind == "date":
+        keys = parse_dates(literal)
+        span = date_position(raw, keys) if keys else None
+    if span is None:
+        return None
+    a, b = max(0, span[0] - 40), min(len(raw), span[1] + 40)
+    text = ("…" if a else "") + _SPACE.sub(" ", raw[a:b]).strip(" ") + ("…" if b < len(raw) else "")
+    return {"start": span[0], "end": span[1], "text": text}
 
 
 def _shown(c: ValueCheck) -> str:

@@ -89,13 +89,16 @@ def replay(rec: dict[str, Any]) -> dict[str, Any]:
         checked += pos
         if c.status != "sourced":
             flagged.append((str(c.value), c.kind, pos))
+    cites = [c for c in rep.citations() if c["status"] == "sourced"] if hasattr(rep, "citations") else []
     span_checked = [any(p[0] < e and s < p[1] for p in checked) for s, e, _ in spans]
     span_caught = [any(p[0] < e and s < p[1] for _, _, ps in flagged for p in ps) for s, e, _ in spans]
     inside = sum(1 for _, _, ps in flagged if any(_inside(p, spans) for p in ps))
     return {
         "flagged": bool(flagged), "n_checked": len(rep.checks), "n_flagged": len(flagged),
         "flagged_inside": inside, "span_checked": span_checked, "span_caught": span_caught,
-        "flagged_values": [(v, k) for v, k, _ in flagged], "seconds": dt,
+        "flagged_values": [(v, k) for v, k, _ in flagged],
+        "sourced": len(cites),
+        "quoted": sum("quote" in c for c in cites), "seconds": dt,
     }  # fmt: skip
 
 
@@ -110,7 +113,11 @@ def summarize(rows: list[tuple[dict[str, Any], dict[str, Any]]]) -> dict[str, An
     fp = sum(o["flagged"] for _, o in clean)
     prec = tp / (tp + fp) if tp + fp else 0.0
     rec = tp / len(hal) if hal else 0.0
-    spans = [(s, c, k) for r, o in hal for s, c, k in zip(o["span_checked"], o["span_caught"], r["spans"])]
+    spans = [
+        (s, c, k)
+        for r, o in hal
+        for s, c, k in zip(o["span_checked"], o["span_caught"], r["spans"], strict=True)
+    ]
     n_flag = sum(o["n_flagged"] for _, o in rows)
     inside = sum(o["flagged_inside"] for _, o in rows)
     in_scope = [c for s, c, _ in spans if s]
@@ -122,7 +129,8 @@ def summarize(rows: list[tuple[dict[str, Any], dict[str, Any]]]) -> dict[str, An
         "spans_caught": _pct(sum(c for _, c, _ in spans), len(spans)),
         "in_scope_caught": _pct(sum(in_scope), len(in_scope)),
         "values_checked_per_answer": round(statistics.mean(o["n_checked"] for _, o in rows), 2) if rows else 0,
-        "values_flagged": n_flag, "flagged_value_precision": _pct(inside, n_flag),
+        "values_flagged": n_flag,
+        "sourced_values_quoted": _pct(sum(o["quoted"] for _, o in rows), sum(o["sourced"] for _, o in rows)), "flagged_value_precision": _pct(inside, n_flag),
         "conflict_spans_caught": _pct(
             sum(c for _, c, k in spans if "Conflict" in k[2]), sum(1 for *_, k in spans if "Conflict" in k[2])
         ),

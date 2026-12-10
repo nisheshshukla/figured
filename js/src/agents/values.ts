@@ -182,12 +182,50 @@ export function sourceTimes(low: string): Set<number> {
   return out;
 }
 
+/** The first place a lowercased source states one of `minutes`, as [start, end] (UTF-16): for a citation. */
+export function timePosition(low: string, minutes: readonly number[]): [number, number] | null {
+  const want = new Set(minutes);
+  const hit = (ms: number[]): boolean => ms.some((m) => want.has(m));
+  let best: [number, number] | null = null;
+  for (const m of low.matchAll(SOURCE_AMPM)) {
+    if (hit(clockMinutes(m[1] ?? "0", m[2], m[3], m[4], true))) {
+      best = [m.index!, m.index! + m[0].length];
+      break;
+    }
+  }
+  for (const rx of [SOURCE_CLOCK, SOURCE_HOUR]) {
+    for (const m of low.matchAll(rx)) {
+      if (best !== null && m.index! >= best[0]) break;
+      const ms = rx === SOURCE_CLOCK ? clockMinutes(m[1]!, m[2], undefined, undefined, true) : clockMinutes(m[1]!, undefined, m[2], undefined, true);
+      if (hit(ms)) {
+        best = [m.index!, m.index! + m[0].length];
+        break;
+      }
+    }
+  }
+  return best;
+}
+
 export interface TextValue {
   readonly kind: Kind;
   readonly literal: string;
   readonly value: string | DateSet;
   readonly start: number;
   readonly end: number;
+}
+
+/**
+ * The first place a source states one of the calendar dates `keys` (a missing year matches any), as
+ * [start, end] (UTF-16): for a citation.
+ */
+export function datePosition(text: string, keys: DateSet): [number, number] | null {
+  for (const v of extractTextValues(text)) {
+    if (v.kind !== "date") continue;
+    for (const [y1, m1, d1] of v.value as DateSet) {
+      for (const [y2, m2, d2] of keys) if (m1 === m2 && d1 === d2 && (y1 === null || y2 === null || y1 === y2)) return [v.start, v.end];
+    }
+  }
+  return null;
 }
 
 /** The kind of a tool-argument leaf, or null when it is not something that needs a source. */

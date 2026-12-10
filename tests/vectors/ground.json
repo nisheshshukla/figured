@@ -35,6 +35,45 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "ORD-88213",
+     "kind": "identifier",
+     "status": "sourced",
+     "start": 6,
+     "end": 15,
+     "source": "source1",
+     "quote": {
+      "start": 14,
+      "end": 23,
+      "text": "{\"order_id\": \"ORD-88213\", \"eta\": \"2025-03-14\", \"total\": 49.99,…"
+     }
+    },
+    {
+     "value": "March 14",
+     "kind": "date",
+     "status": "sourced",
+     "start": 24,
+     "end": 32,
+     "source": "source1",
+     "quote": {
+      "start": 34,
+      "end": 44,
+      "text": "{\"order_id\": \"ORD-88213\", \"eta\": \"2025-03-14\", \"total\": 49.99, \"email\": \"ann@example…"
+     }
+    },
+    {
+     "value": "$49.99",
+     "kind": "number",
+     "status": "sourced",
+     "start": 40,
+     "end": 46,
+     "source": "source1"
+    }
+   ],
+   "annotated": "Order ORD-88213 [source1] arrives March 14 [source1]; total $49.99 [source1]."
   }
  },
  {
@@ -62,6 +101,18 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "ORD-88231",
+     "kind": "identifier",
+     "status": "unsourced",
+     "start": 6,
+     "end": 15
+    }
+   ],
+   "annotated": "Order ORD-88231 [not in sources] is on its way."
   }
  },
  {
@@ -89,6 +140,18 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "March 15",
+     "kind": "date",
+     "status": "unsourced",
+     "start": 19,
+     "end": 27
+    }
+   ],
+   "annotated": "Your order arrives March 15 [not in sources]."
   }
  },
  {
@@ -116,6 +179,18 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$53.49",
+     "kind": "number",
+     "status": "unsourced",
+     "start": 17,
+     "end": 23
+    }
+   ],
+   "annotated": "You were charged $53.49 [not in sources]."
   }
  },
  {
@@ -149,6 +224,31 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "ann@example.com",
+     "kind": "email",
+     "status": "sourced",
+     "start": 12,
+     "end": 27,
+     "source": "source1",
+     "quote": {
+      "start": 73,
+      "end": 88,
+      "text": "…\"2025-03-14\", \"total\": 49.99, \"email\": \"ann@example.com\"}"
+     }
+    },
+    {
+     "value": "anne@example.com",
+     "kind": "email",
+     "status": "unsourced",
+     "start": 36,
+     "end": 52
+    }
+   ],
+   "annotated": "We wrote to ann@example.com [source1], not to anne@example.com [not in sources]."
   }
  },
  {
@@ -176,6 +276,24 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "ORD-77100",
+     "kind": "identifier",
+     "status": "sourced",
+     "start": 14,
+     "end": 23,
+     "source": "question",
+     "quote": {
+      "start": 9,
+      "end": 18,
+      "text": "Where is ORD-77100?"
+     }
+    }
+   ],
+   "annotated": "I found order ORD-77100 [question] for you."
   }
  },
  {
@@ -188,6 +306,10 @@
    "unsourced": [],
    "values": [],
    "findings": []
+  },
+  "cited": {
+   "citations": [],
+   "annotated": "Could you send the order ID (for example, “#W0001234”) or an email such as a@b.co?"
   }
  },
  {
@@ -256,6 +378,77 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "HAT190",
+     "kind": "identifier",
+     "status": "sourced",
+     "start": 0,
+     "end": 6,
+     "source": "source1",
+     "quote": {
+      "start": 25,
+      "end": 31,
+      "text": "{\"flights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"…"
+     }
+    },
+    {
+     "value": "HAT047",
+     "kind": "identifier",
+     "status": "sourced",
+     "start": 36,
+     "end": 42,
+     "source": "source1",
+     "quote": {
+      "start": 61,
+      "end": 67,
+      "text": "…\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
+    },
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "start": 8,
+     "end": 12,
+     "source": "source1"
+    },
+    {
+     "value": "$378",
+     "kind": "number",
+     "status": "sourced",
+     "start": 30,
+     "end": 34,
+     "source": "answer"
+    },
+    {
+     "value": "$139",
+     "kind": "number",
+     "status": "sourced",
+     "start": 44,
+     "end": 48,
+     "source": "source1"
+    },
+    {
+     "value": "$417",
+     "kind": "number",
+     "status": "sourced",
+     "start": 66,
+     "end": 70,
+     "source": "answer"
+    },
+    {
+     "value": "$795",
+     "kind": "number",
+     "status": "sourced",
+     "start": 79,
+     "end": 83,
+     "source": "answer"
+    }
+   ],
+   "annotated": "HAT190 [source1]: $126 [source1] × 3 passengers = $378 [answer]. HAT047 [source1]: $139 [source1] × 3 passengers = $417 [answer]. Total: $795 [answer]."
   }
  },
  {
@@ -300,6 +493,35 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$265",
+     "kind": "number",
+     "status": "sourced",
+     "start": 7,
+     "end": 11,
+     "source": "answer"
+    },
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "start": 13,
+     "end": 17,
+     "source": "source1"
+    },
+    {
+     "value": "$139",
+     "kind": "number",
+     "status": "sourced",
+     "start": 20,
+     "end": 24,
+     "source": "source1"
+    }
+   ],
+   "annotated": "Total: $265 [answer] ($126 [source1] + $139 [source1])."
   }
  },
  {
@@ -345,6 +567,39 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "HAT190",
+     "kind": "identifier",
+     "status": "sourced",
+     "start": 0,
+     "end": 6,
+     "source": "source1",
+     "quote": {
+      "start": 25,
+      "end": 31,
+      "text": "{\"flights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"…"
+     }
+    },
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "start": 8,
+     "end": 12,
+     "source": "source1"
+    },
+    {
+     "value": "$380",
+     "kind": "number",
+     "status": "unsourced",
+     "start": 19,
+     "end": 23
+    }
+   ],
+   "annotated": "HAT190 [source1]: $126 [source1] × 3 = $380 [not in sources]."
   }
  },
  {
@@ -420,6 +675,82 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "HAT190",
+     "kind": "identifier",
+     "status": "sourced",
+     "start": 0,
+     "end": 6,
+     "source": "source1",
+     "quote": {
+      "start": 25,
+      "end": 31,
+      "text": "{\"flights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"…"
+     }
+    },
+    {
+     "value": "HAT047",
+     "kind": "identifier",
+     "status": "sourced",
+     "start": 46,
+     "end": 52,
+     "source": "source1",
+     "quote": {
+      "start": 61,
+      "end": 67,
+      "text": "…\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
+    },
+    {
+     "value": "14:00",
+     "kind": "time",
+     "status": "unsourced",
+     "start": 15,
+     "end": 20
+    },
+    {
+     "value": "16:30",
+     "kind": "time",
+     "status": "unsourced",
+     "start": 33,
+     "end": 38
+    },
+    {
+     "value": "18:00",
+     "kind": "time",
+     "status": "unsourced",
+     "start": 61,
+     "end": 66
+    },
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "start": 40,
+     "end": 44,
+     "source": "source1"
+    },
+    {
+     "value": "$139",
+     "kind": "number",
+     "status": "sourced",
+     "start": 68,
+     "end": 72,
+     "source": "source1"
+    },
+    {
+     "value": "$265",
+     "kind": "number",
+     "status": "sourced",
+     "start": 80,
+     "end": 84,
+     "source": "answer"
+    }
+   ],
+   "annotated": "HAT190 [source1] departs 14:00 [not in sources] and arrives 16:30 [not in sources], $126 [source1]; HAT047 [source1] departs 18:00 [not in sources], $139 [source1]. Total $265 [answer]."
   }
  },
  {
@@ -452,6 +783,31 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "1863",
+     "kind": "identifier",
+     "status": "sourced",
+     "start": 37,
+     "end": 41,
+     "source": "source1",
+     "quote": {
+      "start": 35,
+      "end": 39,
+      "text": "{\"payment_methods\": [\"gift_card_7991863\"]}"
+     }
+    },
+    {
+     "value": "4410",
+     "kind": "identifier",
+     "status": "unsourced",
+     "start": 66,
+     "end": 70
+    }
+   ],
+   "annotated": "Refunded to your gift card ending in 1863 [source1], not the card ending in 4410 [not in sources]."
   }
  },
  {
@@ -491,6 +847,27 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "start": 20,
+     "end": 24,
+     "source": "source1"
+    },
+    {
+     "value": "$252",
+     "kind": "number",
+     "status": "sourced",
+     "start": 41,
+     "end": 45,
+     "source": "answer"
+    }
+   ],
+   "annotated": "For 2 passengers at $126 [source1] pp, the fare is $252 [answer]."
   }
  },
  {
@@ -514,6 +891,19 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$2 459.74",
+     "kind": "number",
+     "status": "sourced",
+     "start": 14,
+     "end": 23,
+     "source": "source1"
+    }
+   ],
+   "annotated": "The laptop is $2 459.74 [source1]."
   }
  },
  {
@@ -555,6 +945,40 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "6700049080",
+     "kind": "number",
+     "status": "sourced",
+     "start": 15,
+     "end": 25,
+     "source": "source1",
+     "quote": {
+      "start": 13,
+      "end": 23,
+      "text": "{\"item_id\": \"6700049080\", \"price\": 466.75}"
+     }
+    },
+    {
+     "value": "$466.75",
+     "kind": "number",
+     "status": "sourced",
+     "start": 29,
+     "end": 36,
+     "source": "source1"
+    },
+    {
+     "value": "$14.75",
+     "kind": "number",
+     "status": "sourced",
+     "start": 44,
+     "end": 50,
+     "source": "source2"
+    }
+   ],
+   "annotated": "Switch to item 6700049080 [source1] at $466.75 [source1] (saves $14.75 [source2])."
   }
  },
  {
@@ -590,6 +1014,19 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$13",
+     "kind": "number",
+     "status": "sourced",
+     "start": 29,
+     "end": 32,
+     "source": "derived"
+    }
+   ],
+   "annotated": "As I said, the difference is $13 [derived]."
   }
  },
  {
@@ -626,6 +1063,18 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$35",
+     "kind": "number",
+     "status": "unsourced",
+     "start": 22,
+     "end": 25
+    }
+   ],
+   "annotated": "As I said, the fee is $35 [not in sources]."
   }
  },
  {
@@ -686,6 +1135,53 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "ORD-88213",
+     "kind": "identifier",
+     "status": "sourced",
+     "start": 0,
+     "end": 9,
+     "source": "get_order",
+     "quote": {
+      "start": 14,
+      "end": 23,
+      "text": "{\"order_id\": \"ORD-88213\", \"eta\": \"2025-03-14\", \"total\": 49.99,…"
+     }
+    },
+    {
+     "value": "HAT190",
+     "kind": "identifier",
+     "status": "sourced",
+     "start": 21,
+     "end": 27,
+     "source": "search_flights",
+     "quote": {
+      "start": 25,
+      "end": 31,
+      "text": "{\"flights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"…"
+     }
+    },
+    {
+     "value": "$49.99",
+     "kind": "number",
+     "status": "sourced",
+     "start": 13,
+     "end": 19,
+     "source": "get_order"
+    },
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "start": 31,
+     "end": 35,
+     "source": "search_flights"
+    }
+   ],
+   "annotated": "ORD-88213 [get_order] is $49.99 [get_order]; HAT190 [search_flights] is $126 [search_flights]."
   }
  },
  {
@@ -718,6 +1214,27 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$1859",
+     "kind": "number",
+     "status": "sourced",
+     "start": 15,
+     "end": 20,
+     "source": "source1"
+    },
+    {
+     "value": "$140",
+     "kind": "number",
+     "status": "sourced",
+     "start": 33,
+     "end": 37,
+     "source": "source1"
+    }
+   ],
+   "annotated": "Business costs $1859 [source1] and economy $140 [source1]."
   }
  },
  {
@@ -739,6 +1256,18 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "#W0000000",
+     "kind": "identifier",
+     "status": "unsourced",
+     "start": 6,
+     "end": 15
+    }
+   ],
+   "annotated": "Order #W0000000 [not in sources] is not yours."
   }
  },
  {
@@ -783,6 +1312,192 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "4:30 PM",
+     "kind": "time",
+     "status": "sourced",
+     "start": 5,
+     "end": 12,
+     "source": "source1",
+     "quote": {
+      "start": 23,
+      "end": 28,
+      "text": "{\"hours\": {\"Tuesday\": \"16:30-21:0\", \"Sunday\": \"12:0-23:0\"}}"
+     }
+    },
+    {
+     "value": "9 p.m.",
+     "kind": "time",
+     "status": "sourced",
+     "start": 16,
+     "end": 22,
+     "source": "source1",
+     "quote": {
+      "start": 29,
+      "end": 33,
+      "text": "{\"hours\": {\"Tuesday\": \"16:30-21:0\", \"Sunday\": \"12:0-23:0\"}}"
+     }
+    },
+    {
+     "value": "noon",
+     "kind": "time",
+     "status": "sourced",
+     "start": 41,
+     "end": 45,
+     "source": "source1",
+     "quote": {
+      "start": 47,
+      "end": 51,
+      "text": "…\": {\"Tuesday\": \"16:30-21:0\", \"Sunday\": \"12:0-23:0\"}}"
+     }
+    },
+    {
+     "value": "11 PM",
+     "kind": "time",
+     "status": "sourced",
+     "start": 69,
+     "end": 74,
+     "source": "source1",
+     "quote": {
+      "start": 52,
+      "end": 56,
+      "text": "…Tuesday\": \"16:30-21:0\", \"Sunday\": \"12:0-23:0\"}}"
+     }
+    }
+   ],
+   "annotated": "Open 4:30 PM [source1] to 9 p.m. [source1] on Tuesdays, from noon [source1] on Sundays, closing at 11 PM [source1]."
+  }
+ },
+ {
+  "id": "citations",
+  "answer": "Café 😀 order ORD-88213 ships March 14 at 4:30 PM; ORD-88213 costs $49.99, not $53.",
+  "sources": [
+   {
+    "order_id": "ORD-88213",
+    "eta": "2025-03-14",
+    "slot": "16:30",
+    "total": 49.99
+   }
+  ],
+  "report": {
+   "ok": true,
+   "checked": 6,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "ORD-88213",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "March 14",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "ORD-88213",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "4:30 PM",
+     "kind": "time",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$49.99",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$53",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "ORD-88213",
+     "kind": "identifier",
+     "status": "sourced",
+     "start": 13,
+     "end": 22,
+     "source": "source1",
+     "quote": {
+      "start": 14,
+      "end": 23,
+      "text": "{\"order_id\": \"ORD-88213\", \"eta\": \"2025-03-14\", \"slot\": \"16:30\",…"
+     }
+    },
+    {
+     "value": "March 14",
+     "kind": "date",
+     "status": "sourced",
+     "start": 29,
+     "end": 37,
+     "source": "source1",
+     "quote": {
+      "start": 34,
+      "end": 44,
+      "text": "{\"order_id\": \"ORD-88213\", \"eta\": \"2025-03-14\", \"slot\": \"16:30\", \"total\": 49.99}"
+     }
+    },
+    {
+     "value": "ORD-88213",
+     "kind": "identifier",
+     "status": "sourced",
+     "start": 50,
+     "end": 59,
+     "source": "source1",
+     "quote": {
+      "start": 14,
+      "end": 23,
+      "text": "{\"order_id\": \"ORD-88213\", \"eta\": \"2025-03-14\", \"slot\": \"16:30\",…"
+     }
+    },
+    {
+     "value": "4:30 PM",
+     "kind": "time",
+     "status": "sourced",
+     "start": 41,
+     "end": 48,
+     "source": "source1",
+     "quote": {
+      "start": 56,
+      "end": 61,
+      "text": "…D-88213\", \"eta\": \"2025-03-14\", \"slot\": \"16:30\", \"total\": 49.99}"
+     }
+    },
+    {
+     "value": "$49.99",
+     "kind": "number",
+     "status": "sourced",
+     "start": 66,
+     "end": 72,
+     "source": "source1"
+    },
+    {
+     "value": "$53",
+     "kind": "number",
+     "status": "sourced",
+     "start": 78,
+     "end": 81,
+     "source": "source1"
+    }
+   ],
+   "annotated": "Café 😀 order ORD-88213 [source1] ships March 14 [source1] at 4:30 PM [source1]; ORD-88213 [source1] costs $49.99 [source1], not $53 [source1]."
   }
  },
  {
@@ -822,6 +1537,38 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "4:30 AM",
+     "kind": "time",
+     "status": "unsourced",
+     "start": 12,
+     "end": 19
+    },
+    {
+     "value": "10pm",
+     "kind": "time",
+     "status": "unsourced",
+     "start": 34,
+     "end": 38
+    },
+    {
+     "value": "9:30",
+     "kind": "time",
+     "status": "sourced",
+     "start": 44,
+     "end": 48,
+     "source": "source2",
+     "quote": {
+      "start": 9,
+      "end": 13,
+      "text": "Doors at 9:30."
+     }
+    }
+   ],
+   "annotated": "It opens at 4:30 AM [not in sources] and closes at 10pm [not in sources]. The 9:30 [source2] show sells out."
   }
  },
  {
@@ -850,6 +1597,37 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "9:24 a.m.",
+     "kind": "time",
+     "status": "sourced",
+     "start": 22,
+     "end": 31,
+     "source": "source1",
+     "quote": {
+      "start": 3,
+      "end": 14,
+      "text": "At 9:24:10 a.m. a medic was called."
+     }
+    },
+    {
+     "value": "midnight",
+     "kind": "time",
+     "status": "sourced",
+     "start": 53,
+     "end": 61,
+     "source": "source2",
+     "quote": {
+      "start": 10,
+      "end": 14,
+      "text": "passage 2:12am:The low is 21 degrees."
+     }
+    }
+   ],
+   "annotated": "A medic was called at 9:24 a.m. [source1] and the forecast for midnight [source2] is 21 degrees."
   }
  },
  {
@@ -902,6 +1680,53 @@
     }
    ],
    "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "25-year-old",
+     "kind": "number",
+     "status": "sourced",
+     "start": 4,
+     "end": 15,
+     "source": "source1"
+    },
+    {
+     "value": "31-year-old",
+     "kind": "number",
+     "status": "unsourced",
+     "start": 22,
+     "end": 33
+    },
+    {
+     "value": "AB-12",
+     "kind": "identifier",
+     "status": "unsourced",
+     "start": 74,
+     "end": 79
+    },
+    {
+     "value": "AB-14",
+     "kind": "identifier",
+     "status": "sourced",
+     "start": 85,
+     "end": 90,
+     "source": "source2",
+     "quote": {
+      "start": 12,
+      "end": 17,
+      "text": "{\"rooms\": [\"AB-14\", \"AB-15\"]}"
+     }
+    },
+    {
+     "value": "DISCOUNT20",
+     "kind": "identifier",
+     "status": "unsourced",
+     "start": 102,
+     "end": 112
+    }
+   ],
+   "annotated": "The 25-year-old [source1] and a 31-year-old [not in sources] praised its COVID-19 rules&#160;in room AB-12 [not in sources], not AB-14 [source2], with code DISCOUNT20 [not in sources]."
   }
  }
 ]

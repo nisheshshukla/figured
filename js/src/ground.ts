@@ -17,6 +17,7 @@
 
 import { AgentPolicy, RunMonitor, type AgentPolicyOptions, type Finding, type FindingDict, type Kinds, type ValueCheck } from "./agents/monitor.ts";
 import { evaluation, type OtelEvent } from "./agents/otel.ts";
+import { datePosition, extractTimes, parseDates, timePosition } from "./agents/values.ts";
 import { ljust, str } from "./py.ts";
 
 export interface GroundValueDict {
@@ -24,6 +25,22 @@ export interface GroundValueDict {
   kind: string;
   status: "sourced" | "unsourced";
   source?: string;
+}
+
+export interface Quote {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface Citation {
+  value: string;
+  kind: string;
+  status: "sourced" | "unsourced";
+  start?: number;
+  end?: number;
+  source?: string;
+  quote?: Quote;
 }
 
 export interface GroundReportDict {
@@ -39,10 +56,13 @@ export class GroundReport {
   readonly answer: string;
   readonly checks: readonly ValueCheck[];
   readonly findings: readonly Finding[];
-  constructor(answer: string, checks: readonly ValueCheck[] = [], findings: readonly Finding[] = []) {
+  /** each source's text by its reference ("source1@2"), for citations */
+  readonly sources: ReadonlyMap<string, string>;
+  constructor(answer: string, checks: readonly ValueCheck[] = [], findings: readonly Finding[] = [], sources: ReadonlyMap<string, string> = new Map()) {
     this.answer = answer;
     this.checks = checks;
     this.findings = findings;
+    this.sources = sources;
   }
 
   get ok(): boolean {
@@ -63,6 +83,53 @@ export class GroundReport {
     const at = s.lastIndexOf("@");
     if (at >= 0) s = s.slice(0, at);
     return s === "text" ? "answer" : s === "user" ? "question" : s;
+  }
+
+  /**
+   * Each checked value with where it stands in the answer (`start`, `end`), and for one found in a
+   * source, that source and, when the value appears there as written, the words around it (`quote`:
+   * `start`, `end` and `text`). What a reader needs to see an answer's evidence, or a UI to link it.
+   * Positions count characters (code points), in Python and TypeScript alike.
+   */
+  citations(): Citation[] {
+    const used = new Map<string, number>();
+    const out: Citation[] = [];
+    for (const c of this.checks) {
+      const lit = shown(c);
+      const n = used.get(lit) ?? 0;
+      used.set(lit, n + 1);
+      let at = -1;
+      for (let i = 0; i <= n; i++) {
+        at = lit ? this.answer.indexOf(lit, at + 1) : -1;
+        if (at < 0) break;
+      }
+      const item: Citation = { value: lit, kind: c.kind, status: c.status === "sourced" ? "sourced" : "unsourced" };
+      if (at >= 0) {
+        item.start = codePoints(this.answer.slice(0, at));
+        item.end = item.start + codePoints(lit);
+      }
+      if (c.status === "sourced") {
+        item.source = this.sourceOf(c) || "derived";
+        const raw = this.sources.get(c.source ?? "");
+        const quote = raw !== undefined ? quoteOf(raw, lit, c.kind) : null;
+        if (quote !== null) item.quote = quote;
+      }
+      out.push(item);
+    }
+    return out;
+  }
+
+  /**
+   * The answer with each checked value marked after it: "[source1]" for one found in a source, "[not in
+   * sources]" for one that was not.
+   */
+  annotated(): string {
+    const marks: [number, string][] = [];
+    for (const c of this.citations()) if (c.end !== undefined) marks.push([c.end, c.status === "sourced" ? ` [${c.source}]` : " [not in sources]"]);
+    marks.sort((a, b) => b[0] - a[0]); // stable, as Python's sort, so equal ends keep their reversed order
+    const cps = Array.from(this.answer);
+    for (const [end, mark] of marks) cps.splice(end, 0, mark);
+    return cps.join("");
   }
 
   explain(): string {
@@ -152,7 +219,7 @@ export function ground(answer: unknown, sources?: unknown, opts: GroundOptions =
   const text = typeof answer === "string" ? answer : str(answer);
   const checks = m.assistant(text);
   const findings = m.report().findings.slice(before).filter((f) => f.type === "unchecked");
-  return new GroundReport(text, checks, findings);
+  return new GroundReport(text, checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])));
 }
 
 function labelled(sources: unknown): [string, unknown][] {
@@ -160,6 +227,40 @@ function labelled(sources: unknown): [string, unknown][] {
   if (sources instanceof Map) return [...sources].map(([k, v]) => [String(k), v]);
   if (!Array.isArray(sources)) return [["source1", sources]];
   return sources.map((s, i) => [`source${i + 1}`, s]);
+}
+
+function codePoints(s: string): number {
+  let n = 0;
+  for (const _ of s) n++;
+  return n;
+}
+
+const asciiLower = (s: string): string => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
+
+/**
+ * Where `literal` appears in a source (ASCII case ignored), or for a time or a date the source's own way
+ * of writing it ("16:30" for "4:30 PM"), with up to 40 characters either side.
+ */
+function quoteOf(raw: string, literal: string, kind: string): Quote | null {
+  if (!literal) return null;
+  const low = asciiLower(raw);
+  const at16 = low.indexOf(asciiLower(literal));
+  let span: [number, number] | null = at16 >= 0 ? [at16, at16 + literal.length] : null;
+  if (span === null && kind === "time") {
+    const times = extractTimes(literal);
+    span = times.length ? timePosition(low, times[0]![1]) : null;
+  } else if (span === null && kind === "date") {
+    const keys = parseDates(literal);
+    span = keys.size ? datePosition(raw, keys) : null;
+  }
+  if (span === null) return null;
+  const cps = Array.from(raw);
+  const start = codePoints(raw.slice(0, span[0]));
+  const end = start + codePoints(raw.slice(span[0], span[1]));
+  const a = Math.max(0, start - 40);
+  const b = Math.min(cps.length, end + 40);
+  const text = (a ? "…" : "") + cps.slice(a, b).join("").replace(/[ \t\n\r\f\v]+/g, " ").replace(/^ +| +$/g, "") + (b < cps.length ? "…" : "");
+  return { start, end, text };
 }
 
 function shown(c: ValueCheck): string {

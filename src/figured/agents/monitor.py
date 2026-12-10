@@ -2154,7 +2154,7 @@ class RunMonitor:
                 findings.append(Finding("ambiguous_selection", pol.on_selection, step, message, c.where))
 
     def _age(self, step: int, literal: str, n: int, findings: list[Finding]) -> ValueCheck:
-        """"25-year-old": an age, found when a source states the number ("Smith, 25,"), not as a token."""
+        """An age ("25-year-old"), found when a source states the number ("Smith, 25,"), not as a token."""
         hit = self.store.find("number", float(n), strict=True)
         if hit is not None:
             return _check(step, "text", literal, "number", "sourced", hit)

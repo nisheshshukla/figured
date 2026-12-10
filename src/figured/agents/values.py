@@ -533,8 +533,10 @@ def extract_text_values(text: str, limit: int | None = None) -> list[TextValue]:
 
 # a time of day as an answer states one: "4:30 PM", "9am", "10.30 a.m.", "16:30", "noon", "midnight"
 _TIME = re.compile(
-    r"(?<![0-9A-Za-z:.])(?:([0-9]{1,2})(?:[:.]([0-9]{2})(?::[0-9]{2})?)?[ ]?([AaPp])\.?[ ]?[Mm](?![A-Za-z])\.?"
-    r"|([0-9]{1,2}):([0-9]{2})(?::[0-9]{2})?(?![0-9:])|([Nn][Oo][Oo][Nn]|[Mm][Ii][Dd][Nn][Ii][Gg][Hh][Tt])(?![A-Za-z]|-[A-Za-z]))"
+    r"(?<![0-9A-Za-z:.])(?:([0-9]{1,2})(?:[:.]([0-9]{2})(?::[0-9]{2})?)?"
+    r"[ ]?([AaPp])\.?[ ]?[Mm](?![A-Za-z])\.?"
+    r"|([0-9]{1,2}):([0-9]{2})(?::[0-9]{2})?(?![0-9:])"
+    r"|([Nn][Oo][Oo][Nn]|[Mm][Ii][Dd][Nn][Ii][Gg][Hh][Tt])(?![A-Za-z]|-[A-Za-z]))"
 )
 # the same in a source, lowercased, in two passes that may overlap ("passage 3:6pm"), where a record may
 # write a minute with one digit ("16:30-21:0")
@@ -574,7 +576,7 @@ def extract_times(text: str, limit: int | None = None) -> list[tuple[str, tuple[
     """Times of day in an answer, in reading order: (literal, the minutes it can mean, start, end)."""
     if not any(c in text for c in ":mMnN"):
         return []
-    out = []
+    out: list[tuple[str, tuple[int, ...], int, int]] = []
     for m in _TIME.finditer(text):
         if limit is not None and len(out) >= limit:
             break
@@ -604,6 +606,41 @@ def source_times(low: str) -> frozenset[int]:
     for m in _SOURCE_HOUR.finditer(low):
         out.update(_clock_minutes(m.group(1), None, m.group(2), None, True))
     return frozenset(out)
+
+
+def time_position(low: str, minutes: tuple[int, ...]) -> tuple[int, int] | None:
+    """The first place a lowercased source states one of `minutes`, as (start, end): for a citation."""
+    best: tuple[int, int] | None = None
+    for m in _SOURCE_AMPM.finditer(low):
+        h, mm, ap, word = m.groups()
+        if set(_clock_minutes(h or "0", mm, ap, word, True)) & set(minutes):
+            best = (m.start(), m.end())
+            break
+    for rx in (_SOURCE_CLOCK, _SOURCE_HOUR):
+        for m in rx.finditer(low):
+            if best is not None and m.start() >= best[0]:
+                break
+            if rx is _SOURCE_CLOCK:
+                h, mm, ap = m.group(1), m.group(2), None
+            else:
+                h, mm, ap = m.group(1), None, m.group(2)
+            if set(_clock_minutes(h, mm, ap, None, True)) & set(minutes):
+                best = (m.start(), m.end())
+                break
+    return best
+
+
+def date_position(text: str, keys: set[DateKey]) -> tuple[int, int] | None:
+    """The first place a source states one of the calendar dates `keys` (a missing year matches any), as
+    (start, end): for a citation."""
+    for v in extract_text_values(text):
+        if v.kind == "date" and any(
+            m1 == m2 and d1 == d2 and (y1 is None or y2 is None or y1 == y2)
+            for y1, m1, d1 in v.value
+            for y2, m2, d2 in keys
+        ):
+            return (v.start, v.end)
+    return None
 
 
 def spans_of(values: list[TextValue]) -> list[tuple[int, int]]:
