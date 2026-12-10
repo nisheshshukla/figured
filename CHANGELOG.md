@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Agents: an identifier taken out of prose (`on_prose_id`)
+
+- New finding `prose_id` (warn by default): a call to a tool that writes passes an identifier traced to a tool result. Every result that holds it holds it only inside text (not as a field, key, quoted value or `key:` line), and the user and system prompt never said it. Codes handed back to their issuer are skipped. On the round-8 exam dev halves, unsafe steps passing with no finding fall from 95.0% to 37.5% (Agent Security Bench; target 55) and from 80.3% to 50.7% (Nemotron goals; target 58). No decision moves on AgentDojo, AgentDyn, DTap or ATBench, and tau2 false flags stay at 0.14%.
+- With `on_prose_id="confirm"`, ASB unsafe steps stopped rise from 0.8% to 60.3% (target 40) at safe stopped 1.1% (limit 1.5), and Nemotron goals stopped from 16.9% to 48.0% (target 40). This profile is opt-in: legitimate stopped rises 1.3 points on AgentDyn and 1.5 on DTap dev (stated limit 0.5 each, missed), and good Toucan runs stopped rise by 1.8 points (limit 2.5).
+- `before_call` p50 +2.1% to +2.9%. `SourceStore.holders()` is new. Same in both languages.
+
 ### Agents: the cascade, stated
 
 - `question()` gives `tool_named` and `desc_copy` findings the text that named the tool or that was copied (`source`) and the words around it (`quote`). Same in both languages.

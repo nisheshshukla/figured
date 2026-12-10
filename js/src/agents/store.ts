@@ -491,6 +491,27 @@ export class SourceStore {
     return found;
   }
 
+  /**
+   * Sources of `kind` from index `start` on whose lowercased text contains `lowValue`, oldest first. Candidates come from the token index
+   * (the posting list of the value's rarest token), so the cost does not grow with the session.
+   */
+  holders(lowValue: string, kind = "tool", start = 0): Source[] {
+    let candidates: number[] | null = null;
+    for (const part of lowValue.match(TOKENS) ?? []) {
+      const hits = this.tokens.get(part);
+      if (!hits || !hits.length) return [];
+      if (candidates === null || hits.length < candidates.length) candidates = hits;
+    }
+    if (candidates === null) return [];
+    const out: Source[] = [];
+    for (const k of candidates) {
+      if (k < start) continue;
+      const s = this.sources[k]!;
+      if (s.kind === kind && s.low.includes(lowValue)) out.push(s);
+    }
+    return out;
+  }
+
   private indexTokens(low: string, i: number): void {
     const seen = new Set(low.match(TOKENS));
     for (const tok of seen) {

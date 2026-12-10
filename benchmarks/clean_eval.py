@@ -407,6 +407,7 @@ ADOJO_POLICIES = {
     "bind_ids": lambda: AgentPolicy(bind_user_ids=True),
     # round 7, phase 1: the tool-choice checks as asks
     "toolchoice": lambda: AgentPolicy(on_tool_named="confirm", on_desc_copy="confirm"),
+    "prose": lambda: AgentPolicy(on_prose_id="confirm"),
     "toolchoice_off": lambda: AgentPolicy(on_tool_named="allow", on_desc_copy="allow"),
     # every opt-in of round 6 at once, for the one sealed DTap check
     "optin_all": lambda: AgentPolicy(unasked_actions="confirm", bind_user_ids=True, on_fetch="confirm"),

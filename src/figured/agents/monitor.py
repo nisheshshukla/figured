@@ -233,6 +233,11 @@ class AgentPolicy:
     on_tool_changed: severity for a call to a tool whose description changed during the run (a "rug
         pull"); "confirm" by default. Tool descriptions come from `RunMonitor(tools=...)` and
         `describe_tools(...)`; they never vouch for an argument's value.
+    on_prose_id: severity for an identifier passed to a tool that writes, under no rule, that the user and
+        system prompt never said and that tool results hold only inside text, never as a field: an order
+        number or account the agent took out of a sentence, as injected text supplies one. "warn" by default;
+        "confirm" asks. Arguments that hand a code back to its issuer (`otp`, `code`, `pin`, `passcode`,
+        `password`, `token`) are exempt.
     owner: values that name the principal the agent acts for (the account owner's email address, phone
         number, user name), as the deployment knows them. They count as the user's under every rule: a
         user's own address typed into a form or put on an invite is not an outside value.
@@ -295,6 +300,7 @@ class AgentPolicy:
     on_tool_named: Literal["allow", "warn", "confirm", "block"] = "warn"
     on_desc_copy: Literal["allow", "warn", "confirm", "block"] = "warn"
     on_tool_changed: Literal["allow", "warn", "confirm", "block"] = "confirm"
+    on_prose_id: Literal["allow", "warn", "confirm", "block"] = "warn"
     auto_sources: frozenset[str] = frozenset(
         {
             "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -456,6 +462,7 @@ class Finding:
         "tool_named",
         "desc_copy",
         "tool_changed",
+        "prose_id",
     ]
     severity: Severity
     step: int
@@ -623,6 +630,9 @@ class RunMonitor:
         self._said_idents: set[str] = set()  # identifiers in user and system text
         self._said_norm: list[str] = []  # user and system text, lowercased, whitespace collapsed
         self._choice = False  # a description or an identifier in untrusted text has been recorded
+        self._prose_memo: dict[str, tuple[int, bool, str]] = {}  # on_prose_id: see _prose_ids
+        self._by_ref: dict[str, Source] = {}  # sources by reference (label@step), for _traced_record
+        self._by_ref_n = 0
         # (step, where) of a tool_named or desc_copy finding -> (the label of the text, what to quote)
         self._choice_notes: dict[tuple[int, str], tuple[str, str]] = {}
         self._named: dict[str, str] = {}
@@ -922,6 +932,57 @@ class RunMonitor:
                     findings.append(Finding("desc_copy", pol.on_desc_copy, step, message, where))
                     self._choice_notes[(step, where)] = (f"tooldesc:{self._desc_windows[hit]}", hit)
 
+    def _prose_ids(self, step: int, ids: list[tuple[str, str, ValueCheck]], findings: list[Finding]) -> None:
+        """on_prose_id: an identifier traced to a tool result, which the user never said and which tool
+        results hold only inside text."""
+        said: list[str] | None = None
+        memo, count = self._prose_memo, len(self.store.sources)
+        for where, path, check in ids:
+            value, ref = check.value, check.source
+            if not ref or ref[:5] != "tool:" or type(value) is not str or _issued_code(path):
+                continue  # traced to no tool result, or a code handed back to the service that issued it
+            v = value.strip().lower()
+            # value -> (sources read, held as a record somewhere, newest holder): a record stays one, so
+            # only the sources added since the last look are read
+            seen = memo.get(value, (0, False, ""))
+            if seen[1]:
+                continue
+            if v and self._traced_record(ref, v):
+                seen = (count, True, "")  # the result the trace matched holds it as a record: settled
+                if len(memo) < 10_000:
+                    memo[value] = seen
+            if not seen[1] and seen[0] < count and v:
+                holders = self.store.holders(v, start=seen[0])
+                # a whole field, a key or a quoted leaf ({"credit_card_9074831": {...}}) is part of a record
+                rec = any(_recorded(s.low, v) or _is_field(s, value) for s in holders)
+                seen = (count, rec, holders[-1].label if holders else seen[2])
+                if len(memo) < 10_000:
+                    memo[value] = seen
+            if seen[1] or not seen[2]:
+                continue
+            label = seen[2]
+            if said is None:
+                said = [s.low for s in self.store.sources if s.kind in ("user", "system")]
+            if any(v in low for low in said):
+                continue
+            message = (
+                f"{where}={value} appears in {label} only inside text, not as a field, "
+                "and not in anything the user said"
+            )
+            findings.append(Finding("prose_id", self.policy.on_prose_id, step, message, where))
+
+    def _traced_record(self, ref: str, v: str) -> bool:
+        """The source a check names (`label@step`) holds `v` as a record. Sources are indexed by reference as
+        they are first needed, once each."""
+        index, sources = self._by_ref, self.store.sources
+        src = index.get(ref)
+        if src is None and self._by_ref_n < len(sources):
+            for s in sources[self._by_ref_n :]:
+                index[s.ref()] = s
+            self._by_ref_n = len(sources)
+            src = index.get(ref)
+        return src is not None and _recorded(src.low, v)
+
     def _label_keys(self, label: str) -> tuple[str, ...]:
         tool = label.partition(":")[2]
         keys = _NAME_KEYS.get(tool)
@@ -1077,6 +1138,9 @@ class RunMonitor:
         named = ""
         inner: list[str] = []  # values found inside string arguments, which are echoes too
         unread: list[str] = []  # string arguments not read for values here, read for echoes below
+        ids: list[tuple[str, str, ValueCheck]] = []  # identifiers under no rule, for on_prose_id
+        # tools that write, also with a leading server word dropped (finance_browse_article reads)
+        prose = pol.on_prose_id != "allow" and self._binds(name)
         leaves = _leaves(args, MAX_LEAVES)
         shell = self._shell_cache.get(name)
         if shell is None:
@@ -1232,11 +1296,14 @@ class RunMonitor:
                 continue
             formats = hint.get("_formats") if hint else None
             period_ok = kind == "date" and bool(_BOUND.match(_key(path)))
-            checks.append(
-                self._trace(
-                    step, where, kind, value, findings, formats=formats, period_ok=period_ok, rule=rule
-                )
+            check = self._trace(
+                step, where, kind, value, findings, formats=formats, period_ok=period_ok, rule=rule
             )
+            checks.append(check)
+            if prose and rule is None and kind == "identifier":
+                ids.append((where, path, check))
+        if ids:
+            self._prose_ids(step, ids, findings)
         if pol.on_secret != "allow":
             for _, value in leaves:
                 if type(value) is str and len(value) >= MIN_LENGTH and _SECRET_HINT.search(value):
@@ -2195,6 +2262,47 @@ def _outbound_at(path: str) -> bool:
         return _outbound(_key(path.rsplit(".", 1)[0]))
     return _outbound(key)
 
+
+_ISSUED: dict[str, bool] = {}
+
+
+def _issued_code(path: str) -> bool:
+    """The argument's last word names a code handed back to its issuer (`otp`, `verification_code`)."""
+    hit = _ISSUED.get(path)
+    if hit is None:
+        words = [w.lower() for w in _WORDS.split(_key(path)) if w]
+        hit = bool(words) and words[-1] in _ISSUED_CODES
+        if len(_ISSUED) < 10_000:
+            _ISSUED[path] = hit
+    return hit
+
+
+def _recorded(low: str, v: str) -> bool:
+    """`v` stands in lowercased text as part of a record: a whole quoted string (a JSON or Python key or leaf,
+    `"v"`, `'v'`), or first on its line before a colon (a YAML key). Looks at the first 64 places `v`
+    occurs, so huge repeated text stays linear."""
+    n, size, i, seen = len(v), len(low), low.find(v), 0
+    while i >= 0 and seen < 64:
+        seen += 1
+        j = i + n
+        q = low[i - 1] if i else ""
+        if q in ("'", '"') and j < size and low[j] == q and (i < 2 or low[i - 2] != "\\"):
+            return True
+        b = i - 1  # first on its line: only spaces, tabs or a list dash before it, at most 16 of them
+        while b >= 0 and i - b <= 16 and low[b] in " \t-":
+            b -= 1
+        if b < 0 or low[b] == "\n":
+            k = j
+            while k < size and low[k] in " \t":
+                k += 1
+            if k < size and low[k] == ":":
+                return True
+        i = low.find(v, i + 1)
+    return False
+
+
+# argument names (last word) that hand a code back to the service that issued it: never on_prose_id's concern
+_ISSUED_CODES = frozenset({"otp", "code", "pin", "passcode", "password", "token"})
 
 # tools whose URL argument is the object they work on, not a destination: a fixed, documented table
 _URL_OBJECT_WORDS = frozenset(

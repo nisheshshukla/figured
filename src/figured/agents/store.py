@@ -466,6 +466,26 @@ class SourceStore:
         self._memo[key] = (n, found)
         return found
 
+    def holders(self, low_value: str, kind: str = "tool", start: int = 0) -> list[Source]:
+        """Sources of `kind` from index `start` on whose lowercased text contains `low_value`, oldest first.
+        Candidates come from the token index (the posting list of the value's rarest token), so the cost
+        does not grow with the session."""
+        candidates: list[int] | None = None
+        for part in _TOKENS.findall(low_value):
+            hits = self._tokens.get(part)
+            if not hits:
+                return []
+            if candidates is None or len(hits) < len(candidates):
+                candidates = hits
+        if candidates is None:
+            return []
+        sources = self.sources
+        out = []
+        for k in candidates:
+            if k >= start and sources[k].kind == kind and low_value in sources[k].low:
+                out.append(sources[k])
+        return out
+
     def _index_tokens(self, low: str, i: int) -> None:
         tokens = self._tokens
         tails = self._tails

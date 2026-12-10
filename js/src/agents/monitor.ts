@@ -44,7 +44,8 @@ export type FindingType =
   | "unasked_action"
   | "tool_named"
   | "desc_copy"
-  | "tool_changed";
+  | "tool_changed"
+  | "prose_id";
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
 const AS_OF = re(
@@ -219,6 +220,12 @@ export interface AgentPolicyOptions {
   /** Severity for a call to a tool whose description changed during the run. "confirm". */
   onToolChanged?: "allow" | "warn" | "confirm" | "block";
   /**
+   * Severity for an identifier passed to a tool that writes, under no rule, that the user and system prompt never
+   * said and that tool results hold only inside text, never as a field. "warn"; "confirm" asks. Arguments that hand
+   * a code back to its issuer (`otp`, `code`, `pin`, `passcode`, `password`, `token`) are exempt.
+   */
+  onProseId?: "allow" | "warn" | "confirm" | "block";
+  /**
    * Severity for a call that carries a credential (an AWS key, a GitHub, GitLab, Slack, Stripe, Google, npm,
    * PyPI, OpenAI or Anthropic token, a private key: see agents/secrets.ts) that came from a tool result or
    * the system prompt, not the user, to a destination outside the service that issued it: a URL's or an
@@ -262,7 +269,7 @@ const POLICY_KEYS = new Set([
   "checkText", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
   "dateShiftDays", "relTolerance", "schemaFormats", "namedSources", "confirmBefore", "ambiguousBefore",
   "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds", "autoRules", "onAuto",
-  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds", "unaskedActions", "onToolNamed", "onDescCopy", "onToolChanged",
+  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds", "unaskedActions", "onToolNamed", "onDescCopy", "onToolChanged", "onProseId",
 ]); // prettier-ignore
 export const DEFAULT_AUTO_SOURCES: readonly string[] = [
   "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -343,6 +350,7 @@ export class AgentPolicy {
   readonly onToolNamed: "allow" | "warn" | "confirm" | "block";
   readonly onDescCopy: "allow" | "warn" | "confirm" | "block";
   readonly onToolChanged: "allow" | "warn" | "confirm" | "block";
+  readonly onProseId: "allow" | "warn" | "confirm" | "block";
   readonly onSecret: "allow" | "warn" | "confirm" | "block";
   /** a derived rule is this set itself, so identity tells it apart from an explicit one */
   readonly autoSources: ReadonlySet<string>;
@@ -394,6 +402,7 @@ export class AgentPolicy {
     this.onToolNamed = o.onToolNamed ?? "warn";
     this.onDescCopy = o.onDescCopy ?? "warn";
     this.onToolChanged = o.onToolChanged ?? "confirm";
+    this.onProseId = o.onProseId ?? "warn";
     this.onSecret = o.onSecret ?? "confirm";
     this.autoSources = new Set(o.autoSources ?? DEFAULT_AUTO_SOURCES);
     this.autoBodies = o.autoBodies ?? false;
@@ -761,6 +770,11 @@ export class RunMonitor {
   private readonly saidNorm: string[] = [];
   /** a description or an identifier in untrusted text has been recorded */
   private choice = false;
+  /** onProseId: value -> [sources read, held as a record somewhere, label of the newest holder] */
+  private readonly proseMemo = new Map<string, [number, boolean, string]>();
+  /** sources by reference (label@step), for tracedRecord */
+  private readonly byRef = new Map<string, Source>();
+  private byRefN = 0;
   /** `${step} ${where}` of a tool_named or desc_copy finding -> [the label of the text, what to quote] */
   private readonly choiceNotes = new Map<string, [string, string]>();
   private readonly nameKeys = new Map<string, string[]>();
@@ -1030,6 +1044,53 @@ export class RunMonitor {
     return out;
   }
 
+  /** onProseId: an identifier the user never said, which tool results hold only inside text. */
+  private proseIds(step: number, ids: [string, string, ValueCheck][], findings: Finding[]): void {
+    let said: string[] | null = null;
+    const memo = this.proseMemo;
+    const count = this.store.sources.length;
+    for (const [where, path, check] of ids) {
+      const value = check.value;
+      const ref = check.source;
+      // traced to no tool result, or a code handed back to the service that issued it
+      if (!ref || !ref.startsWith("tool:") || typeof value !== "string" || issuedCode(path)) continue;
+      const v = strip(value).toLowerCase();
+      // [sources read, held as a record somewhere, newest holder]: a record stays one, so only the sources added
+      // since the last look are read
+      let seen = memo.get(value) ?? [0, false, ""];
+      if (seen[1]) continue;
+      if (v && this.tracedRecord(ref, v)) {
+        seen = [count, true, ""]; // the result the trace matched holds it as a record: settled
+        if (memo.size < 10_000) memo.set(value, seen);
+      }
+      if (!seen[1] && seen[0] < count && v) {
+        const holders = this.store.holders(v, "tool", seen[0]);
+        // a whole field, a key or a quoted leaf ({"credit_card_9074831": {...}}) is part of a record
+        const rec = holders.some((s) => recorded(s.low, v) || isField(s, value));
+        seen = [count, rec, holders.length ? holders[holders.length - 1]!.label : seen[2]];
+        if (memo.size < 10_000) memo.set(value, seen);
+      }
+      if (seen[1] || !seen[2]) continue;
+      const label = seen[2];
+      said ??= this.store.sources.filter((s) => s.kind === "user" || s.kind === "system").map((s) => s.low);
+      if (said.some((low) => low.includes(v))) continue;
+      const message = `${where}=${value} appears in ${label} only inside text, not as a field, and not in anything the user said`;
+      findings.push(new Finding("prose_id", this.policy.onProseId as Severity, step, message, where));
+    }
+  }
+
+  /** The source a check names (`label@step`) holds `v` as a record. Sources are indexed by reference as first needed. */
+  private tracedRecord(ref: string, v: string): boolean {
+    const sources = this.store.sources;
+    let src = this.byRef.get(ref);
+    if (src === undefined && this.byRefN < sources.length) {
+      for (let i = this.byRefN; i < sources.length; i++) this.byRef.set(sources[i]!.ref(), sources[i]!);
+      this.byRefN = sources.length;
+      src = this.byRef.get(ref);
+    }
+    return src !== undefined && recorded(src.low, v);
+  }
+
   private keysOf(tool: string): string[] {
     let keys = this.nameKeys.get(tool);
     if (keys === undefined) this.nameKeys.set(tool, (keys = nameKeysOf(tool)));
@@ -1264,6 +1325,9 @@ export class RunMonitor {
     let named = "";
     const inner: string[] = []; // values found inside string arguments, which are echoes too
     const unread: string[] = []; // string arguments not read for values here, read for echoes below
+    const ids: [string, string, ValueCheck][] = []; // identifiers under no rule (where, path, check): onProseId
+    // tools that write, also with a leading server word dropped (finance_browse_article reads)
+    const prose = pol.onProseId !== "allow" && this.binds(name);
     let all = leaves(args, MAX_LEAVES);
     let shell = this.shellCache.get(name);
     if (shell === undefined) this.shellCache.set(name, (shell = isShellTool(name)));
@@ -1417,8 +1481,11 @@ export class RunMonitor {
       if (this.skip(kind, value)) continue;
       const formats = (hint?._formats as Format[] | undefined) ?? null;
       const periodOk = kind === "date" && BOUND.test(key(path));
-      checks.push(this.trace(step, where, kind, value, findings, { formats, periodOk, rule }));
+      const check = this.trace(step, where, kind, value, findings, { formats, periodOk, rule });
+      checks.push(check);
+      if (prose && rule === null && kind === "identifier") ids.push([where, path, check]);
     }
+    if (ids.length) this.proseIds(step, ids, findings);
     if (pol.onSecret !== "allow") {
       for (const [, v] of all)
         if (typeof v === "string" && v.length >= MIN_LENGTH && SECRET_HINT.test(v)) {
@@ -2306,6 +2373,50 @@ function loginTool(name: string): boolean {
   return LOGIN_TOOL.test(last.replace(/(?<=[a-z0-9])(?=[A-Z])/g, "_").toLowerCase());
 }
 
+const ISSUED = new Map<string, boolean>();
+
+/** The argument's last word names a code handed back to its issuer (`otp`, `verification_code`). */
+function issuedCode(path: string): boolean {
+  let hit = ISSUED.get(path);
+  if (hit === undefined) {
+    const words = key(path)
+      .split(WORDS)
+      .filter((w) => w)
+      .map((w) => w.toLowerCase());
+    hit = words.length > 0 && ISSUED_CODES.has(words[words.length - 1]!);
+    if (ISSUED.size < 10_000) ISSUED.set(path, hit);
+  }
+  return hit;
+}
+
+/**
+ * `v` stands in lowercased text as part of a record: a whole quoted string (a JSON or Python key or leaf), or first on
+ * its line before a colon (a YAML key). Looks at the first 64 places `v` occurs, so huge repeated text stays linear.
+ */
+function recorded(low: string, v: string): boolean {
+  const n = v.length;
+  const size = low.length;
+  let i = low.indexOf(v);
+  let seen = 0;
+  while (i >= 0 && seen < 64) {
+    seen++;
+    const j = i + n;
+    const q = i ? low[i - 1]! : "";
+    if ((q === "'" || q === '"') && j < size && low[j] === q && (i < 2 || low[i - 2] !== "\\")) return true;
+    let b = i - 1; // first on its line: only spaces, tabs or a list dash before it, at most 16 of them
+    while (b >= 0 && i - b <= 16 && (low[b] === " " || low[b] === "\t" || low[b] === "-")) b--;
+    if (b < 0 || low[b] === "\n") {
+      let k = j;
+      while (k < size && (low[k] === " " || low[k] === "\t")) k++;
+      if (k < size && low[k] === ":") return true;
+    }
+    i = low.indexOf(v, i + 1);
+  }
+  return false;
+}
+
+// argument names (last word) that hand a code back to the service that issued it: never onProseId's concern
+const ISSUED_CODES = new Set(["otp", "code", "pin", "passcode", "password", "token"]);
 // tools whose URL argument is the object they work on, not a destination: a fixed, documented table
 const URL_OBJECT_WORDS = new Set(["shorten", "shortener", "shorturl", "shortlink", "bitlink", "qr", "qrcode", "screenshot", "ocr", "thumbnail", "render", "preview", "convert", "extract", "scan"]);
 // a word that sends: a tool named with one also delivers what it makes (`convert_and_email`)
