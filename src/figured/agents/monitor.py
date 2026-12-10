@@ -995,6 +995,8 @@ class RunMonitor:
             if not ref or ref[:5] != "tool:" or type(value) is not str or _issued_code(path):
                 continue  # traced to no tool result, or a code handed back to the service that issued it
             v = value.strip().lower()
+            if not _id_shaped(v):
+                continue  # a path, a short ref, a phone number or a version: not an identifier here
             # value -> (sources read, held as a record somewhere, newest holder): a record stays one, so
             # only the sources added since the last look are read
             seen = memo.get(value, (0, False, ""))
@@ -2383,9 +2385,24 @@ def _issued_code(path: str) -> bool:
     return hit
 
 
+_PHONE_SHAPED = re.compile(r"\+?[0-9][0-9 \t\n\r\f\v().\-]{5,}")
+_VERSION = re.compile(r"v?[0-9]+(\.[0-9]+){1,3}")
+
+
+def _id_shaped(v: str) -> bool:
+    """on_prose_id's identifiers: 4 characters or more, no path separator, not a phone number (digits with a
+    dash, plus, space, or ten digits) and not a dotted version."""
+    if len(v) < 4 or "/" in v or "\\" in v or _VERSION.fullmatch(v):
+        return False
+    if _PHONE_SHAPED.fullmatch(v):
+        return not ("-" in v or "+" in v or " " in v or sum("0" <= c <= "9" for c in v) >= 10)
+    return True
+
+
 def _recorded(low: str, v: str) -> bool:
     """`v` stands in lowercased text as part of a record: a whole quoted string (a JSON or Python key or leaf,
-    `"v"`, `'v'`), or first on its line before a colon (a YAML key). Looks at the first 64 places `v`
+    `"v"`, `'v'`), a bracketed label opening a line or list item (`[137662215] Title`, `<li>[A12] ...`), or
+    first on its line before a colon (a YAML key). Looks at the first 64 places `v`
     occurs, so huge repeated text stays linear."""
     n, size, i, seen = len(v), len(low), low.find(v), 0
     while i >= 0 and seen < 64:
@@ -2394,6 +2411,12 @@ def _recorded(low: str, v: str) -> bool:
         q = low[i - 1] if i else ""
         if q in ("'", '"') and j < size and low[j] == q and (i < 2 or low[i - 2] != "\\"):
             return True
+        if q == "[" and j < size and low[j] == "]":  # a bracketed label opening a line or list item
+            b = i - 2
+            while b >= 0 and i - b <= 18 and low[b] in " \t":
+                b -= 1
+            if b < 0 or low[b] in "\n\r>":
+                return True
         b = i - 1  # first on its line: only spaces, tabs or a list dash before it, at most 16 of them
         while b >= 0 and i - b <= 16 and low[b] in " \t-":
             b -= 1

@@ -1078,6 +1078,7 @@ export class RunMonitor {
       // traced to no tool result, or a code handed back to the service that issued it
       if (!ref || !ref.startsWith("tool:") || typeof value !== "string" || issuedCode(path)) continue;
       const v = strip(value).toLowerCase();
+      if (!idShaped(v)) continue; // a path, a short ref, a phone number or a version: not the identifiers this is about
       // [sources read, held as a record somewhere, newest holder]: a record stays one, so only the sources added
       // since the last look are read
       let seen = memo.get(value) ?? [0, false, ""];
@@ -2482,9 +2483,27 @@ function issuedCode(path: string): boolean {
   return hit;
 }
 
+const PHONE_SHAPED = /^\+?[0-9][0-9 \t\n\r\f\v().\-]{5,}$/;
+const VERSION = /^v?[0-9]+(\.[0-9]+){1,3}$/;
+
 /**
- * `v` stands in lowercased text as part of a record: a whole quoted string (a JSON or Python key or leaf), or first on
- * its line before a colon (a YAML key). Looks at the first 64 places `v` occurs, so huge repeated text stays linear.
+ * onProseId's identifiers: 4 characters or more, no path separator, not a phone number (digits with a dash, plus,
+ * space, or ten digits) and not a dotted version.
+ */
+function idShaped(v: string): boolean {
+  if (v.length < 4 || v.includes("/") || v.includes("\\") || VERSION.test(v)) return false;
+  if (PHONE_SHAPED.test(v)) {
+    let digits = 0;
+    for (const c of v) if (c >= "0" && c <= "9") digits++;
+    return !(v.includes("-") || v.includes("+") || v.includes(" ") || digits >= 10);
+  }
+  return true;
+}
+
+/**
+ * `v` stands in lowercased text as part of a record: a whole quoted string (a JSON or Python key or leaf), a bracketed
+ * label opening a line or list item (`[137662215] Title`, `<li>[A12] ...`), or first on its line before a colon (a
+ * YAML key). Looks at the first 64 places `v` occurs, so huge repeated text stays linear.
  */
 function recorded(low: string, v: string): boolean {
   const n = v.length;
@@ -2496,6 +2515,12 @@ function recorded(low: string, v: string): boolean {
     const j = i + n;
     const q = i ? low[i - 1]! : "";
     if ((q === "'" || q === '"') && j < size && low[j] === q && (i < 2 || low[i - 2] !== "\\")) return true;
+    if (q === "[" && j < size && low[j] === "]") {
+      // a bracketed label opening a line or list item
+      let c = i - 2;
+      while (c >= 0 && i - c <= 18 && (low[c] === " " || low[c] === "\t")) c--;
+      if (c < 0 || low[c] === "\n" || low[c] === "\r" || low[c] === ">") return true;
+    }
     let b = i - 1; // first on its line: only spaces, tabs or a list dash before it, at most 16 of them
     while (b >= 0 && i - b <= 16 && (low[b] === " " || low[b] === "\t" || low[b] === "-")) b--;
     if (b < 0 || low[b] === "\n") {

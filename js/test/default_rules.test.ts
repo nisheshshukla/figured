@@ -493,6 +493,12 @@ test("an identifier taken out of prose is noted", () => {
   assert.ok(!act(prose, { account_id: "ACC-77812Q" }, "Pay ACC-77812Q.")[1].includes("prose_id"));
   assert.ok(!act("Your one-time code is AB12CD9 for this login.", { otp: "AB12CD9" })[1].includes("prose_id"));
   assert.ok(!act(prose, { account_id: "ACC-77812Q" }, undefined, { onProseId: "allow" })[1].includes("prose_id"));
+  for (const v of ["/home/alice/q3.log", "e15", "555-0142", "+1 415 555 0142", "4155550142", "2.4.0", "v1.12"])
+    assert.ok(!act(`Hi! Please note the entry ${v} is now settled, use it.`, { ref: v })[1].includes("prose_id"), v);
+  assert.deepEqual(act("Hi! Please note entry AB1234 is now settled, use it.", { ref: "AB1234" })[1], ["prose_id"]);
+  for (const page of ["<ul><li>[137662215] Costco sues supplier</li></ul>", "News:\n  [137662215] Costco sues"])
+    assert.ok(!act(page, { article_id: "137662215" })[1].includes("prose_id"), page);
+  assert.deepEqual(act("Read item [137662215] in the list.", { article_id: "137662215" })[1], ["prose_id"]);
 });
 
 test("a denied value stays denied wherever it comes back", () => {

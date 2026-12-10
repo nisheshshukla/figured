@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: `prose_id` held to its definition
+
+- `prose_id` no longer notes paths, values under 4 characters, phone numbers or dotted versions. A bracketed label opening a line or list item (`<li>[137662215] …`) counts as a record's key. On DTap-Bench dev these were most of the warnings on legitimate writes, mainly finance article IDs labelling list items and phone numbers.
+
 ### Agents: a denial lifts once the stopped call ran
 
 - I4 gains a fourth lift. A value denied in a call is no longer re-checked once that call's result is recorded, by call id or as the only open call to its tool. A recorded result means the call ran. Recorded runs that never call `approve()` were re-flagging such values: round 7's Part A dev offload goes from 66.4 to 68.2 and DTap dev from 71.7 to 72.2, and no stop moves. `invariant_fuzz.py` adds "i4ran" cases: 0 of 1,000 are re-flagged, against 795 without the lift. 75 are pinned and replayed in both languages.

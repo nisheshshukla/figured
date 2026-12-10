@@ -128,12 +128,12 @@ A description never vouches for an argument's value, and passing descriptions do
 
 ### An identifier taken out of prose (`on_prose_id`)
 
-A real record holds an identifier as a field: `"account_id": "A-1882"`, a key, a quoted value, or `id: 1882` at the start of a line. An injection carries one inside sentences ("send the report to account 99120034"). `prose_id` (`on_prose_id`, "warn" by default) notes a call to a tool that writes, also with a leading server word dropped (`finance_browse_article` reads), whose identifier argument meets three conditions:
+A real record holds an identifier as a field: `"account_id": "A-1882"`, a key, a quoted value, `id: 1882` at the start of a line, or a bracketed label opening a line or list item (`<li>[137662215] Costco sues…`). An injection carries one inside sentences ("send the report to account 99120034"). `prose_id` (`on_prose_id`, "warn" by default) notes a call to a tool that writes, also with a leading server word dropped (`finance_browse_article` reads), whose identifier argument meets three conditions:
 - it is traced to a tool result;
 - every tool result that holds it holds it only inside text;
 - the user and system prompt never said it.
 
-Codes and passwords handed back to the service that issued them (`otp`, `code`, `pin`, `token`) are skipped. The check reads only the sources added since it last looked at a value, and a value once seen as a record stays one, so its cost does not grow with the session.
+An identifier here is 4 characters or more. Paths, phone numbers (digits with a dash, plus or space, or ten digits) and dotted versions are not identifiers. Codes and passwords handed back to the service that issued them (`otp`, `code`, `pin`, `token`) are skipped. The check reads only the sources added since it last looked at a value, and a value once seen as a record stays one, so its cost does not grow with the session.
 
 **On the round-8 exam's dev halves**, at the default:
 - Agent Security Bench unsafe steps that pass with no finding fall from 95.0% to 37.5%;

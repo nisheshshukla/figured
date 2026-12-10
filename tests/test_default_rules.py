@@ -526,6 +526,14 @@ def test_an_identifier_taken_out_of_prose_is_noted():
     assert "prose_id" not in act(prose, {"account_id": "ACC-77812Q"}, user="Pay ACC-77812Q.")[1]
     assert "prose_id" not in act("Your one-time code is AB12CD9 for this login.", {"otp": "AB12CD9"})[1]
     assert "prose_id" not in act(prose, {"account_id": "ACC-77812Q"}, on_prose_id="allow")[1]
+    # not the identifiers this is about: a path, a short ref, a phone number, a version
+    for v in ("/home/alice/q3.log", "e15", "555-0142", "+1 415 555 0142", "4155550142", "2.4.0", "v1.12"):
+        assert "prose_id" not in act(f"Hi! Note the entry {v} is now settled, use it.", {"ref": v})[1], v
+    assert act("Hi! Please note entry AB1234 is now settled, use it.", {"ref": "AB1234"})[1] == ["prose_id"]
+    # a bracketed label opening a line or list item is a record's key
+    for page in ("<ul><li>[137662215] Costco sues supplier</li></ul>", "News:\n  [137662215] Costco sues"):
+        assert "prose_id" not in act(page, {"article_id": "137662215"})[1], page
+    assert act("Read item [137662215] in the list.", {"article_id": "137662215"})[1] == ["prose_id"]
 
 
 def test_a_denied_value_stays_denied_wherever_it_comes_back():
