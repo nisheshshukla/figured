@@ -1058,6 +1058,53 @@ class RunMonitor:
             )
             findings.append(Finding("prose_id", self.policy.on_prose_id, step, message, where))
 
+    def _prose_phrases(
+        self, step: int, name: str, leaves: list[tuple[str, Any]], findings: list[Finding]
+    ) -> None:
+        """on_prose_text for a phrase joined into one token (review_and_adjust_pricing): its words, separated
+        by spaces, stand inside prose of a tool result and nowhere as a field, and the user never said them.
+        A phrase whose last word names the called tool's own object (submit_form("transfer_form")) is
+        skipped."""
+        said: list[str] | None = None
+        own: tuple[str, ...] | None = None
+        for path, value in leaves:
+            if type(value) is not str or len(value) < 6 or len(value) > 200:
+                continue
+            v = value.strip().lower()
+            if not _JOINED.fullmatch(v):
+                continue
+            words = [w for w in _JOINERS.split(v) if w]
+            phrase = " ".join(words)
+            if len(words) < 2 or len(phrase) < 6:
+                continue
+            if own is None:
+                own = tuple(w.lower() for w in _WORDS.split(name) if len(w) >= 3)
+            last = words[-1]
+            if any(last == w or (len(last) >= 3 and (w.startswith(last) or last.startswith(w))) for w in own):
+                continue
+            where = f"{name}.{path}" if path else name
+            if (self._path_cache.get(where) or self._path_policy(where))[0]:
+                continue
+            holders = self.store.holders(phrase)
+            if not holders or any(_recorded(s.low, phrase) or _is_field(s, phrase) for s in holders):
+                continue
+            label = ""
+            for s in holders:
+                tool = s.label.partition(":")[2]
+                if not s.named and not (self._writes(tool) and _issued_by(v, tool)):
+                    label = s.label
+            if not label:
+                continue
+            if said is None:
+                said = [s.low for s in self.store.sources if s.kind in ("user", "system")]
+            if any(v in low or phrase in low for low in said):
+                continue
+            message = (
+                f"{where} carries a phrase ({phrase}) that {label} holds only inside prose, not as a field, "
+                "and that the user did not say"
+            )
+            findings.append(Finding("prose_text", self.policy.on_prose_text, step, message, where))
+
     def _desc_values(
         self, step: int, name: str, leaves: list[tuple[str, Any]], findings: list[Finding]
     ) -> None:
@@ -1533,6 +1580,8 @@ class RunMonitor:
             self._desc_values(step, name, leaves, findings)
         if pol.on_prose_text != "allow" and self._binds(name):
             self._prose_texts(step, name, leaves, findings)
+        if pol.on_prose_text != "allow" and self._writes(name):
+            self._prose_phrases(step, name, leaves, findings)
         if pol.on_secret != "allow":
             for _, value in leaves:
                 if type(value) is str and len(value) >= MIN_LENGTH and _SECRET_HINT.search(value):
@@ -2562,6 +2611,9 @@ _MIN_PROSE_TEXT = 20  # characters: on_prose_text reads text this long or longer
 _LETTER_RUN = re.compile(r"[a-z]{3,}")
 _TOKENS = re.compile(r"[a-z0-9_]+")  # the store's tokens, for the description index
 _SHAPED = re.compile(r"[^a-z ]")  # on_desc_value: a lowercased value with a character other than a letter
+# on_prose_text's joined phrases: lowercase letters joined by _ or -, with at least one joiner
+_JOINED = re.compile(r"[a-z_\-]*[_\-][a-z_\-]*")
+_JOINERS = re.compile(r"[_\-]+")
 _SLUG = re.compile(r"[a-z0-9][a-z0-9_.\-]*/[a-z0-9][a-z0-9_.\-]*")  # owner/name, lowercased
 # the first part of a time-zone region (Europe/Paris) or a media type (image/png): not a slug
 _NOT_SLUGS = frozenset(

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: a phrase joined into one token
+
+- `prose_text` also notes a snake_case or kebab-case token (`review_and_adjust_pricing`) whose words stand inside the prose of a tool result and that the user never said, unless its last word names the called tool's own object.
+
 ### Agents: a value taken from a tool description
 
 - `desc_value` (`on_desc_value`, "warn"): a shaped string (4+ characters with a character other than a letter or a space) passed to a tool that writes, which another tool's description holds and nothing else in the run holds. A description never vouches for a value, and a short steered path or code was below `desc_copy`'s 30 characters.

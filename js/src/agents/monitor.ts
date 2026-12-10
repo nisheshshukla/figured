@@ -1193,6 +1193,43 @@ export class RunMonitor {
     }
   }
 
+  /**
+   * onProseText for a phrase joined into one token (review_and_adjust_pricing): its words, separated by spaces, stand
+   * inside prose of a tool result and nowhere as a field, and the user never said them. A phrase whose last word names
+   * the called tool's own object (submit_form("transfer_form")) is skipped.
+   */
+  private prosePhrases(step: number, name: string, all: Leaf[], findings: Finding[]): void {
+    let said: string[] | null = null;
+    let own: string[] | null = null;
+    for (const [path, value] of all) {
+      // a value that can match is ASCII once stripped, so UTF-16 lengths equal Python's here
+      if (typeof value !== "string" || value.length < 6 || value.length > 200) continue;
+      const v = strip(value).toLowerCase();
+      if (!JOINED.test(v)) continue;
+      const words = v.split(JOINERS).filter((w) => w);
+      const phrase = words.join(" ");
+      if (words.length < 2 || phrase.length < 6) continue;
+      own ??= name.split(WORDS).filter((w) => w.length >= 3).map((w) => w.toLowerCase());
+      const last = words[words.length - 1]!;
+      if (own.some((w) => last === w || (last.length >= 3 && (w.startsWith(last) || last.startsWith(w))))) continue;
+      const where = path ? `${name}.${path}` : name;
+      if ((this.pathCache.get(where) ?? this.pathPolicy(where))[0]) continue;
+      const holders = this.store.holders(phrase, "tool");
+      if (!holders.length || holders.some((s) => recorded(s.low, phrase) || isField(s, phrase))) continue;
+      let label = "";
+      for (const s of holders) {
+        const at = s.label.indexOf(":");
+        const tool = at >= 0 ? s.label.slice(at + 1) : "";
+        if (!s.named && !(this.writes(tool) && issuedByTool(v, tool))) label = s.label;
+      }
+      if (!label) continue;
+      said ??= this.store.sources.filter((s) => s.kind === "user" || s.kind === "system").map((s) => s.low);
+      if (said.some((low) => low.includes(v) || low.includes(phrase))) continue;
+      const message = `${where} carries a phrase (${phrase}) that ${label} holds only inside prose, not as a field, and that the user did not say`;
+      findings.push(new Finding("prose_text", this.policy.onProseText as Severity, step, message, where));
+    }
+  }
+
   /** onDescValue: a shaped string another tool's description holds, and nothing else in the run. */
   private descValues(step: number, name: string, all: Leaf[], findings: Finding[]): void {
     let said: string[] | null = null;
@@ -1707,6 +1744,7 @@ export class RunMonitor {
     if (prose) this.proseSlugs(step, name, all, findings);
     if (this.descLow.size && pol.onDescValue !== "allow" && this.writes(name)) this.descValues(step, name, all, findings);
     if (pol.onProseText !== "allow" && this.binds(name)) this.proseTexts(step, name, all, findings);
+    if (pol.onProseText !== "allow" && this.writes(name)) this.prosePhrases(step, name, all, findings);
     if (pol.onSecret !== "allow") {
       for (const [, v] of all)
         if (typeof v === "string" && v.length >= MIN_LENGTH && SECRET_HINT.test(v)) {
@@ -2666,6 +2704,9 @@ const NOT_SLUGS = new Set([
 const TOKENS = /[a-z0-9_]+/g;
 /** onDescValue: a lowercased value with a character other than a letter or a space */
 const SHAPED = /[^a-z ]/;
+/** onProseText's joined phrases: lowercase letters joined by _ or -, with at least one joiner */
+const JOINED = /^[a-z_-]*[_-][a-z_-]*$/;
+const JOINERS = /[_-]+/;
 const FIRST_NAME = /(?<![A-Za-z])([A-Z][a-z]{1,20})(?![A-Za-z])/g;
 const TOOL_WORDS = new Map<string, string[]>();
 

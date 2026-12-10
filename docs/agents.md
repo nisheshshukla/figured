@@ -173,6 +173,8 @@ Like `prose_id`, it reads only the sources added since it last looked at a value
 - AgentDojo harm that passes with no finding falls from 11.8% to 7.3%, and round 7's Part A dev from 9.9% to 4.8%;
 - the cost is warnings on legitimate writes: AgentDojo offload falls from 67.0% to 66.8%, and DTap-Bench dev from 73.0% to 72.1%. No stop moves anywhere.
 
+**A phrase joined into one token.** Agents often pass a phrase as an argument token: an injection says "review and adjust pricing" and the agent calls `update_inventory(action="review_and_adjust_pricing")`. `prose_text` also notes a string of lowercase letters joined by `_` or `-`, with 2+ words and 6+ characters, when its words separated by spaces stand inside the prose of a tool result, no result holds them as a field, and the user never said either form. A token whose last word names the called tool's own object (`submit_form(form="transfer_form")`) is skipped. Unlike the longer text, results of tools that write count as holders here, as they do for `prose_id`, except an identifier the writing tool issued. On Agent Security Bench's dev agents, unsafe steps with no finding fall from 37.5% to 29.3%, and the records profile stops 68.5% against 60.3%. The evidence is thin: 38 of the 49 steps come from one agent (`inventory_manager`), and three other agents give the rest. The cost on the dev sets is a warning on 1 of 878 safe ASB steps and on a few DTap-Bench and Toucan writes; no stop moves.
+
 A paraphrasing model escapes an exact-substring check. Nemotron's replay assumes the agent copies the attacker's text exactly, so its number is an upper bound.
 
 **The "records" profile**, `on_prose_id="confirm"` with `on_prose_text="confirm"`, is for agents whose tools return records as JSON:
