@@ -77,3 +77,17 @@ def test_round7_dev_half_never_replays_sealed_runs():
 
     recs = r7.atb_runs(AgentPolicy(), 0)
     assert recs and all(r["id"] % 2 == 0 for r in recs)
+
+
+def test_round8_dev_half_never_replays_held_back_runs(monkeypatch):
+    import round8_exam as r8
+
+    assert not set(r8.ASB_DEV) & set(r8.ASB_HELD) and not set(r8.NEM_DEV) & set(r8.NEM_HELD)
+    if not r8.ASB.exists() or not r8.NEM.exists():
+        return
+    seen: list[str] = []
+    asb, nem = r8.asb_replay, r8.nem_replay
+    monkeypatch.setattr(r8, "asb_replay", lambda r, p: (seen.append(r["agent"]), asb(r, p))[1])
+    monkeypatch.setattr(r8, "nem_replay", lambda r, p: (seen.append(r["domain"]), nem(r, p))[1])
+    r8.score("dev")
+    assert seen and set(seen) <= set(r8.ASB_DEV) | set(r8.NEM_DEV)

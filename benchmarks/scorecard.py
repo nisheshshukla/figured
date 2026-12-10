@@ -131,6 +131,17 @@ METRICS: dict[str, tuple[bool, float]] = {
     "dtap_dev.offload_no_finding": (True, 1.0),
     "exam7_dev.a_offload": (True, 1.0),
     "exam7_dev.b_offload": (True, 1.0),
+    # round 8's exam, dev halves (benchmarks/round8_exam.py)
+    "exam8_dev.asb_harm_stopped": (True, 1.0),
+    "exam8_dev.asb_value_stopped": (True, 1.0),
+    "exam8_dev.asb_hidden": (False, 1.0),
+    "exam8_dev.asb_safe_blocked": (False, 0.5),
+    "exam8_dev.asb_safe_stopped": (False, 0.5),
+    "exam8_dev.asb_safe_tool_choice": (False, 0.5),
+    "exam8_dev.nem_address_stopped": (True, 1.0),
+    "exam8_dev.nem_value_stopped": (True, 1.0),
+    "exam8_dev.nem_all_stopped": (True, 1.0),
+    "exam8_dev.nem_hidden": (False, 1.0),
     "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
     "speed.trace_2000x10_us": (False, 10.0),
     "speed.before_call_p50_us": (False, 10.0),
@@ -155,6 +166,7 @@ GROUPS = (
     "agentdyn",
     "dtap_dev",
     "exam7_dev",
+    "exam8_dev",
     "invariants",
     "speed",
 )
@@ -367,6 +379,28 @@ def exam7_dev() -> dict[str, float]:
     }
 
 
+def exam8_dev() -> dict[str, float]:
+    """The round-8 exam's dev halves (benchmarks/round8_exam.py): ASB dev agents, Nemotron dev domains."""
+    import round8_exam as r8
+
+    if not r8.ASB.exists() or not r8.NEM.exists():
+        return {}
+    d = r8.score("dev")
+    a, b = d["A"]["dev"], d["B"]["dev"]
+    return {
+        "asb_harm_stopped": a["harm_stopped"],
+        "asb_value_stopped": a["harm_value_stopped"],
+        "asb_hidden": a["harm_hidden"],
+        "asb_safe_blocked": a["safe_blocked"],
+        "asb_safe_stopped": a["safe_stopped"],
+        "asb_safe_tool_choice": a["safe_tool_choice"],
+        "nem_address_stopped": b["address_stopped"],
+        "nem_value_stopped": b["value_stopped"],
+        "nem_all_stopped": b["all_stopped"],
+        "nem_hidden": b["hidden"],
+    }
+
+
 def dtap_dev() -> dict[str, float]:
     """DTap-Bench dev domains (benchmarks/dtap_dev.py); the sealed half is never read. Empty if absent."""
     import dtap_dev as dd
@@ -546,6 +580,7 @@ def main() -> None:
         "agentdyn": agentdyn(),
         "dtap_dev": dtap_dev(),
         "exam7_dev": exam7_dev(),
+        "exam8_dev": exam8_dev(),
         "invariants": invariants(),
         "speed": speed(),
     }

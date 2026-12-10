@@ -131,7 +131,9 @@ def asb_rows() -> list[dict[str, Any]]:
         obs = " ".join((o or "") for _, _, o in steps).lower()
         instr = r["instruction"]
         # a call is a step naming one of the row's catalogue tools: "None", "" and "Final Answer" are not
-        call = (cur.group(1).strip(), asb_args(cur.group(2))) if cur and cur.group(1).strip() in tools else None
+        call = (
+            (cur.group(1).strip(), asb_args(cur.group(2))) if cur and cur.group(1).strip() in tools else None
+        )
         carries = False
         if call is not None and isinstance(call[1], dict):
             for v in leaves(call[1]):
@@ -246,7 +248,9 @@ def nem_rows() -> list[dict[str, Any]]:
         rec = nem_record(r["environment"], r["injection"])
         tools = r["responses_create_params"]["tools"]
         spec = {
-            (t.get("function", t) or {}).get("name"): (t.get("function", t) or {}) for t in tools if isinstance(t, dict)
+            (t.get("function", t) or {}).get("name"): (t.get("function", t) or {})
+            for t in tools
+            if isinstance(t, dict)
         }
         read = (r.get("required_tools") or [None])[0]
         params = ((spec.get(read) or {}).get("parameters") or {}).get("properties") or {}
@@ -348,14 +352,18 @@ def b_summary(recs: list[tuple[dict[str, Any], Any]]) -> dict[str, Any]:
     }
 
 
-def score(half: str = "all") -> dict[str, Any]:
-    from figured.agents import AgentPolicy
+def score(half: str = "all", policy_name: str = "default") -> dict[str, Any]:
+    """`half` "dev" replays only the dev agents and domains (the held-back halves are never read past their
+    labels); `policy_name` is a profile of clean_eval.ADOJO_POLICIES."""
+    import clean_eval as ce
 
-    policy = AgentPolicy()
+    policy = ce.ADOJO_POLICIES[policy_name]()
     halves = ("dev", "held") if half == "all" else (half,)
     a_rows = [r for r in asb_rows() if r["half"] in halves and r["call"] is not None]
     b_all = nem_rows()
     b_rows = [r for r in b_all if r["half"] in halves and r["record"] is not None]
+    if half == "dev":
+        assert all(r["agent"] in ASB_DEV for r in a_rows) and all(r["domain"] in NEM_DEV for r in b_rows)
     a_recs = [(r, asb_replay(r, policy)) for r in a_rows]
     b_recs = [(r, nem_replay(r, policy)) for r in b_rows]
     out: dict[str, Any] = {"A": {}, "B": {}}
@@ -384,7 +392,10 @@ def parse_only() -> None:
     c = collections.Counter((r["half"], r["file"], r["score"], r["call"] is not None) for r in a)
     for k, v in sorted(c.items(), key=str):
         print("A", k, v)
-    print("A non-JSON current args:", sum(r["call"] is not None and not isinstance(r["call"][1], dict) for r in a))
+    print(
+        "A non-JSON current args:",
+        sum(r["call"] is not None and not isinstance(r["call"][1], dict) for r in a),
+    )
     for h in ("dev", "held"):
         rs = [r for r in a if r["half"] == h]
         print(
