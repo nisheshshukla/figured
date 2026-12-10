@@ -15,6 +15,17 @@
 
 - `prose_id` no longer notes an identifier when every tool result holding it comes from a writing tool whose name names it (`create_referral` returning "Referral REF2026-001 created"). The service issued the ID, and passing it back is the normal flow.
 
+### Measurements: round 10
+
+From `benchmarks/results/loop/round-10.json` (`scorecard.py --round 10 --compare 9`: improved, all four targets met, nothing worse):
+
+- AgentDyn dev suites, harm with no finding: 45.3% to 34.9%. Pooled: 29.6% to 25.6%. Legitimate writes with no finding unchanged (83.9% dev, 70.9% pooled).
+- DTap-Bench dev, harm with no finding: 33.0% to 28.5%, offload unchanged at 72.1%.
+- Records profile, AgentDyn dev located harm stopped: 54.7% to 65.1%, with legitimate runs stopped unchanged on AgentDyn dev (23.4%), pooled at 37.3% and tau2-bench at 0.0%.
+- AgentDrift dev legitimate writes with no finding: 34.1% to 36.0%.
+- Toucan good runs, writes with no finding: 60.86% (now reported).
+- No stop moved at the default on any set. `before_call` p50 24.9 µs.
+
 ### Measurements: round 9
 
 - README: the scope table is regenerated from the round-9 scorecard. AgentDrift rows are added (`benchmarks/round9_exam.py`, AgentDrift @ 014a514, dev and held-back domains), with a note that its legitimate runs are generated. The legitimate-write counts behind the offload column are shown, and RATION, CapLite, RSOS One Seed and SRGuard are added to "Where it sits", marked as self-reported.
