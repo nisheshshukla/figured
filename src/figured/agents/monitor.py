@@ -1024,6 +1024,8 @@ class RunMonitor:
         for path, value in leaves:
             if isinstance(value, bool) or not isinstance(value, str | int | float):
                 continue
+            if not isinstance(value, str) and not _finite(value):
+                continue  # NaN, an infinity, or an integer too large for a float: no count a user typed
             arg = "_".join(w.lower() for w in _WORDS.split(_key(path)) if w)
             text = value.strip(" \t\n\r") if isinstance(value, str) else _fmt_num(float(value))
             low = text.lower()
@@ -2685,6 +2687,11 @@ def _number(value: object) -> float | None:
     if t and re.fullmatch(r"[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,9}(?:\.[0-9]+)?", t):
         return float(t.replace(",", ""))
     return None
+
+
+def _finite(x: float) -> bool:
+    # an int compares with a float exactly, however large, where float(x) would overflow
+    return -1e300 < x < 1e300 if isinstance(x, int) else math.isfinite(x)
 
 
 def _fmt_num(x: float) -> str:

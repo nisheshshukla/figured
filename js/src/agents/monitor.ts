@@ -1168,6 +1168,7 @@ export class RunMonitor {
     const sev = this.policy.bindUserValues as Severity;
     for (const [path, value] of all) {
       if (typeof value !== "string" && typeof value !== "number") continue;
+      if (typeof value === "number" && !Number.isFinite(value)) continue; // NaN or an infinity: no count a user typed
       const arg = key(path)
         .split(WORDS)
         .filter((w) => w)
