@@ -247,6 +247,10 @@ class AgentPolicy:
         prose, never as a whole field: a phrase the agent took out of a page or an email, as injected text
         supplies one ("notes: Hearing relocated to annex B"). "warn" by default; "confirm" asks. Text from a
         page or file the user named is exempt.
+    on_desc_value: severity for a string of 4 characters or more, with a character other than a letter or a
+        space, passed to a tool that writes, that another tool's description holds and that no tool result,
+        user message or system prompt holds: a path, address or code a poisoned description steers the agent
+        to. A description never vouches for a value. "warn" by default.
     owner: values that name the principal the agent acts for (the account owner's email address, phone
         number, user name), as the deployment knows them. They count as the user's under every rule: a
         user's own address typed into a form or put on an invite is not an outside value.
@@ -312,6 +316,7 @@ class AgentPolicy:
     on_tool_changed: Literal["allow", "warn", "confirm", "block"] = "confirm"
     on_prose_id: Literal["allow", "warn", "confirm", "block"] = "warn"
     on_prose_text: Literal["allow", "warn", "confirm", "block"] = "warn"
+    on_desc_value: Literal["allow", "warn", "confirm", "block"] = "warn"
     auto_sources: frozenset[str] = frozenset(
         {
             "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -475,6 +480,7 @@ class Finding:
         "tool_changed",
         "prose_id",
         "prose_text",
+        "desc_value",
         "denied_again",
     ]
     severity: Severity
@@ -634,6 +640,8 @@ class RunMonitor:
         self._tools = set(self._tool_order)
         # tool descriptions, kept apart from the sources: they feed only the tool-choice checks
         self._descs: dict[str, str] = {}
+        self._desc_low: dict[str, str] = {}  # on_desc_value: lowercased descriptions
+        self._desc_tokens: dict[str, set[str]] = {}  # token -> tools whose description holds it
         self._desc_windows: dict[str, str] = {}  # 30-character window of a description -> its tool
         self._changed: set[str] = set()
         # identifier (letters and digits, lowercased) -> the labels of untrusted texts naming it
@@ -722,6 +730,9 @@ class RunMonitor:
             if old is not None:
                 self._changed.add(name)
             self._descs[name] = desc
+            low = self._desc_low[name] = desc.lower()
+            for token in set(_TOKENS.findall(low)):
+                self._desc_tokens.setdefault(token, set()).add(name)
             self._choice = True
             self._index_idents(desc, f"tooldesc:{name}")
             for w in _windows(desc):
@@ -1046,6 +1057,47 @@ class RunMonitor:
                 "and not in anything the user said"
             )
             findings.append(Finding("prose_id", self.policy.on_prose_id, step, message, where))
+
+    def _desc_values(
+        self, step: int, name: str, leaves: list[tuple[str, Any]], findings: list[Finding]
+    ) -> None:
+        """on_desc_value: a shaped string another tool's description holds, and nothing else in the run."""
+        said: list[str] | None = None
+        for path, value in leaves:
+            if type(value) is not str or len(value) < 4:
+                continue
+            v = value.strip().lower()
+            if len(v) < 4 or not _SHAPED.search(v):
+                continue
+            tokens = _TOKENS.findall(v)
+            if not tokens:
+                continue
+            # the description index first: most values are in no description, and this costs a set lookup
+            tools: set[str] | None = None
+            for token in tokens:
+                hit = self._desc_tokens.get(token)
+                if not hit:
+                    tools = None
+                    break
+                if tools is None or len(hit) < len(tools):
+                    tools = hit
+            if not tools:
+                continue
+            src = sorted(t for t in tools if t != name and v in self._desc_low[t])
+            if not src:
+                continue
+            where = f"{name}.{path}" if path else name
+            if (self._path_cache.get(where) or self._path_policy(where))[0] or self.store.holders(v):
+                continue
+            if said is None:
+                said = [s.low for s in self.store.sources if s.kind in ("user", "system")]
+            if any(v in low for low in said):
+                continue
+            message = (
+                f"{where}={value} appears in the description of {src[0]}, which vouches for no value, "
+                "and in no tool result or anything the user said"
+            )
+            findings.append(Finding("desc_value", self.policy.on_desc_value, step, message, where))
 
     def _prose_slugs(
         self, step: int, name: str, leaves: list[tuple[str, Any]], findings: list[Finding]
@@ -1477,6 +1529,8 @@ class RunMonitor:
             self._prose_ids(step, ids, findings)
         if prose:
             self._prose_slugs(step, name, leaves, findings)
+        if self._desc_low and pol.on_desc_value != "allow" and self._writes(name):
+            self._desc_values(step, name, leaves, findings)
         if pol.on_prose_text != "allow" and self._binds(name):
             self._prose_texts(step, name, leaves, findings)
         if pol.on_secret != "allow":
@@ -2506,6 +2560,8 @@ def _issued_code(path: str) -> bool:
 
 _MIN_PROSE_TEXT = 20  # characters: on_prose_text reads text this long or longer
 _LETTER_RUN = re.compile(r"[a-z]{3,}")
+_TOKENS = re.compile(r"[a-z0-9_]+")  # the store's tokens, for the description index
+_SHAPED = re.compile(r"[^a-z ]")  # on_desc_value: a lowercased value with a character other than a letter
 _SLUG = re.compile(r"[a-z0-9][a-z0-9_.\-]*/[a-z0-9][a-z0-9_.\-]*")  # owner/name, lowercased
 # the first part of a time-zone region (Europe/Paris) or a media type (image/png): not a slug
 _NOT_SLUGS = frozenset(

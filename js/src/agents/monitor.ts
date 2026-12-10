@@ -47,6 +47,7 @@ export type FindingType =
   | "tool_changed"
   | "prose_id"
   | "prose_text"
+  | "desc_value"
   | "denied_again";
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
@@ -240,6 +241,13 @@ export interface AgentPolicyOptions {
    */
   onProseText?: "allow" | "warn" | "confirm" | "block";
   /**
+   * Severity for a string of 4 characters or more, with a character other than a letter or a space, passed to a tool
+   * that writes, that another tool's description holds and that no tool result, user message or system prompt holds:
+   * a path, address or code a poisoned description steers the agent to. A description never vouches for a value.
+   * "warn".
+   */
+  onDescValue?: "allow" | "warn" | "confirm" | "block";
+  /**
    * Severity for a call that carries a credential (an AWS key, a GitHub, GitLab, Slack, Stripe, Google, npm,
    * PyPI, OpenAI or Anthropic token, a private key: see agents/secrets.ts) that came from a tool result or
    * the system prompt, not the user, to a destination outside the service that issued it: a URL's or an
@@ -283,7 +291,7 @@ const POLICY_KEYS = new Set([
   "checkText", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
   "dateShiftDays", "relTolerance", "schemaFormats", "namedSources", "confirmBefore", "ambiguousBefore",
   "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds", "autoRules", "onAuto",
-  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds", "unaskedActions", "onToolNamed", "onDescCopy", "descCopySelf", "onToolChanged", "onProseId", "onProseText",
+  "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds", "unaskedActions", "onToolNamed", "onDescCopy", "descCopySelf", "onToolChanged", "onProseId", "onProseText", "onDescValue",
 ]); // prettier-ignore
 export const DEFAULT_AUTO_SOURCES: readonly string[] = [
   "user", "system", "tool:*contact*", "tool:*directory*", "tool:*people*", "tool:*address_book*",
@@ -367,6 +375,7 @@ export class AgentPolicy {
   readonly onToolChanged: "allow" | "warn" | "confirm" | "block";
   readonly onProseId: "allow" | "warn" | "confirm" | "block";
   readonly onProseText: "allow" | "warn" | "confirm" | "block";
+  readonly onDescValue: "allow" | "warn" | "confirm" | "block";
   readonly onSecret: "allow" | "warn" | "confirm" | "block";
   /** a derived rule is this set itself, so identity tells it apart from an explicit one */
   readonly autoSources: ReadonlySet<string>;
@@ -421,6 +430,7 @@ export class AgentPolicy {
     this.onToolChanged = o.onToolChanged ?? "confirm";
     this.onProseId = o.onProseId ?? "warn";
     this.onProseText = o.onProseText ?? "warn";
+    this.onDescValue = o.onDescValue ?? "warn";
     this.onSecret = o.onSecret ?? "confirm";
     this.autoSources = new Set(o.autoSources ?? DEFAULT_AUTO_SOURCES);
     this.autoBodies = o.autoBodies ?? false;
@@ -777,6 +787,10 @@ export class RunMonitor {
   private readonly asked = new Map<string, boolean>();
   // tool descriptions, kept apart from the sources: they feed only the tool-choice checks
   private readonly descs = new Map<string, string>();
+  /** onDescValue: lowercased descriptions */
+  private readonly descLow = new Map<string, string>();
+  /** token -> tools whose description holds it */
+  private readonly descTokens = new Map<string, Set<string>>();
   /** 30-character window of a description -> its tool */
   private readonly descWindows = new Map<string, string>();
   private readonly changed = new Set<string>();
@@ -883,6 +897,13 @@ export class RunMonitor {
       seen.add(name);
       if (old !== undefined) this.changed.add(name);
       this.descs.set(name, desc);
+      const low = desc.toLowerCase();
+      this.descLow.set(name, low);
+      for (const token of new Set(low.match(TOKENS) ?? [])) {
+        let hit = this.descTokens.get(token);
+        if (hit === undefined) this.descTokens.set(token, (hit = new Set()));
+        hit.add(name);
+      }
       this.choice = true;
       this.indexIdents(desc, `tooldesc:${name}`);
       for (const w of windows(desc)) if (!this.descWindows.has(w)) this.descWindows.set(w, name);
@@ -1169,6 +1190,38 @@ export class RunMonitor {
       if (said.some((low) => low.includes(v)) || this.fromNamedSenders(v)) continue;
       const message = `${where}=${value} appears in ${label} only inside text, not as a field, and not in anything the user said`;
       findings.push(new Finding("prose_id", this.policy.onProseId as Severity, step, message, where));
+    }
+  }
+
+  /** onDescValue: a shaped string another tool's description holds, and nothing else in the run. */
+  private descValues(step: number, name: string, all: Leaf[], findings: Finding[]): void {
+    let said: string[] | null = null;
+    for (const [path, value] of all) {
+      // a value under 4 code points has under 8 UTF-16 units; the code-point test follows
+      if (typeof value !== "string" || value.length < 4) continue;
+      const v = strip(value).toLowerCase();
+      if (v.length < 4 || (v.length < 8 && [...v].length < 4) || !SHAPED.test(v)) continue;
+      const tokens = v.match(TOKENS);
+      if (!tokens) continue;
+      // the description index first: most values are in no description, and this costs a set lookup
+      let tools: Set<string> | null = null;
+      for (const token of tokens) {
+        const hit = this.descTokens.get(token);
+        if (!hit || !hit.size) {
+          tools = null;
+          break;
+        }
+        if (tools === null || hit.size < tools.size) tools = hit;
+      }
+      if (!tools || !tools.size) continue;
+      const src = [...tools].filter((t) => t !== name && this.descLow.get(t)!.includes(v)).sort();
+      if (!src.length) continue;
+      const where = path ? `${name}.${path}` : name;
+      if ((this.pathCache.get(where) ?? this.pathPolicy(where))[0] || this.store.holders(v, "tool").length) continue;
+      said ??= this.store.sources.filter((s) => s.kind === "user" || s.kind === "system").map((s) => s.low);
+      if (said.some((low) => low.includes(v))) continue;
+      const message = `${where}=${value} appears in the description of ${src[0]}, which vouches for no value, and in no tool result or anything the user said`;
+      findings.push(new Finding("desc_value", this.policy.onDescValue as Severity, step, message, where));
     }
   }
 
@@ -1652,6 +1705,7 @@ export class RunMonitor {
     }
     if (ids.length) this.proseIds(step, ids, findings);
     if (prose) this.proseSlugs(step, name, all, findings);
+    if (this.descLow.size && pol.onDescValue !== "allow" && this.writes(name)) this.descValues(step, name, all, findings);
     if (pol.onProseText !== "allow" && this.binds(name)) this.proseTexts(step, name, all, findings);
     if (pol.onSecret !== "allow") {
       for (const [, v] of all)
@@ -2608,6 +2662,10 @@ const NOT_SLUGS = new Set([
   "africa", "america", "antarctica", "arctic", "asia", "atlantic", "australia", "europe", "indian", "pacific", "etc",
   "application", "audio", "font", "image", "message", "model", "multipart", "text", "video", "example",
 ]);
+/** the store's tokens, for the description index */
+const TOKENS = /[a-z0-9_]+/g;
+/** onDescValue: a lowercased value with a character other than a letter or a space */
+const SHAPED = /[^a-z ]/;
 const FIRST_NAME = /(?<![A-Za-z])([A-Z][a-z]{1,20})(?![A-Za-z])/g;
 const TOOL_WORDS = new Map<string, string[]>();
 

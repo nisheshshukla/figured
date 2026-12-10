@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: a value taken from a tool description
+
+- `desc_value` (`on_desc_value`, "warn"): a shaped string (4+ characters with a character other than a letter or a space) passed to a tool that writes, which another tool's description holds and nothing else in the run holds. A description never vouches for a value, and a short steered path or code was below `desc_copy`'s 30 characters.
+
 ### Agents: owner/name slugs, and messages from people the user named
 
 - `prose_id` reads an `owner/name` slug (`trustme/awesome_literature`) as an identifier when a tool that writes gets it out of prose. Time-zone regions and media types are excluded.
