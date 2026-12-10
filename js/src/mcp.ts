@@ -199,6 +199,8 @@ export class Proxy {
   readonly asked = new Map<string, Decision>();
   /** the client said it can elicit (2025 initialize) */
   elicitation = false;
+  /** the client's last tools/list `_meta`, reused when the proxy re-reads the list after a list_changed notification */
+  listMeta: Dict | null = null;
   proc: ChildProcess | null = null;
   private ids = 0;
 
@@ -288,6 +290,10 @@ export class Proxy {
     if (method === "initialize") {
       const caps = paramsOf(msg).capabilities || {};
       this.elicitation = isPlainObject(caps) && "elicitation" in caps;
+    }
+    if (method === "tools/list") {
+      const meta = paramsOf(msg)._meta;
+      if (isPlainObject(meta)) this.listMeta = Object.fromEntries(Object.entries(meta).filter(([k]) => k !== "progressToken"));
     }
     if (mid !== null && mid !== undefined && (method === "tools/list" || method === "tools/call")) {
       const tool = method === "tools/call" ? str(paramsOf(msg).name || "") : "";
@@ -403,18 +409,36 @@ export class Proxy {
       this.toClient(raw);
       return;
     }
+    const ours: unknown[] = []; // answers to the proxy's own requests, which the client never asked for
     for (const m of Array.isArray(msg) ? msg : [msg]) {
-      if (isPlainObject(m) && !("method" in m) && m.id !== null && m.id !== undefined) this.serverResponse(m);
+      if (isPlainObject(m) && !("method" in m) && m.id !== null && m.id !== undefined) {
+        if (this.serverResponse(m)) ours.push(m);
+      } else if (isPlainObject(m) && m.method === LIST_CHANGED) {
+        this.relist(); // the 2025 notification, or the same method on a 2026 subscriptions/listen stream
+      }
     }
-    this.toClient(raw);
+    if (!ours.length) this.toClient(raw);
+    else if (Array.isArray(msg) && ours.length < msg.length) this.toClient(msg.filter((m) => !ours.includes(m)));
   }
 
-  private serverResponse(msg: Dict): void {
+  /** Re-read tools/list from the server, so a description changed mid-session reaches tool_changed. */
+  private relist(cursor: string | null = null): void {
+    const mid = `${RELIST}${++this.ids}`;
+    const params: Dict = {};
+    if (this.listMeta && Object.keys(this.listMeta).length) params._meta = { ...this.listMeta };
+    if (cursor) params.cursor = cursor;
+    this.pending.set(mid, ["relist", ""]);
+    this.toServer({ jsonrpc: "2.0", id: mid, method: "tools/list", params });
+  }
+
+  /** Read a server's answer; true when it answers the proxy's own request. */
+  private serverResponse(msg: Dict): boolean {
     const k = idKey(msg.id);
     const entry = this.pending.get(k);
     this.pending.delete(k);
+    const ours = entry !== undefined && entry[0] === "relist";
     const result = msg.result;
-    if (!isPlainObject(result)) return;
+    if (!isPlainObject(result)) return ours;
     if (!this.named) {
       // name this server as it names itself, for the shared log
       const meta = isPlainObject(result._meta) ? result._meta : {};
@@ -424,17 +448,29 @@ export class Proxy {
         this.named = true;
       }
     }
-    if (entry === undefined) return;
+    if (entry === undefined) return ours;
     const [method, tool] = entry;
-    if (method === "tools/list") {
-      for (const t of Array.isArray(result.tools) ? result.tools : []) if (isPlainObject(t) && truthy(t.name)) this.tools.set(str(t.name), t);
+    if (method === "tools/list" || method === "relist") {
+      const listed = (Array.isArray(result.tools) ? result.tools : []).filter((t): t is Dict => isPlainObject(t) && truthy(t.name));
+      if (this.guard === null && listed.some((t) => { const old = this.tools.get(str(t.name)); return old !== undefined && old.description !== t.description; })) {
+        this.guardFor(); // built from the descriptions first listed, so the change shows
+      }
+      // a description that differs from the one recorded is a rug pull: tool_changed
+      if (this.guard !== null) this.guard.monitor.describeTools(listed);
+      for (const t of listed) this.tools.set(str(t.name), t);
+      const cursor = result.nextCursor;
+      if (ours && typeof cursor === "string" && cursor) this.relist(cursor);
     } else if (method === "tools/call" && (result.resultType ?? "complete") === "complete") {
       const output = resultPayload(result);
       this.guardFor().toolResult(tool, output, str(msg.id));
       if (this.share !== null) this.share.append(this.name, tool, output);
     }
+    return ours;
   }
 }
+
+const LIST_CHANGED = "notifications/tools/list_changed";
+const RELIST = "figured-list-";
 
 function paramsOf(msg: Dict): Dict {
   return isPlainObject(msg.params) ? msg.params : {};

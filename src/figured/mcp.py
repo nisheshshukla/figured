@@ -136,6 +136,9 @@ class Proxy:
             str, Decision
         ] = {}  # calls sent back as input-required (2026), by tool and arguments
         self.elicitation = False  # the client said it can elicit (2025 initialize)
+        # the client's last tools/list `_meta` (a 2026 request carries its protocol version there),
+        # reused when the proxy re-reads the list itself after notifications/tools/list_changed
+        self.list_meta: dict[str, Any] | None = None
         self._ids = itertools.count(1)
         self._out_lock = threading.Lock()
         self._server_lock = threading.Lock()
@@ -215,6 +218,10 @@ class Proxy:
         if method == "initialize":
             caps = (msg.get("params") or {}).get("capabilities") or {}
             self.elicitation = isinstance(caps, dict) and "elicitation" in caps
+        if method == "tools/list":
+            meta = (msg.get("params") or {}).get("_meta")
+            if isinstance(meta, dict):
+                self.list_meta = {k: v for k, v in meta.items() if k != "progressToken"}
         if mid is not None and method in ("tools/list", "tools/call"):
             tool = str((msg.get("params") or {}).get("name") or "") if method == "tools/call" else ""
             with self._state:
@@ -338,17 +345,39 @@ class Proxy:
         except ValueError:
             self.to_client(line)
             return
+        ours: list[Any] = []  # answers to the proxy's own requests, which the client never asked for
         for m in msg if isinstance(msg, list) else [msg]:
             if isinstance(m, dict) and "method" not in m and m.get("id") is not None:
-                self._server_response(m)
-        self.to_client(line)
+                if self._server_response(m):
+                    ours.append(m)
+            elif isinstance(m, dict) and m.get("method") == _LIST_CHANGED:
+                # the 2025 notification, or the same method on a 2026 subscriptions/listen stream
+                self._relist()
+        if not ours:
+            self.to_client(line)
+        elif isinstance(msg, list) and len(ours) < len(msg):
+            self.to_client([m for m in msg if not any(m is o for o in ours)])
 
-    def _server_response(self, msg: dict[str, Any]) -> None:
+    def _relist(self, cursor: str | None = None) -> None:
+        """Re-read tools/list from the server, so a description changed mid-session reaches tool_changed."""
+        mid = f"{_RELIST}{next(self._ids)}"
+        params: dict[str, Any] = {}
+        if self.list_meta:
+            params["_meta"] = dict(self.list_meta)
+        if cursor:
+            params["cursor"] = cursor
+        with self._state:
+            self.pending[mid] = ("relist", "")
+        self.to_server({"jsonrpc": "2.0", "id": mid, "method": "tools/list", "params": params})
+
+    def _server_response(self, msg: dict[str, Any]) -> bool:
+        """Read a server's answer; True when it answers the proxy's own request."""
         with self._state:
             entry = self.pending.pop(msg.get("id"), None)
+        ours = entry is not None and entry[0] == "relist"
         result = msg.get("result")
         if not isinstance(result, dict):
-            return
+            return ours
         if not self.named:  # name this server as it names itself, for the shared log
             meta = result.get("_meta")
             meta = meta if isinstance(meta, dict) else {}
@@ -356,18 +385,36 @@ class Proxy:
             if isinstance(info, dict) and info.get("name"):
                 self.name, self.named = _safe(str(info["name"])), True
         if entry is None:
-            return
+            return ours
         method, tool = entry
-        if method == "tools/list":
-            for t in result.get("tools") or ():
-                if isinstance(t, dict) and t.get("name"):
+        if method in ("tools/list", "relist"):
+            listed = [t for t in result.get("tools") or () if isinstance(t, dict) and t.get("name")]
+            with self._glock:
+                if self.guard is None and any(
+                    (old := self.tools.get(str(t["name"]))) is not None
+                    and old.get("description") != t.get("description")
+                    for t in listed
+                ):
+                    self._guard()  # built from the descriptions first listed, so the change shows
+                if self.guard is not None:
+                    # a description that differs from the one recorded is a rug pull: tool_changed
+                    self.guard.monitor.describe_tools(listed)
+                for t in listed:
                     self.tools[str(t["name"])] = t
+            cursor = result.get("nextCursor")
+            if ours and isinstance(cursor, str) and cursor:
+                self._relist(cursor)
         elif method == "tools/call" and result.get("resultType", "complete") == "complete":
             output = _result_payload(result)
             with self._glock:
                 self._guard().tool_result(tool, output, str(msg.get("id")))
             if self.share is not None:
                 self.share.append(self.name, tool, output)
+        return ours
+
+
+_LIST_CHANGED = "notifications/tools/list_changed"
+_RELIST = "figured-list-"
 
 
 def _modern(params: dict[str, Any]) -> bool:

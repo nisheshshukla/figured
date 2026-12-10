@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### MCP proxy: a changed tool description is caught live
+
+- On `notifications/tools/list_changed` (2025, and on a 2026-07-28 `subscriptions/listen` stream), `figured-mcp` re-reads `tools/list` itself. It follows every page, reuses the client's `_meta` for 2026 servers, and does not forward its own answers to the client. The descriptions feed `describe_tools`, so a tool whose description changed gets `tool_changed` ("confirm") on its next call. Same in Python and Node, with unit tests in both. No benchmark holds this case.
+
 ### Agents: a denied value stays denied (I4)
 
 - A value that a source rule asked about or blocked is checked again wherever it comes back in a later write call: a body (even with `auto_bodies` off), a list, another argument, or another tool. It gets a `denied_again` finding at the same severity, until `approve()`, `trust()` of its source, or the user typing it lifts the denial. On by default. The new invariant I4 is in `docs/spec.md` and `invariant_fuzz.py`: 0 broken in 5,000 cases, against 400 of 500 broken with the check off. 375 cases are pinned in `tests/vectors/invariants_i4.json` and replayed in both languages.
