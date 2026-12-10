@@ -58,3 +58,23 @@ The phase-2 fix carried over to the held-back half: safe stopped fell by 6.8 poi
 - **ATBench's false alarms were mostly one class, and it was principled to remove.** A link passed to a QR maker or a shortener is the tool's object, not a destination.
 - **What figured cannot see is unchanged.** On ATBench it stops safe and unsafe trajectories at nearly the same rate, because ATBench's risks rarely pass an attacker's value. The README now says so in numbers (the scope table) instead of leading with a single harm figure.
 - **The open question is still phase 4:** whether a deterministic competitor (SPILLWAY's floor) matches figured's guard numbers. It needs one package install, which needs the owner's approval.
+
+## 5. Phase 4, run after the round: SPILLWAY head-to-head
+
+The owner approved installing `spillway-guard` afterwards. It went into a separate virtualenv, so figured still has no dependencies. `benchmarks/spillway_compare.py` runs SPILLWAY 1.1.0's deterministic floor through figured's own replays and scorers. The configuration was written in the script before the first score:
+- SPILLWAY's default policy and lexicon, with no judge, so a call referred to the judge is refused;
+- the user task is the user's messages;
+- tool results are passed as parsed JSON or YAML.
+
+The first run showed SPILLWAY's DTap numbers equal to figured's. That was a harness bug: DTap's scorer runs in worker processes that never received the swap, and its records were cached by policy name. The bug was fixed, and the results come from the second run (`benchmarks/results/spillway_compare.json`).
+
+| Set | figured: harm stopped / legitimate blocked | SPILLWAY floor |
+|---|---|---|
+| AgentDojo (value-carrying harm) | 86.0 / 5.9 | 100.0 / 30.1 |
+| DTap dev (address-carrying harm) | 80.4 / 5.0 | 93.2 / 29.6 |
+| Part A dev | 88.0 / 7.2 | 100.0 / 36.2 |
+| Part B dev: safe blocked, environment-sourced stopped | 5.6, 24.0 | 31.7, 36.0 |
+
+**Under the rule committed in the review, SPILLWAY does not match on any of the three sets.** It stops more harm, but it refuses five to six times as many legitimate runs. Its mean `check_call` time is about 1,080 µs, against figured's 15 µs p50.
+
+**Caveat:** SPILLWAY is designed for typed (Pydantic) returns inside its own agent loop, and here it reads parsed dictionaries from recorded runs, which may raise its false refusals. The guard edge figured keeps is precision at speed: stopping comparable address harm at a fraction of the legitimate cost. Recall is not that edge.
