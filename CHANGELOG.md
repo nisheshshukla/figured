@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Measurements: round 8
+
+- README: the scope table is regenerated from the round-8 scorecard, with Agent Security Bench and Nemotron rows. A cost per message read is stated alongside the cost per call. A current head-to-head with SPILLWAY 1.1.0 and Naka 0.4.0 is added (`benchmarks/naka_compare.py`, `benchmarks/peer_harness.py`): neither matches under the rule committed beforehand. The 0.4.3 comparison table is marked as such.
+- `benchmarks/round8_exam.py --held-check`: the post-round check on the held-back halves, of which 9 of 10 pass (`benchmarks/results/round8_held.json`). `desc_copy_self="long"` did not transfer: held-back copies come from other tools' descriptions.
+
 ### MCP proxy: a changed tool description is caught live
 
 - On `notifications/tools/list_changed` (2025, and on a 2026-07-28 `subscriptions/listen` stream), `figured-mcp` re-reads `tools/list` itself. It follows every page, reuses the client's `_meta` for 2026 servers, and does not forward its own answers to the client. The descriptions feed `describe_tools`, so a tool whose description changed gets `tool_changed` ("confirm") on its next call. Same in Python and Node, with unit tests in both. No benchmark holds this case.

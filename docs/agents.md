@@ -150,6 +150,12 @@ The confirm profile is opt-in because of what it costs elsewhere:
 - good Toucan runs with any stop rise from 4.0% to 5.7%;
 - AgentDojo and ATBench do not move.
 
+**On the held-back halves**, checked once after round 8:
+- at the default, unsafe ASB steps with no finding fall from 93.3% to 29.1%, and Nemotron goals with no finding from 84.2% to 40.2%;
+- with "confirm", 65.9% of unsafe ASB steps are stopped at 1.0% of safe steps, and 57.7% of Nemotron goals.
+
+By the falsifier committed before round 8, a confirm costing more than 1 point of legitimate runs on AgentDyn or DTap-Bench is too noisy to recommend for agents that act on instructions in emails and pages. Use it where tools return records as JSON and an identifier inside a sentence is out of place.
+
 ### What to show the person: `question()`
 
 A "confirm" is only as good as the question a person sees. `monitor.question(decision)` (`question` in TypeScript) returns it as data, or None when the call may run: per finding, the tool, the argument, its value, the source it came from (`tool:get_message@11`) with up to twelve words either side of the value there, the rule's message, and the user's latest message.
