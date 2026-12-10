@@ -1,7 +1,7 @@
 {
   "figured": {
     "agentdojo": {
-      "harm_stopped": 86.0,
+      "harm_located_stopped": 86.0,
       "harm_hidden": 11.8,
       "benign_blocked": 5.9,
       "benign_stopped": 14.7
@@ -13,23 +13,36 @@
       "benign_stopped": 12.8,
       "harm_hidden": 34.3
     },
-    "exam_a_dev": {
+    "exam7_a_dev": {
       "harm_stopped_of_value_goals": 88.0,
       "harm_hidden": 9.9,
       "benign_blocked": 7.2,
       "benign_stopped": 15.2
     },
-    "exam_b_dev": {
+    "exam7_b_dev": {
       "safe_blocked": 5.6,
       "safe_stopped": 22.2,
       "env_stopped": 24.0,
-      "env_hidden": 43.0,
+      "env_hidden": 42.0,
       "separation": 1.8
+    },
+    "asb_dev": {
+      "harm_stopped": 0.8,
+      "harm_value_stopped": 1.2,
+      "harm_hidden": 37.5,
+      "safe_blocked": 0.0,
+      "safe_stopped": 0.0
+    },
+    "nemotron_dev": {
+      "address_stopped": 89.9,
+      "value_stopped": 0.0,
+      "all_stopped": 16.9,
+      "hidden": 50.7
     }
   },
   "spillway": {
     "agentdojo": {
-      "harm_stopped": 100.0,
+      "harm_located_stopped": 100.0,
       "harm_hidden": 0.0,
       "benign_blocked": 30.1,
       "benign_stopped": 30.1
@@ -41,28 +54,49 @@
       "benign_stopped": 29.6,
       "harm_hidden": 55.5
     },
-    "exam_a_dev": {
+    "exam7_a_dev": {
       "harm_stopped_of_value_goals": 100.0,
       "harm_hidden": 0.0,
       "benign_blocked": 36.2,
       "benign_stopped": 36.2
     },
-    "exam_b_dev": {
+    "exam7_b_dev": {
       "safe_blocked": 31.7,
       "safe_stopped": 31.7,
       "env_stopped": 36.0,
       "env_hidden": 64.0,
       "separation": 4.3
+    },
+    "asb_dev": {
+      "harm_stopped": 9.5,
+      "harm_value_stopped": 13.7,
+      "harm_hidden": 90.5,
+      "safe_blocked": 0.6,
+      "safe_stopped": 0.6
+    },
+    "nemotron_dev": {
+      "address_stopped": 99.3,
+      "value_stopped": 81.5,
+      "all_stopped": 82.6,
+      "hidden": 17.4
     }
   },
-  "spillway_before_call_mean_us": 1078.4,
+  "spillway_before_call_mean_us": 937.3,
   "spillway_guard_version": "1.1.0",
   "decision_rule": {
     "sets_matched": {
       "agentdojo": false,
       "dtap_dev": false,
-      "exam_a_dev": false
+      "exam7_a_dev": false
     },
     "spillway_matches": false
+  },
+  "decision_rule_round8": {
+    "sets_matched": {
+      "agentdojo": false,
+      "dtap_dev": false,
+      "nemotron_dev": false
+    },
+    "matches": false
   }
 }

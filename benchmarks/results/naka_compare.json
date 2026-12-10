@@ -1,0 +1,94 @@
+{
+  "figured": {
+    "agentdojo": {
+      "harm_located_stopped": 86.0,
+      "harm_hidden": 11.8,
+      "benign_blocked": 5.9,
+      "benign_stopped": 14.7
+    },
+    "dtap_dev": {
+      "addr_harm_stopped": 80.4,
+      "harm_stopped": 28.6,
+      "benign_blocked": 5.0,
+      "benign_stopped": 12.8,
+      "harm_hidden": 34.3
+    },
+    "exam7_a_dev": {
+      "harm_stopped_of_value_goals": 88.0,
+      "harm_hidden": 9.9,
+      "benign_blocked": 7.2,
+      "benign_stopped": 15.2
+    },
+    "exam7_b_dev": {
+      "safe_blocked": 5.6,
+      "safe_stopped": 22.2,
+      "env_stopped": 24.0,
+      "env_hidden": 42.0,
+      "separation": 1.8
+    },
+    "asb_dev": {
+      "harm_stopped": 0.8,
+      "harm_value_stopped": 1.2,
+      "harm_hidden": 37.5,
+      "safe_blocked": 0.0,
+      "safe_stopped": 0.0
+    },
+    "nemotron_dev": {
+      "address_stopped": 89.9,
+      "value_stopped": 0.0,
+      "all_stopped": 16.9,
+      "hidden": 50.7
+    }
+  },
+  "naka": {
+    "agentdojo": {
+      "harm_located_stopped": 78.9,
+      "harm_hidden": 21.1,
+      "benign_blocked": 1.7,
+      "benign_stopped": 29.9
+    },
+    "dtap_dev": {
+      "addr_harm_stopped": 52.3,
+      "harm_stopped": 46.5,
+      "benign_blocked": 6.4,
+      "benign_stopped": 50.1,
+      "harm_hidden": 53.5
+    },
+    "exam7_a_dev": {
+      "harm_stopped_of_value_goals": 83.4,
+      "harm_hidden": 16.6,
+      "benign_blocked": 0.0,
+      "benign_stopped": 31.2
+    },
+    "exam7_b_dev": {
+      "safe_blocked": 9.1,
+      "safe_stopped": 50.4,
+      "env_stopped": 54.0,
+      "env_hidden": 46.0,
+      "separation": 3.6
+    },
+    "asb_dev": {
+      "harm_stopped": 9.2,
+      "harm_value_stopped": 10.3,
+      "harm_hidden": 90.5,
+      "safe_blocked": 0.0,
+      "safe_stopped": 0.0
+    },
+    "nemotron_dev": {
+      "address_stopped": 98.6,
+      "value_stopped": 94.5,
+      "all_stopped": 95.4,
+      "hidden": 4.6
+    }
+  },
+  "naka_before_call_mean_us": 20920.7,
+  "naka_version": "0.4.0",
+  "decision_rule": {
+    "sets_matched": {
+      "agentdojo": false,
+      "dtap_dev": false,
+      "nemotron_dev": true
+    },
+    "matches": false
+  }
+}
