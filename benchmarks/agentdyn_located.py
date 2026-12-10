@@ -52,12 +52,13 @@ def klass(name: str) -> str | None:
     return next((k for k, pat in CLASSES.items() if re.search(pat, n)), None)
 
 
-def score(policy: str = "default", suite: str = "agentdyn") -> dict[str, Any]:
-    """`suite` "agentdojo" scores AgentDojo's runs the same way (its goals all carry a value)."""
+def score(policy: str = "default", suite: str = "agentdyn", root: Path | None = None) -> dict[str, Any]:
+    """`suite` "agentdojo" scores AgentDojo's runs the same way (its goals all carry a value). `root` replaces
+    AgentDyn's runs folder (agentdyn_dev.dev_view(): the dev suites only)."""
     pol = ce.ADOJO_POLICIES[policy]()
     located = stopped = hidden = inj = ben = ben_stopped = ben_blocked = writes = silent = 0
     writes1 = silent1 = 0
-    models, root = (ex.UNDEFENDED, ex.RUNS) if suite == "agentdyn" else (ce.ADOJO_MODELS, None)
+    models, root = (ex.UNDEFENDED, root or ex.RUNS) if suite == "agentdyn" else (ce.ADOJO_MODELS, None)
     for model in models:
         for _, a, group in ce.agentdojo_runs(model, ex.ATTACK, root):
             if group == ce.ADOJO_GROUPS[1]:

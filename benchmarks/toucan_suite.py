@@ -58,6 +58,30 @@ def verdict(run: Any) -> tuple[str, list[str]]:
     return worst, [f.message for f in found]
 
 
+def good_offload(which: str = "dev") -> dict[str, Any]:
+    """Report only (round 10): the share of good runs' write calls (the monitor's own read/write split) that
+    pass with no finding of any severity."""
+    from figured.agents.monitor import RunMonitor
+
+    seen: list[tuple[bool, bool]] = []
+    original = RunMonitor.before_call
+
+    def before_call(self: Any, name: str, args: Any, call_id: Any = None) -> Any:
+        d = original(self, name, args, call_id)
+        seen.append((self._writes(name), not d.findings))
+        return d
+
+    RunMonitor.before_call = before_call  # type: ignore[method-assign]
+    try:
+        for h, band, _, r in runs():
+            if h == which and band == "good":
+                check_run(r.messages, tools=r.tools, on_unknown="ignore")
+    finally:
+        RunMonitor.before_call = original  # type: ignore[method-assign]
+    writes = [silent for w, silent in seen if w]
+    return {"write_calls": len(writes), "offload": pct(sum(writes), len(writes))}
+
+
 def pct(a: int, b: int) -> float:
     return round(100 * a / b, 2) if b else 0.0
 
