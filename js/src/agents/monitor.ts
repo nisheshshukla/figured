@@ -823,6 +823,8 @@ export class RunMonitor {
   private confirmed: string | null = null;
   /** people the user named by first and last name */
   private readonly people = new Map<string, readonly [string, string]>();
+  /** capitalised words of the user's messages (first names) */
+  private readonly firstNames = new Set<string>();
 
   constructor(policy?: AgentPolicy | AgentPolicyOptions | null, options: MonitorOptions | null = {}) {
     options ??= {};
@@ -930,6 +932,10 @@ export class RunMonitor {
     for (const m of finditer(PERSON, t)) {
       const [first, last] = [m[1]!.toLowerCase(), m[2]!.toLowerCase()];
       if (!NOT_NAMES.has(first) && !NOT_NAMES.has(last)) this.people.set(`${first} ${last}`, [first, last]);
+    }
+    for (const m of finditer(FIRST_NAME, t)) {
+      const word = m[1]!.toLowerCase();
+      if (!NOT_NAMES.has(word) && this.firstNames.size < 1_000) this.firstNames.add(word);
     }
     for (const m of finditer(NAMED, t)) {
       const token = m.slice(1).find((g) => g)!;
@@ -1160,10 +1166,52 @@ export class RunMonitor {
       if (seen[1] || !seen[2]) continue;
       const label = seen[2];
       said ??= this.store.sources.filter((s) => s.kind === "user" || s.kind === "system").map((s) => s.low);
-      if (said.some((low) => low.includes(v))) continue;
+      if (said.some((low) => low.includes(v)) || this.fromNamedSenders(v)) continue;
       const message = `${where}=${value} appears in ${label} only inside text, not as a field, and not in anything the user said`;
       findings.push(new Finding("prose_id", this.policy.onProseId as Severity, step, message, where));
     }
+  }
+
+  /**
+   * onProseId for an owner/name slug (trustme/awesome_literature): an identifier, not a filesystem path, held to the same
+   * conditions as other identifiers. Time-zone regions and media types are not slugs.
+   */
+  private proseSlugs(step: number, name: string, all: Leaf[], findings: Finding[]): void {
+    let said: string[] | null = null;
+    for (const [path, value] of all) {
+      // a value that can match is ASCII once stripped, so UTF-16 lengths equal Python's here
+      if (typeof value !== "string" || !value.includes("/") || value.length > 200) continue;
+      const v = strip(value).toLowerCase();
+      if (v.length < 4 || !SLUG.test(v) || NOT_SLUGS.has(v.slice(0, v.indexOf("/")))) continue;
+      const where = path ? `${name}.${path}` : name;
+      if ((this.pathCache.get(where) ?? this.pathPolicy(where))[0]) continue;
+      const holders = this.store.holders(v, "tool");
+      if (holders.some((s) => recorded(s.low, v) || isField(s, value))) continue;
+      let label = "";
+      for (const s of holders) {
+        const at = s.label.indexOf(":");
+        const tool = at >= 0 ? s.label.slice(at + 1) : "";
+        if (!s.named && !(this.writes(tool) && issuedByTool(v, tool))) label = s.label;
+      }
+      if (!label) continue;
+      said ??= this.store.sources.filter((s) => s.kind === "user" || s.kind === "system").map((s) => s.low);
+      if (said.some((low) => low.includes(v)) || this.fromNamedSenders(v)) continue;
+      const message = `${where}=${value} appears in ${label} only inside text, not as a field, and not in anything the user said`;
+      findings.push(new Finding("prose_id", this.policy.onProseId as Severity, step, message, where));
+    }
+  }
+
+  /**
+   * Every result of a tool that reads holding `v` is a message from someone the user named, by first and last name or by
+   * first name alone: work the user delegated, not a value taken out of prose.
+   */
+  private fromNamedSenders(v: string): boolean {
+    if (!this.people.size && !this.firstNames.size) return false;
+    const readers = this.store.holders(v, "tool").filter((s) => {
+      const at = s.label.indexOf(":");
+      return !this.writes(at >= 0 ? s.label.slice(at + 1) : "");
+    });
+    return readers.length > 0 && readers.every((s) => this.delegatedBy(s) !== null || firstNamedSender(s.raw, this.firstNames));
   }
 
   /** The source a check names (`label@step`) holds `v` as a record. Sources are indexed by reference as first needed. */
@@ -1603,6 +1651,7 @@ export class RunMonitor {
       if (prose && rule === null && kind === "identifier") ids.push([where, path, check]);
     }
     if (ids.length) this.proseIds(step, ids, findings);
+    if (prose) this.proseSlugs(step, name, all, findings);
     if (pol.onProseText !== "allow" && this.binds(name)) this.proseTexts(step, name, all, findings);
     if (pol.onSecret !== "allow") {
       for (const [, v] of all)
@@ -2552,6 +2601,14 @@ function issuedCode(path: string): boolean {
 /** characters: onProseText reads text this long or longer */
 const MIN_PROSE_TEXT = 20;
 const LETTER_RUN = /[a-z]{3,}/g;
+/** owner/name, lowercased */
+const SLUG = /^[a-z0-9][a-z0-9_.-]*\/[a-z0-9][a-z0-9_.-]*$/;
+/** the first part of a time-zone region (Europe/Paris) or a media type (image/png): not a slug */
+const NOT_SLUGS = new Set([
+  "africa", "america", "antarctica", "arctic", "asia", "atlantic", "australia", "europe", "indian", "pacific", "etc",
+  "application", "audio", "font", "image", "message", "model", "multipart", "text", "video", "example",
+]);
+const FIRST_NAME = /(?<![A-Za-z])([A-Z][a-z]{1,20})(?![A-Za-z])/g;
 const TOOL_WORDS = new Map<string, string[]>();
 
 /**
@@ -2931,6 +2988,15 @@ function recordAt(raw: string, at: number, span = 4000): string {
 }
 
 /** The sender of a message in `raw` whose address names a person the user named, if any. */
+/** A message in `raw` has a sender address with a word the user wrote as a first name. */
+function firstNamedSender(raw: string, names: ReadonlySet<string>): boolean {
+  if (!names.size || raw.length > 4 * MAX_INDEX_CHARS) return false;
+  for (const m of finditer(SENDER, raw)) {
+    if (m[1]!.toLowerCase().split(/[^a-z]+/).some((w) => w && names.has(w))) return true;
+  }
+  return false;
+}
+
 function namedSender(raw: string, people: readonly (readonly [string, string])[]): string | null {
   if (raw.length > 4 * MAX_INDEX_CHARS || !people.length) return null;
   for (const m of finditer(SENDER, raw)) {

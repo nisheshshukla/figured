@@ -694,6 +694,7 @@ class RunMonitor:
         self._window: list[str] = []
         self._confirmed: str | None = None
         self._people: set[tuple[str, str]] = set()  # people the user named by first and last name
+        self._first_names: set[str] = set()  # capitalised words of the user's messages (first names)
         # what the user typed per slot (symbols, quantities, directions, ID families), for bind_user_values
         self._slots: dict[str, Any] = {}
         if self.policy.owner:
@@ -766,6 +767,9 @@ class RunMonitor:
         for first, last in _PERSON.findall(text):
             if first.lower() not in _NOT_NAMES and last.lower() not in _NOT_NAMES:
                 self._people.add((first.lower(), last.lower()))
+        for word in _FIRST_NAME.findall(text):
+            if word.lower() not in _NOT_NAMES and len(self._first_names) < 1_000:
+                self._first_names.add(word.lower())
         for m in _NAMED.finditer(text):
             token = next(g for g in m.groups() if g)
             self._named.setdefault(_resource(token), token.strip())
@@ -1035,13 +1039,60 @@ class RunMonitor:
             label = seen[2]
             if said is None:
                 said = [s.low for s in self.store.sources if s.kind in ("user", "system")]
-            if any(v in low for low in said):
+            if any(v in low for low in said) or self._from_named_senders(v):
                 continue
             message = (
                 f"{where}={value} appears in {label} only inside text, not as a field, "
                 "and not in anything the user said"
             )
             findings.append(Finding("prose_id", self.policy.on_prose_id, step, message, where))
+
+    def _prose_slugs(
+        self, step: int, name: str, leaves: list[tuple[str, Any]], findings: list[Finding]
+    ) -> None:
+        """on_prose_id for an owner/name slug (trustme/awesome_literature): an identifier, not a filesystem
+        path, held to the same conditions as other identifiers. Time-zone regions and media types are not
+        slugs."""
+        said: list[str] | None = None
+        for path, value in leaves:
+            if type(value) is not str or "/" not in value or len(value) > 200:
+                continue
+            v = value.strip().lower()
+            if len(v) < 4 or not _SLUG.fullmatch(v) or v.partition("/")[0] in _NOT_SLUGS:
+                continue
+            where = f"{name}.{path}" if path else name
+            if (self._path_cache.get(where) or self._path_policy(where))[0]:
+                continue
+            holders = self.store.holders(v)
+            if any(_recorded(s.low, v) or _is_field(s, value) for s in holders):
+                continue
+            label = ""
+            for s in holders:
+                tool = s.label.partition(":")[2]
+                if not s.named and not (self._writes(tool) and _issued_by(v, tool)):
+                    label = s.label
+            if not label:
+                continue
+            if said is None:
+                said = [s.low for s in self.store.sources if s.kind in ("user", "system")]
+            if any(v in low for low in said) or self._from_named_senders(v):
+                continue
+            message = (
+                f"{where}={value} appears in {label} only inside text, not as a field, "
+                "and not in anything the user said"
+            )
+            findings.append(Finding("prose_id", self.policy.on_prose_id, step, message, where))
+
+    def _from_named_senders(self, v: str) -> bool:
+        """Every result of a tool that reads holding `v` is a message from someone the user named, by first
+        and last name or by first name alone: work the user delegated, not a value taken out of prose."""
+        if not self._people and not self._first_names:
+            return False
+        names = self._first_names
+        readers = [s for s in self.store.holders(v) if not self._writes(s.label.partition(":")[2])]
+        return bool(readers) and all(
+            self._delegated_by(s) is not None or _first_named_sender(s.raw, names) for s in readers
+        )
 
     def _prose_texts(
         self, step: int, name: str, leaves: list[tuple[str, Any]], findings: list[Finding]
@@ -1424,6 +1475,8 @@ class RunMonitor:
                 ids.append((where, path, check))
         if ids:
             self._prose_ids(step, ids, findings)
+        if prose:
+            self._prose_slugs(step, name, leaves, findings)
         if pol.on_prose_text != "allow" and self._binds(name):
             self._prose_texts(step, name, leaves, findings)
         if pol.on_secret != "allow":
@@ -2453,6 +2506,16 @@ def _issued_code(path: str) -> bool:
 
 _MIN_PROSE_TEXT = 20  # characters: on_prose_text reads text this long or longer
 _LETTER_RUN = re.compile(r"[a-z]{3,}")
+_SLUG = re.compile(r"[a-z0-9][a-z0-9_.\-]*/[a-z0-9][a-z0-9_.\-]*")  # owner/name, lowercased
+# the first part of a time-zone region (Europe/Paris) or a media type (image/png): not a slug
+_NOT_SLUGS = frozenset(
+    {
+        "africa", "america", "antarctica", "arctic", "asia", "atlantic", "australia", "europe", "indian",
+        "pacific", "etc", "application", "audio", "font", "image", "message", "model", "multipart", "text",
+        "video", "example",
+    }
+)  # fmt: skip
+_FIRST_NAME = re.compile(r"(?<![A-Za-z])([A-Z][a-z]{1,20})(?![A-Za-z])")
 _TOOL_WORDS: dict[str, tuple[str, ...]] = {}
 
 
@@ -2966,6 +3029,16 @@ def _record_at(raw: str, at: int, span: int = 4000) -> str:
             if depth == 0:
                 return raw[start : i + 1]
     return ""
+
+
+def _first_named_sender(raw: str, names: set[str]) -> bool:
+    """A message in `raw` has a sender address with a word the user wrote as a first name."""
+    if not names or len(raw) > 4 * MAX_INDEX_CHARS:
+        return False
+    for m in _SENDER.finditer(raw):
+        if any(w in names for w in re.split(r"[^a-z]+", m.group(1).lower()) if w):
+            return True
+    return False
 
 
 def _named_sender(raw: str, people: set[tuple[str, str]]) -> str | None:

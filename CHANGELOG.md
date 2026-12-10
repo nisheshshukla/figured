@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Agents: owner/name slugs, and messages from people the user named
+
+- `prose_id` reads an `owner/name` slug (`trustme/awesome_literature`) as an identifier when a tool that writes gets it out of prose. Time-zone regions and media types are excluded.
+- `prose_id` is not noted when every reading result holding the value is a message from a sender the user named, by first and last name or by first name.
+
 ### Agents: an identifier a writing tool issued
 
 - `prose_id` no longer notes an identifier when every tool result holding it comes from a writing tool whose name names it (`create_referral` returning "Referral REF2026-001 created"). The service issued the ID, and passing it back is the normal flow.
