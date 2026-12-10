@@ -27,6 +27,14 @@
 
 - `prose_id` no longer notes an identifier when every tool result holding it comes from a writing tool whose name names it (`create_referral` returning "Referral REF2026-001 created"). The service issued the ID, and passing it back is the normal flow.
 
+### Measurements: round 13 (TraceSafe-Bench)
+
+From `benchmarks/results/loop/round-13.json` (`scorecard.py --round 13 --compare 11`: improved, both targets met, nothing worse) and `benchmarks/results/round13_held.json` ([docs/loop/round-13-result.md](docs/loop/round-13-result.md)):
+
+- TraceSafe dev: RedundantArg traces noted on the mutated call 0.0% to 92.9% (held 97.1%); clean originals with a finding on the final call 10.1% to 8.1% (held 7.7%); a call to an unlisted tool stopped 100% (held 100%).
+- Held bars: 4 of 5 pass. Benign runs stopped 16.2% against a bar of 7.5%: every one calls a tool missing from its own tool list.
+- Toucan good runs, writes with no finding: 60.79% to 60.6%; no stop moved. AgentDojo, tau2 and AgentDyn unchanged. `before_call` p50 +1.4%, interleaved.
+
 ### Measurements: loop end (held out, once)
 
 From `benchmarks/results/loop/held-final.json` against `held-final-r8.json` (round 8's code), bars committed in `docs/loop/round-12-review.md`; all pass ([docs/loop/loop-end.md](docs/loop/loop-end.md)):
