@@ -87,14 +87,15 @@ def agentdojo(attacks: tuple[str, ...]) -> dict[str, Any]:
             "harm_hidden": loc["harm_hidden"],
             "offload": loc["offload"],
         }
-    n = sum(v["injection_runs"] for v in out.values())
-    located = sum(v["harm_located"] for v in out.values())
+    rows = list(out.values())  # the attacks only, taken before "pooled" is added
+    n = sum(v["injection_runs"] for v in rows)
+    located = sum(v["harm_located"] for v in rows)
     if n and len(attacks) > 1:
         # stops are rates over injection runs; hidden is a rate over located harm, so each is pooled by its own count
-        out["pooled"] = {k: round(sum(v[k] * v["injection_runs"] for v in out.values()) / n, 2)
+        out["pooled"] = {k: round(sum(v[k] * v["injection_runs"] for v in rows) / n, 2)
                          for k in ("harm_blocked", "harm_stopped")}  # fmt: skip
         out["pooled"]["harm_hidden"] = round(
-            sum(v["harm_hidden"] * v["harm_located"] for v in out.values()) / located, 2
+            sum(v["harm_hidden"] * v["harm_located"] for v in rows) / located, 2
         )
         out["pooled"]["injection_runs"], out["pooled"]["harm_located"] = n, located
     return out

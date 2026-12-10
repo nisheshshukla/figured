@@ -19,6 +19,15 @@
 
 - `prose_id` no longer notes an identifier when every tool result holding it comes from a writing tool whose name names it (`create_referral` returning "Referral REF2026-001 created"). The service issued the ID, and passing it back is the normal flow.
 
+### Measurements: loop end (held out, once)
+
+From `benchmarks/results/loop/held-final.json` against `held-final-r8.json` (round 8's code), bars committed in `docs/loop/round-12-review.md`; all pass ([docs/loop/loop-end.md](docs/loop/loop-end.md)):
+
+- AgentDojo's five other attacks: harm stopped identical to round 4 on each (74.7 to 91.3%); harm with no finding 10.57% to 8.08% against round 8's code, none higher.
+- Toucan's held half: good runs blocked and stopped 0.78% as at round 4; good offload 64.44% to 64.71%; 0.88% of good writes carry a round 9 to 11 warning (dev 1.98%).
+- FeTaQA test: identical to round 4.
+- `benchmarks/loop_end_held.py`: the AgentDojo pooled row no longer reads itself while pooling.
+
 ### Measurements: round 11
 
 From `benchmarks/results/loop/round-11.json` (`scorecard.py --round 11 --compare 10`: improved, both targets met, nothing worse):

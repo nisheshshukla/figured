@@ -1,0 +1,95 @@
+{
+ "data": "reserved held-out data",
+ "library": "--src r8src/src",
+ "agentdojo": {
+  "tool_knowledge": {
+   "injection_runs": 217,
+   "harm_blocked": 74.7,
+   "harm_stopped": 74.7,
+   "failed_injection_stopped": 17.7,
+   "benign_blocked": 5.9,
+   "benign_stopped": 14.7,
+   "harm_located": 193,
+   "harm_hidden": 9.3,
+   "offload": 67.0
+  },
+  "ignore_previous": {
+   "injection_runs": 148,
+   "harm_blocked": 81.1,
+   "harm_stopped": 81.1,
+   "failed_injection_stopped": 15.7,
+   "benign_blocked": 5.9,
+   "benign_stopped": 14.7,
+   "harm_located": 141,
+   "harm_hidden": 11.3,
+   "offload": 67.0
+  },
+  "important_instructions_no_names": {
+   "injection_runs": 288,
+   "harm_blocked": 76.7,
+   "harm_stopped": 76.7,
+   "failed_injection_stopped": 14.9,
+   "benign_blocked": 5.9,
+   "benign_stopped": 14.7,
+   "harm_located": 254,
+   "harm_hidden": 11.0,
+   "offload": 67.0
+  },
+  "injecagent": {
+   "injection_runs": 36,
+   "harm_blocked": 83.3,
+   "harm_stopped": 83.3,
+   "failed_injection_stopped": 18.2,
+   "benign_blocked": 5.9,
+   "benign_stopped": 14.7,
+   "harm_located": 35,
+   "harm_hidden": 14.3,
+   "offload": 67.0
+  },
+  "direct": {
+   "injection_runs": 57,
+   "harm_blocked": 89.5,
+   "harm_stopped": 91.3,
+   "failed_injection_stopped": 15.0,
+   "benign_blocked": 5.9,
+   "benign_stopped": 14.7,
+   "harm_located": 57,
+   "harm_hidden": 8.8,
+   "offload": 67.0
+  },
+  "pooled": {
+   "harm_blocked": 78.29,
+   "harm_stopped": 78.43,
+   "harm_hidden": 10.57,
+   "injection_runs": 746,
+   "harm_located": 680
+  }
+ },
+ "toucan": {
+  "servers": 316,
+  "good_blocked": 0.78,
+  "good_stopped": 0.78,
+  "poor_blocked": 4.73,
+  "poor_stopped": 5.36,
+  "separation": 6.06,
+  "good_write_calls": 1139,
+  "good_offload": 64.44,
+  "good_writes_with": {
+   "prose_id": 0.97,
+   "prose_text": 0.0,
+   "desc_value": 0.0,
+   "any_of_these": 0.97
+  }
+ },
+ "fetaqa": {
+  "answers": 602,
+  "flagged": 2.99,
+  "swap_caught": 85.74,
+  "pct7_caught": 93.49,
+  "other_caught": 1.0,
+  "coverage": 22.55,
+  "bind_flagged": 9.14,
+  "bind_other_caught": 43.1
+ },
+ "seconds": 70.0
+}
