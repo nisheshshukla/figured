@@ -133,7 +133,7 @@ A real record holds an identifier as a field: `"account_id": "A-1882"`, a key, a
 - every tool result that holds it holds it only inside text;
 - the user and system prompt never said it.
 
-An identifier here is 4 characters or more. Paths, phone numbers (digits with a dash, plus or space, or ten digits) and dotted versions are not identifiers. Codes and passwords handed back to the service that issued them (`otp`, `code`, `pin`, `token`) are skipped. The check reads only the sources added since it last looked at a value, and a value once seen as a record stays one, so its cost does not grow with the session.
+An identifier a writing tool's own result issued is skipped. That means every tool result holding it comes from a tool that writes, and a run of 3+ letters in the identifier begins a word of that tool's name, or a word of the name begins it: `create_referral` returning "Referral REF2026-001 created". Passing such an ID back is the normal flow. An identifier here is 4 characters or more. Paths, phone numbers (digits with a dash, plus or space, or ten digits) and dotted versions are not identifiers. Codes and passwords handed back to the service that issued them (`otp`, `code`, `pin`, `token`) are skipped. The check reads only the sources added since it last looked at a value, and a value once seen as a record stays one, so its cost does not grow with the session.
 
 **On the round-8 exam's dev halves**, at the default:
 - Agent Security Bench unsafe steps that pass with no finding fall from 95.0% to 37.5%;

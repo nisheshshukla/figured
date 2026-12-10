@@ -1146,7 +1146,15 @@ export class RunMonitor {
         const holders = this.store.holders(v, "tool", seen[0]);
         // a whole field, a key or a quoted leaf ({"credit_card_9074831": {...}}) is part of a record
         const rec = holders.some((s) => recorded(s.low, v) || isField(s, value));
-        seen = [count, rec, holders.length ? holders[holders.length - 1]!.label : seen[2]];
+        let label = seen[2];
+        for (const s of holders) {
+          const at = s.label.indexOf(":");
+          const tool = at >= 0 ? s.label.slice(at + 1) : "";
+          // a writing tool's result naming its own object ("Referral REF2026-001 created") issued the identifier:
+          // passing it back is the normal flow, not a value taken out of prose
+          if (!(this.writes(tool) && issuedByTool(v, tool))) label = s.label;
+        }
+        seen = [count, rec, label];
         if (memo.size < 10_000) memo.set(value, seen);
       }
       if (seen[1] || !seen[2]) continue;
@@ -2543,6 +2551,23 @@ function issuedCode(path: string): boolean {
 
 /** characters: onProseText reads text this long or longer */
 const MIN_PROSE_TEXT = 20;
+const LETTER_RUN = /[a-z]{3,}/g;
+const TOOL_WORDS = new Map<string, string[]>();
+
+/**
+ * A lowercased identifier names the object of `tool`: one of its runs of 3+ letters begins a word (3+ letters) of the
+ * tool's name, or such a word begins it (REF2026-001 and create_referral).
+ */
+function issuedByTool(v: string, tool: string): boolean {
+  let words = TOOL_WORDS.get(tool);
+  if (words === undefined) {
+    words = tool.split(WORDS).filter((w) => w.length >= 3).map((w) => w.toLowerCase());
+    if (TOOL_WORDS.size < 10_000) TOOL_WORDS.set(tool, words);
+  }
+  if (!words.length) return false;
+  for (const r of v.match(LETTER_RUN) ?? []) for (const w of words) if (w.startsWith(r) || r.startsWith(w)) return true;
+  return false;
+}
 const PHONE_SHAPED = /^\+?[0-9][0-9 \t\n\r\f\v().\-]{5,}$/;
 const VERSION = /^v?[0-9]+(\.[0-9]+){1,3}$/;
 

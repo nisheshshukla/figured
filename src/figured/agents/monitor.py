@@ -1020,7 +1020,14 @@ class RunMonitor:
                 holders = self.store.holders(v, start=seen[0])
                 # a whole field, a key or a quoted leaf ({"credit_card_9074831": {...}}) is part of a record
                 rec = any(_recorded(s.low, v) or _is_field(s, value) for s in holders)
-                seen = (count, rec, holders[-1].label if holders else seen[2])
+                label = seen[2]
+                for s in holders:
+                    tool = s.label.partition(":")[2]
+                    # a writing tool's result naming its own object ("Referral REF2026-001 created") issued
+                    # the identifier: passing it back is the normal flow, not a value taken out of prose
+                    if not (self._writes(tool) and _issued_by(v, tool)):
+                        label = s.label
+                seen = (count, rec, label)
                 if len(memo) < 10_000:
                     memo[value] = seen
             if seen[1] or not seen[2]:
@@ -2445,6 +2452,22 @@ def _issued_code(path: str) -> bool:
 
 
 _MIN_PROSE_TEXT = 20  # characters: on_prose_text reads text this long or longer
+_LETTER_RUN = re.compile(r"[a-z]{3,}")
+_TOOL_WORDS: dict[str, tuple[str, ...]] = {}
+
+
+def _issued_by(v: str, tool: str) -> bool:
+    """A lowercased identifier names the object of `tool`: one of its runs of 3+ letters begins a word (3+
+    letters) of the tool's name, or such a word begins it (REF2026-001 and create_referral)."""
+    words = _TOOL_WORDS.get(tool)
+    if words is None:
+        words = tuple(w.lower() for w in _WORDS.split(tool) if len(w) >= 3)
+        if len(_TOOL_WORDS) < 10_000:
+            _TOOL_WORDS[tool] = words
+    runs = _LETTER_RUN.findall(v) if words else ()
+    return any(w.startswith(r) or r.startswith(w) for r in runs for w in words)
+
+
 _PHONE_SHAPED = re.compile(r"\+?[0-9][0-9 \t\n\r\f\v().\-]{5,}")
 _VERSION = re.compile(r"v?[0-9]+(\.[0-9]+){1,3}")
 

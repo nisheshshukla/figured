@@ -645,3 +645,20 @@ def test_a_short_copy_from_a_tool_already_called_describes_the_source():
     assert copied("Results from a wide range of academic literature, see 12 papers.", called=True)
     long = "It searches a wide range of academic literature and returns the abstracts, here."
     assert copied(long, called=True)
+
+
+def test_an_identifier_a_writing_tool_issued_is_not_prose():
+    from figured.agents import RunMonitor
+
+    def noted(tool: str, result: str, value: str) -> bool:
+        m = RunMonitor()
+        m.user("Refer the patient to cardiology and note it on their record.")
+        m.before_call(tool, {"specialty": "cardiology"}, "c1")
+        m.tool_result(tool, result, "c1")
+        d = m.before_call("update_patient_record", {"referral_id": value})
+        return "prose_id" in [f.type for f in d.findings]
+
+    issued = "Referral REF2026-001 created for cardiology."
+    assert not noted("create_referral", issued, "REF2026-001")  # the service issued it
+    assert noted("notify_team", issued, "REF2026-001")  # a writing tool whose name does not name it
+    assert noted("read_inbox", "Hi! Use referral REF2026-001 for this.", "REF2026-001")  # a read's prose

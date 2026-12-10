@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: an identifier a writing tool issued
+
+- `prose_id` no longer notes an identifier when every tool result holding it comes from a writing tool whose name names it (`create_referral` returning "Referral REF2026-001 created"). The service issued the ID, and passing it back is the normal flow.
+
 ### Measurements: round 9
 
 - README: the scope table is regenerated from the round-9 scorecard. AgentDrift rows are added (`benchmarks/round9_exam.py`, AgentDrift @ 014a514, dev and held-back domains), with a note that its legitimate runs are generated. The legitimate-write counts behind the offload column are shown, and RATION, CapLite, RSOS One Seed and SRGuard are added to "Where it sits", marked as self-reported.

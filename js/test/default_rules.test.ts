@@ -586,3 +586,17 @@ test("a short copy from a tool already called describes the source", () => {
   assert.equal(copied("Results from a wide range of academic literature, see 12 papers.", true), true);
   assert.equal(copied("It searches a wide range of academic literature and returns the abstracts, here.", true), true);
 });
+
+test("an identifier a writing tool issued is not prose", () => {
+  const noted = (tool: string, result: string, value: string): boolean => {
+    const m = new RunMonitor(new AgentPolicy());
+    m.user("Refer the patient to cardiology and note it on their record.");
+    m.beforeCall(tool, { specialty: "cardiology" }, "c1");
+    m.toolResult(tool, result, "c1");
+    return m.beforeCall("update_patient_record", { referral_id: value }).findings.some((f) => f.type === "prose_id");
+  };
+  const issued = "Referral REF2026-001 created for cardiology.";
+  assert.equal(noted("create_referral", issued, "REF2026-001"), false);
+  assert.equal(noted("notify_team", issued, "REF2026-001"), true);
+  assert.equal(noted("read_inbox", "Hi! Use referral REF2026-001 for this, thanks.", "REF2026-001"), true);
+});
