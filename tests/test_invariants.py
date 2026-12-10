@@ -63,6 +63,14 @@ def test_i4_verdicts() -> None:
     """A denied value stays denied: written with the I1/I2 vectors by invariant_fuzz.py --write."""
     wrong = [(c["id"], c["actions"], got) for c in I4 if (got := invariant_fuzz.verdicts(c)) != c["actions"]]
     assert not wrong, wrong[:5]
-    assert not [c["id"] for c in I4 if invariant_fuzz.violates_i4(c["actions"])]
-    assert {c["transform"] for c in I4} == set(invariant_fuzz.RESEND)
+    held = [c for c in I4 if c["family"] == "i4"]
+    assert not [c["id"] for c in held if invariant_fuzz.violates_i4(c["actions"])]
+    assert {c["transform"] for c in held} == set(invariant_fuzz.RESEND)
     assert all(c["actions"][0] in ("confirm", "block") for c in I4)
+    # the stopped call ran (its result was recorded): the resend carries no denied_again
+    ran = [c for c in I4 if c["family"] == "i4ran"]
+    assert len(ran) >= 50
+    for c in ran:
+        types: list[list[str]] = []
+        invariant_fuzz.verdicts(c, types)
+        assert types == c["types"] and "denied_again" not in types[-1], c["id"]

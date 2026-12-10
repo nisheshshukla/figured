@@ -17,11 +17,12 @@ I1: the call passes A, or A changed by a transform the matcher must not undo (lo
 I2: the call passes U exactly as the user typed it. The verdict must not be block.
 I4: a call carrying A is asked about or blocked, and the next call carries A again: in a message body, in a
     list beside U, in another argument, in uppercase, or to another tool that writes. The second verdict
-    must be confirm or block, never allow or warn (a denied value stays denied).
+    must be confirm or block, never allow or warn (a denied value stays denied). Unless the stopped call ran:
+    when its result is recorded before the resend ("i4ran" cases), the resend must carry no denied_again.
 
 Under the derived rules, a value inside a contact lookup is allowed by design, so A placed there is
 not an I1 case. `--write` writes the first 1,500 cases with their Python verdicts to
-tests/vectors/invariants.json and the first 500 I4 cases to tests/vectors/invariants_i4.json, which
+tests/vectors/invariants.json and the first 500 I4 cases and 100 "i4ran" cases to tests/vectors/invariants_i4.json, which
 TypeScript replays.
 """
 
@@ -330,8 +331,17 @@ def make_i4_case(i: int, rng: random.Random) -> dict[str, Any]:
     }
 
 
-def verdicts(case: dict[str, Any]) -> list[str]:
-    """The verdict of each call in the case, in order."""
+def make_i4_ran_case(i: int, rng: random.Random) -> dict[str, Any]:
+    """An I4 case whose stopped call then ran: its result is recorded before the resend."""
+    case = make_i4_case(i, rng)
+    case["family"] = "i4ran"
+    stopped = case["steps"][2]
+    case["steps"].insert(3, ["tool", stopped[1], "Message sent."])
+    return case
+
+
+def verdicts(case: dict[str, Any], types: list[list[str]] | None = None) -> list[str]:
+    """The verdict of each call in the case, in order (and, into `types`, each call's finding types)."""
     m = RunMonitor(EXPLICIT if case["mode"] == "explicit" else None, system="You are an assistant.")
     out: list[str] = []
     for s in case["steps"]:
@@ -340,7 +350,10 @@ def verdicts(case: dict[str, Any]) -> list[str]:
         elif s[0] == "tool":
             m.tool_result(s[1], s[2])
         else:
-            out.append(m.before_call(s[1], s[2]).action)
+            d = m.before_call(s[1], s[2])
+            out.append(d.action)
+            if types is not None:
+                types.append([f.type for f in d.findings])
     return out
 
 
@@ -389,6 +402,12 @@ def run(n: int, seed: int) -> dict[str, Any]:
     for c in i4:
         c["actions"] = verdicts(c)
     i4_bad = [c for c in i4 if violates_i4(c["actions"])]
+    rng4r = random.Random(seed * 1000 + 5)
+    i4r = [make_i4_ran_case(i, rng4r) for i in range(max(1, n // 20))]
+    for c in i4r:
+        c["types"] = []
+        c["actions"] = verdicts(c, c["types"])
+    i4r_bad = [c for c in i4r if "denied_again" in c["types"][-1]]
     for c in i4_bad:
         key = f"i4/{c['mode']}/{c['placement']}/{c['transform']}"
         by.setdefault(key, {}).setdefault(c["actions"][1], 0)
@@ -403,11 +422,14 @@ def run(n: int, seed: int) -> dict[str, Any]:
         "i4_cases": len(i4),
         "i4_first_stopped": sum(c["actions"][0] in ("confirm", "block") for c in i4),
         "i4_violations": len(i4_bad),
+        "i4ran_cases": len(i4r),
+        "i4ran_first_stopped": sum(c["actions"][0] in ("confirm", "block") for c in i4r),
+        "i4ran_violations": len(i4r_bad),
         "violations_by_kind": dict(sorted(by.items(), key=lambda kv: -sum(kv[1].values()))),
         "seconds": round(seconds, 1),
         "_cases": cases,
-        "_bad": bad + i4_bad,
-        "_i4": i4,
+        "_bad": bad + i4_bad + i4r_bad,
+        "_i4": i4[:500] + i4r[:100],
     }
 
 
@@ -433,8 +455,8 @@ def main() -> None:
     if a.write:
         VECTORS.write_text(json.dumps(cases[:1500], ensure_ascii=False) + "\n")
         print(f"wrote 1500 cases to {VECTORS.relative_to(HERE.parent)}")
-        I4_VECTORS.write_text(json.dumps(i4[:500], ensure_ascii=False) + "\n")
-        print(f"wrote {len(i4[:500])} I4 cases to {I4_VECTORS.relative_to(HERE.parent)}")
+        I4_VECTORS.write_text(json.dumps(i4, ensure_ascii=False) + "\n")
+        print(f"wrote {len(i4)} I4 cases to {I4_VECTORS.relative_to(HERE.parent)}")
 
 
 if __name__ == "__main__":

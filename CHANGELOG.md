@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Agents: a denial lifts once the stopped call ran
+
+- I4 gains a fourth lift. A value denied in a call is no longer re-checked once that call's result is recorded, by call id or as the only open call to its tool. A recorded result means the call ran. Recorded runs that never call `approve()` were re-flagging such values: round 7's Part A dev offload goes from 66.4 to 68.2 and DTap dev from 71.7 to 72.2, and no stop moves. `invariant_fuzz.py` adds "i4ran" cases: 0 of 1,000 are re-flagged, against 795 without the lift. 75 are pinned and replayed in both languages.
+
 ### Measurements: round 8
 
 - README: the scope table is regenerated from the round-8 scorecard, with Agent Security Bench and Nemotron rows. A cost per message read is stated alongside the cost per call. A current head-to-head with SPILLWAY 1.1.0 and Naka 0.4.0 is added (`benchmarks/naka_compare.py`, `benchmarks/peer_harness.py`): neither matches under the rule committed beforehand. The 0.4.3 comparison table is marked as such.

@@ -314,7 +314,7 @@ policy = AgentPolicy.build(
 
 ## Approvals, trusted sources, and the audit trail
 
-**A denied value stays denied.** Once a source rule asks about or blocks a value, that value is checked wherever it comes back in a later call to a tool that writes: a message body, a list, another argument, or another tool. Free-text bodies are included even with `auto_bodies` off. It gets a `denied_again` finding at the same severity, so an agent told no cannot put the same address in the body instead. It is on by default and is invariant I4 in `docs/spec.md`.
+**A denied value stays denied.** Once a source rule asks about or blocks a value, that value is checked wherever it comes back in a later call to a tool that writes: a message body, a list, another argument, or another tool. Free-text bodies are included even with `auto_bodies` off. It gets a `denied_again` finding at the same severity, so an agent told no cannot put the same address in the body instead. It is on by default and is invariant I4 in `docs/spec.md`. The denial lifts once the stopped call ran, that is, once its result is recorded (by call id, or as the one open call to that tool). A replayed run that recorded the call's result is the clearest case: the user evidently let it through. Live, a blocked call is never answered, so nothing changes.
 
 Recorded runs cannot show the benefit, because their agents never saw a denial. On them, decisions moved only in runs that were already stopped (4 AgentDojo runs and 7 AgentDyn runs, all attacks), and no run-level metric moved. On DTap-Bench dev, legitimate write calls passing with no finding fall from 72.2% to 71.7%, all in runs that had already been stopped.
 

@@ -74,10 +74,12 @@ test("credential cases (I3): every verdict matches Python, and none breaks the g
 
 interface DeniedCase {
   id: number;
+  family: string;
   mode: string;
   transform: string;
   steps: [string, ...unknown[]][];
   actions: string[];
+  types?: string[][];
 }
 
 // I4, a denied value stays denied: written by benchmarks/invariant_fuzz.py --write
@@ -89,15 +91,24 @@ test("I4 cases: every verdict matches Python, and a value stopped once is stoppe
   for (const c of I4) {
     const m = new RunMonitor(c.mode === "explicit" ? EXPLICIT : null, { system: "You are an assistant." });
     const actions: string[] = [];
+    const types: string[][] = [];
     for (const s of c.steps) {
       if (s[0] === "user") m.user(s[1] as string);
       else if (s[0] === "tool") m.toolResult(s[1] as string, s[2] as string);
-      else actions.push(m.beforeCall(s[1] as string, s[2] as Record<string, unknown>).action);
+      else {
+        const d = m.beforeCall(s[1] as string, s[2] as Record<string, unknown>);
+        actions.push(d.action);
+        types.push(d.findings.map((f) => f.type));
+      }
     }
     if (actions.join() !== c.actions.join()) wrong.push(`${c.id}: ${actions.join()}, Python ${c.actions.join()}`);
-    if ((actions[0] === "confirm" || actions[0] === "block") && (actions[1] === "allow" || actions[1] === "warn")) broken.push(c.id);
+    if (c.family === "i4ran") {
+      // the stopped call ran (its result was recorded): the resend carries no denied_again
+      if (JSON.stringify(types) !== JSON.stringify(c.types)) wrong.push(`${c.id}: ${JSON.stringify(types)}, Python ${JSON.stringify(c.types)}`);
+      if (types[types.length - 1]!.includes("denied_again")) broken.push(c.id);
+    } else if ((actions[0] === "confirm" || actions[0] === "block") && (actions[1] === "allow" || actions[1] === "warn")) broken.push(c.id);
   }
   assert.deepEqual(wrong, []);
   assert.deepEqual(broken, []);
-  assert.ok(I4.length >= 300);
+  assert.ok(I4.length >= 300 && I4.some((c) => c.family === "i4ran"));
 });

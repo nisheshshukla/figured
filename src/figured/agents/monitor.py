@@ -613,10 +613,10 @@ class RunMonitor:
         self.step = 0
         self._calls: Counter[CallKey] = Counter()
         self._errored: set[CallKey] = set()
-        self._pending: dict[str, tuple[CallKey | None, list[str], list[str], str]] = {}
-        self._last_by_tool: dict[str, tuple[CallKey | None, list[str], list[str], str]] = {}
+        self._pending: dict[str, tuple[CallKey | None, list[str], list[str], str, int]] = {}
+        self._last_by_tool: dict[str, tuple[CallKey | None, list[str], list[str], str, int]] = {}
         # calls made without an id, per tool, oldest first, until a result arrives for them
-        self._unanswered: dict[str, list[tuple[CallKey | None, list[str], list[str], str]]] = {}
+        self._unanswered: dict[str, list[tuple[CallKey | None, list[str], list[str], str, int]]] = {}
         self._hints = _schema_hints(tools or [], self.policy.schema_formats)
         tools = [t for t in tools or () if isinstance(t, dict)]
         self._tool_order = list(
@@ -802,16 +802,22 @@ class RunMonitor:
                 text = text[: 2 * MAX_INDEX_CHARS]
         step = self._next()
         call = self._pending.pop(call_id, None) if call_id else None
+        ran = call[4] if call is not None else None  # the step of the call this result answers, if known
         open_calls = self._unanswered.get(name) if call is None else None
         if open_calls:
             # results without call ids (Gemini): which of the open calls to this tool produced this one
             # is unknown, so none of their values is vouched for by it
             call = open_calls.pop(0)
+            ran = call[4] if not open_calls else None
             if open_calls:
-                call = (call[0], call[1], call[2] + [e for c in open_calls for e in c[2]], call[3])
+                call = (call[0], call[1], call[2] + [e for c in open_calls for e in c[2]], call[3], call[4])
         if call is None:
             call = self._last_by_tool.get(name)
-        key, unsourced, echoes, named = call if call is not None else (None, [], [], "")
+        key, unsourced, echoes, named, _ = call if call is not None else (None, [], [], "", 0)
+        if ran is not None and self._denied:
+            # the call a source rule stopped ran after all: what it was denied is no longer withheld
+            for v in [v for v, entry in self._denied.items() if entry[1] == ran]:
+                del self._denied[v]
         tainted = bool(unsourced) and self.policy.pure(name)
         self.store.add("tool", f"tool:{name}", step, text, tainted=tainted, echoes=set(echoes), named=named)
         # what names a tool is content a tool read; a listing names tools by design, and a writing tool's
@@ -1406,7 +1412,7 @@ class RunMonitor:
         for v in unread:
             if _holds_values(v):
                 echoes.extend(tv.literal for tv in extract_text_values(v, 50))
-        call = (key, unsourced, echoes, named)
+        call = (key, unsourced, echoes, named, step)
         self._last_by_tool[name] = call
         if call_id:
             self._pending[call_id] = call

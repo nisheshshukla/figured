@@ -699,7 +699,8 @@ export class RunReport {
 }
 
 type Leaf = [string, unknown];
-type Pending = [string | null, string[], string[], string];
+/** a call awaiting its result: key, unsourced values, echoes, named, its step */
+type Pending = [string | null, string[], string[], string, number];
 type Hint = Record<string, any>;
 /** per argument path: ignored, its source rule, blocks unsourced */
 type PathEntry = readonly [boolean, ReadonlySet<string> | null, boolean];
@@ -980,19 +981,23 @@ export class RunMonitor {
       call = this.pending.get(id);
       this.pending.delete(id);
     }
+    let ran: number | null = call !== undefined ? call[4] : null; // the step of the call this result answers, if known
     const open = call === undefined ? this.unanswered.get(name) : undefined;
     if (open && open.length) {
       // results without call ids (Gemini): which of the open calls to this tool produced this one is
       // unknown, so none of their values is vouched for by it
       call = open.shift()!;
+      ran = open.length ? null : call[4];
       if (open.length) {
         const all = [...call[2]];
         for (const c of open) for (const e of c[2]) all.push(e);
-        call = [call[0], call[1], all, call[3]];
+        call = [call[0], call[1], all, call[3], call[4]];
       }
     }
     if (call === undefined) call = this.lastByTool.get(name);
-    const [key, unsourced, echoes, named] = call ?? [null, [], [], ""];
+    const [key, unsourced, echoes, named] = call ?? [null, [], [], "", 0];
+    // the call a source rule stopped ran after all: what it was denied is no longer withheld
+    if (ran !== null && this.denied.size) for (const [v, entry] of [...this.denied]) if (entry[1] === ran) this.denied.delete(v);
     const tainted = unsourced.length > 0 && this.policy.pure(name);
     this.store.add("tool", `tool:${name}`, step, text, null, { tainted, echoes, named });
     // what names a tool is content a tool read; a listing names tools by design, and a writing tool's result
@@ -1575,7 +1580,7 @@ export class RunMonitor {
     // returns the address does not vouch for it
     for (const v of inner) echoes.push(v);
     for (const v of unread) if (holdsValues(v)) for (const tv of extractTextValues(v, 50)) echoes.push(tv.literal);
-    const pendingCall: Pending = [callKey, unsourced, echoes, named];
+    const pendingCall: Pending = [callKey, unsourced, echoes, named, step];
     this.lastByTool.set(name, pendingCall);
     if (truthy(callId)) this.pending.set(str(callId), pendingCall);
     else {
