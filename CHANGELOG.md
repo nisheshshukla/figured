@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Round 14 result
+
+- On RAGTruth's held test split (2,700 answers, read once), `ground` reaches 9.9% of hallucinated spans (2.9% before the round), flags 1.0% of correct answers (1.9%) and 7.1% of hallucinated ones (3.6%), at 78.8% precision (50.0%). 96.5% of sourced values come with a quote. All five bars set before the run pass (`docs/loop/round-14-result.md`).
+
 ### Scorers for the eval tools teams already use
 
 - `figured.scorers` (TypeScript: `@nisheshshukla/figured/scorers`): `score(output, rows=... | sources=...)` gives one deterministic score per output, the share of values found, with `passed`, the values not found, and a reason. `braintrust()` is a Braintrust scorer, `langsmith()` a LangSmith evaluator, and `deepeval_metric()` a DeepEval metric (Python). None imports its tool until called.

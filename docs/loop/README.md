@@ -27,7 +27,7 @@ The loop stops when two rounds in a row do not improve, or when the review judge
 
 ## Held out
 
-FeTaQA's test split and AgentDojo's other five attacks are not used in the loop. They are run once, when it ends, to check that the gains were not fitted to development data. Both were spent at the loop's end (`docs/loop/loop-end.md`). TraceSafe-Bench's held half was spent once after round 13 (`docs/loop/round-13-result.md`).
+FeTaQA's test split and AgentDojo's other five attacks are not used in the loop. They are run once, when it ends, to check that the gains were not fitted to development data. Both were spent at the loop's end (`docs/loop/loop-end.md`). TraceSafe-Bench's held half was spent once after round 13 (`docs/loop/round-13-result.md`). RAGTruth's test split was spent once after round 14 (`docs/loop/round-14-result.md`).
 
 ## Rules carried over
 
