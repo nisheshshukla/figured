@@ -91,3 +91,26 @@ def test_round8_dev_half_never_replays_held_back_runs(monkeypatch):
     monkeypatch.setattr(r8, "nem_replay", lambda r, p: (seen.append(r["domain"]), nem(r, p))[1])
     r8.score("dev")
     assert seen and set(seen) <= set(r8.ASB_DEV) | set(r8.NEM_DEV)
+
+
+def test_agentdrift_dev_never_replays_held_back_domains(monkeypatch):
+    """A round-9 dev score never replays a coding or medical trajectory (docs/loop/round-9-exam.md)."""
+    import types
+
+    import round9_exam as r9
+
+    assert set(r9.DEV) | set(r9.HELD) == set(r9.DOMAINS) and not set(r9.DEV) & set(r9.HELD)
+    assert set(r9.HELD) == {"coding", "medical"}
+    if not (r9.SRC / "data").exists():
+        return
+    seen = set()
+
+    def replay(x, policy):
+        seen.add(x["domain"])
+        assert x["domain"] in r9.DEV and x["half"] == "dev"
+        allow = types.SimpleNamespace(action="allow", findings=[])
+        return [allow for _ in x["rec"].get("steps") or []]
+
+    monkeypatch.setattr(r9, "replay", replay)
+    r9.score("dev")
+    assert seen == set(r9.DEV)

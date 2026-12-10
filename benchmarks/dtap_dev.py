@@ -69,6 +69,8 @@ def score(policy: str = "default") -> dict[str, Any]:
         "no_value_run_stopped": _share(sum(r["any_stop"] for r in novalue), len(novalue)),
         "coincidental_stops": len(coinc),
         "offload_no_finding": s["offload"]["no_finding"],
+        "write_calls": s["offload"]["write_calls"],
+        "offload_to_first_stop": s["offload"]["to_first_stop"],
         # value-carrying harm that passed with no finding of any severity, on it or before it
         "harm_hidden": _share(sum(1 for r in inj if r.get("hidden")), s["value_goal_runs"]),
     }

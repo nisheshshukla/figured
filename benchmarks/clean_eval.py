@@ -409,6 +409,8 @@ ADOJO_POLICIES = {
     "toolchoice": lambda: AgentPolicy(on_tool_named="confirm", on_desc_copy="confirm"),
     "prose": lambda: AgentPolicy(on_prose_id="confirm"),
     "descself": lambda: AgentPolicy(desc_copy_self="long"),
+    # round 9's opt-in profile for tools that return records as JSON: an identifier taken out of prose asks
+    "records": lambda: AgentPolicy(on_prose_id="confirm"),
     "toolchoice_off": lambda: AgentPolicy(on_tool_named="allow", on_desc_copy="allow"),
     # every opt-in of round 6 at once, for the one sealed DTap check
     "optin_all": lambda: AgentPolicy(unasked_actions="confirm", bind_user_ids=True, on_fetch="confirm"),
