@@ -244,6 +244,11 @@ METRICS: dict[str, tuple[bool, float]] = {
     "extractbench_long_dev.rows_shift_caught": (True, 2.0),  # 0.00 (rows=True once it exists)
     "extractbench_long_dev.rows_number_gold_flagged": (False, 0.1),  # 0.03 (rows=True once it exists)
     "speed.extraction_long_largest_s": (False, 15.0),  # 222.3 s at 1254a88 (three largest dev extractions)
+    # round 20. The same, with near=True (string fields' words near each other) and with near and rows on
+    "extractbench_long_dev.near_string_corrupt_caught": (True, 1.0),  # 29.71 (near=True once it exists)
+    "extractbench_long_dev.near_corrupt_caught": (True, 1.0),  # 39.88
+    "extractbench_long_dev.near_gold_flagged": (False, 0.2),  # 0.19
+    "extractbench_long_dev.near_rows_gold_flagged": (False, 0.2),  # 1.05 (prototype, near without rows)
 }
 
 
@@ -1040,6 +1045,11 @@ LATER_TARGETS: list[tuple[str, int, float, float]] = [
     ("speed.extraction_long_largest_s", 19, 222.3, 45.0),  # phase 1: a fifth of 1254a88
     ("extractbench_long_dev.gold_flagged", 19, 2.21, 0.50),  # phase 2: leading zeros (a ceiling)
     ("extractbench_long_dev.rows_shift_caught", 19, 0.00, 40.0),  # phase 3: the row (opt-in)
+    # round 20, committed before any change (docs/loop/round-20-review.md, sections 4 to 6). Limits: agent groups
+    # identical; before_call p50 within +3% of aa2195e; default reports byte-identical on every dev set;
+    # near_gold_flagged <= 1.2; ExtractBench short dev with near on, correct flagged <= 3.6.
+    ("extractbench_long_dev.near_string_corrupt_caught", 20, 29.71, 45.0),  # phase 1: near=True (opt-in)
+    ("extractbench_long_dev.near_rows_gold_flagged", 20, 1.05, 0.5),  # phase 2: composed strings (a ceiling)
 ]
 STRICT_FROM = 3
 

@@ -94,33 +94,35 @@ Every local split is spent, or spent this round: ExtractBench medium and long he
 - **Split rule:** id = `"{split}/{index}"` over train, validation and test. **Held when the first byte of sha256(id) is odd.** Dev is the even half, usable for phase prototypes.
 - **Corruptions:** `extractbench_long_suite`'s `digit` and `shift` rules unchanged. The string pool is the same field from other receipts.
 
+**Reworked by the main session before any change (2026-12-11), from CORD dev.** The draft's H2 (`near` + 15 points) and H4 (rows at least 30%) were set before CORD was measured. On CORD dev (512 receipts, 6,853 fields), at aa2195e with the `near` prototype:
+- strings from another receipt caught rise from 66.37% to 71.36% (+4.99);
+- correct fields flagged stay at 0.53% (strings 1.20%);
+- `rows=True` catches 0.74% of row misreads, because a receipt's records hold too few located values for a row.
+
+Receipts are short, so `near`'s window covers most of a receipt: CORD tests whether `near` transfers and stays quiet, not its full gain, which is measured on ExtractBench long dev. Row misreads on receipts become a reported measure, not a bar: this round does not change the row check, and dev already shows it does not reach receipts.
+
 | # | Measure (CORD held) | Bar | Falsifies |
 |---|---|---|---|
-| H1 | correct fields flagged, default | ≤ substring's, and ≤ 7eab320's + 0.1 | that defaults are unchanged and quiet on a new format |
-| H2 | strings from another receipt caught, `near` on | ≥ 7eab320's + 15 points | that `near` transfers |
-| H3 | correct fields flagged, `near` on | ≤ 7eab320's + 1.0 | that `near`'s false alarms stay low on copied fields |
-| H4 | row misreads caught, `rows=True` | ≥ 30%, with correct numbers flagged ≤ default + 0.5 | that round 19's row check transfers beyond ExtractBench |
+| H1 | correct fields flagged, default | ≤ substring's, and ≤ aa2195e's + 0.1 | that defaults are unchanged and quiet on a new format |
+| H2 | strings from another receipt caught, `near` on | ≥ aa2195e's default + 3.0 points | that `near` transfers to receipts (dev: +4.99) |
+| H3 | correct fields flagged, `near` on | ≤ aa2195e's default + 0.3 | that `near`'s false alarms stay low on copied fields (dev: +0.00) |
+| H4 | correct numbers flagged, `rows=True` | ≤ default + 0.5 | that the row check adds no false alarms on a new format (row misreads caught: reported only, dev 0.74%) |
 | H5 (only if phase 2 ships) | correct fields flagged, near and rows on | ≤ H3's value | that phase 2 does not cost on copied fields |
 
 Report each beside the substring check, and print the five worst receipts. Read once, after the last phase; the split is then spent.
 
-## 6. Proposed scorecard lines (for the main session; `scorecard.py` not edited)
+## 6. Scorecard lines (committed by the main session in phase 0)
 
-```python
-# METRICS: round 20. ExtractBench medium and long dev and short dev, whole extractions, near=True
-# (benchmarks/round20_candidates.py until the suite takes --near)
-"extractbench_long_near.string_corrupt_caught": (True, 1.0),
-"extractbench_long_near.gold_flagged": (False, 0.2),
-"extractbench_long_near.corrupt_caught": (True, 1.0),
-"extractbench_short_near.string_corrupt_caught": (True, 1.0),
-"extractbench_short_near.gold_flagged": (False, 0.2),
+The `extractbench_long_dev` group adds `near_string_corrupt_caught`, `near_corrupt_caught` and `near_gold_flagged` (near on) and `near_rows_gold_flagged` (near and rows on), once `ground` takes `near`. Targets:
+- `near_string_corrupt_caught`: 29.71 → at least 45 (phase 1);
+- `near_rows_gold_flagged`: 1.05 → at most 0.5 (phase 2, a ceiling; if phase 2 is skipped this target is missed and recorded).
 
-# LATER_TARGETS: round 20, committed before any change (docs/loop/round-20-review.md, section 4). Limits: agent
-# groups identical; before_call p50 within +3% of 7eab320; default reports byte-identical on every dev set.
-("extractbench_long_near.string_corrupt_caught", 20, 29.71, 45.0),
-("extractbench_long_near.gold_flagged", 20, 1.05, 0.5),  # phase 2 (near and rows on); 1.2 is phase 1's ceiling
-("extractbench_short_near.string_corrupt_caught", 20, 77.25, 79.0),
-```
+Limits:
+- agent groups identical;
+- `before_call` p50 within +3% of aa2195e;
+- default reports byte-identical on every dev set;
+- `near_gold_flagged` at most 1.2;
+- ExtractBench short dev with near on, correct flagged at most 3.6.
 
 ## 7. Commands
 
