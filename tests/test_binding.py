@@ -127,3 +127,18 @@ def test_table_reader() -> None:
     )
     assert _rows(html) == [[["R&D costs", "2019"], ["&#0; &#xD800; &bogus;", "x y"]]]
     assert _rows("<table><tr><td>one row</td></tr></table>") == []
+
+
+def test_comparing_sentences() -> None:
+    table = (
+        '(in thousands) [["", "2023", "2022"], ["Rent", "340", "315"], ["Income from leasing", "12", "9"]]'
+    )
+    # a year across "from", "than", "compared" from the number is the other side's
+    assert _contradicted("Rent was $340 in the fourth quarter, up from $315 in 2022.", [table]) == {}
+    assert _contradicted("Rent of $340 rose $25 from the year ended 2022.", [table]) == {}
+    assert _contradicted("Rent was $340 this year, higher than in 2022.", [table]) == {}
+    # a bound's "than", closed by a comma, and a noun's "from" set nothing against the number
+    assert set(_contradicted("In 2023, rent was less than $400, specifically $315.", [table])) == {"$315"}
+    assert set(_contradicted("In 2022, income from leasing and rent was $340.", [table])) == {"$340"}
+    # a cue ties the number to its year across the comparing word
+    assert set(_contradicted("Rent compared with 2022 was $315 in 2023.", [table])) == {"$315"}

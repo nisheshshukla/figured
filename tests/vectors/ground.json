@@ -5593,6 +5593,295 @@
   }
  },
  {
+  "id": "contradictions-sides",
+  "answer": "Rent was $340 in the fourth quarter, up from $315 in 2022. In 2023, rent was less than $400, specifically $315. In 2022, income from leasing was $340. Rent of $340 rose $25 from the year ended 2022.",
+  "sources": [
+   "(in thousands) [[\"\", \"2023\", \"2022\"], [\"Rent\", \"340\", \"315\"], [\"Income from leasing\", \"12\", \"9\"]]"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 11,
+   "unsourced": [
+    "$400",
+    "$315",
+    "$340"
+   ],
+   "values": [
+    {
+     "value": "$340",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$315",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$400",
+     "kind": "number",
+     "status": "unsourced"
+    },
+    {
+     "value": "$315",
+     "kind": "number",
+     "status": "contradicted"
+    },
+    {
+     "value": "$340",
+     "kind": "number",
+     "status": "contradicted"
+    },
+    {
+     "value": "$340",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$25",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2023",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$340",
+     "kind": "number",
+     "status": "sourced",
+     "start": 9,
+     "end": 13,
+     "source": "source1",
+     "quote": {
+      "start": 48,
+      "end": 51,
+      "text": "…sands) [[\"\", \"2023\", \"2022\"], [\"Rent\", \"340\", \"315\"], [\"Income from leasing\", \"12\",…"
+     }
+    },
+    {
+     "value": "$315",
+     "kind": "number",
+     "status": "sourced",
+     "start": 45,
+     "end": 49,
+     "source": "source1",
+     "quote": {
+      "start": 55,
+      "end": 58,
+      "text": "…[[\"\", \"2023\", \"2022\"], [\"Rent\", \"340\", \"315\"], [\"Income from leasing\", \"12\", \"9\"]]"
+     }
+    },
+    {
+     "value": "$400",
+     "kind": "number",
+     "status": "unsourced",
+     "start": 87,
+     "end": 91
+    },
+    {
+     "value": "$315",
+     "kind": "number",
+     "status": "contradicted",
+     "start": 106,
+     "end": 110,
+     "explanation": "under 2022 in its table, not 2023 (2023: 340)",
+     "source": "source1",
+     "quote": {
+      "start": 55,
+      "end": 58,
+      "text": "…[[\"\", \"2023\", \"2022\"], [\"Rent\", \"340\", \"315\"], [\"Income from leasing\", \"12\", \"9\"]]"
+     }
+    },
+    {
+     "value": "$340",
+     "kind": "number",
+     "status": "contradicted",
+     "start": 145,
+     "end": 149,
+     "explanation": "under 2023 in its table, not 2022 (2022: 315)",
+     "source": "source1",
+     "quote": {
+      "start": 48,
+      "end": 51,
+      "text": "…sands) [[\"\", \"2023\", \"2022\"], [\"Rent\", \"340\", \"315\"], [\"Income from leasing\", \"12\",…"
+     }
+    },
+    {
+     "value": "$340",
+     "kind": "number",
+     "status": "sourced",
+     "start": 159,
+     "end": 163,
+     "source": "source1",
+     "quote": {
+      "start": 48,
+      "end": 51,
+      "text": "…sands) [[\"\", \"2023\", \"2022\"], [\"Rent\", \"340\", \"315\"], [\"Income from leasing\", \"12\",…"
+     }
+    },
+    {
+     "value": "$25",
+     "kind": "number",
+     "status": "sourced",
+     "start": 169,
+     "end": 172,
+     "source": "answer"
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "start": 53,
+     "end": 57,
+     "source": "source1",
+     "quote": {
+      "start": 30,
+      "end": 34,
+      "text": "(in thousands) [[\"\", \"2023\", \"2022\"], [\"Rent\", \"340\", \"315\"], [\"Income fro…"
+     }
+    },
+    {
+     "value": "2023",
+     "kind": "year",
+     "status": "sourced",
+     "start": 62,
+     "end": 66,
+     "source": "source1",
+     "quote": {
+      "start": 22,
+      "end": 26,
+      "text": "(in thousands) [[\"\", \"2023\", \"2022\"], [\"Rent\", \"340\", \"315\"], [\"In…"
+     }
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "start": 115,
+     "end": 119,
+     "source": "source1",
+     "quote": {
+      "start": 30,
+      "end": 34,
+      "text": "(in thousands) [[\"\", \"2023\", \"2022\"], [\"Rent\", \"340\", \"315\"], [\"Income fro…"
+     }
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "start": 193,
+     "end": 197,
+     "source": "source1",
+     "quote": {
+      "start": 30,
+      "end": 34,
+      "text": "(in thousands) [[\"\", \"2023\", \"2022\"], [\"Rent\", \"340\", \"315\"], [\"Income fro…"
+     }
+    }
+   ],
+   "annotated": "Rent was $340 [source1] in the fourth quarter, up from $315 [source1] in 2022 [source1]. In 2023 [source1], rent was less than $400 [not in sources], specifically $315 [contradicted]. In 2022 [source1], income from leasing was $340 [contradicted]. Rent of $340 [source1] rose $25 [answer] from the year ended 2022 [source1]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 58,
+     "text": "Rent was $340 in the fourth quarter, up from $315 in 2022.",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "fourth",
+      "quarter"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 97,
+      "text": "(in thousands) [[\"\", \"2023\", \"2022\"], [\"Rent\", \"340\", \"315\"], [\"Income from leasing\", \"12\", \"9\"]]"
+     }
+    },
+    {
+     "start": 59,
+     "end": 111,
+     "text": "In 2023, rent was less than $400, specifically $315.",
+     "unsupported_share": 0.5,
+     "missing": [
+      "less",
+      "400",
+      "specifically"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 97,
+      "text": "(in thousands) [[\"\", \"2023\", \"2022\"], [\"Rent\", \"340\", \"315\"], [\"Income from leasing\", \"12\", \"9\"]]"
+     }
+    },
+    {
+     "start": 112,
+     "end": 150,
+     "text": "In 2022, income from leasing was $340.",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 97,
+      "text": "(in thousands) [[\"\", \"2023\", \"2022\"], [\"Rent\", \"340\", \"315\"], [\"Income from leasing\", \"12\", \"9\"]]"
+     }
+    },
+    {
+     "start": 151,
+     "end": 198,
+     "text": "Rent of $340 rose $25 from the year ended 2022.",
+     "unsupported_share": 0.5,
+     "missing": [
+      "rose",
+      "year",
+      "ended"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 97,
+      "text": "(in thousands) [[\"\", \"2023\", \"2022\"], [\"Rent\", \"340\", \"315\"], [\"Income from leasing\", \"12\", \"9\"]]"
+     }
+    }
+   ],
+   "score": 0.5
+  }
+ },
+ {
   "id": "tables-markdown",
   "answer": "Freight revenue was $412 million in 2022 and $389 million in 2023. Fuel costs for 2023 and 2022 were $97 and $88 million, respectively.",
   "sources": [

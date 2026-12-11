@@ -313,6 +313,19 @@ CASES: list[dict[str, Any]] = [
         "extractive": True,
     },
     {
+        "id": "contradictions-sides",
+        "answer": (
+            "Rent was $340 in the fourth quarter, up from $315 in 2022. "
+            "In 2023, rent was less than $400, specifically $315. "
+            "In 2022, income from leasing was $340. "
+            "Rent of $340 rose $25 from the year ended 2022."
+        ),
+        "sources": [
+            '(in thousands) [["", "2023", "2022"], ["Rent", "340", "315"], '
+            '["Income from leasing", "12", "9"]]'
+        ],
+    },
+    {
         "id": "tables-markdown",
         "answer": (
             "Freight revenue was $412 million in 2022 and $389 million in 2023. "

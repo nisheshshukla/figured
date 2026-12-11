@@ -470,6 +470,52 @@ export interface Misbound {
  * must head a column of the table, no cell under that year in any row may hold it, and the label of the row holding
  * it must share a word with the answer.
  */
+// a word that sets one side of a sentence against the other: "$5 million in 2019, compared with 2018"
+const COMPARES = re(String.raw`(?<![A-Za-z])(?:compared|from|prior|previous|preceding|than|versus|vs|over)(?![A-Za-z])`, "i");
+
+// "from" opening a figure, or a date soon after ("from $9.2 million", "from the year ended 2016"), not a
+// noun's ("income from sales")
+const FROM_FIGURE = re(
+  String.raw`[ \t]+(?:[-\u2212(]?[ \t]?[$\u20ac\u00a3]?[ \t]?[0-9]` + String.raw`|[^.;\n]{0,25}?(?<![0-9])(?:19|20)[0-9][0-9](?![0-9]))`,
+);
+const OPENS_AMOUNT = re(String.raw`[ \t]+[-\u2212(]?[ \t]?[$\u20ac\u00a3]?[ \t]?(?!(?:19|20)[0-9][0-9](?![0-9]))[0-9]`);
+const SIDE_END = re(String.raw`,[ \t\n\r\f\v]`);
+
+/** The year is written against the number itself: by a colon before it, in parentheses or after "in" just
+ * after it, or by "respectively". */
+function cued(text: string, a: number, b: number, bounds: Bounds): boolean {
+  const before = text.slice(Math.max(0, a - 40), a);
+  if (before.includes(":") && search(YEAR_BEFORE, before)) return true;
+  let m = matchAt(YEAR_AFTER, text, b);
+  if (m && m.index + m[0].length - b <= 30) return true;
+  m = matchAt(IN_YEAR, lower(text.slice(b, b + 100)));
+  if (m && m[0].length <= 30) return true;
+  const [s, e] = bounds.around(bounds.sentences, a, b);
+  return lower(text.slice(s, e)).includes("respectively");
+}
+
+/** In a sentence that compares, every writing of the number's year stands on the other side of a comparing
+ * word ("$5 million in the third quarter, compared with $4 million in 2018"), and no cue ties the two. */
+function across(text: string, a: number, b: number, year: number, bounds: Bounds): boolean {
+  const [s, e] = bounds.around(bounds.sentences, a, b);
+  const marks: [number, number][] = [];
+  for (const m of finditer(COMPARES, text.slice(0, e), s)) {
+    const end = m.index + m[0].length;
+    if (m[0].toLowerCase() !== "from" || matchAt(FROM_FIGURE, text, end)) marks.push([m.index, end]);
+  }
+  if (marks.length === 0) return false;
+  const ys = bounds.yearsIn(s, e).filter(([, y]) => y === year).map(([p]) => p);
+  if (ys.length === 0 || !ys.every((p) => marks.some((m) => sides(text, a, b, p, m)))) return false;
+  return !cued(text, a, b, bounds);
+}
+
+/** The comparing word at `m` stands between the number at `a:b` and the year at `p`. When it opens an
+ * amount, a comma closes its side: "less than 600, specifically 610" sets nothing against 610. */
+function sides(text: string, a: number, b: number, p: number, m: [number, number]): boolean {
+  if (!(Math.min(a, p) < m[0] && m[0] < Math.max(b, p))) return false;
+  return !(matchAt(OPENS_AMOUNT, text, m[1]) && search(SIDE_END, text.slice(0, Math.max(a, p)), m[1]));
+}
+
 export function misbound(text: string, nums: readonly [number, number, string][], sources: readonly [string, string][]): Misbound[] {
   const found = tables(sources);
   if (found.length === 0) return [];
@@ -497,7 +543,7 @@ export function misbound(text: string, nums: readonly [number, number, string][]
     // under its year in some row: an ending balance is the next year's beginning
     if (hits.length === 0 || hits.some((c) => c.year === year)) continue;
     hits = hits.filter((c) => c.heads.has(year) && shares(c.words, said));
-    if (hits.length === 0) continue;
+    if (hits.length === 0 || across(text, a, b, year, bounds)) continue;
     const c = hits[0]!;
     const same = table.find((d) => d.table === c.table && d.row === c.row && d.year === year) ?? null;
     out.push({ start: a, end: b, year, cell: c, same });

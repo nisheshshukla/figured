@@ -423,6 +423,67 @@ def named_year(
     return years.pop() if len(years) == 1 else None
 
 
+# a word that sets one side of a sentence against the other: "$5 million in 2019, compared with 2018"
+_COMPARES = re.compile(
+    r"(?<![A-Za-z])(?:compared|from|prior|previous|preceding|than|versus|vs|over)(?![A-Za-z])", re.I
+)
+
+
+# "from" opening a figure, or a date soon after ("from $9.2 million", "from the year ended 2016"), not a
+# noun's ("income from sales")
+_FROM_FIGURE = re.compile(
+    r"[ \t]+(?:[-\u2212(]?[ \t]?[$\u20ac\u00a3]?[ \t]?[0-9]"
+    r"|[^.;\n]{0,25}?(?<![0-9])(?:19|20)[0-9][0-9](?![0-9]))"
+)
+
+
+_OPENS_AMOUNT = re.compile(
+    r"[ \t]+[-\u2212(]?[ \t]?[$\u20ac\u00a3]?[ \t]?(?!(?:19|20)[0-9][0-9](?![0-9]))[0-9]"
+)
+_SIDE_END = re.compile(r",[ \t\n\r\f\v]")
+
+
+def _cued(text: str, a: int, b: int, bounds: _Bounds) -> bool:
+    """The year is written against the number itself: by a colon before it, in parentheses or after "in" just
+    after it, or by "respectively"."""
+    before = text[max(0, a - 40) : a]
+    if ":" in before and _YEAR_BEFORE.search(before):
+        return True
+    m = _YEAR_AFTER.match(text, b)
+    if m and m.end() - b <= 30:
+        return True
+    m = _IN_YEAR.match(_lower(text[b : b + 100]))
+    if m and m.end() <= 30:
+        return True
+    s, e = bounds.around(bounds.sentences, a, b)
+    return "respectively" in _lower(text[s:e])
+
+
+def _across(text: str, a: int, b: int, year: int, bounds: _Bounds) -> bool:
+    """In a sentence that compares, every writing of the number's year stands on the other side of a comparing
+    word ("$5 million in the third quarter, compared with $4 million in 2018"), and no cue ties the two."""
+    s, e = bounds.around(bounds.sentences, a, b)
+    marks = [
+        m.span()
+        for m in _COMPARES.finditer(text, s, e)
+        if m.group(0).lower() != "from" or _FROM_FIGURE.match(text, m.end())
+    ]
+    if not marks:
+        return False
+    ys = [p for p, y in bounds.years_in(s, e) if y == year]
+    if not ys or not all(any(_sides(text, a, b, p, m) for m in marks) for p in ys):
+        return False
+    return not _cued(text, a, b, bounds)
+
+
+def _sides(text: str, a: int, b: int, p: int, m: tuple[int, int]) -> bool:
+    """The comparing word at `m` stands between the number at `a:b` and the year at `p`. When it opens an
+    amount, a comma closes its side: "less than 600, specifically 610" sets nothing against 610."""
+    if not min(a, p) < m[0] < max(b, p):
+        return False
+    return not (_OPENS_AMOUNT.match(text, m[1]) and _SIDE_END.search(text, m[1], max(a, p)))
+
+
 # the base of a return ("$100 invested on January 3, 2015"): under the first year, never that year's figure
 _BASES = frozenset([100.0, 1000.0, 10000.0, 100000.0])
 
@@ -444,7 +505,8 @@ def misbound(
     `numbers` are the places and literals of the numbers found in a source, in the answer's order. A number
     that is a term of arithmetic written out, or a bound ("less than $140 million"), is not read.
     The year the answer gives it must head a column of the table, no cell under that year in any row
-    may hold it, and the label of the row holding it must share a word with the answer."""
+    may hold it, and the label of the row holding it must share a word with the answer. In a sentence that
+    compares, a year across the comparing word from the number is not its year unless a cue ties them."""
     found = tables(sources)
     if not found:
         return []
@@ -471,7 +533,7 @@ def misbound(
         if not hits or any(c.year == year for c in hits):
             continue  # under its year in some row: an ending balance is the next year's beginning
         hits = [c for c in hits if year in c.heads and c.words & said]
-        if not hits:
+        if not hits or _across(text, a, b, year, bounds):
             continue
         c = hits[0]
         same = next((d for d in table if d.table == c.table and d.row == c.row and d.year == year), None)

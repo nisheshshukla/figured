@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Answers: sentences that compare
+
+- In a sentence that compares ("compared", "from", "than", "versus", "vs", "prior", "previous", "preceding", "over"), a year standing across the comparing word from a number is the other side's year, not the number's: "$340 in the fourth quarter, up from $315 in 2022" no longer marks $340 as 2022's. A cue still ties them: a colon before the number, the year in parentheses or after "in" just after it, or "respectively". "from" counts only when a figure or, within 25 characters, a year follows it ("from the year ended 2016"), not in "income from operations". A word that opens an amount ("less than $400") is closed by a comma, so "less than $400, specifically $315" still reads $315 as the sentence's year.
+- MultiHiertt dev: prose marked `contradicted` 0.55% to 0.44% (round 18's target 0.46) in all three table formats, wrong-year picks caught unchanged at 53.05%. RAGBench's frozen wrong-year set: 66.62% to 66.41% caught (5 of 2,331 cases: three compare two figures within one year, as "went from $65.7 million at the beginning of the year to $14.7 million", one is a bound with no comma after it), unchanged answers 0.29%. Every other report unchanged; no change in time.
+
 ### Answers: tables as document parsers write them
 
 - The wrong-year check reads tables written as markdown (runs of two `| a | b |` rows or more, the `|---|` rule skipped) and as HTML (`<table>`, its `<tr>` rows of `<td>` and `<th>` cells, tags dropped, entities read), as well as JSON rows. Year columns, labels and every later step are the same as for JSON; a lone pipe row or a `<tr>` outside a `<table>` is no table.
