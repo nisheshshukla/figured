@@ -1,0 +1,299 @@
+{
+ "split": "held",
+ "answers": 7032,
+ "62015ce": {
+  "split": "held",
+  "pooled": {
+   "answers": 7032,
+   "faithful": 3460,
+   "faithful_flagged": 1.71,
+   "hallucinated_flagged": 7.33,
+   "balanced_accuracy": 52.81,
+   "precision": 81.62,
+   "support_auroc": 0.7871
+  },
+  "halueval": {
+   "answers": 5044,
+   "faithful": 2480,
+   "faithful_flagged": 0.0,
+   "hallucinated_flagged": 7.06,
+   "balanced_accuracy": 53.53,
+   "precision": 100.0,
+   "support_auroc": 0.8992
+  },
+  "covidQA": {
+   "answers": 491,
+   "faithful": 240,
+   "faithful_flagged": 0.0,
+   "hallucinated_flagged": 6.77,
+   "balanced_accuracy": 53.39,
+   "precision": 100.0,
+   "support_auroc": 0.7928
+  },
+  "pubmedQA": {
+   "answers": 510,
+   "faithful": 253,
+   "faithful_flagged": 3.56,
+   "hallucinated_flagged": 1.56,
+   "balanced_accuracy": 49.0,
+   "precision": 30.77,
+   "support_auroc": 0.4748
+  },
+  "DROP": {
+   "answers": 508,
+   "faithful": 240,
+   "faithful_flagged": 4.58,
+   "hallucinated_flagged": 5.6,
+   "balanced_accuracy": 50.51,
+   "precision": 57.69,
+   "support_auroc": 0.511
+  },
+  "FinanceBench": {
+   "answers": 479,
+   "faithful": 247,
+   "faithful_flagged": 15.79,
+   "hallucinated_flagged": 19.4,
+   "balanced_accuracy": 51.8,
+   "precision": 53.57,
+   "support_auroc": 0.5125
+  },
+  "macro": {
+   "faithful_flagged": 4.79,
+   "hallucinated_flagged": 8.08,
+   "balanced_accuracy": 51.65
+  }
+ },
+ "round17": {
+  "split": "held",
+  "pooled": {
+   "answers": 7032,
+   "faithful": 3460,
+   "faithful_flagged": 1.5,
+   "hallucinated_flagged": 7.25,
+   "balanced_accuracy": 52.87,
+   "precision": 83.28,
+   "support_auroc": 0.7882
+  },
+  "halueval": {
+   "answers": 5044,
+   "faithful": 2480,
+   "faithful_flagged": 0.0,
+   "hallucinated_flagged": 7.06,
+   "balanced_accuracy": 53.53,
+   "precision": 100.0,
+   "support_auroc": 0.8992
+  },
+  "covidQA": {
+   "answers": 491,
+   "faithful": 240,
+   "faithful_flagged": 0.0,
+   "hallucinated_flagged": 6.77,
+   "balanced_accuracy": 53.39,
+   "precision": 100.0,
+   "support_auroc": 0.7928
+  },
+  "pubmedQA": {
+   "answers": 510,
+   "faithful": 253,
+   "faithful_flagged": 3.56,
+   "hallucinated_flagged": 1.56,
+   "balanced_accuracy": 49.0,
+   "precision": 30.77,
+   "support_auroc": 0.4748
+  },
+  "DROP": {
+   "answers": 508,
+   "faithful": 240,
+   "faithful_flagged": 4.58,
+   "hallucinated_flagged": 5.6,
+   "balanced_accuracy": 50.51,
+   "precision": 57.69,
+   "support_auroc": 0.511
+  },
+  "FinanceBench": {
+   "answers": 479,
+   "faithful": 247,
+   "faithful_flagged": 12.96,
+   "hallucinated_flagged": 18.1,
+   "balanced_accuracy": 52.57,
+   "precision": 56.76,
+   "support_auroc": 0.5205
+  },
+  "macro": {
+   "faithful_flagged": 4.22,
+   "hallucinated_flagged": 7.82,
+   "balanced_accuracy": 51.8
+  }
+ },
+ "round17_extractive": {
+  "split": "held",
+  "pooled": {
+   "answers": 7032,
+   "faithful": 3460,
+   "faithful_flagged": 5.46,
+   "hallucinated_flagged": 71.78,
+   "balanced_accuracy": 83.16,
+   "precision": 93.13,
+   "support_auroc": 0.8517
+  },
+  "halueval": {
+   "answers": 5044,
+   "faithful": 2480,
+   "faithful_flagged": 0.0,
+   "hallucinated_flagged": 85.49,
+   "balanced_accuracy": 92.75,
+   "precision": 100.0,
+   "support_auroc": 0.946
+  },
+  "covidQA": {
+   "answers": 491,
+   "faithful": 240,
+   "faithful_flagged": 0.0,
+   "hallucinated_flagged": 58.96,
+   "balanced_accuracy": 79.48,
+   "precision": 100.0,
+   "support_auroc": 0.8247
+  },
+  "pubmedQA": {
+   "answers": 510,
+   "faithful": 253,
+   "faithful_flagged": 43.87,
+   "hallucinated_flagged": 46.69,
+   "balanced_accuracy": 51.41,
+   "precision": 51.95,
+   "support_auroc": 0.5041
+  },
+  "DROP": {
+   "answers": 508,
+   "faithful": 240,
+   "faithful_flagged": 7.92,
+   "hallucinated_flagged": 14.55,
+   "balanced_accuracy": 53.32,
+   "precision": 67.24,
+   "support_auroc": 0.5244
+  },
+  "FinanceBench": {
+   "answers": 479,
+   "faithful": 247,
+   "faithful_flagged": 23.89,
+   "hallucinated_flagged": 28.02,
+   "balanced_accuracy": 52.07,
+   "precision": 52.42,
+   "support_auroc": 0.5123
+  },
+  "macro": {
+   "faithful_flagged": 15.14,
+   "hallucinated_flagged": 46.74,
+   "balanced_accuracy": 65.81
+  }
+ },
+ "span_baseline": {
+  "halueval": {
+   "faithful_flagged": 4.27,
+   "hallucinated_flagged": 99.14,
+   "balanced_accuracy": 97.43
+  },
+  "covidQA": {
+   "faithful_flagged": 0.0,
+   "hallucinated_flagged": 91.63,
+   "balanced_accuracy": 95.82
+  },
+  "pubmedQA": {
+   "faithful_flagged": 100.0,
+   "hallucinated_flagged": 100.0,
+   "balanced_accuracy": 50.0
+  },
+  "DROP": {
+   "faithful_flagged": 86.25,
+   "hallucinated_flagged": 72.76,
+   "balanced_accuracy": 43.26
+  },
+  "FinanceBench": {
+   "faithful_flagged": 98.38,
+   "hallucinated_flagged": 98.71,
+   "balanced_accuracy": 50.16
+  }
+ },
+ "published_accuracy_all_rows": {
+  "GPT-4o": {
+   "halueval": 87.9,
+   "covidQA": 95.0,
+   "pubmedQA": 82.1,
+   "DROP": 84.3,
+   "FinanceBench": 85.3
+  },
+  "GPT-4-Turbo": {
+   "halueval": 86.0,
+   "covidQA": 90.6,
+   "pubmedQA": 83.5,
+   "DROP": 84.8,
+   "FinanceBench": 82.2
+  },
+  "Claude-3-Sonnet": {
+   "halueval": 84.5,
+   "covidQA": 95.0,
+   "pubmedQA": 82.9,
+   "DROP": 84.3,
+   "FinanceBench": 69.7
+  },
+  "RAGAS Faithfulness": {
+   "halueval": 70.6,
+   "covidQA": 75.0,
+   "pubmedQA": 67.7,
+   "DROP": 59.6,
+   "FinanceBench": 59.5
+  },
+  "Llama-3-Instruct-70B": {
+   "halueval": 87.0,
+   "covidQA": 85.0,
+   "pubmedQA": 82.6,
+   "DROP": 69.4,
+   "FinanceBench": 72.7
+  },
+  "Lynx-70B": {
+   "halueval": 88.4,
+   "covidQA": 97.5,
+   "pubmedQA": 90.4,
+   "DROP": 86.4,
+   "FinanceBench": 81.4
+  }
+ },
+ "bars": {
+  "H1": {
+   "measure": "HaluEval balanced accuracy, extractive=True",
+   "bar": ">= 90.0",
+   "value": 92.75,
+   "pass": true
+  },
+  "H2": {
+   "measure": "HaluEval faithful flagged, extractive=True",
+   "bar": "<= 1.0",
+   "value": 0.0,
+   "pass": true
+  },
+  "H3": {
+   "measure": "CovidQA balanced accuracy, extractive=True",
+   "bar": ">= 72.0",
+   "value": 79.48,
+   "pass": true
+  },
+  "H4": {
+   "measure": "FinanceBench faithful flagged, default",
+   "bar": "<= 62015ce - 1.0 (14.79)",
+   "value": 12.96,
+   "pass": true
+  },
+  "H5": {
+   "measure": "FinanceBench hallucinated flagged, default",
+   "bar": ">= 62015ce - 2.5 (16.90)",
+   "value": 18.1,
+   "pass": true
+  },
+  "H6": {
+   "measure": "pooled faithful flagged, default",
+   "bar": "<= 62015ce + 0.1 (1.81)",
+   "value": 1.5,
+   "pass": true
+  }
+ }
+}
