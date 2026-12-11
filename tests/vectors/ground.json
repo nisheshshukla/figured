@@ -3206,6 +3206,385 @@
   }
  },
  {
+  "id": "contradictions",
+  "answer": "Total deferred tax liabilities were $104 million in 2018 and $89 million in 2019. Deferred revenue for 2019, 2018 and 2017 was $5, $4 and $3, respectively. Accounts payable decreased from $9.166 million in 2018 to $18.668 million in 2019. The change was ($104 - $89) / $89, and 2018 was less than $104 million.",
+  "sources": [
+   "(in millions) [[\"\", \"2019\", \"2018\", \"2017\"], [\"Total deferred tax liabilities\", \"104\", \"89\", \"70\"], [\"Deferred revenue\", \"5\", \"4\", \"3\"], [\"Accounts payable\", \"18.668\", \"9.166\", \"8\"]]"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 19,
+   "unsourced": [
+    "$104 million",
+    "$89 million",
+    "$18.668 million"
+   ],
+   "values": [
+    {
+     "value": "$104 million",
+     "kind": "number",
+     "status": "contradicted"
+    },
+    {
+     "value": "$89 million",
+     "kind": "number",
+     "status": "contradicted"
+    },
+    {
+     "value": "$5",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$4",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$3",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$9.166 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2018",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$18.668 million",
+     "kind": "number",
+     "status": "contradicted"
+    },
+    {
+     "value": "$104",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "- $89",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$89",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$104 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2019",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2019",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2018",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2017",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2018",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2019",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2018",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$104 million",
+     "kind": "number",
+     "status": "contradicted",
+     "start": 36,
+     "end": 48,
+     "explanation": "under 2019 in its table, not 2018 (2018: 89)",
+     "source": "source1",
+     "quote": {
+      "start": 81,
+      "end": 84,
+      "text": "…\"], [\"Total deferred tax liabilities\", \"104\", \"89\", \"70\"], [\"Deferred revenue\", \"5\"…"
+     }
+    },
+    {
+     "value": "$89 million",
+     "kind": "number",
+     "status": "contradicted",
+     "start": 61,
+     "end": 72,
+     "explanation": "under 2018 in its table, not 2019 (2019: 104)",
+     "source": "source1",
+     "quote": {
+      "start": 88,
+      "end": 90,
+      "text": "…otal deferred tax liabilities\", \"104\", \"89\", \"70\"], [\"Deferred revenue\", \"5\", \"4\",…"
+     }
+    },
+    {
+     "value": "$5",
+     "kind": "number",
+     "status": "sourced",
+     "start": 127,
+     "end": 129,
+     "source": "source1",
+     "quote": {
+      "start": 122,
+      "end": 123,
+      "text": "…04\", \"89\", \"70\"], [\"Deferred revenue\", \"5\", \"4\", \"3\"], [\"Accounts payable\", \"18.6…"
+     }
+    },
+    {
+     "value": "$4",
+     "kind": "number",
+     "status": "sourced",
+     "start": 131,
+     "end": 133,
+     "source": "source1",
+     "quote": {
+      "start": 127,
+      "end": 128,
+      "text": "…\"89\", \"70\"], [\"Deferred revenue\", \"5\", \"4\", \"3\"], [\"Accounts payable\", \"18.668\",…"
+     }
+    },
+    {
+     "value": "$3",
+     "kind": "number",
+     "status": "sourced",
+     "start": 138,
+     "end": 140,
+     "source": "source1",
+     "quote": {
+      "start": 132,
+      "end": 133,
+      "text": "…\"70\"], [\"Deferred revenue\", \"5\", \"4\", \"3\"], [\"Accounts payable\", \"18.668\", \"9.16…"
+     }
+    },
+    {
+     "value": "$9.166 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 188,
+     "end": 202,
+     "source": "source1",
+     "quote": {
+      "start": 169,
+      "end": 174,
+      "text": "…, \"3\"], [\"Accounts payable\", \"18.668\", \"9.166\", \"8\"]]"
+     }
+    },
+    {
+     "value": "2018",
+     "kind": "number",
+     "status": "sourced",
+     "start": 52,
+     "end": 56,
+     "source": "source1",
+     "quote": {
+      "start": 29,
+      "end": 33,
+      "text": "(in millions) [[\"\", \"2019\", \"2018\", \"2017\"], [\"Total deferred tax liabili…"
+     }
+    },
+    {
+     "value": "$18.668 million",
+     "kind": "number",
+     "status": "contradicted",
+     "start": 214,
+     "end": 229,
+     "explanation": "decreased from $9.166 million to $18.668 million"
+    },
+    {
+     "value": "$104",
+     "kind": "number",
+     "status": "sourced",
+     "start": 36,
+     "end": 40,
+     "source": "source1",
+     "quote": {
+      "start": 81,
+      "end": 84,
+      "text": "…\"], [\"Total deferred tax liabilities\", \"104\", \"89\", \"70\"], [\"Deferred revenue\", \"5\"…"
+     }
+    },
+    {
+     "value": "- $89",
+     "kind": "number",
+     "status": "sourced",
+     "start": 260,
+     "end": 265,
+     "source": "source1",
+     "quote": {
+      "start": 88,
+      "end": 90,
+      "text": "…otal deferred tax liabilities\", \"104\", \"89\", \"70\"], [\"Deferred revenue\", \"5\", \"4\",…"
+     }
+    },
+    {
+     "value": "$89",
+     "kind": "number",
+     "status": "sourced",
+     "start": 61,
+     "end": 64,
+     "source": "source1",
+     "quote": {
+      "start": 88,
+      "end": 90,
+      "text": "…otal deferred tax liabilities\", \"104\", \"89\", \"70\"], [\"Deferred revenue\", \"5\", \"4\",…"
+     }
+    },
+    {
+     "value": "$104 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 297,
+     "end": 309,
+     "source": "source1",
+     "quote": {
+      "start": 81,
+      "end": 84,
+      "text": "…\"], [\"Total deferred tax liabilities\", \"104\", \"89\", \"70\"], [\"Deferred revenue\", \"5\"…"
+     }
+    },
+    {
+     "value": "2019",
+     "kind": "year",
+     "status": "sourced",
+     "start": 76,
+     "end": 80,
+     "source": "source1",
+     "quote": {
+      "start": 21,
+      "end": 25,
+      "text": "(in millions) [[\"\", \"2019\", \"2018\", \"2017\"], [\"Total deferred tax…"
+     }
+    },
+    {
+     "value": "2019",
+     "kind": "year",
+     "status": "sourced",
+     "start": 103,
+     "end": 107,
+     "source": "source1",
+     "quote": {
+      "start": 21,
+      "end": 25,
+      "text": "(in millions) [[\"\", \"2019\", \"2018\", \"2017\"], [\"Total deferred tax…"
+     }
+    },
+    {
+     "value": "2018",
+     "kind": "year",
+     "status": "sourced",
+     "start": 109,
+     "end": 113,
+     "source": "source1",
+     "quote": {
+      "start": 29,
+      "end": 33,
+      "text": "(in millions) [[\"\", \"2019\", \"2018\", \"2017\"], [\"Total deferred tax liabili…"
+     }
+    },
+    {
+     "value": "2017",
+     "kind": "year",
+     "status": "sourced",
+     "start": 118,
+     "end": 122,
+     "source": "source1",
+     "quote": {
+      "start": 37,
+      "end": 41,
+      "text": "(in millions) [[\"\", \"2019\", \"2018\", \"2017\"], [\"Total deferred tax liabilities\", \"…"
+     }
+    },
+    {
+     "value": "2018",
+     "kind": "year",
+     "status": "sourced",
+     "start": 206,
+     "end": 210,
+     "source": "source1",
+     "quote": {
+      "start": 29,
+      "end": 33,
+      "text": "(in millions) [[\"\", \"2019\", \"2018\", \"2017\"], [\"Total deferred tax liabili…"
+     }
+    },
+    {
+     "value": "2019",
+     "kind": "year",
+     "status": "sourced",
+     "start": 233,
+     "end": 237,
+     "source": "source1",
+     "quote": {
+      "start": 21,
+      "end": 25,
+      "text": "(in millions) [[\"\", \"2019\", \"2018\", \"2017\"], [\"Total deferred tax…"
+     }
+    },
+    {
+     "value": "2018",
+     "kind": "year",
+     "status": "sourced",
+     "start": 278,
+     "end": 282,
+     "source": "source1",
+     "quote": {
+      "start": 29,
+      "end": 33,
+      "text": "(in millions) [[\"\", \"2019\", \"2018\", \"2017\"], [\"Total deferred tax liabili…"
+     }
+    }
+   ],
+   "annotated": "Total deferred tax liabilities were $104 [source1] million [contradicted] in 2018 [source1] and $89 [source1] million [contradicted] in 2019 [source1]. Deferred revenue for 2019 [source1], 2018 [source1] and 2017 [source1] was $5 [source1], $4 [source1] and $3 [source1], respectively. Accounts payable decreased from $9.166 million [source1] in 2018 [source1] to $18.668 million [contradicted] in 2019 [source1]. The change was ($104 - $89 [source1]) / $89, and 2018 [source1] was less than $104 million [source1]."
+  }
+ },
+ {
   "id": "years",
   "answer": "Revenue rose in 2019 from 2018, and in fiscal 2021 too; the 2017 Reserve sold out; on March 3, 2016 a deal closed. 🙂 In 2014 there was none, and $2015 is an amount. A year looks like 1999. Results for 2020 and 2022 (FY22).",
   "sources": [

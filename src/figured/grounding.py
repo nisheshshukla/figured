@@ -18,16 +18,19 @@ from __future__ import annotations
 
 import re
 import string
+from bisect import bisect_left
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any
 
 from figured import arithmetic as arith
+from figured import binding
 from figured import percentages as pct
 from figured.agents.monitor import AgentPolicy, Finding, RunMonitor, ValueCheck
 from figured.agents.store import SourceStore
 from figured.agents.values import date_position, extract_times, is_example, parse_dates, time_position
 from figured.arithmetic import Mode
+from figured.derive import fmt as fmt_value
 from figured.extract import Figure, extract_numbers
 
 
@@ -64,6 +67,8 @@ class GroundReport:
         for c in self.checks:
             if c.status == "sourced":
                 lines.append(f"  ✓ {_shown(c):<20} {c.kind:<11} {self.source_of(c) or 'derived'}")
+            elif c.how in ("misbound", "direction"):
+                lines.append(f"  ✗ {_shown(c):<20} {c.kind:<11} {c.explanation}")
             else:
                 lines.append(f"  ✗ {_shown(c):<20} {c.kind:<11} not in any source")
         lines += [f"  ! {f.message}" for f in self.findings]
@@ -93,12 +98,16 @@ class GroundReport:
             }
             if at >= 0:
                 item["start"], item["end"] = at, at + len(lit)
-            if c.status == "sourced":
+            if c.how in ("misbound", "direction"):
+                item["explanation"] = c.explanation
+            if c.status == "sourced" or (c.how == "misbound" and c.source):
                 item["source"] = self.source_of(c) or "derived"
                 raw = self.sources.get(c.source or "")
                 if c.kind == "percent" and c.how != "exact":
                     raw = None  # worked out from the source's numbers: nothing there to quote
                 quote = _quote(raw, lit, c.kind, _scaled(c), figures) if raw is not None else None
+                if quote is None and raw is not None and c.how == "misbound":
+                    quote = _cell_quote(raw, lit, figures)
                 if quote is not None:
                     item["quote"] = quote
             out.append(item)
@@ -166,6 +175,7 @@ def ground(
     arithmetic: Mode = "lenient",
     percentages: bool = False,
     years: bool = True,
+    contradictions: bool = True,
 ) -> GroundReport:
     """Check that every value `answer` states appears in `sources` or `question`.
 
@@ -213,8 +223,13 @@ def ground(
     if percentages:
         given = [(s.ref(), s.raw) for s in m.store.sources if s.kind in ("tool", "user")]
         _percentages(text, checks, given, good, arithmetic, m.step)
-    if years:
-        _years(text, checks, m.store, m.step)
+    if years or contradictions:
+        placer = _Placer(text, checks)
+        if years:
+            _years(text, checks, m.store, m.step, placer)
+        if contradictions:
+            given = [(s.ref(), s.raw) for s in m.store.sources if s.kind in ("tool", "user")]
+            _contradictions(text, checks, given, m.step, placer)
     return GroundReport(answer, checks, findings, {s.ref(): s.raw for s in m.store.sources})
 
 
@@ -385,44 +400,83 @@ def _percentages(
 
 
 # a year the answer states: 1800 to 2099, standing alone, not part of an amount, a decimal, a fraction, a
-# time or an identifier
+# time or an identifier. The look-behind comes after the first two digits, so the engine jumps between them.
 _YEAR = re.compile(
-    r"(?<![A-Za-z0-9_.,$\u20ac\u00a3\u00a5/:#])(1[89][0-9]{2}|20[0-9]{2})(?![A-Za-z0-9_%]|[.,][0-9]|/[0-9])"
+    r"((?:1[89]|20)(?<![A-Za-z0-9_.,$\u20ac\u00a3\u00a5/:#][0-9][0-9])[0-9]{2})"
+    r"(?![A-Za-z0-9_%]|[.,][0-9]|/[0-9])"
 )
 
 
-def _years(text: str, checks: list[ValueCheck], store: SourceStore, step: int) -> None:
+def _years(text: str, checks: list[ValueCheck], store: SourceStore, step: int, placer: _Placer) -> None:
     """Add a check for each year `text` states that no other check holds (a date, an amount): found when a
     source or the question writes it (`SourceStore.year_source`). Format examples are skipped."""
-    places = _places(text, checks)
+    places = [p for p in placer.at if p is not None]
     for m in _YEAR.finditer(text):
         a, b = m.span(1)
         if any(s < b and a < e for s, e in places) or is_example(text, a):
             continue
         src = store.year_source(int(m.group(1)))
         if src is None:
-            checks.append(ValueCheck(step, "text", m.group(1), "year", "unsourced"))
+            c = ValueCheck(step, "text", m.group(1), "year", "unsourced")
         else:
-            checks.append(ValueCheck(step, "text", m.group(1), "year", "sourced", src.ref(), "exact"))
+            c = ValueCheck(step, "text", m.group(1), "year", "sourced", src.ref(), "exact")
+        checks.append(c)
+        placer.add(c)
 
 
-def _places(text: str, checks: list[ValueCheck]) -> list[tuple[int, int]]:
-    """Where each check stands in `text`, as `citations()` places it: the n-th check of a value at its n-th
-    mention."""
-    used: dict[str, int] = {}
-    out = []
-    for c in checks:
+def _contradictions(
+    text: str, checks: list[ValueCheck], given: list[tuple[str, str]], step: int, placer: _Placer
+) -> None:
+    """Mark the numbers found in a source that the answer contradicts: one it gives a year that a table puts
+    under another ("misbound"), and the second value of a change told the wrong way round ("direction")."""
+    placed = placer.at
+    numbers = []
+    at: dict[tuple[int, int], int] = {}
+    taken: list[tuple[int, int]] = []  # sorted, and none overlaps another
+    for i, (c, p) in enumerate(zip(checks, placed, strict=True)):
+        if p is None:
+            continue
+        k = bisect_left(taken, p)
+        if (k and taken[k - 1][1] > p[0]) or (k < len(taken) and taken[k][0] < p[1]):
+            continue  # placed inside a value already read ("$89" within "$89 million")
+        taken.insert(k, p)
+        if c.kind == "number" and c.status == "sourced":
+            numbers.append((p[0], p[1], _shown(c)))
+            at[p] = i
+    for f in binding.misbound(text, numbers, given) if numbers else []:
+        c = checks[at[(f.start, f.end)]]
+        why = f"under {f.cell.year} in its table, not {f.year}"
+        if f.same is not None:
+            why += f" ({f.year}: {fmt_value(f.same.value)})"
+        checks[at[(f.start, f.end)]] = ValueCheck(
+            step, c.where, c.value, "number", "unsourced", f.cell.source, "misbound", why
+        )
+    for d in binding.direction(text):
+        hit = next((at[p] for p in at if p[0] < d.end and d.start < p[1]), None)
+        if hit is not None and checks[hit].how != "misbound":
+            c = checks[hit]
+            checks[hit] = ValueCheck(
+                step, c.where, c.value, "number", "unsourced", c.source, "direction", d.words
+            )
+
+
+class _Placer:
+    """Where each check stands in `text`, as `citations()` places it (the n-th check of a value at its n-th
+    mention), kept as checks are added."""
+
+    def __init__(self, text: str, checks: list[ValueCheck]) -> None:
+        self.text = text
+        self.last: dict[str, int] = {}  # each value's last mention found; -2 once there is none left
+        self.at: list[tuple[int, int] | None] = []
+        for c in checks:
+            self.add(c)
+
+    def add(self, c: ValueCheck) -> None:
         lit = _shown(c)
-        n = used.get(lit, 0)
-        used[lit] = n + 1
-        at = -1
-        for _ in range(n + 1):
-            at = text.find(lit, at + 1) if lit else -1
-            if at < 0:
-                break
-        if at >= 0:
-            out.append((at, at + len(lit)))
-    return out
+        prev = self.last.get(lit, -1)
+        at = self.text.find(lit, prev + 1) if lit and prev != -2 else -1
+        self.last[lit] = at if at >= 0 else -2
+        self.at.append((at, at + len(lit)) if at >= 0 else None)
 
 
 def _percent_figures(figs: list[Figure], miscomputed: set[str]) -> list[Figure]:
@@ -475,14 +529,20 @@ _SPACE = re.compile(r"[ \t\n\r\f\v]+")
 
 
 def _status(c: ValueCheck) -> str:
-    """A value's status: "sourced", "unsourced", or "miscomputed" for a result its own arithmetic does not
-    give."""
+    """A value's status: "sourced", "unsourced", "miscomputed" for a result its own arithmetic does not
+    give, or "contradicted" for a number a source holds that the answer gives the wrong year or direction."""
     if c.status == "sourced":
         return "sourced"
+    if c.how in ("misbound", "direction"):
+        return "contradicted"
     return "miscomputed" if c.how == "arithmetic" else "unsourced"
 
 
-_MARKS = {"unsourced": " [not in sources]", "miscomputed": " [miscomputed]"}
+_MARKS = {
+    "unsourced": " [not in sources]",
+    "miscomputed": " [miscomputed]",
+    "contradicted": " [contradicted]",
+}
 
 
 def _scaled(c: ValueCheck) -> float | None:
@@ -499,6 +559,20 @@ def _number_position(raw: str, target: float, figures: dict[str, list[Figure]]) 
     for f in figures[raw]:
         if abs(abs(f.value) - target) <= 1e-9 * max(1.0, target):
             return (f.start, f.end)
+    return None
+
+
+def _cell_quote(raw: str, literal: str, figures: dict[str, list[Figure]]) -> dict[str, Any] | None:
+    """The cell holding a contradicted number written in thousands, millions or billions ("104" for "$104
+    million"), as `binding.near` found it."""
+    nums = extract_numbers(literal, 1)
+    if not nums:
+        return None
+    v = abs(nums[0].value)
+    for k in (1e3, 1e6, 1e9):
+        q = _quote(raw, literal, "number", v / k, figures)
+        if q is not None:
+            return q
     return None
 
 

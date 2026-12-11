@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Answers: numbers under the wrong year, changes told backwards
+
+- `ground` marks a number a source holds as `contradicted` when the answer gives it a year and a table in a source puts it under another year's column, or when a change is told the wrong way round ("decreased from $9.2 million to $18.7 million"). The citation carries an `explanation` ("under 2018 in its table, not 2019 (2019: 95)"), and for a table the source and a quote of the cell; the mark is ` [contradicted]`. On by default; `contradictions=False` (`{ contradictions: false }` in TypeScript) turns it off. Tables are read from rows written as JSON lists or lists of records. The year an answer gives a number is one written before it with a colon, after it in parentheses or after "in", "for" or "during", given by "respectively" or a list of years and as many values, or the one year its clause names. That year must head a column of the table, and no cell under it in any row may hold the number. The label of the row holding the number must share a word with the answer. Terms of arithmetic written out, bounds ("less than $140 million") and the base of a return are not read.
+- RAGBench finance dev: on a frozen set where an answer's figure is swapped for the same row's figure from another year (2,331 cases), 66.6% are marked, against 13.2% flagged before. Of the 4,545 unchanged answers, 0.3% are marked. In the dev answers it makes 20 findings; a hand read finds 19 real, and 9 of the 15 answers holding them are labelled supported. Hallucinated answers flagged 26.4%, supported 6.6% (6.4% before). RAGTruth, the ten other RAGBench domains, tau2 replies and every agent decision unchanged.
+- The date patterns are tried only when a text holds what they need ("-5-", "/5/", ".5."), which pays for the new check: `ground`'s median time is within 0.3% of before on financial answers and 2% to 6% lower on the rest.
+
 ### Answers: years
 
 - `ground` checks the years an answer states (kind `year`; `years=False`, or `{ years: false }` in TypeScript, turns it off). A year from 1800 to 2099 standing on its own must appear in a source or the question: as a word, in a fiscal range ("2018-19"), as "FY18", "fiscal 18" or "'18", spaced ("2 0 1 8"), or right after an escape in a record written as JSON ("\u00a02018"). A year inside a date or an amount already checked, or in a format example, is skipped. One that is found is quoted. A plain year is one lookup in the index of the sources' words.

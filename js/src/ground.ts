@@ -20,12 +20,17 @@ import { evaluation, type OtelEvent } from "./agents/otel.ts";
 import type { SourceStore } from "./agents/store.ts";
 import { datePosition, extractTimes, isExample, parseDates, timePosition } from "./agents/values.ts";
 import * as arith from "./arithmetic.ts";
+import * as binding from "./binding.ts";
+import { fmt } from "./derive.ts";
 import { extractNumbers, type Figure } from "./extract.ts";
 import * as pct from "./percentages.ts";
 import { finditer, ljust, re, str } from "./py.ts";
 
-/** "miscomputed": a result the arithmetic written beside it does not give */
-export type GroundStatus = "sourced" | "unsourced" | "miscomputed";
+/**
+ * "miscomputed": a result the arithmetic written beside it does not give; "contradicted": a number a source
+ * holds that the answer gives the wrong year or direction
+ */
+export type GroundStatus = "sourced" | "unsourced" | "miscomputed" | "contradicted";
 
 export interface GroundValueDict {
   value: string;
@@ -46,6 +51,8 @@ export interface Citation {
   status: GroundStatus;
   start?: number;
   end?: number;
+  /** why a contradicted value is wrong: "under 2018 in its table, not 2019 (2019: 89)" */
+  explanation?: string;
   source?: string;
   quote?: Quote;
 }
@@ -116,11 +123,13 @@ export class GroundReport {
         item.start = codePoints(this.answer.slice(0, at));
         item.end = item.start + codePoints(lit);
       }
-      if (c.status === "sourced") {
+      if (c.how === "misbound" || c.how === "direction") item.explanation = c.explanation;
+      if (c.status === "sourced" || (c.how === "misbound" && c.source)) {
         item.source = this.sourceOf(c) || "derived";
         // a percentage worked out from the source's numbers: nothing there to quote
         const raw = c.kind === "percent" && c.how !== "exact" ? undefined : this.sources.get(c.source ?? "");
-        const quote = raw !== undefined ? quoteOf(raw, lit, c.kind, scaledFigure(c), figures) : null;
+        let quote = raw !== undefined ? quoteOf(raw, lit, c.kind, scaledFigure(c), figures) : null;
+        if (quote === null && raw !== undefined && c.how === "misbound") quote = cellQuote(raw, lit, figures);
         if (quote !== null) item.quote = quote;
       }
       out.push(item);
@@ -146,6 +155,7 @@ export class GroundReport {
     const lines = [`${this.ok ? "OK" : "UNSOURCED"} · ${this.checks.length} checked · ${bad} unsourced`];
     for (const c of this.checks) {
       if (c.status === "sourced") lines.push(`  ✓ ${ljust(shown(c), 20)} ${ljust(c.kind, 11)} ${this.sourceOf(c) || "derived"}`);
+      else if (c.how === "misbound" || c.how === "direction") lines.push(`  ✗ ${ljust(shown(c), 20)} ${ljust(c.kind, 11)} ${c.explanation}`);
       else lines.push(`  ✗ ${ljust(shown(c), 20)} ${ljust(c.kind, 11)} not in any source`);
     }
     for (const f of this.findings) lines.push(`  ! ${f.message}`);
@@ -212,6 +222,11 @@ export interface GroundOptions {
   percentages?: boolean;
   /** Check the years the answer states (on by default): each must be in a source or the question. */
   years?: boolean;
+  /**
+   * Mark the numbers a source holds that the answer contradicts (on by default): one it gives a year that a
+   * table puts under another, and a change told the wrong way round ("decreased from 5 to 9").
+   */
+  contradictions?: boolean;
 }
 
 /**
@@ -250,6 +265,10 @@ export function ground(answer: unknown, sources?: unknown, opts: GroundOptions =
     percentages(text, checks, given, good, mode, m.step);
   }
   if (opts.years ?? true) years(text, checks, m.store, m.step);
+  if (opts.contradictions ?? true) {
+    const given: [string, string][] = m.store.sources.filter((s) => s.kind === "tool" || s.kind === "user").map((s) => [s.ref(), s.raw]);
+    contradictions(text, checks, given, m.step);
+  }
   return new GroundReport(text, checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])));
 }
 
@@ -263,10 +282,11 @@ function labelled(sources: unknown): [string, unknown][] {
 /** A value's status: "sourced", "unsourced", or "miscomputed" for a result its own arithmetic does not give. */
 function statusOf(c: ValueCheck): GroundStatus {
   if (c.status === "sourced") return "sourced";
+  if (c.how === "misbound" || c.how === "direction") return "contradicted";
   return c.how === "arithmetic" ? "miscomputed" : "unsourced";
 }
 
-const MARKS: Partial<Record<GroundStatus, string>> = { unsourced: " [not in sources]", miscomputed: " [miscomputed]" };
+const MARKS: Partial<Record<GroundStatus, string>> = { unsourced: " [not in sources]", miscomputed: " [miscomputed]", contradicted: " [contradicted]" };
 
 const DIGITS = /[0-9][0-9,]*(?:\.[0-9]+)?/;
 const NOT_DIGIT = /[^0-9.]/g;
@@ -512,10 +532,52 @@ function years(text: string, checks: ValueCheck[], store: SourceStore, step: num
   }
 }
 
+/**
+ * Mark the numbers found in a source that the answer contradicts: one it gives a year that a table puts under
+ * another ("misbound"), and the second value of a change told the wrong way round ("direction").
+ */
+function contradictions(text: string, checks: ValueCheck[], given: [string, string][], step: number): void {
+  const at = placed(text, checks);
+  const nums: [number, number, string][] = [];
+  const index = new Map<string, number>();
+  const taken: [number, number][] = [];
+  checks.forEach((c, i) => {
+    const p = at[i];
+    if (p === null || p === undefined) return;
+    if (taken.some(([s, e]) => s < p[1] && p[0] < e)) return; // placed inside a value already read ("$89" within "$89 million")
+    taken.push(p);
+    if (c.kind === "number" && c.status === "sourced") {
+      nums.push([p[0], p[1], shown(c)]);
+      index.set(`${p[0]},${p[1]}`, i);
+    }
+  });
+  for (const f of nums.length ? binding.misbound(text, nums, given) : []) {
+    const i = index.get(`${f.start},${f.end}`)!;
+    const c = checks[i]!;
+    let why = `under ${f.cell.year} in its table, not ${f.year}`;
+    if (f.same !== null) why += ` (${f.year}: ${fmt(f.same.value)})`;
+    checks[i] = new ValueCheck(step, c.where, c.value, "number", "unsourced", f.cell.source, "misbound", why);
+  }
+  for (const d of binding.direction(text)) {
+    let hit: number | null = null;
+    for (const [k, i] of index) {
+      const [s, e] = k.split(",").map(Number) as [number, number];
+      if (s < d.end && d.start < e) {
+        hit = i;
+        break;
+      }
+    }
+    if (hit !== null && checks[hit]!.how !== "misbound") {
+      const c = checks[hit]!;
+      checks[hit] = new ValueCheck(step, c.where, c.value, "number", "unsourced", c.source, "direction", d.words);
+    }
+  }
+}
+
 /** Where each check stands in `text`, as `citations()` places it: the n-th check of a value at its n-th mention. */
-function places(text: string, checks: readonly ValueCheck[]): [number, number][] {
+function placed(text: string, checks: readonly ValueCheck[]): ([number, number] | null)[] {
   const used = new Map<string, number>();
-  const out: [number, number][] = [];
+  const out: ([number, number] | null)[] = [];
   for (const c of checks) {
     const lit = shown(c);
     const n = used.get(lit) ?? 0;
@@ -525,9 +587,25 @@ function places(text: string, checks: readonly ValueCheck[]): [number, number][]
       at = lit ? text.indexOf(lit, at + 1) : -1;
       if (at < 0) break;
     }
-    if (at >= 0) out.push([at, at + lit.length]);
+    out.push(at >= 0 ? [at, at + lit.length] : null);
   }
   return out;
+}
+
+function places(text: string, checks: readonly ValueCheck[]): [number, number][] {
+  return placed(text, checks).filter((p): p is [number, number] => p !== null);
+}
+
+/** The cell holding a contradicted number written in thousands, millions or billions ("104" for "$104 million"). */
+function cellQuote(raw: string, literal: string, figures: Map<string, Figure[]>): Quote | null {
+  const nums = extractNumbers(literal, 1);
+  if (nums.length === 0) return null;
+  const v = Math.abs(nums[0]!.value);
+  for (const k of [1e3, 1e6, 1e9]) {
+    const q = quoteOf(raw, literal, "number", v / k, figures);
+    if (q !== null) return q;
+  }
+  return null;
 }
 
 function shown(c: ValueCheck): string {

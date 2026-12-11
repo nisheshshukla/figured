@@ -199,6 +199,20 @@ CASES: list[dict[str, Any]] = [
         "percentages": True,
     },
     {
+        "id": "contradictions",
+        "answer": (
+            "Total deferred tax liabilities were $104 million in 2018 and $89 million in 2019. "
+            "Deferred revenue for 2019, 2018 and 2017 was $5, $4 and $3, respectively. "
+            "Accounts payable decreased from $9.166 million in 2018 to $18.668 million in 2019. "
+            "The change was ($104 - $89) / $89, and 2018 was less than $104 million."
+        ),
+        "sources": [
+            '(in millions) [["", "2019", "2018", "2017"], '
+            '["Total deferred tax liabilities", "104", "89", "70"], '
+            '["Deferred revenue", "5", "4", "3"], ["Accounts payable", "18.668", "9.166", "8"]]'
+        ],
+    },
+    {
         "id": "years",
         "answer": (
             "Revenue rose in 2019 from 2018, and in fiscal 2021 too; the 2017 Reserve sold out; "

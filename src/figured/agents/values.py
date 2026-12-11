@@ -70,6 +70,11 @@ _DAY_OF_MONTH = re.compile(
 _SLASH = re.compile(r"(\d(?<![\d/]\d)\d?)/(\d{1,2})/(\d{2}|\d{4})(?![\d/])")
 _YMD_SLASH = re.compile(r"(\d(?<![\d/]\d)\d{3})/(\d{1,2})/(\d{1,2})(?![\d/])")
 _DMY_DOT = re.compile(r"(\d(?<![\d.]\d)\d?)\.(\d{1,2})\.(\d{4})(?!\d|\.\d)")
+# what the patterns above must hold: "-5-" for _ISO and _SHORT_ISO, "/5/" for the slash dates, ".5." for
+# _DMY_DOT
+_DASHED = re.compile(r"-\d\d?-")
+_SLASHED = re.compile(r"/\d\d?/")
+_DOTTED = re.compile(r"\.\d\d?\.")
 # the lookahead names every month's first letter, so the engine skips other positions without trying
 # all twelve alternatives; the lookbehind keeps a month from starting inside a word ("Kumar 12")
 _MONTH_DAY = re.compile(
@@ -307,8 +312,10 @@ def dates_in_order(text: str, as_of: dt.date | None = None, *, intl: bool = True
     date month-first before day-first, then dates with month names."""
     out: dict[DateKey, None] = {}
     low = text.lower()
-    has_digit_dash = "-" in text
-    has_slash = "/" in text
+    # each guard is part of what its patterns match, found with a literal first: far cheaper than the
+    # patterns themselves on text full of digits, such as financial tables
+    has_digit_dash = "-" in text and _DASHED.search(text) is not None
+    has_slash = "/" in text and _SLASHED.search(text) is not None
     has_month = any(map(low.__contains__, _MONTH3))
     for m in _ISO.finditer(text) if has_digit_dash else ():
         _add(out, int(m.group(1)), int(m.group(2)), int(m.group(3)))
@@ -316,7 +323,7 @@ def dates_in_order(text: str, as_of: dt.date | None = None, *, intl: bool = True
         _add(out, 2000 + int(m.group(1)), int(m.group(2)), int(m.group(3)))
     for m in _YMD_SLASH.finditer(text) if has_slash else ():
         _add(out, int(m.group(1)), int(m.group(2)), int(m.group(3)))
-    for m in _DMY_DOT.finditer(text) if "." in text else ():
+    for m in _DMY_DOT.finditer(text) if "." in text and _DOTTED.search(text) else ():
         _add(out, int(m.group(3)), int(m.group(2)), int(m.group(1)))
     for m in _SLASH.finditer(text) if has_slash else ():
         a, b, y = int(m.group(1)), int(m.group(2)), int(m.group(3))

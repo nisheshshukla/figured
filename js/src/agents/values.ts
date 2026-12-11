@@ -75,6 +75,10 @@ const DAY_OF_MONTH = re(String.raw`\bthe\s+(\d{1,2})(?:st|nd|rd|th)?\s+of\s+(thi
 const SLASH = re(String.raw`(?<![\d/])(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})(?![\d/])`);
 const YMD_SLASH = re(String.raw`(?<![\d/])(\d{4})/(\d{1,2})/(\d{1,2})(?![\d/])`);
 const DMY_DOT = re(String.raw`(?<![\d.])(\d{1,2})\.(\d{1,2})\.(\d{4})(?!\d|\.\d)`);
+// what the patterns above must hold: "-5-" for ISO and SHORT_ISO, "/5/" for the slash dates, ".5." for DMY_DOT
+const DASHED = re(String.raw`-\d\d?-`);
+const SLASHED = re(String.raw`/\d\d?/`);
+const DOTTED = re(String.raw`\.\d\d?\.`);
 // the lookahead names every month's first letter; the lookbehind keeps a month from starting inside a
 // word ("Kumar 12")
 const MONTH_DAY = re(String.raw`(?=[adfjmnos])(?<![a-z])` + MONTH + String.raw`\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?`, "i");
@@ -361,13 +365,15 @@ function add(out: DateSet, y: number | null, m: number, d: number): void {
 export function parseDates(text: string, asOf: PyDate | null = null, intl = true): DateSet {
   const out = new DateSet();
   const low = text.toLowerCase();
-  const hasDash = text.includes("-");
-  const hasSlash = text.includes("/");
+  // each guard is part of what its patterns match, found with a literal first: far cheaper than the patterns
+  // themselves on text full of digits, such as financial tables
+  const hasDash = text.includes("-") && DASHED.test(text);
+  const hasSlash = text.includes("/") && SLASHED.test(text);
   const hasMonth = MONTH3.some((mon) => low.includes(mon));
   if (hasDash) for (const m of finditer(ISO, text)) add(out, int(m[1]!), int(m[2]!), int(m[3]!));
   if (hasDash) for (const m of finditer(SHORT_ISO, text)) add(out, 2000 + int(m[1]!), int(m[2]!), int(m[3]!));
   if (hasSlash) for (const m of finditer(YMD_SLASH, text)) add(out, int(m[1]!), int(m[2]!), int(m[3]!));
-  if (text.includes(".")) for (const m of finditer(DMY_DOT, text)) add(out, int(m[3]!), int(m[2]!), int(m[1]!));
+  if (text.includes(".") && DOTTED.test(text)) for (const m of finditer(DMY_DOT, text)) add(out, int(m[3]!), int(m[2]!), int(m[1]!));
   if (hasSlash) {
     for (const m of finditer(SLASH, text)) {
       const a = int(m[1]!);
