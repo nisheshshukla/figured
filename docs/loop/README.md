@@ -1,6 +1,6 @@
 # The improvement loop
 
-Started 2026-12-09. Each round:
+Started 2026-12-09. Each round (the scorecard and the phase checks run their independent parts in parallel processes; anything that measures time runs alone):
 
 1. **Review.** A fresh agent, told nothing of earlier rounds' conclusions, reads the code, docs and benchmarks, researches the competition, and writes `round-N-review.md`: what figured is worth, what competitors have that it lacks, whether each gap is feasible here, what would give it a real edge, and a plan in phases, each with its own check.
 2. **Build.** Each phase is built and checked before the next (tests in both languages, shared vectors, the phase's own check). A phase that fails its check is reverted, not shipped.
@@ -27,8 +27,8 @@ The loop stops when two rounds in a row do not improve, or when the review judge
 
 ## Held out
 
-FeTaQA's test split and AgentDojo's other five attacks are not used in the loop. They are run once, when it ends, to check that the gains were not fitted to development data. Both were spent at the loop's end (`docs/loop/loop-end.md`). TraceSafe-Bench's held half was spent once after round 13 (`docs/loop/round-13-result.md`). RAGTruth's test split was spent once after round 14 (`docs/loop/round-14-result.md`). RAGBench's FinQA and TAT-QA test splits were spent once after round 15 (`docs/loop/round-15-result.md`).
+FeTaQA's test split and AgentDojo's other five attacks are not used in the loop. They are run once, when it ends, to check that the gains were not fitted to development data. Both were spent at the loop's end (`docs/loop/loop-end.md`). TraceSafe-Bench's held half was spent once after round 13 (`docs/loop/round-13-result.md`). RAGTruth's test split was spent once after round 14 (`docs/loop/round-14-result.md`). RAGBench's FinQA and TAT-QA test splits were spent once after round 15 (`docs/loop/round-15-result.md`). RAGBench's ten other domains' test split and FinQA and TAT-QA's train split were spent once after round 16 (`docs/loop/round-16-result.md`).
 
 ## Rules carried over
 
-No model calls in the library or the benchmarks (live-model evals stay opt-in). Python and TypeScript agree, through the shared vectors. New checks that add false alarms ship opt-in. Downloads need the owner's approval. Nothing is pushed or published.
+No model calls in the library or the benchmarks (live-model evals stay opt-in). Python and TypeScript agree, through the shared vectors. New checks that add false alarms ship opt-in. Public datasets and packages may be downloaded without asking (the owner's standing approval, 2026-12-10), into their own git-ignored folders, read as untrusted data, never installed into the repo's environment; gated terms are never accepted. Nothing is pushed or published.
