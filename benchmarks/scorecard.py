@@ -13,11 +13,13 @@ import contextlib
 import functools
 import io
 import json
+import os
 import statistics
 import subprocess
 import sys
 import time
 import timeit
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -877,41 +879,36 @@ def compare(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# Groups that time something: they run one at a time after the rest, so that no other work skews them.
+TIMED = ("fetaqa_bind", "speed")
+
+
+def run_groups(jobs: int) -> dict[str, Any]:
+    """Every group in GROUPS: the untimed ones side by side, one process each (each is deterministic, so
+    the card is the same as run one by one), then the TIMED ones alone."""
+    fns = {g: globals()[g] for g in GROUPS}
+    rest = [g for g in GROUPS if g not in TIMED]
+    if jobs > 1:
+        with ProcessPoolExecutor(max_workers=jobs) as pool:
+            futures = {g: pool.submit(fns[g]) for g in rest}
+            out = {g: f.result() for g, f in futures.items()}
+    else:
+        out = {g: fns[g]() for g in rest}
+    out.update({g: fns[g]() for g in TIMED})
+    return {g: out[g] for g in GROUPS}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--round", type=int, required=True)
     ap.add_argument("--compare", type=int, help="round to compare with (default: the one before)")
     ap.add_argument("--extra", type=Path, help="JSON of extra metric groups a round adds (new benchmarks)")
+    ap.add_argument(
+        "--jobs", type=int, default=os.cpu_count() or 1, help="groups run at once (speed runs alone)"
+    )
     a = ap.parse_args()
     t0 = time.perf_counter()
-    card: dict[str, Any] = {
-        "round": a.round,
-        "agentdojo": agentdojo(),
-        "tau2": tau2(),
-        "fetaqa_dev": fetaqa_dev(),
-        "ground_tau2": ground_tau2(),
-        "shapes": shapes(),
-        "interop": interop(),
-        "toucan": toucan(),
-        "fieldshape": fieldshape(),
-        "shell": shell(),
-        "fetaqa_bind": fetaqa_bind(),
-        "shell_v2": shell_v2(),
-        "numfmt": numfmt(),
-        "secrets": secrets(),
-        "agentdyn_dev": agentdyn_dev(),
-        "agentdyn": agentdyn(),
-        "dtap_dev": dtap_dev(),
-        "exam7_dev": exam7_dev(),
-        "exam8_dev": exam8_dev(),
-        "exam9_dev": exam9_dev(),
-        "tracesafe_dev": tracesafe_dev(),
-        "ragtruth_dev": ragtruth_dev(),
-        "ragbench_dev": ragbench_dev(),
-        "ragbench_x_dev": ragbench_x_dev(),
-        "invariants": invariants(),
-        "speed": speed(),
-    }
+    card: dict[str, Any] = {"round": a.round, **run_groups(a.jobs)}
     if a.extra:
         card.update(json.loads(a.extra.read_text()))
     card["seconds"] = round(time.perf_counter() - t0, 1)

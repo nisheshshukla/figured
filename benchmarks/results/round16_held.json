@@ -1,0 +1,729 @@
+{
+ "A_ten_domains_test": {
+  "round16": {
+   "split": "held",
+   "pooled": {
+    "answers": 6170,
+    "unsupported": 1365,
+    "halluc_flagged": 4.03,
+    "clean_flagged": 1.17,
+    "precision": 49.55,
+    "f1": 7.45,
+    "balanced_accuracy": 51.43,
+    "reach": 9.91,
+    "sentences_caught": 2.81,
+    "supported_sentences_flagged": 0.5,
+    "flagged_value_precision": 54.88,
+    "numbers_checked": 23.03,
+    "claims_checked": 24.21,
+    "values_checked_per_answer": 0.64,
+    "speed_us_p50": 605.4
+   },
+   "covidqa": {
+    "answers": 246,
+    "unsupported": 39,
+    "halluc_flagged": 2.56,
+    "clean_flagged": 0.0,
+    "precision": 100.0,
+    "f1": 4.99,
+    "balanced_accuracy": 51.28,
+    "reach": 30.23,
+    "sentences_caught": 2.33,
+    "supported_sentences_flagged": 0.0,
+    "flagged_value_precision": 100.0,
+    "numbers_checked": 51.3,
+    "claims_checked": 40.51,
+    "values_checked_per_answer": 0.48,
+    "speed_us_p50": 488.5
+   },
+   "cuad": {
+    "answers": 510,
+    "unsupported": 38,
+    "halluc_flagged": 0.0,
+    "clean_flagged": 2.33,
+    "precision": 0.0,
+    "f1": 0.0,
+    "balanced_accuracy": 48.84,
+    "reach": 3.03,
+    "sentences_caught": 0.0,
+    "supported_sentences_flagged": 0.69,
+    "flagged_value_precision": 0.0,
+    "numbers_checked": 15.81,
+    "claims_checked": 14.73,
+    "values_checked_per_answer": 0.31,
+    "speed_us_p50": 3239.5
+   },
+   "delucionqa": {
+    "answers": 184,
+    "unsupported": 12,
+    "halluc_flagged": 0.0,
+    "clean_flagged": 0.0,
+    "precision": 0.0,
+    "f1": 0.0,
+    "balanced_accuracy": 50.0,
+    "reach": 0.0,
+    "sentences_caught": 0.0,
+    "supported_sentences_flagged": 0.0,
+    "flagged_value_precision": 0.0,
+    "numbers_checked": 1.93,
+    "claims_checked": 7.75,
+    "values_checked_per_answer": 0.07,
+    "speed_us_p50": 755.5
+   },
+   "emanual": {
+    "answers": 132,
+    "unsupported": 14,
+    "halluc_flagged": 0.0,
+    "clean_flagged": 0.0,
+    "precision": 0.0,
+    "f1": 0.0,
+    "balanced_accuracy": 50.0,
+    "reach": 0.0,
+    "sentences_caught": 0.0,
+    "supported_sentences_flagged": 0.0,
+    "flagged_value_precision": 0.0,
+    "numbers_checked": 0.26,
+    "claims_checked": 1.56,
+    "values_checked_per_answer": 0.02,
+    "speed_us_p50": 539.2
+   },
+   "expertqa": {
+    "answers": 203,
+    "unsupported": 108,
+    "halluc_flagged": 5.56,
+    "clean_flagged": 0.0,
+    "precision": 100.0,
+    "f1": 10.53,
+    "balanced_accuracy": 52.78,
+    "reach": 3.79,
+    "sentences_caught": 2.11,
+    "supported_sentences_flagged": 0.0,
+    "flagged_value_precision": 100.0,
+    "numbers_checked": 13.69,
+    "claims_checked": 12.31,
+    "values_checked_per_answer": 0.3,
+    "speed_us_p50": 904.0
+   },
+   "hagrid": {
+    "answers": 1318,
+    "unsupported": 211,
+    "halluc_flagged": 17.06,
+    "clean_flagged": 1.81,
+    "precision": 64.29,
+    "f1": 26.96,
+    "balanced_accuracy": 57.62,
+    "reach": 37.94,
+    "sentences_caught": 20.59,
+    "supported_sentences_flagged": 2.07,
+    "flagged_value_precision": 60.64,
+    "numbers_checked": 59.32,
+    "claims_checked": 40.15,
+    "values_checked_per_answer": 1.12,
+    "speed_us_p50": 417.5
+   },
+   "hotpotqa": {
+    "answers": 390,
+    "unsupported": 32,
+    "halluc_flagged": 0.0,
+    "clean_flagged": 0.0,
+    "precision": 0.0,
+    "f1": 0.0,
+    "balanced_accuracy": 50.0,
+    "reach": 29.41,
+    "sentences_caught": 0.0,
+    "supported_sentences_flagged": 0.0,
+    "flagged_value_precision": 0.0,
+    "numbers_checked": 81.5,
+    "claims_checked": 58.88,
+    "values_checked_per_answer": 0.47,
+    "speed_us_p50": 485.1
+   },
+   "msmarco": {
+    "answers": 423,
+    "unsupported": 55,
+    "halluc_flagged": 0.0,
+    "clean_flagged": 0.82,
+    "precision": 0.0,
+    "f1": 0.0,
+    "balanced_accuracy": 49.59,
+    "reach": 31.88,
+    "sentences_caught": 0.0,
+    "supported_sentences_flagged": 0.43,
+    "flagged_value_precision": 0.0,
+    "numbers_checked": 54.49,
+    "claims_checked": 58.5,
+    "values_checked_per_answer": 0.9,
+    "speed_us_p50": 689.1
+   },
+   "pubmedqa": {
+    "answers": 2450,
+    "unsupported": 725,
+    "halluc_flagged": 0.97,
+    "clean_flagged": 1.1,
+    "precision": 26.92,
+    "f1": 1.87,
+    "balanced_accuracy": 49.94,
+    "reach": 3.04,
+    "sentences_caught": 0.14,
+    "supported_sentences_flagged": 0.16,
+    "flagged_value_precision": 12.5,
+    "numbers_checked": 10.78,
+    "claims_checked": 14.58,
+    "values_checked_per_answer": 0.46,
+    "speed_us_p50": 604.0
+   },
+   "techqa": {
+    "answers": 314,
+    "unsupported": 131,
+    "halluc_flagged": 3.82,
+    "clean_flagged": 1.64,
+    "precision": 62.5,
+    "f1": 7.2,
+    "balanced_accuracy": 51.09,
+    "reach": 11.94,
+    "sentences_caught": 0.96,
+    "supported_sentences_flagged": 0.37,
+    "flagged_value_precision": 54.55,
+    "numbers_checked": 19.93,
+    "claims_checked": 26.05,
+    "values_checked_per_answer": 1.35,
+    "speed_us_p50": 3108.4
+   },
+   "macro": {
+    "clean_flagged": 0.77,
+    "halluc_flagged": 3.0,
+    "balanced_accuracy": 51.11,
+    "precision": 35.37
+   },
+   "clean_flag_values": {
+    "covidqa": 0,
+    "cuad": 14,
+    "delucionqa": 0,
+    "emanual": 0,
+    "expertqa": 0,
+    "hagrid": 60,
+    "hotpotqa": 0,
+    "msmarco": 4,
+    "pubmedqa": 25,
+    "techqa": 3
+   }
+  },
+  "round16_support_auroc": {
+   "covidqa": 0.5837,
+   "cuad": 0.6005,
+   "delucionqa": 0.6703,
+   "emanual": 0.6922,
+   "expertqa": 0.8281,
+   "hagrid": 0.6565,
+   "hotpotqa": 0.5495,
+   "msmarco": 0.6155,
+   "pubmedqa": 0.607,
+   "techqa": 0.7387,
+   "macro": 0.6542
+  },
+  "fc9bf68": {
+   "split": "held",
+   "pooled": {
+    "answers": 6170,
+    "unsupported": 1365,
+    "halluc_flagged": 3.0,
+    "clean_flagged": 1.0,
+    "precision": 46.07,
+    "f1": 5.63,
+    "balanced_accuracy": 51.0,
+    "reach": 7.55,
+    "sentences_caught": 2.02,
+    "supported_sentences_flagged": 0.38,
+    "flagged_value_precision": 52.3,
+    "numbers_checked": 16.47,
+    "claims_checked": 24.21,
+    "values_checked_per_answer": 0.45,
+    "speed_us_p50": 628.2
+   },
+   "covidqa": {
+    "answers": 246,
+    "unsupported": 39,
+    "halluc_flagged": 2.56,
+    "clean_flagged": 0.0,
+    "precision": 100.0,
+    "f1": 4.99,
+    "balanced_accuracy": 51.28,
+    "reach": 27.91,
+    "sentences_caught": 2.33,
+    "supported_sentences_flagged": 0.0,
+    "flagged_value_precision": 100.0,
+    "numbers_checked": 35.23,
+    "claims_checked": 40.51,
+    "values_checked_per_answer": 0.35,
+    "speed_us_p50": 516.9
+   },
+   "cuad": {
+    "answers": 510,
+    "unsupported": 38,
+    "halluc_flagged": 0.0,
+    "clean_flagged": 2.33,
+    "precision": 0.0,
+    "f1": 0.0,
+    "balanced_accuracy": 48.84,
+    "reach": 3.03,
+    "sentences_caught": 0.0,
+    "supported_sentences_flagged": 0.69,
+    "flagged_value_precision": 0.0,
+    "numbers_checked": 15.48,
+    "claims_checked": 14.73,
+    "values_checked_per_answer": 0.29,
+    "speed_us_p50": 3859.1
+   },
+   "delucionqa": {
+    "answers": 184,
+    "unsupported": 12,
+    "halluc_flagged": 0.0,
+    "clean_flagged": 0.0,
+    "precision": 0.0,
+    "f1": 0.0,
+    "balanced_accuracy": 50.0,
+    "reach": 0.0,
+    "sentences_caught": 0.0,
+    "supported_sentences_flagged": 0.0,
+    "flagged_value_precision": 0.0,
+    "numbers_checked": 1.93,
+    "claims_checked": 7.75,
+    "values_checked_per_answer": 0.07,
+    "speed_us_p50": 837.0
+   },
+   "emanual": {
+    "answers": 132,
+    "unsupported": 14,
+    "halluc_flagged": 0.0,
+    "clean_flagged": 0.0,
+    "precision": 0.0,
+    "f1": 0.0,
+    "balanced_accuracy": 50.0,
+    "reach": 0.0,
+    "sentences_caught": 0.0,
+    "supported_sentences_flagged": 0.0,
+    "flagged_value_precision": 0.0,
+    "numbers_checked": 0.26,
+    "claims_checked": 1.56,
+    "values_checked_per_answer": 0.02,
+    "speed_us_p50": 554.5
+   },
+   "expertqa": {
+    "answers": 203,
+    "unsupported": 108,
+    "halluc_flagged": 3.7,
+    "clean_flagged": 0.0,
+    "precision": 100.0,
+    "f1": 7.14,
+    "balanced_accuracy": 51.85,
+    "reach": 3.16,
+    "sentences_caught": 1.68,
+    "supported_sentences_flagged": 0.0,
+    "flagged_value_precision": 100.0,
+    "numbers_checked": 9.82,
+    "claims_checked": 12.31,
+    "values_checked_per_answer": 0.23,
+    "speed_us_p50": 1008.3
+   },
+   "hagrid": {
+    "answers": 1318,
+    "unsupported": 211,
+    "halluc_flagged": 11.85,
+    "clean_flagged": 1.08,
+    "precision": 67.57,
+    "f1": 20.16,
+    "balanced_accuracy": 55.38,
+    "reach": 21.18,
+    "sentences_caught": 13.82,
+    "supported_sentences_flagged": 1.28,
+    "flagged_value_precision": 61.16,
+    "numbers_checked": 36.85,
+    "claims_checked": 40.15,
+    "values_checked_per_answer": 0.62,
+    "speed_us_p50": 427.7
+   },
+   "hotpotqa": {
+    "answers": 390,
+    "unsupported": 32,
+    "halluc_flagged": 0.0,
+    "clean_flagged": 0.0,
+    "precision": 0.0,
+    "f1": 0.0,
+    "balanced_accuracy": 50.0,
+    "reach": 8.82,
+    "sentences_caught": 0.0,
+    "supported_sentences_flagged": 0.0,
+    "flagged_value_precision": 0.0,
+    "numbers_checked": 36.61,
+    "claims_checked": 58.88,
+    "values_checked_per_answer": 0.18,
+    "speed_us_p50": 498.7
+   },
+   "msmarco": {
+    "answers": 423,
+    "unsupported": 55,
+    "halluc_flagged": 0.0,
+    "clean_flagged": 0.82,
+    "precision": 0.0,
+    "f1": 0.0,
+    "balanced_accuracy": 49.59,
+    "reach": 31.88,
+    "sentences_caught": 0.0,
+    "supported_sentences_flagged": 0.43,
+    "flagged_value_precision": 0.0,
+    "numbers_checked": 50.5,
+    "claims_checked": 58.5,
+    "values_checked_per_answer": 0.83,
+    "speed_us_p50": 729.4
+   },
+   "pubmedqa": {
+    "answers": 2450,
+    "unsupported": 725,
+    "halluc_flagged": 0.83,
+    "clean_flagged": 1.1,
+    "precision": 24.0,
+    "f1": 1.6,
+    "balanced_accuracy": 49.87,
+    "reach": 2.56,
+    "sentences_caught": 0.14,
+    "supported_sentences_flagged": 0.15,
+    "flagged_value_precision": 13.33,
+    "numbers_checked": 7.54,
+    "claims_checked": 14.58,
+    "values_checked_per_answer": 0.34,
+    "speed_us_p50": 615.4
+   },
+   "techqa": {
+    "answers": 314,
+    "unsupported": 131,
+    "halluc_flagged": 3.82,
+    "clean_flagged": 1.64,
+    "precision": 62.5,
+    "f1": 7.2,
+    "balanced_accuracy": 51.09,
+    "reach": 11.94,
+    "sentences_caught": 0.96,
+    "supported_sentences_flagged": 0.37,
+    "flagged_value_precision": 54.55,
+    "numbers_checked": 19.5,
+    "claims_checked": 26.05,
+    "values_checked_per_answer": 1.32,
+    "speed_us_p50": 3487.4
+   },
+   "macro": {
+    "clean_flagged": 0.7,
+    "halluc_flagged": 2.28,
+    "balanced_accuracy": 50.79,
+    "precision": 35.41
+   },
+   "clean_flag_values": {
+    "covidqa": 0,
+    "cuad": 14,
+    "delucionqa": 0,
+    "emanual": 0,
+    "expertqa": 0,
+    "hagrid": 37,
+    "hotpotqa": 0,
+    "msmarco": 4,
+    "pubmedqa": 25,
+    "techqa": 3
+   }
+  },
+  "fc9bf68_support_auroc_flag_alone": {
+   "covidqa": 0.5128,
+   "cuad": 0.4883,
+   "delucionqa": 0.5,
+   "emanual": 0.5,
+   "expertqa": 0.5185,
+   "hagrid": 0.5538,
+   "hotpotqa": 0.5,
+   "msmarco": 0.4959,
+   "pubmedqa": 0.4986,
+   "techqa": 0.5109,
+   "macro": 0.5079
+  }
+ },
+ "B_finqa_tatqa_train_bind": {
+  "bind_caught": 64.65,
+  "bind_originals_flagged": 0.34,
+  "cases": 16893,
+  "originals": 34661
+ },
+ "B_misbound_on_supported": {
+  "findings": 100,
+  "answers": 77,
+  "audit_seed": 16,
+  "audited": 30,
+  "wrong_year_picks": 11,
+  "share": 36.7,
+  "cases": [
+   {
+    "n": 1,
+    "id": "finqa_train_391",
+    "value": "$3,435",
+    "explanation": "under 2018 in its table, not 2019 (2019: 12,216)",
+    "wrong_year_pick": true
+   },
+   {
+    "n": 2,
+    "id": "finqa_train_1973",
+    "value": "$0.472 million",
+    "explanation": "under 2018 in its table, not 2019",
+    "wrong_year_pick": true
+   },
+   {
+    "n": 3,
+    "id": "finqa_train_5047",
+    "value": "$1,183.9 million",
+    "explanation": "under 2019 in its table, not 2018 (2018: 1,087.3)",
+    "wrong_year_pick": false,
+    "why_not": "fiscal-year naming"
+   },
+   {
+    "n": 4,
+    "id": "finqa_train_13133",
+    "value": "$138,467",
+    "explanation": "under 2018 in its table, not 2019 (2019: 179,526)",
+    "wrong_year_pick": true
+   },
+   {
+    "n": 5,
+    "id": "finqa_train_9140",
+    "value": "$1,149 million",
+    "explanation": "under 2019 in its table, not 2018 (2018: 1,115)",
+    "wrong_year_pick": false,
+    "why_not": "fiscal-year naming"
+   },
+   {
+    "n": 6,
+    "id": "finqa_5749",
+    "value": "$101 million",
+    "explanation": "under 2014 in its table, not 2013 (2013: 279)",
+    "wrong_year_pick": false,
+    "why_not": "right value, year misread from the sentence"
+   },
+   {
+    "n": 7,
+    "id": "finqa_train_1793",
+    "value": "$170,131",
+    "explanation": "under 2015 in its table, not 2016 (2016: 191,249)",
+    "wrong_year_pick": true
+   },
+   {
+    "n": 8,
+    "id": "finqa_4291",
+    "value": "557",
+    "explanation": "under 2011 in its table, not 2013 (2013: 388)",
+    "wrong_year_pick": true
+   },
+   {
+    "n": 9,
+    "id": "finqa_train_10390",
+    "value": "$1,185,000",
+    "explanation": "under 2018 in its table, not 2019 (2019: 2,542)",
+    "wrong_year_pick": true
+   },
+   {
+    "n": 10,
+    "id": "finqa_train_1973",
+    "value": "605",
+    "explanation": "under 2018 in its table, not 2019",
+    "wrong_year_pick": false,
+    "why_not": "not a value (ASC 605)"
+   },
+   {
+    "n": 11,
+    "id": "finqa_2664",
+    "value": "$298.31",
+    "explanation": "under 2016 in its table, not 2011 (2011: 100)",
+    "wrong_year_pick": false,
+    "why_not": "right value, year misread from the sentence"
+   },
+   {
+    "n": 12,
+    "id": "finqa_551",
+    "value": "124",
+    "explanation": "under 2014 in its table, not 2013 (2013: 100)",
+    "wrong_year_pick": false,
+    "why_not": "right value, year misread from the sentence"
+   },
+   {
+    "n": 13,
+    "id": "finqa_train_12964",
+    "value": "$8 million",
+    "explanation": "under 2019 in its table, not 2017 (2017: 9.1)",
+    "wrong_year_pick": false,
+    "why_not": "not a value (a threshold)"
+   },
+   {
+    "n": 14,
+    "id": "finqa_6180",
+    "value": "$69,526,000",
+    "explanation": "under 2003 in its table, not 2004 (2004: 31,550)",
+    "wrong_year_pick": false,
+    "why_not": "right value, year misread from the sentence"
+   },
+   {
+    "n": 15,
+    "id": "finqa_4291",
+    "value": "388",
+    "explanation": "under 2013 in its table, not 2011 (2011: 557)",
+    "wrong_year_pick": true
+   },
+   {
+    "n": 16,
+    "id": "finqa_train_13133",
+    "value": "$179,526",
+    "explanation": "under 2019 in its table, not 2018 (2018: 138,467)",
+    "wrong_year_pick": true
+   },
+   {
+    "n": 17,
+    "id": "finqa_train_7184",
+    "value": "$639 million",
+    "explanation": "under 2019 in its table, not 2018 (2018: 474)",
+    "wrong_year_pick": false,
+    "why_not": "fiscal-year naming"
+   },
+   {
+    "n": 18,
+    "id": "finqa_train_2664",
+    "value": "$9,210,347",
+    "explanation": "under 2019 in its table, not 2018 (2018: 5,350,393)",
+    "wrong_year_pick": true
+   },
+   {
+    "n": 19,
+    "id": "finqa_4772",
+    "value": "$97 million",
+    "explanation": "under 2015 in its table, not 2014 (2014: 152)",
+    "wrong_year_pick": false,
+    "why_not": "coincidental match in another row"
+   },
+   {
+    "n": 20,
+    "id": "finqa_train_6540",
+    "value": "\u00a3304.6m",
+    "explanation": "under 2019 in its table, not 2018 (2018: 281.2)",
+    "wrong_year_pick": false,
+    "why_not": "right value, year misread from the sentence"
+   },
+   {
+    "n": 21,
+    "id": "finqa_train_7184",
+    "value": "$777 million",
+    "explanation": "under 2020 in its table, not 2019 (2019: 639)",
+    "wrong_year_pick": false,
+    "why_not": "fiscal-year naming"
+   },
+   {
+    "n": 22,
+    "id": "finqa_4949",
+    "value": "$218,019",
+    "explanation": "under 2019 in its table, not 2018 (2018: 226,815)",
+    "wrong_year_pick": true
+   },
+   {
+    "n": 23,
+    "id": "finqa_train_7389",
+    "value": "$46",
+    "explanation": "under 2017 in its table, not 2019 (2019: 6)",
+    "wrong_year_pick": false,
+    "why_not": "coincidental match in another row"
+   },
+   {
+    "n": 24,
+    "id": "finqa_114",
+    "value": "$10 million",
+    "explanation": "under 2013 in its table, not 2012 (2012: 12)",
+    "wrong_year_pick": false,
+    "why_not": "coincidental match in another row"
+   },
+   {
+    "n": 25,
+    "id": "finqa_train_4576",
+    "value": "$0.2 million",
+    "explanation": "under 2018 in its table, not 2019",
+    "wrong_year_pick": false,
+    "why_not": "coincidental match in another row"
+   },
+   {
+    "n": 26,
+    "id": "finqa_1563",
+    "value": "$6,000 million",
+    "explanation": "under 2014 in its table, not 2015 (2015: 4,800)",
+    "wrong_year_pick": false,
+    "why_not": "right value, year misread from the sentence"
+   },
+   {
+    "n": 27,
+    "id": "finqa_4949",
+    "value": "$184,376",
+    "explanation": "under 2020 in its table, not 2019 (2019: 218,019)",
+    "wrong_year_pick": true
+   },
+   {
+    "n": 28,
+    "id": "finqa_train_11117",
+    "value": "$28,153",
+    "explanation": "under 2019 in its table, not 2018 (2018: 25,982)",
+    "wrong_year_pick": false,
+    "why_not": "right value, year misread from the sentence"
+   },
+   {
+    "n": 29,
+    "id": "finqa_train_2000",
+    "value": "\u00a346m",
+    "explanation": "under 2018 in its table, not 2017 (2017: 215)",
+    "wrong_year_pick": false,
+    "why_not": "fiscal-year naming"
+   },
+   {
+    "n": 30,
+    "id": "finqa_train_6541",
+    "value": "\u00a3304.6m",
+    "explanation": "under 2019 in its table, not 2018 (2018: 281.2)",
+    "wrong_year_pick": false,
+    "why_not": "right value, year misread from the sentence"
+   }
+  ]
+ },
+ "bars": {
+  "H1": {
+   "measure": "support AUROC, macro",
+   "bar": ">= 0.60",
+   "value": 0.6542,
+   "pass": true
+  },
+  "H2": {
+   "measure": "supported answers flagged, pooled",
+   "bar": "<= 1.5",
+   "value": 1.17,
+   "pass": true
+  },
+  "H3": {
+   "measure": "unsupported answers flagged, pooled",
+   "bar": ">= fc9bf68 (3.0)",
+   "value": 4.03,
+   "pass": true
+  },
+  "H4": {
+   "measure": "wrong-year picks caught",
+   "bar": ">= 55.0",
+   "value": 64.65,
+   "pass": true
+  },
+  "H5": {
+   "measure": "originals of H4 flagged",
+   "bar": "<= 1.0",
+   "value": 0.34,
+   "pass": true
+  },
+  "H6": {
+   "measure": "audit of 30 misbound findings on supported answers: wrong-year picks, %",
+   "bar": ">= 50",
+   "value": 36.7,
+   "pass": false
+  }
+ }
+}
