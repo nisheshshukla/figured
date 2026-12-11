@@ -1,0 +1,169 @@
+{
+ "d7850d2_with_phase1_caches": {
+  "split": "held",
+  "documents": 43,
+  "all": {
+   "leaves": 289937,
+   "gold_flagged": 0.89,
+   "corrupt": 130314,
+   "corrupt_caught": 38.69,
+   "substring_gold_flagged": 6.82,
+   "substring_corrupt_caught": 48.25,
+   "shifts": 12610,
+   "shift_caught": 0.0
+  },
+  "number": {
+   "leaves": 91456,
+   "gold_flagged": 0.02,
+   "corrupt": 91456,
+   "corrupt_caught": 31.14,
+   "substring_gold_flagged": 0.06,
+   "substring_corrupt_caught": 26.27,
+   "shifts": 12610,
+   "shift_caught": 0.0
+  },
+  "string": {
+   "leaves": 198481,
+   "gold_flagged": 1.3,
+   "corrupt": 38858,
+   "corrupt_caught": 56.46,
+   "substring_gold_flagged": 9.93,
+   "substring_corrupt_caught": 100.0
+  },
+  "verbatim": {
+   "leaves": 142944,
+   "gold_flagged": 1.28,
+   "corrupt": 23090,
+   "corrupt_caught": 29.4,
+   "substring_gold_flagged": 10.64,
+   "substring_corrupt_caught": 80.42
+  },
+  "computed_or_inferred": {
+   "leaves": 146993,
+   "gold_flagged": 0.51,
+   "corrupt": 107224,
+   "corrupt_caught": 40.69,
+   "substring_gold_flagged": 3.1,
+   "substring_corrupt_caught": 41.33
+  },
+  "macro_gold_flagged": 4.26,
+  "macro_corrupt_caught": 61.16
+ },
+ "7eab320": {
+  "split": "held",
+  "documents": 43,
+  "all": {
+   "leaves": 289937,
+   "gold_flagged": 0.72,
+   "corrupt": 130314,
+   "corrupt_caught": 38.69,
+   "substring_gold_flagged": 6.82,
+   "substring_corrupt_caught": 48.25,
+   "shifts": 12610,
+   "shift_caught": 0.0
+  },
+  "number": {
+   "leaves": 91456,
+   "gold_flagged": 0.02,
+   "corrupt": 91456,
+   "corrupt_caught": 31.14,
+   "substring_gold_flagged": 0.06,
+   "substring_corrupt_caught": 26.27,
+   "shifts": 12610,
+   "shift_caught": 0.0
+  },
+  "string": {
+   "leaves": 198481,
+   "gold_flagged": 1.04,
+   "corrupt": 38858,
+   "corrupt_caught": 56.46,
+   "substring_gold_flagged": 9.93,
+   "substring_corrupt_caught": 100.0
+  },
+  "verbatim": {
+   "leaves": 142944,
+   "gold_flagged": 1.01,
+   "corrupt": 23090,
+   "corrupt_caught": 29.4,
+   "substring_gold_flagged": 10.64,
+   "substring_corrupt_caught": 80.42
+  },
+  "computed_or_inferred": {
+   "leaves": 146993,
+   "gold_flagged": 0.43,
+   "corrupt": 107224,
+   "corrupt_caught": 40.69,
+   "substring_gold_flagged": 3.1,
+   "substring_corrupt_caught": 41.33
+  },
+  "macro_gold_flagged": 3.99,
+  "macro_corrupt_caught": 61.16
+ },
+ "7eab320_rows": {
+  "split": "held",
+  "documents": 43,
+  "all": {
+   "leaves": 289937,
+   "gold_flagged": 0.72,
+   "corrupt": 130314,
+   "corrupt_caught": 38.7,
+   "substring_gold_flagged": 6.82,
+   "substring_corrupt_caught": 48.25,
+   "shifts": 12610,
+   "shift_caught": 52.62
+  },
+  "number": {
+   "leaves": 91456,
+   "gold_flagged": 0.02,
+   "corrupt": 91456,
+   "corrupt_caught": 31.15,
+   "substring_gold_flagged": 0.06,
+   "substring_corrupt_caught": 26.27,
+   "shifts": 12610,
+   "shift_caught": 52.62
+  },
+  "string": {
+   "leaves": 198481,
+   "gold_flagged": 1.04,
+   "corrupt": 38858,
+   "corrupt_caught": 56.46,
+   "substring_gold_flagged": 9.93,
+   "substring_corrupt_caught": 100.0
+  },
+  "verbatim": {
+   "leaves": 142944,
+   "gold_flagged": 1.01,
+   "corrupt": 23090,
+   "corrupt_caught": 29.41,
+   "substring_gold_flagged": 10.64,
+   "substring_corrupt_caught": 80.42
+  },
+  "computed_or_inferred": {
+   "leaves": 146993,
+   "gold_flagged": 0.43,
+   "corrupt": 107224,
+   "corrupt_caught": 40.7,
+   "substring_gold_flagged": 3.1,
+   "substring_corrupt_caught": 41.33
+  },
+  "macro_gold_flagged": 3.99,
+  "macro_corrupt_caught": 61.16
+ },
+ "largest_three_held_s": {
+  "1254a88": 266.2,
+  "c896e18": 30.2,
+  "documents": [
+   "long/real_ftx_full",
+   "long/real_ofac_ssi_full",
+   "long/real_oklahoma_unclaimed_2024"
+  ]
+ },
+ "bars": {
+  "H1": "pass 0.72 <= 0.75, base 0.89",
+  "H2": "pass 38.69 >= 38.19",
+  "H3": "pass 52.62 >= 35.0",
+  "H4": "pass +0.00 <= 0.50",
+  "H5": "pass 0.113x <= 0.25x",
+  "H6": "pass 31.14 - 26.27 = +4.87 > 0"
+ }
+}
