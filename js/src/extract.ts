@@ -295,10 +295,36 @@ function matchNumber(text: string, start: RegExpExecArray): RegExpExecArray | nu
  * currency symbols, scale words, percent markers, and ranges such as "40 to 50 million". With a
  * `limit`, only the first `limit` of them.
  */
-export function extractNumbers(text: string, limit: number | null = null): Figure[] {
+/**
+ * A currency written as a code before an amount: "US$92,364,000", "HK$45", "RMB14,805 million", "GBP1,500",
+ * "USD 4.5 million". The code is read as a currency sign: its letters are blanked (positions kept) so the
+ * amount is read whole, and a figure right after a letter code is money.
+ */
+const CODE = re(
+  String.raw`(?<![A-Za-z])(?:US|HK|NZ|S|A|C|R)(?=\$[ \u00a0]?[0-9])` +
+    String.raw`|(?<![A-Za-z])(?:RMB|USD|EUR|GBP|INR|JPY|CNY|AUD|CAD|CHF|HKD|SGD|NZD)(?=[ \u00a0]?[0-9])`,
+);
+
+/** `text` with currency codes before amounts blanked, and where an amount after a letter code starts. */
+function codes(text: string): [string, Set<number>] {
+  const starts = new Set<number>();
+  if (search(CODE, text, 0) === null) return [text, starts];
+  let out = "";
+  let at = 0;
+  for (const m of finditer(CODE, text)) {
+    const end = m.index + m[0].length;
+    out += text.slice(at, m.index) + " ".repeat(m[0].length);
+    at = end;
+    if (text[end] !== "$") starts.add(text[end] === " " || text[end] === "\u00a0" ? end + 1 : end);
+  }
+  return [out + text.slice(at), starts];
+}
+
+export function extractNumbers(original: string, limit: number | null = null): Figure[] {
   const out: Figure[] = [];
   let pos = 0;
   let start: RegExpExecArray | null;
+  const [text, coded] = codes(original);
   while ((start = search(START, text, pos)) !== null) {
     if (limit !== null && out.length >= limit) break;
     const m = matchNumber(text, start);
@@ -308,13 +334,14 @@ export function extractNumbers(text: string, limit: number | null = null): Figur
     }
     const g = m.groups!;
     pos = m.index + m[0].length;
+    const currency = Boolean(g.currency) || coded.has(m.index);
     const body = g.body!.replace(SEPARATORS, "");
     let value = toFloat(body);
     if (!Number.isFinite(value)) continue;
     let word = (g.word ?? "").toLowerCase();
     let end = pos;
     let literal: string;
-    if (g.word !== undefined && ((CURRENCY_ONLY_SCALES.has(g.word) && !g.currency) || (g.currency && perPerson(g.word)))) {
+    if (g.word !== undefined && ((CURRENCY_ONLY_SCALES.has(g.word) && !currency) || (currency && perPerson(g.word)))) {
       word = "";
       end = bodyEnd(m);
       literal = strip(text.slice(m.index, end));
@@ -327,9 +354,9 @@ export function extractNumbers(text: string, limit: number | null = null): Figur
       unit *= scale;
     }
     if (g.sign) value = -value;
-    out.push(new Figure(literal, value, m.index, end, pct, Boolean(g.currency), scale !== undefined, null, unit));
+    out.push(new Figure(literal, value, m.index, end, pct, currency, scale !== undefined, null, unit));
   }
-  return applyRanges(text, out);
+  return applyRanges(original, out);
 }
 
 /** thousands separators: commas, and spaces in an amount with cents ("$2 459.74") */

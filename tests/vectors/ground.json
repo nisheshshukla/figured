@@ -70,7 +70,12 @@
      "status": "sourced",
      "start": 40,
      "end": 46,
-     "source": "source1"
+     "source": "source1",
+     "quote": {
+      "start": 56,
+      "end": 61,
+      "text": "…D-88213\", \"eta\": \"2025-03-14\", \"total\": 49.99, \"email\": \"ann@example.com\"}"
+     }
     }
    ],
    "annotated": "Order ORD-88213 [source1] arrives March 14 [source1]; total $49.99 [source1]."
@@ -413,7 +418,12 @@
      "status": "sourced",
      "start": 8,
      "end": 12,
-     "source": "source1"
+     "source": "source1",
+     "quote": {
+      "start": 43,
+      "end": 46,
+      "text": "…lights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
     },
     {
      "value": "$378",
@@ -429,7 +439,12 @@
      "status": "sourced",
      "start": 44,
      "end": 48,
-     "source": "source1"
+     "source": "source1",
+     "quote": {
+      "start": 79,
+      "end": 82,
+      "text": "…e\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
     },
     {
      "value": "$417",
@@ -510,7 +525,12 @@
      "status": "sourced",
      "start": 13,
      "end": 17,
-     "source": "source1"
+     "source": "source1",
+     "quote": {
+      "start": 43,
+      "end": 46,
+      "text": "…lights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
     },
     {
      "value": "$139",
@@ -518,7 +538,12 @@
      "status": "sourced",
      "start": 20,
      "end": 24,
-     "source": "source1"
+     "source": "source1",
+     "quote": {
+      "start": 79,
+      "end": 82,
+      "text": "…e\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
     }
    ],
    "annotated": "Total: $265 [answer] ($126 [source1] + $139 [source1])."
@@ -589,7 +614,12 @@
      "status": "sourced",
      "start": 8,
      "end": 12,
-     "source": "source1"
+     "source": "source1",
+     "quote": {
+      "start": 43,
+      "end": 46,
+      "text": "…lights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
     },
     {
      "value": "$380",
@@ -731,7 +761,12 @@
      "status": "sourced",
      "start": 40,
      "end": 44,
-     "source": "source1"
+     "source": "source1",
+     "quote": {
+      "start": 43,
+      "end": 46,
+      "text": "…lights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
     },
     {
      "value": "$139",
@@ -739,7 +774,12 @@
      "status": "sourced",
      "start": 68,
      "end": 72,
-     "source": "source1"
+     "source": "source1",
+     "quote": {
+      "start": 79,
+      "end": 82,
+      "text": "…e\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
     },
     {
      "value": "$265",
@@ -856,7 +896,12 @@
      "status": "sourced",
      "start": 20,
      "end": 24,
-     "source": "source1"
+     "source": "source1",
+     "quote": {
+      "start": 43,
+      "end": 46,
+      "text": "…lights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
     },
     {
      "value": "$252",
@@ -900,7 +945,12 @@
      "status": "sourced",
      "start": 14,
      "end": 23,
-     "source": "source1"
+     "source": "source1",
+     "quote": {
+      "start": 10,
+      "end": 17,
+      "text": "{\"price\": 2459.74}"
+     }
     }
    ],
    "annotated": "The laptop is $2 459.74 [source1]."
@@ -967,7 +1017,12 @@
      "status": "sourced",
      "start": 29,
      "end": 36,
-     "source": "source1"
+     "source": "source1",
+     "quote": {
+      "start": 35,
+      "end": 41,
+      "text": "{\"item_id\": \"6700049080\", \"price\": 466.75}"
+     }
     },
     {
      "value": "$14.75",
@@ -1170,7 +1225,12 @@
      "status": "sourced",
      "start": 13,
      "end": 19,
-     "source": "get_order"
+     "source": "get_order",
+     "quote": {
+      "start": 56,
+      "end": 61,
+      "text": "…D-88213\", \"eta\": \"2025-03-14\", \"total\": 49.99, \"email\": \"ann@example.com\"}"
+     }
     },
     {
      "value": "$126",
@@ -1178,7 +1238,12 @@
      "status": "sourced",
      "start": 31,
      "end": 35,
-     "source": "search_flights"
+     "source": "search_flights",
+     "quote": {
+      "start": 43,
+      "end": 46,
+      "text": "…lights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
     }
    ],
    "annotated": "ORD-88213 [get_order] is $49.99 [get_order]; HAT190 [search_flights] is $126 [search_flights]."
@@ -1223,7 +1288,12 @@
      "status": "sourced",
      "start": 15,
      "end": 20,
-     "source": "source1"
+     "source": "source1",
+     "quote": {
+      "start": 11,
+      "end": 15,
+      "text": "{\"fares\": [1859, 140]}"
+     }
     },
     {
      "value": "$140",
@@ -1231,7 +1301,12 @@
      "status": "sourced",
      "start": 33,
      "end": 37,
-     "source": "source1"
+     "source": "source1",
+     "quote": {
+      "start": 17,
+      "end": 20,
+      "text": "{\"fares\": [1859, 140]}"
+     }
     }
    ],
    "annotated": "Business costs $1859 [source1] and economy $140 [source1]."
@@ -1486,7 +1561,12 @@
      "status": "sourced",
      "start": 66,
      "end": 72,
-     "source": "source1"
+     "source": "source1",
+     "quote": {
+      "start": 73,
+      "end": 78,
+      "text": "…\"2025-03-14\", \"slot\": \"16:30\", \"total\": 49.99}"
+     }
     },
     {
      "value": "$53",
@@ -1689,7 +1769,12 @@
      "status": "sourced",
      "start": 4,
      "end": 15,
-     "source": "source1"
+     "source": "source1",
+     "quote": {
+      "start": 12,
+      "end": 14,
+      "text": "John Smith, 25, of Leeds, wrote about the pandemic."
+     }
     },
     {
      "value": "31-year-old",
@@ -1727,6 +1812,213 @@
     }
    ],
    "annotated": "The 25-year-old [source1] and a 31-year-old [not in sources] praised its COVID-19 rules&#160;in room AB-12 [not in sources], not AB-14 [source2], with code DISCOUNT20 [not in sources]."
+  }
+ },
+ {
+  "id": "scaled-amounts",
+  "answer": "Revenue was $36,197 million in 2019 against $35,410 million, and costs were $1,250,000. China brought RMB14,805 million and Hong Kong HK$2,430 million; liabilities were US$92,364,000, and the fee was $5,000.",
+  "sources": [
+   "Consolidated results (in millions) | 2019 | 36197 | 2018 | 35,410 | China | 14,805 | HK | 2,430",
+   "Costs ($ in thousands): 1,250 | Liabilities: 92,364 | Fee: 5"
+  ],
+  "report": {
+   "ok": true,
+   "checked": 7,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "$36,197 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$35,410 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$1,250,000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "value": "14,805 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$2,430 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$92,364,000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "value": "$5,000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$36,197 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 12,
+     "end": 27,
+     "source": "source1",
+     "quote": {
+      "start": 44,
+      "end": 49,
+      "text": "…olidated results (in millions) | 2019 | 36197 | 2018 | 35,410 | China | 14,805 | HK |…"
+     }
+    },
+    {
+     "value": "$35,410 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 44,
+     "end": 59,
+     "source": "source1",
+     "quote": {
+      "start": 59,
+      "end": 65,
+      "text": "…s (in millions) | 2019 | 36197 | 2018 | 35,410 | China | 14,805 | HK | 2,430"
+     }
+    },
+    {
+     "value": "$1,250,000",
+     "kind": "number",
+     "status": "sourced",
+     "start": 76,
+     "end": 86,
+     "source": "source2",
+     "quote": {
+      "start": 24,
+      "end": 29,
+      "text": "Costs ($ in thousands): 1,250 | Liabilities: 92,364 | Fee: 5"
+     }
+    },
+    {
+     "value": "14,805 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 105,
+     "end": 119,
+     "source": "source1",
+     "quote": {
+      "start": 76,
+      "end": 82,
+      "text": "…2019 | 36197 | 2018 | 35,410 | China | 14,805 | HK | 2,430"
+     }
+    },
+    {
+     "value": "$2,430 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 136,
+     "end": 150,
+     "source": "source1",
+     "quote": {
+      "start": 90,
+      "end": 95,
+      "text": "…| 2018 | 35,410 | China | 14,805 | HK | 2,430"
+     }
+    },
+    {
+     "value": "$92,364,000",
+     "kind": "number",
+     "status": "sourced",
+     "start": 171,
+     "end": 182,
+     "source": "source2",
+     "quote": {
+      "start": 45,
+      "end": 51,
+      "text": "…($ in thousands): 1,250 | Liabilities: 92,364 | Fee: 5"
+     }
+    },
+    {
+     "value": "$5,000",
+     "kind": "number",
+     "status": "sourced",
+     "start": 200,
+     "end": 206,
+     "source": "source2",
+     "quote": {
+      "start": 59,
+      "end": 60,
+      "text": "…ds): 1,250 | Liabilities: 92,364 | Fee: 5"
+     }
+    }
+   ],
+   "annotated": "Revenue was $36,197 million [source1] in 2019 against $35,410 million [source1], and costs were $1,250,000 [source2]. China brought RMB14,805 million [source1] and Hong Kong HK$2,430 million [source1]; liabilities were US$92,364,000 [source2], and the fee was $5,000 [source2]."
+  }
+ },
+ {
+  "id": "scale-not-stated",
+  "answer": "Revenue was $36,197 million, and GBP1,500 went to fees.",
+  "sources": [
+   "Results | 2019 | 36197 | fees | 1,500"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 2,
+   "unsourced": [
+    "$36,197 million"
+   ],
+   "values": [
+    {
+     "value": "$36,197 million",
+     "kind": "number",
+     "status": "unsourced"
+    },
+    {
+     "value": "1,500",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$36,197 million",
+     "kind": "number",
+     "status": "unsourced",
+     "start": 12,
+     "end": 27
+    },
+    {
+     "value": "1,500",
+     "kind": "number",
+     "status": "sourced",
+     "start": 36,
+     "end": 41,
+     "source": "source1",
+     "quote": {
+      "start": 32,
+      "end": 37,
+      "text": "Results | 2019 | 36197 | fees | 1,500"
+     }
+    }
+   ],
+   "annotated": "Revenue was $36,197 million [not in sources], and GBP1,500 [source1] went to fees."
   }
  }
 ]

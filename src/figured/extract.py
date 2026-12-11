@@ -284,6 +284,32 @@ def rounding(value: float, unit: float) -> float:
     return min(unit, 10.0 ** (e - 1)) / 2
 
 
+# A currency written as a code before an amount: "US$92,364,000", "HK$45", "RMB14,805 million", "GBP1,500",
+# "USD 4.5 million". The code is read as a currency sign: its letters are blanked (positions kept) so the
+# amount is read whole, and a figure right after a letter code is money.
+_CODE = re.compile(
+    r"(?<![A-Za-z])(?:US|HK|NZ|S|A|C|R)(?=\$[ \u00a0]?[0-9])"
+    r"|(?<![A-Za-z])(?:RMB|USD|EUR|GBP|INR|JPY|CNY|AUD|CAD|CHF|HKD|SGD|NZD)(?=[ \u00a0]?[0-9])"
+)
+
+
+def _codes(text: str) -> tuple[str, set[int]]:
+    """`text` with currency codes before amounts blanked, and where an amount after a letter code starts."""
+    if _CODE.search(text) is None:
+        return text, set()
+    starts: set[int] = set()
+    out = []
+    at = 0
+    for m in _CODE.finditer(text):
+        out.append(text[at : m.start()])
+        out.append(" " * (m.end() - m.start()))
+        at = m.end()
+        if text[m.end()] != "$":
+            starts.add(m.end() + 1 if text[m.end()] in " \u00a0" else m.end())
+    out.append(text[at:])
+    return "".join(out), starts
+
+
 def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:
     """Return every number-like token in reading order, or the first `limit` of them.
 
@@ -294,6 +320,8 @@ def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:
     out: list[Figure] = []
     pos = 0
     match, search, scales = _NUMBER.match, _START.search, SCALES
+    original = text
+    text, coded = _codes(text)
     while (start := search(text, pos)) is not None:
         if limit is not None and len(out) >= limit:
             break
@@ -304,6 +332,8 @@ def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:
             continue
         pos = end = m.end()
         sign, body, pct, raw_word, currency = m.group("sign", "body", "pct", "word", "currency")
+        if coded and m.start() in coded:
+            currency = "code"
         body = _plain(body)
         value = float(body)
         if not math.isfinite(value):
@@ -334,7 +364,7 @@ def extract_numbers(text: str, limit: int | None = None) -> list[Figure]:
         out.append(
             Figure(literal, value, m.start(), end, is_pct, bool(currency), scale is not None, None, unit)
         )
-    return _apply_ranges(text, out)
+    return _apply_ranges(original, out)
 
 
 def scan_values(text: str) -> list[float]:

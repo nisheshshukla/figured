@@ -188,7 +188,19 @@ export interface FindOptions {
   unit?: number;
   /** A currency sign: derivations limited to sums and differences. */
   money?: boolean;
+  /** A number in text: an amount not found as written may be a source's figure in a scale some source states. */
+  scaled?: boolean;
 }
+
+/**
+ * A scale a source states once, in a header or a column ("(in millions)", "$'000", "EUR m", "bn"), in a
+ * source's lower-cased text. ASCII boundaries only, so both languages read the same text the same way.
+ */
+const SCALES: readonly [number, string, RegExp][] = [
+  [1e3, "thousands", /thousand|(?<![a-z0-9])000s(?![a-z0-9])|'000|\(000\)|[$€£] ?000|in 000/],
+  [1e6, "millions", /million|(?<![a-z0-9])mn(?![a-z0-9])|[$€£] ?m(?![a-z0-9])|(?<![a-z0-9])mm(?![a-z0-9])|in m(?![a-z0-9])/],
+  [1e9, "billions", /billion|(?<![a-z0-9])bn(?![a-z0-9])|\$ ?b(?![a-z0-9])|€ ?bn?(?![a-z0-9])/],
+];
 
 export class SourceStore {
   readonly sources: Source[] = [];
@@ -221,6 +233,8 @@ export class SourceStore {
   // a list's total and the difference of two of its amounts, per bucket: [source, value, how, words]
   private readonly moreBuckets = new Map<number, [number, number, string, string][]>();
   private memo = new Map<string, [number, number]>();
+  /** the sources stating each scale ("(in millions)"), read as sources arrive: (sources read, indices) */
+  private scaledBy = new Map<number, [number, number[]]>();
 
   constructor(numericPolicy: Policy, asOf: PyDate | null = null, dateShiftDays = 31, maxIndexChars = MAX_INDEX_CHARS) {
     this.asOf = asOf;
@@ -374,10 +388,12 @@ export class SourceStore {
    * whole: doe@gmail.com is not in j.doe@gmail.com.
    */
   find(kind: string, value: unknown, allowed: ReadonlySet<string> | null = null, opts: FindOptions = {}): Hit | null {
-    const { strict = false, shiftOk = true, formats = null, periodOk = false, exact = false, unit = 0, money = false } = opts;
+    const { strict = false, shiftOk = true, formats = null, periodOk = false, exact = false, unit = 0, money = false, scaled = false } = opts;
     if (kind === "number") {
       const number = toFloatOrNull(value);
-      return number !== null ? this.findNumber(number, allowed, strict, unit, money) : null;
+      if (number === null) return null;
+      const hit = this.findNumber(number, allowed, strict, unit, money);
+      return hit === null && scaled && !strict ? this.findScaled(number, allowed, unit, money) : hit;
     }
     if (kind === "date") return this.findDate(str(value), allowed, shiftOk, periodOk);
     let text = norm(str(value));
@@ -859,6 +875,35 @@ export class SourceStore {
       best = entry;
     }
     return best;
+  }
+
+  /**
+   * `value` as a source writes it in a scale some source (or the question) states: "$36,197 million" is
+   * 36197 in a table "in millions", "$1,250,000" is 1,250 "in thousands". Only a figure written as it
+   * stands counts, no derivation, and the figure must stand alone: at least 1% of the scale.
+   */
+  private findScaled(value: number, allowed: ReadonlySet<string> | null, unit: number, money: boolean): Hit | null {
+    const a = Math.abs(value);
+    for (const [scale, word, cue] of SCALES) {
+      if (a < scale * 0.01) break;
+      const stating = this.stating(scale, cue);
+      if (stating === null) continue;
+      const hit = this.findNumber(value / scale, allowed, false, unit ? unit / scale : 0, money);
+      if (hit !== null && hit.how === "exact") return new Hit(hit.source, "scaled", `${fmt(a / scale)} in ${word}, as ${stating.ref()} states`, a / scale);
+    }
+    return null;
+  }
+
+  /** The first untainted source that states `scale`, reading only sources added since the last call. */
+  private stating(scale: number, cue: RegExp): Source | null {
+    const [read, found] = this.scaledBy.get(scale) ?? [0, [] as number[]];
+    for (let i = read; i < this.sources.length; i++) {
+      const s = this.sources[i]!;
+      if (s.kind !== "derived" && cue.test(s.low)) found.push(i);
+    }
+    this.scaledBy.set(scale, [this.sources.length, found]);
+    for (const i of found) if (!this.sources[i]!.tainted) return this.sources[i]!;
+    return null;
   }
 
   private findNumber(value: number, allowed: ReadonlySet<string> | null, strict: boolean, unit = 0, money = false): Hit | null {

@@ -18,6 +18,7 @@ EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A
 # any scheme (https, ftp, file, s3) or a bare www.; the lookbehind starts a match only where a run of
 # scheme characters starts, so a long word is read once, not once per letter
 URL = re.compile(r"(?<![a-z0-9+.-])(?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>\"'`)\]}\\]+", re.IGNORECASE)
+_MONEY_CODE = re.compile(r"(?:RMB|USD|EUR|GBP|INR|JPY|CNY|AUD|CAD|CHF|HKD|SGD|NZD)[0-9]+")
 _TOKEN = re.compile(r"#?[A-Za-z0-9][A-Za-z0-9_\-]*[A-Za-z0-9]|#?[A-Za-z0-9]")
 _MEASURE = re.compile(r"^\d+(?:\.\d+)?-[A-Za-z]+$|^\d+(?:\.\d+)?[A-Za-z]*(?:-\d+(?:\.\d+)?[A-Za-z]*)+$")
 _EXAMPLE = re.compile(r"(?:e\.g\.|for example|for instance|such as|like)[\s:,(\"']*$", re.IGNORECASE)
@@ -524,6 +525,8 @@ def extract_text_values(text: str, limit: int | None = None) -> list[TextValue]:
         tok = m.group(0)
         if len(tok) < 5 or tok.isalpha() or not looks_like_identifier(tok) or not free(m.start(), m.end()):
             continue
+        if _MONEY_CODE.fullmatch(tok):
+            continue  # "RMB14,805 million": a currency code and an amount, read as an amount
         if not _EXAMPLE.search(text[max(0, m.start() - 24) : m.start()]):
             found.append(TextValue("identifier", tok, tok, m.start(), m.end()))
             taken.append((m.start(), m.end()))

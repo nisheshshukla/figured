@@ -120,6 +120,23 @@ CASES: list[dict[str, Any]] = [
         ),
         "sources": ["John Smith, 25, of Leeds, wrote about the pandemic.", {"rooms": ["AB-14", "AB-15"]}],
     },
+    {
+        "id": "scaled-amounts",
+        "answer": (
+            "Revenue was $36,197 million in 2019 against $35,410 million, and costs were $1,250,000. "
+            "China brought RMB14,805 million and Hong Kong HK$2,430 million; liabilities were "
+            "US$92,364,000, and the fee was $5,000."
+        ),
+        "sources": [
+            "Consolidated results (in millions) | 2019 | 36197 | 2018 | 35,410 | China | 14,805 | HK | 2,430",
+            "Costs ($ in thousands): 1,250 | Liabilities: 92,364 | Fee: 5",
+        ],
+    },
+    {
+        "id": "scale-not-stated",
+        "answer": "Revenue was $36,197 million, and GBP1,500 went to fees.",
+        "sources": ["Results | 2019 | 36197 | fees | 1,500"],
+    },
 ]
 
 

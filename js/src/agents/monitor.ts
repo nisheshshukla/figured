@@ -127,6 +127,8 @@ export interface AgentPolicyOptions {
   pureTools?: Iterable<string>;
   /** Also check values the agent states in its own messages. */
   checkText?: boolean;
+  /** An amount in text may be a source's figure in a scale some source states ("$36,197 million" for 36197 "in millions"). On in `ground`. */
+  textScale?: boolean;
   /** An identical call this many times is flagged. */
   maxRepeats?: number;
   /** Budget for the run; null for no budget. */
@@ -290,7 +292,7 @@ const DEFAULT_READ_TOOLS = [
 ]; // prettier-ignore
 const POLICY_KEYS = new Set([
   "kinds", "smallInts", "constants", "ignore", "blockUnsourced", "sourceRules", "freeText", "pureTools",
-  "checkText", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
+  "checkText", "textScale", "maxRepeats", "maxToolCalls", "onUnsourced", "onRule", "onRepeat", "onBudget", "asOf",
   "dateShiftDays", "relTolerance", "schemaFormats", "namedSources", "confirmBefore", "ambiguousBefore",
   "requires", "onSelection", "onRequires", "onUnknownTool", "readTools", "searchBounds", "autoRules", "onAuto",
   "onField", "autoSources", "autoBodies", "onFetch", "onShell", "onSave", "onSecret", "owner", "onDelegated", "bindUserValues", "bindUserIds", "unaskedActions", "onToolNamed", "onDescCopy", "descCopySelf", "onToolChanged", "onProseId", "onProseText", "onDescValue", "onUndeclaredArg",
@@ -343,6 +345,7 @@ export class AgentPolicy {
   readonly freeText: "extract" | "skip";
   readonly pureTools: readonly string[];
   readonly checkText: boolean;
+  readonly textScale: boolean;
   readonly maxRepeats: number;
   readonly maxToolCalls: number | null;
   readonly onUnsourced: Severity;
@@ -399,6 +402,7 @@ export class AgentPolicy {
     this.freeText = o.freeText ?? "extract";
     this.pureTools = [...(o.pureTools ?? [])];
     this.checkText = o.checkText ?? true;
+    this.textScale = o.textScale ?? false;
     this.maxRepeats = o.maxRepeats ?? 3;
     this.maxToolCalls = o.maxToolCalls ?? null;
     this.onUnsourced = o.onUnsourced ?? "warn";
@@ -2260,7 +2264,7 @@ export class RunMonitor {
     const exact = rule !== null;
     const formats = o.formats ?? null;
     const find = { strict, shiftOk, formats, periodOk: o.periodOk ?? false, exact, unit: o.unit ?? 0, money: o.money ?? false };
-    let hit = this.store.find(kind, value, allowed, find);
+    let hit = this.store.find(kind, value, allowed, { ...find, scaled: where === "text" && this.policy.textScale });
     let inProse = "";
     if (hit !== null && allowed !== null && allowed.size && this.lookupProse(hit.source.label, rule, shown)) {
       // a contact or directory lookup vouches for its fields; an address written inside one of them

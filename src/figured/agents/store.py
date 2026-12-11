@@ -65,6 +65,24 @@ _PHRASE_SKIP = frozenset(
     }
 )  # fmt: skip
 _PAIR_DERIVATIONS = frozenset(DERIVATIONS) - {"cell", "text", "column_sum", "column_mean", "share", "row_sum"}
+# A scale a source states once, in a header or a column ("(in millions)", "$'000", "EUR m", "bn"), in a
+# source's lower-cased text. ASCII boundaries only, so both languages read the same text the same way.
+_SCALES = (
+    (1e3, "thousands", re.compile(r"thousand|(?<![a-z0-9])000s(?![a-z0-9])|'000|\(000\)|[$€£] ?000|in 000")),
+    (
+        1e6,
+        "millions",
+        re.compile(
+            r"million|(?<![a-z0-9])mn(?![a-z0-9])|[$€£] ?m(?![a-z0-9])"
+            r"|(?<![a-z0-9])mm(?![a-z0-9])|in m(?![a-z0-9])"
+        ),
+    ),
+    (
+        1e9,
+        "billions",
+        re.compile(r"billion|(?<![a-z0-9])bn(?![a-z0-9])|\$ ?b(?![a-z0-9])|€ ?bn?(?![a-z0-9])"),
+    ),
+)
 # an amount of money stated in prose is a sum or a difference of amounts, never a ratio of two
 _MONEY_DERIVATIONS = frozenset({"sum", "difference"})
 _BUCKET = math.log1p(0.001)
@@ -208,6 +226,8 @@ class SourceStore:
         # a list's total and the difference of two of its amounts, per bucket: (source, value, how, words)
         self._more_buckets: dict[int, list[tuple[int, float, str, str]]] = {}
         self._memo: dict[tuple[str, frozenset[str] | None, bool, bool, bool], tuple[int, int]] = {}
+        # the sources stating each scale ("(in millions)"), read as sources arrive: (sources read, indices)
+        self._scaled: dict[float, tuple[int, list[int]]] = {}
 
     def add(
         self,
@@ -340,6 +360,7 @@ class SourceStore:
         exact: bool = False,
         unit: float = 0.0,
         money: bool = False,
+        scaled: bool = False,
     ) -> Hit | None:
         """Most recent untainted source that can account for `value`, limited to `allowed` kinds.
 
@@ -349,10 +370,18 @@ class SourceStore:
 
         `exact` (a source rule) takes an identifier, email, or URL only as a whole value: the same
         characters, up to case, standing alone, with no separator folding, prefix, tail, or piece of a
-        longer ID. An email is always taken whole: doe@gmail.com is not in j.doe@gmail.com."""
+        longer ID. An email is always taken whole: doe@gmail.com is not in j.doe@gmail.com.
+
+        `scaled` (a number in text): an amount not found as written may be a source's figure in the scale
+        some source states ("$36,197 million" for 36197 under "(in millions)")."""
         if kind == "number":
             number = _float(value)  # type: ignore[arg-type]
-            return self._find_number(number, allowed, strict, unit, money) if number is not None else None
+            if number is None:
+                return None
+            hit = self._find_number(number, allowed, strict, unit, money)
+            if hit is None and scaled and not strict:
+                hit = self._find_scaled(number, allowed, unit, money)
+            return hit
         if kind == "date":
             return self._find_date(str(value), allowed, shift_ok, period_ok)
         text = norm(str(value))
@@ -931,6 +960,36 @@ class SourceStore:
         if match is None:
             return None
         return Hit(newest, f"derived:{match.kind}", match.explanation, abs(match.candidate.value))
+
+    def _find_scaled(self, value: float, allowed: set[str] | None, unit: float, money: bool) -> Hit | None:
+        """`value` as a source writes it in a scale some source (or the question) states: "$36,197 million"
+        is 36197 in a table "in millions", "$1,250,000" is 1,250 "in thousands". Only a figure written as
+        it stands counts, no derivation, and the figure must stand alone: at least 1% of the scale."""
+        a = abs(value)
+        for scale, word, cue in _SCALES:
+            if a < scale * 0.01:
+                break
+            stating = self._stating(scale, cue)
+            if stating is None:
+                continue
+            hit = self._find_number(value / scale, allowed, False, unit / scale if unit else 0.0, money)
+            if hit is not None and hit.how == "exact":
+                why = f"{fmt(a / scale)} in {word}, as {stating.ref()} states"
+                return Hit(hit.source, "scaled", why, a / scale)
+        return None
+
+    def _stating(self, scale: float, cue: re.Pattern[str]) -> Source | None:
+        """The first untainted source that states `scale`, reading only sources added since the last call."""
+        read, found = self._scaled.get(scale, (0, []))
+        for i in range(read, len(self.sources)):
+            s = self.sources[i]
+            if s.kind != "derived" and cue.search(s.low):
+                found.append(i)
+        self._scaled[scale] = (len(self.sources), found)
+        for i in found:
+            if not self.sources[i].tainted:
+                return self.sources[i]
+        return None
 
     def _find_strict(self, value: float, allowed: set[str] | None) -> Hit | None:
         """An argument amount: the same number to the cent and in sign, or a price times a stated count,

@@ -133,6 +133,8 @@ class AgentPolicy:
         source. Other tools' results are real data, so only the unsourced values they echo back are
         discounted.
     check_text: also check values the agent states in its own messages.
+    text_scale: an amount in text may be a source's figure in a scale some source states ("$36,197 million"
+        for a table's 36197 "in millions"). On in `ground`; off for an agent's own messages.
     max_repeats: an identical call (same tool, same arguments) this many times is flagged.
     max_tool_calls: budget for the run; None for no budget.
     on_unsourced / on_rule / on_repeat / on_budget: "warn" or "block".
@@ -278,6 +280,7 @@ class AgentPolicy:
     free_text: Literal["extract", "skip"] = "extract"
     pure_tools: tuple[str, ...] = ()
     check_text: bool = True
+    text_scale: bool = False
     max_repeats: int = 3
     max_tool_calls: int | None = None
     on_unsourced: Severity = "warn"
@@ -2203,6 +2206,7 @@ class RunMonitor:
             exact=exact,
             unit=unit,
             money=money,
+            scaled=where == "text" and self.policy.text_scale,
         )
         in_prose = ""
         if hit is not None and allowed and self._lookup_prose(hit.source.label, rule, shown):

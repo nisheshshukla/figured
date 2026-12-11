@@ -348,6 +348,7 @@ policy = AgentPolicy.build(
 | `as_of` | "auto" | date for "tomorrow", weekdays, and dates without a year, read from the system prompt by default |
 | `date_shift_days` | 31 | the largest date move a user can ask for; 0 turns shifts off |
 | `check_text` | True | also check values the agent states in its messages |
+| `text_scale` | False (`ground`: True) | an amount in text may be a source's figure in a scale some source states: "$36,197 million" for a table's `36197` under "(in millions)", "$1,250,000" for `1,250` "in thousands". Only a figure written as it stands counts, at least 1% of the scale, and the scale must be stated in some source or the question |
 
 ## Approvals, trusted sources, and the audit trail
 

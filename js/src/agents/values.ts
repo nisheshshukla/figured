@@ -39,6 +39,8 @@ export const EMAIL = re(String.raw`(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-
 // scheme characters starts, so a long word is read once, not once per letter
 export const URL_PATTERN = re(String.raw`(?<![a-z0-9+.-])(?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>\"'` + "`" + String.raw`)\]}\\]+`, "i");
 const TOKEN = re(String.raw`#?[A-Za-z0-9][A-Za-z0-9_\-]*[A-Za-z0-9]|#?[A-Za-z0-9]`);
+/** "RMB14,805 million": a currency code and an amount, read as an amount, not an identifier */
+const MONEY_CODE = /^(?:RMB|USD|EUR|GBP|INR|JPY|CNY|AUD|CAD|CHF|HKD|SGD|NZD)[0-9]+$/;
 const MEASURE = re(String.raw`^\d+(?:\.\d+)?-[A-Za-z]+$|^\d+(?:\.\d+)?[A-Za-z]*(?:-\d+(?:\.\d+)?[A-Za-z]*)+$`);
 const EXAMPLE = re(String.raw`(?:e\.g\.|for example|for instance|such as|like)[\s:,(\"']*$`, "i");
 const ORDINAL_OR_TIME = re(
@@ -599,6 +601,7 @@ export function extractTextValues(text: string, limit: number | null = null): Te
     if (tok.length < 5 || isAlpha(tok)) continue;
     const end = m.index + tok.length;
     if (!looksLikeIdentifier(tok) || !free(m.index, end)) continue;
+    if (MONEY_CODE.test(tok)) continue;
     if (!search(EXAMPLE, text.slice(Math.max(0, m.index - 24), m.index))) {
       found.push({ kind: "identifier", literal: tok, value: tok, start: m.index, end });
       taken.push([m.index, end]);

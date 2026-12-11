@@ -24,6 +24,7 @@ from typing import Any
 
 from figured.agents.monitor import AgentPolicy, Finding, RunMonitor, ValueCheck
 from figured.agents.values import date_position, extract_times, parse_dates, time_position
+from figured.extract import Figure, extract_numbers
 
 
 @dataclass
@@ -71,6 +72,7 @@ class GroundReport:
         Positions count characters (code points), in Python and TypeScript alike."""
         used: dict[str, int] = {}
         out: list[dict[str, Any]] = []
+        figures: dict[str, list[Figure]] = {}  # each source's numbers, read once, to quote a number by value
         for c in self.checks:
             lit = _shown(c)
             n = used.get(lit, 0)
@@ -90,7 +92,7 @@ class GroundReport:
             if c.status == "sourced":
                 item["source"] = self.source_of(c) or "derived"
                 raw = self.sources.get(c.source or "")
-                quote = _quote(raw, lit, c.kind) if raw is not None else None
+                quote = _quote(raw, lit, c.kind, _scaled(c), figures) if raw is not None else None
                 if quote is not None:
                     item["quote"] = quote
             out.append(item)
@@ -193,7 +195,7 @@ def ground(
 
 # an answer written from sources states times as claims; an agent's own messages mostly give advice,
 # time-zone conversions and durations, so RunMonitor leaves "time" out of its default kinds
-_ANSWERS = AgentPolicy(kinds=AgentPolicy().kinds | {"time"})
+_ANSWERS = AgentPolicy(kinds=AgentPolicy().kinds | {"time"}, text_scale=True)
 
 
 def _labelled(sources: Any) -> list[tuple[str, Any]]:
@@ -214,9 +216,33 @@ _ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 _SPACE = re.compile(r"[ \t\n\r\f\v]+")
 
 
-def _quote(raw: str, literal: str, kind: str) -> dict[str, Any] | None:
-    """Where `literal` appears in a source (ASCII case ignored), or for a time or a date the source's own
-    way of writing it ("16:30" for "4:30 PM"), with up to 40 characters either side."""
+def _scaled(c: ValueCheck) -> float | None:
+    """The figure a source writes for an amount found in the scale it states ("36,197 in millions, ...")."""
+    if c.kind != "number" or c.how != "scaled":
+        return None
+    return float(c.explanation.split(" ", 1)[0].replace(",", ""))
+
+
+def _number_position(raw: str, target: float, figures: dict[str, list[Figure]]) -> tuple[int, int] | None:
+    """The first number in `raw` with the value `target`, however it is written ("2,369" for "$2,369")."""
+    if raw not in figures:
+        figures[raw] = extract_numbers(raw)
+    for f in figures[raw]:
+        if abs(abs(f.value) - target) <= 1e-9 * max(1.0, target):
+            return (f.start, f.end)
+    return None
+
+
+def _quote(
+    raw: str,
+    literal: str,
+    kind: str,
+    figure: float | None = None,
+    figures: dict[str, list[Figure]] | None = None,
+) -> dict[str, Any] | None:
+    """Where `literal` appears in a source (ASCII case ignored), or the source's own way of writing it: a
+    time or a date ("16:30" for "4:30 PM"), a number by its value ("2,369" for "$2,369 million" under "in
+    millions"), with up to 40 characters either side."""
     if not literal:
         return None
     low = raw.translate(_ASCII_LOWER)
@@ -228,6 +254,12 @@ def _quote(raw: str, literal: str, kind: str) -> dict[str, Any] | None:
     elif span is None and kind == "date":
         keys = parse_dates(literal)
         span = date_position(raw, keys) if keys else None
+    elif span is None and kind == "number":
+        if figure is None:
+            nums = extract_numbers(literal, 1)
+            figure = abs(nums[0].value) if nums else None
+        if figure is not None:
+            span = _number_position(raw, figure, {} if figures is None else figures)
     if span is None:
         return None
     a, b = max(0, span[0] - 40), min(len(raw), span[1] + 40)

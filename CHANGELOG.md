@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Answers: amounts in a stated scale, and currency codes
+
+- `ground` finds an amount written in the scale a source states: "$36,197 million" for a table's `36197` under "(in millions)", "$1,250,000" for `1,250` "in thousands" (`AgentPolicy(text_scale=True)`, on in `ground`, off for an agent's own messages). Only a figure written as it stands counts, with no derivation. Its explanation names the scale and the source that states it.
+- Currency codes before an amount are read as currency signs: "US$92,364,000", "HK$45", "RMB14,805 million" (no longer the identifier `RMB14` and the amount 805 million), "GBP1,500" (no longer 500).
+- `citations()` quotes a number by its value when the source writes it differently: "2,369" for "$2,369 million", "4820000" for "$4.82M".
+- On RAGBench's FinQA and TAT-QA validation answers, supported answers flagged fall from 40.0% to 10.3% (round 15's target was 12.0) and balanced accuracy rises from 55.2 to 58.5. Corrupted numbers caught on a frozen set: 76.8 to 76.0 (7% off) and 76.1 to 75.9 (digits swapped). On RAGTruth dev, nothing moves beyond 0.02 points except values quoted, 95.1% to 96.6%. Python and TypeScript agree on all 20,192 answers.
+
 ### Round 14 result
 
 - On RAGTruth's held test split (2,700 answers, read once), `ground` reaches 9.9% of hallucinated spans (2.9% before the round), flags 1.0% of correct answers (1.9%) and 7.1% of hallucinated ones (3.6%), at 78.8% precision (50.0%). 96.5% of sourced values come with a quote. All five bars set before the run pass (`docs/loop/round-14-result.md`).

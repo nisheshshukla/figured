@@ -18,6 +18,7 @@
 import { AgentPolicy, RunMonitor, type AgentPolicyOptions, type Finding, type FindingDict, type Kinds, type ValueCheck } from "./agents/monitor.ts";
 import { evaluation, type OtelEvent } from "./agents/otel.ts";
 import { datePosition, extractTimes, parseDates, timePosition } from "./agents/values.ts";
+import { extractNumbers, type Figure } from "./extract.ts";
 import { ljust, str } from "./py.ts";
 
 export interface GroundValueDict {
@@ -94,6 +95,7 @@ export class GroundReport {
   citations(): Citation[] {
     const used = new Map<string, number>();
     const out: Citation[] = [];
+    const figures = new Map<string, Figure[]>(); // each source's numbers, read once, to quote a number by value
     for (const c of this.checks) {
       const lit = shown(c);
       const n = used.get(lit) ?? 0;
@@ -111,7 +113,7 @@ export class GroundReport {
       if (c.status === "sourced") {
         item.source = this.sourceOf(c) || "derived";
         const raw = this.sources.get(c.source ?? "");
-        const quote = raw !== undefined ? quoteOf(raw, lit, c.kind) : null;
+        const quote = raw !== undefined ? quoteOf(raw, lit, c.kind, scaledFigure(c), figures) : null;
         if (quote !== null) item.quote = quote;
       }
       out.push(item);
@@ -201,7 +203,7 @@ export interface GroundOptions {
  */
 // an answer written from sources states times as claims; an agent's own messages mostly give advice,
 // time-zone conversions and durations, so RunMonitor leaves "time" out of its default kinds
-const ANSWERS = new AgentPolicy({ kinds: [...(new AgentPolicy().kinds as ReadonlySet<Kinds>), "time"] });
+const ANSWERS = new AgentPolicy({ kinds: [...(new AgentPolicy().kinds as ReadonlySet<Kinds>), "time"], textScale: true });
 
 export function ground(answer: unknown, sources?: unknown, opts: GroundOptions = {}): GroundReport {
   const m = new RunMonitor(opts.policy ?? ANSWERS, { system: opts.system ?? null });
@@ -241,7 +243,21 @@ const asciiLower = (s: string): string => s.replace(/[A-Z]/g, (c) => c.toLowerCa
  * Where `literal` appears in a source (ASCII case ignored), or for a time or a date the source's own way
  * of writing it ("16:30" for "4:30 PM"), with up to 40 characters either side.
  */
-function quoteOf(raw: string, literal: string, kind: string): Quote | null {
+/** The figure a source writes for an amount found in the scale it states ("36,197 in millions, ..."). */
+function scaledFigure(c: ValueCheck): number | null {
+  if (c.kind !== "number" || c.how !== "scaled") return null;
+  return Number(c.explanation.split(" ")[0]!.replace(/,/g, ""));
+}
+
+/** The first number in `raw` with the value `target`, however it is written ("2,369" for "$2,369"). */
+function numberPosition(raw: string, target: number, figures: Map<string, Figure[]>): [number, number] | null {
+  let figs = figures.get(raw);
+  if (figs === undefined) figures.set(raw, (figs = extractNumbers(raw)));
+  for (const f of figs) if (Math.abs(Math.abs(f.value) - target) <= 1e-9 * Math.max(1, target)) return [f.start, f.end];
+  return null;
+}
+
+function quoteOf(raw: string, literal: string, kind: string, figure: number | null = null, figures: Map<string, Figure[]> = new Map()): Quote | null {
   if (!literal) return null;
   const low = asciiLower(raw);
   const at16 = low.indexOf(asciiLower(literal));
@@ -252,6 +268,12 @@ function quoteOf(raw: string, literal: string, kind: string): Quote | null {
   } else if (span === null && kind === "date") {
     const keys = parseDates(literal);
     span = keys.size ? datePosition(raw, keys) : null;
+  } else if (span === null && kind === "number") {
+    if (figure === null) {
+      const nums = extractNumbers(literal, 1);
+      figure = nums.length ? Math.abs(nums[0]!.value) : null;
+    }
+    if (figure !== null) span = numberPosition(raw, figure, figures);
   }
   if (span === null) return null;
   const cps = Array.from(raw);
