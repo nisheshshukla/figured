@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "figured"
 version = "0.5.0"
-description = "Every number, ID, date and link your LLM writes or acts on, traced to its source: deterministic checks for answers (text-to-SQL, RAG) and agent tool calls, with citations, runtime guards and eval scorers. No model, no dependencies."
+description = "The numbers, IDs, dates and links your LLM writes or acts on, traced to their source: deterministic checks for answers (text-to-SQL, RAG) and agent tool calls, with citations, runtime guards and eval scorers. No model, no dependencies."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"

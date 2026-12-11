@@ -1,6 +1,6 @@
 # figured
 
-**Every number, ID, date and link your LLM writes or acts on, traced to its source.** Deterministic, in-process, zero dependencies, no model: the same verdict every time, in microseconds, in Python and TypeScript.
+**The numbers, IDs, dates and links your LLM writes or acts on, traced to their source.** Deterministic, in-process, zero dependencies, no model: the same verdict every time, in Python and TypeScript, in microseconds for a tool call and about a millisecond for an answer. Not yet checked in answers: years, counts up to 100, and percentages unless you ask.
 
 An LLM's slips and an attacker's tricks reach the world the same way: as a value that came from nowhere, or from somewhere it should not have. figured asks one question of each value, which message, prompt, tool result or row it came from, and answers it before the answer is shown or the tool runs.
 
@@ -277,6 +277,8 @@ r.citations()[2]
 ```
 
 **On answers that work over financial tables** (RAGBench's FinQA and TAT-QA: two models' answers over 10-K tables, labelled by GPT-4 Turbo; its validation split, `benchmarks/ragbench_suite.py`), a table states its scale once ("in millions") and an answer writes "$36,197 million". `ground` reads the scale a source states, and it reads currency codes (`US$`, `RMB`, `GBP`) as currency signs. It also recomputes the arithmetic these answers write out. On a frozen set where one written result is changed (7% off, or two digits swapped), it catches 99.6% and 95.3% of them, and flags 5.3% of the unchanged answers. It flags 6.3% of the answers the labels call supported, down from 40.0% before it read scales and arithmetic. On the held-out test split, read once: 5.5% of supported answers flagged (37.8% before), 99.5% and 94.4% of changed results caught. RAGBench's GPT-4 Turbo labeller called 79 of the 90 answers `ground` found miscomputed supported; in a hand-read sample of 30, 23 were real errors. With `percentages=True` it checks a value in 76.7% of the sentences the labels call unsupported (61.3% without) and checks 50.5% of the numbers answers write (42.9%), and flags 6.6% of supported answers.
+
+**On general RAG answers it is mostly silent.** Across RAGBench's ten other domains (manuals, contracts, PubMed, tech notes, web and Wikipedia QA; validation, 5,190 answers), `ground` flags 0.8% of supported answers but only 2.3% of unsupported ones: most of what those answers get wrong states no value it reads. Use a judge for those claims.
 
 **On real model hallucinations** (RAGTruth, ACL 2024: six models' answers to retrieved passages, news articles and business records, with every hallucinated span marked by annotators; its train split, `benchmarks/ragtruth_suite.py`), `ground` flags 1.5% of correct answers and 8.3% of hallucinated ones, at 81.5% precision; on business overviews written from a record, 8.5% at 97.5%. On its held test split, read once: 1.0% and 7.1%, at 78.8% (`benchmarks/results/round14_held.json`). Most hallucinations carry no value it reads ("the restaurant is popular with families"): 9.3% of the marked spans hold one, and it catches 41% of those. It is a check on the values an answer states, not a hallucination detector, and the claims it cannot see are what a judge behind it should read. 95.1% of the values it finds come with a quote from the source.
 

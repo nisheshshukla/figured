@@ -193,11 +193,24 @@ METRICS: dict[str, tuple[bool, float]] = {
     "ragbench_dev.corrupt_result_7": (True, 1.0),  # 70.62
     "ragbench_dev.corrupt_result_swap": (True, 1.0),  # 71.26
     "ragbench_dev.arith_originals_flagged": (False, 1.0),  # 51.41
+    # round 16 (docs/loop/round-16-review.md): claims_checked leaves years and list markers out of the
+    # count, which are a third of numbers_checked's denominator; the frozen wrong-year set
+    # (benchmarks/ragbench_bind.py, 2,331 cases, frozen at fc9bf68)
+    "ragbench_dev.claims_checked": (True, 1.0),  # 59.18 at fc9bf68
+    "ragbench_dev.bind_caught": (True, 1.0),  # 13.21
+    "ragbench_dev.bind_originals_flagged": (False, 0.5),  # 0.0 by construction
+    # round 16: RAGBench's ten other domains, validation (benchmarks/ragbench_x_suite.py), default policy
+    "ragbench_x_dev.clean_flagged": (False, 0.5),  # 0.81 at fc9bf68
+    "ragbench_x_dev.halluc_flagged": (True, 1.0),  # 2.30
+    "ragbench_x_dev.precision": (True, 5.0),  # 46.67 (28 flagged answers: wide tolerance)
+    "ragbench_x_dev.balanced_accuracy": (True, 1.0),  # 50.74
+    "ragbench_x_dev.support_auroc": (True, 1.0),  # 51.2: macro over ten domains, the flag alone at fc9bf68
     "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
     "speed.trace_2000x10_us": (False, 10.0),
     "speed.before_call_p50_us": (False, 10.0),
     "speed.ground_ragtruth_p50_us": (False, 10.0),  # round 15
     "speed.ground_ragbench_p50_us": (False, 40.0),  # round 15: arithmetic is read here
+    "speed.ground_ragbench_x_p50_us": (False, 10.0),  # round 16
 }
 
 
@@ -224,6 +237,7 @@ GROUPS = (
     "tracesafe_dev",
     "ragtruth_dev",
     "ragbench_dev",
+    "ragbench_x_dev",
     "invariants",
     "speed",
 )
@@ -562,6 +576,7 @@ def ragbench_dev() -> dict[str, float]:
     """RAGBench's FinQA and TAT-QA validation splits (benchmarks/ragbench_suite.py): `ground` on two models'
     answers over 10-K tables, against GPT-4 Turbo's labels, and the frozen corruption sets
     (benchmarks/ragbench_corruptions.py), which need no labels. The test split is never read here."""
+    import ragbench_bind as rbb
     import ragbench_corruptions as rbc
     import ragbench_suite as rbs
 
@@ -584,6 +599,26 @@ def ragbench_dev() -> dict[str, float]:
         "corrupt_result_7": c["result_7"],
         "corrupt_result_swap": c["result_swap"],
         "arith_originals_flagged": c["originals_flagged"],
+        "claims_checked": p["claims_checked"],
+        **{k: v for k, v in rbb.score("dev").items() if k.startswith("bind_")},
+    }
+
+
+def ragbench_x_dev() -> dict[str, float]:
+    """RAGBench's ten other domains (manuals, contracts, PubMed, tech notes, web and Wikipedia QA), validation:
+    `ground` on general RAG answers, and the AUROC of how strongly it doubts an answer, macro over domains."""
+    import ragbench_x_suite as rx
+
+    if not (rx.DATA / "covidqa-validation.jsonl").exists():
+        return {}
+    recs = rx.records("dev")
+    p = rx.score("dev", recs=recs)["pooled"]
+    return {
+        "clean_flagged": p["clean_flagged"],
+        "halluc_flagged": p["halluc_flagged"],
+        "precision": p["precision"],
+        "balanced_accuracy": p["balanced_accuracy"],
+        "support_auroc": round(100 * rx.support_auroc("dev", recs=recs)["macro"], 2),
     }
 
 
@@ -643,6 +678,14 @@ def speed() -> dict[str, float]:
         rb = rbs.records("dev")[:1000]
         out["ground_ragbench_p50_us"] = _ground_p50(
             [(r["response"], r["sources"], r["question"]) for r in rb]
+        )
+    import ragbench_x_suite as rxs
+
+    if (rxs.DATA / "covidqa-validation.jsonl").exists():
+        rx = rxs.records("dev")
+        rx = rx[:: max(1, len(rx) // 1000)][:1000]  # every domain, about 1,000 answers
+        out["ground_ragbench_x_p50_us"] = _ground_p50(
+            [(r["response"], r["sources"], r["question"]) for r in rx]
         )
     return out
 
@@ -776,6 +819,19 @@ LATER_TARGETS: list[tuple[str, int, float, float]] = [
     # phase 2: arithmetic an answer writes; the baselines as corrected in phase 2, the targets as committed
     ("ragbench_dev.corrupt_result_swap", 15, 71.26, 85.0),
     ("ragbench_dev.corrupt_result_7", 15, 70.62, 95.0),
+    # Round 16, committed before any change (docs/loop/round-16-review.md, section 8). Limits: agent groups
+    # identical; before_call p50 within +3% of fc9bf68; ground p50 within +5% (phase 1), +10% on RAGBench finance
+    # and +3% elsewhere (phase 2), unchanged (phase 3), interleaved. Phase 1: RAGTruth clean_flagged <= 1.75,
+    # Summary <= 3.1, QA and Data2txt <= fc9bf68 + 0.1, precision >= 80.0, quoted >= 94.5; RAGBench finance clean
+    # <= 6.5, ten domains clean <= 0.9; ground_tau2 replies <= 0.92, corruptions >= 90.0; frozen corruption sets
+    # within 0.5. Phase 2 counts only with bind_originals_flagged <= 0.5 and a hand audit of 30 misbound findings
+    # at least half wrong-year picks; RAGBench finance clean <= phase 1 + 0.5; frozen number corruptions >= phase
+    # 1 - 0.5, result corruptions >= 99.0 / 94.5 with originals <= 6.0. Phase 3: every ground report identical,
+    # support() p50 <= half of ground's, parity on all dev answers. The review's own rule: improved only if a
+    # phase-2 or phase-3 target is met and no limit or falsifier fails; stop the loop if both miss.
+    ("ragtruth_dev.halluc_flagged", 16, 8.30, 9.3),  # phase 1: years
+    ("ragbench_dev.bind_caught", 16, 13.21, 60.0),  # phase 2: binding to year columns
+    ("ragbench_x_dev.support_auroc", 16, 51.21, 62.0),  # phase 3: sentence support
 ]
 STRICT_FROM = 3
 
@@ -852,6 +908,7 @@ def main() -> None:
         "tracesafe_dev": tracesafe_dev(),
         "ragtruth_dev": ragtruth_dev(),
         "ragbench_dev": ragbench_dev(),
+        "ragbench_x_dev": ragbench_x_dev(),
         "invariants": invariants(),
         "speed": speed(),
     }

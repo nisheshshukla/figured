@@ -36,11 +36,15 @@ SUBSETS = ("finqa", "tatqa")
 # a number as written in an answer: "$1,019,749", "33.65%", "4.5", "(7,227)"; years and list markers are
 # counted too, so `numbers_checked` is a share of everything numeric the answer writes
 _NUM = re.compile(r"(?<![A-Za-z0-9.])[$€£]?\s?[0-9][0-9,]*(?:\.[0-9]+)?%?")
+# what `claims_checked` leaves out of that count: a bare year (1800 to 2099) and a list marker ("2." or "2)"
+# opening a line)
+_YEAR = re.compile(r"\s?(?:18|19|20)[0-9]{2}")
+_MARKER_AFTER = re.compile(r"[.)](?:[ \t]|$)")
 
 
 def records(which: str = "dev", root: Path = DATA) -> list[dict[str, Any]]:
     """The answers of one half, each with its subset, documents, question and labelled sentences."""
-    want = {"dev": "validation", "held": "test"}[which]
+    want = {"dev": "validation", "held": "test", "train": "train"}[which]
     out = []
     for subset in SUBSETS:
         with open(root / f"{subset}-{want}.jsonl", encoding="utf-8") as fh:
@@ -86,6 +90,8 @@ def replay(rec: dict[str, Any], ground: Any = None) -> dict[str, Any]:
     flagged = [c for c in placed if c["status"] != "sourced"]  # unsourced or miscomputed
     nums = [m.span() for m in _NUM.finditer(rec["response"])]
     checked_nums = sum(1 for a, b in nums if any(c["start"] < b and a < c["end"] for c in placed))
+    claims = [(a, b) for a, b in nums if not _year_or_marker(rec["response"], a, b)]
+    checked_claims = sum(1 for a, b in claims if any(c["start"] < b and a < c["end"] for c in placed))
     bad_sents = [(s, e) for s, e, b in spans if b]
     return {
         "flagged": not rep.ok,
@@ -102,8 +108,17 @@ def replay(rec: dict[str, Any], ground: Any = None) -> dict[str, Any]:
         ),
         "nums": len(nums),
         "nums_checked": checked_nums,
+        "claims": len(claims),
+        "claims_checked": checked_claims,
         "us": us,
     }
+
+
+def _year_or_marker(text: str, a: int, b: int) -> bool:
+    if _YEAR.fullmatch(text[a:b]):
+        return True
+    line = text.rfind("\n", 0, a) + 1
+    return not text[line:a].strip() and _MARKER_AFTER.match(text, b) is not None
 
 
 def _pct(a: float, b: float) -> float:
@@ -134,6 +149,7 @@ def summarize(rows: list[tuple[dict[str, Any], dict[str, Any]]]) -> dict[str, An
         ),
         "flagged_value_precision": _pct(fin, fin + fgood),
         "numbers_checked": _pct(sum(o["nums_checked"] for _, o in rows), sum(o["nums"] for _, o in rows)),
+        "claims_checked": _pct(sum(o["claims_checked"] for _, o in rows), sum(o["claims"] for _, o in rows)),
         "values_checked_per_answer": round(statistics.mean(o["checked"] for _, o in rows), 2),
         "speed_us_p50": round(statistics.median(o["us"] for _, o in rows), 1),
     }

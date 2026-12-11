@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### The README says what is not checked
+
+- The opening line no longer says "every number": years, counts up to 100 and (unless asked) percentages in answers are not checked yet, and "in microseconds" is now said of a tool call, with about a millisecond for an answer. A new paragraph states that on general RAG answers (RAGBench's ten other domains) `ground` flags 2.3% of unsupported answers and 0.8% of supported ones. The package descriptions follow.
+
 ### Round 15 result
 
 - On RAGBench's held FinQA and TAT-QA test splits (5,632 answers, read once), `ground` flags 5.5% of the answers the labels call supported (37.8% at 58f7931) and catches 99.5% of written results changed by 7% and 94.4% with two digits swapped (66.6% each), flagging 3.1% of their originals (48.2%). Balanced accuracy 54.8 to 56.4. All six bars set before the run pass (`docs/loop/round-15-result.md`).
