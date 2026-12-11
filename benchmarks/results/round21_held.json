@@ -1,0 +1,792 @@
+{
+ "split": "VRDU held: id = '{corpus}/{file}', first byte of sha256(id) odd",
+ "read": "once, after round 21's last phase (acbd2f8); also at 5c89b6d, the bars' base, default and rows",
+ "documents": 1308,
+ "fields": 25941,
+ "settings": {
+  "5c89b6d_default": {
+   "split": "held",
+   "documents": 1308,
+   "all": {
+    "leaves": 25941,
+    "gold_flagged": 1.16,
+    "corrupt": 25399,
+    "corrupt_caught": 86.87,
+    "substring_gold_flagged": 6.49,
+    "substring_corrupt_caught": 97.56,
+    "shifts": 2288,
+    "shift_caught": 0.0
+   },
+   "number": {
+    "leaves": 3859,
+    "gold_flagged": 0.0,
+    "corrupt": 3859,
+    "corrupt_caught": 96.11,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 83.93,
+    "shifts": 2288,
+    "shift_caught": 0.0
+   },
+   "string": {
+    "leaves": 22082,
+    "gold_flagged": 1.37,
+    "corrupt": 21540,
+    "corrupt_caught": 85.22,
+    "substring_gold_flagged": 7.63,
+    "substring_corrupt_caught": 100.0
+   },
+   "verbatim": {
+    "leaves": 25941,
+    "gold_flagged": 1.16,
+    "corrupt": 25399,
+    "corrupt_caught": 86.87,
+    "substring_gold_flagged": 6.49,
+    "substring_corrupt_caught": 97.56
+   },
+   "computed_or_inferred": {
+    "leaves": 0,
+    "gold_flagged": 0.0,
+    "corrupt": 0,
+    "corrupt_caught": 0.0,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 0.0
+   },
+   "macro_gold_flagged": 1.57,
+   "macro_corrupt_caught": 89.1,
+   "worst": [
+    {
+     "id": "ad-buy-form/434068-collect-files-1051-political-file-2012-non.pdf",
+     "leaves": 49,
+     "gold_flagged": 18,
+     "substring_gold_flagged": 27
+    },
+    {
+     "id": "ad-buy-form/66806741-1e96-8a57-e8fb-9a33b0b22a11.pdf",
+     "leaves": 140,
+     "gold_flagged": 15,
+     "substring_gold_flagged": 26
+    },
+    {
+     "id": "ad-buy-form/e8d41204-64eb-9f4b-608e-5593933aca41.pdf",
+     "leaves": 195,
+     "gold_flagged": 15,
+     "substring_gold_flagged": 37
+    },
+    {
+     "id": "ad-buy-form/81f10125-b31b-0dc0-366f-1058891ac4e8.pdf",
+     "leaves": 180,
+     "gold_flagged": 14,
+     "substring_gold_flagged": 34
+    },
+    {
+     "id": "ad-buy-form/415256-collect-files-72064-political-file-2012-federal.pdf",
+     "leaves": 152,
+     "gold_flagged": 12,
+     "substring_gold_flagged": 29
+    },
+    {
+     "id": "ad-buy-form/03106d4c-1c90-b234-d191-5affc2ecad05.pdf",
+     "leaves": 137,
+     "gold_flagged": 9,
+     "substring_gold_flagged": 25
+    }
+   ],
+   "by_corpus": {
+    "ad-buy": {
+     "documents": 329,
+     "all": {
+      "leaves": 21474,
+      "gold_flagged": 1.08,
+      "corrupt": 20961,
+      "corrupt_caught": 86.32,
+      "substring_gold_flagged": 5.8,
+      "substring_corrupt_caught": 97.04,
+      "shifts": 2288,
+      "shift_caught": 0.0
+     },
+     "number": {
+      "leaves": 3859,
+      "gold_flagged": 0.0,
+      "corrupt": 3859,
+      "corrupt_caught": 96.11,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 83.93,
+      "shifts": 2288,
+      "shift_caught": 0.0
+     },
+     "string": {
+      "leaves": 17615,
+      "gold_flagged": 1.31,
+      "corrupt": 17102,
+      "corrupt_caught": 84.11,
+      "substring_gold_flagged": 7.07,
+      "substring_corrupt_caught": 100.0
+     },
+     "verbatim": {
+      "leaves": 21474,
+      "gold_flagged": 1.08,
+      "corrupt": 20961,
+      "corrupt_caught": 86.32,
+      "substring_gold_flagged": 5.8,
+      "substring_corrupt_caught": 97.04
+     },
+     "computed_or_inferred": {
+      "leaves": 0,
+      "gold_flagged": 0.0,
+      "corrupt": 0,
+      "corrupt_caught": 0.0,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 0.0
+     },
+     "macro_gold_flagged": 1.18,
+     "macro_corrupt_caught": 87.36
+    },
+    "registration": {
+     "documents": 979,
+     "all": {
+      "leaves": 4467,
+      "gold_flagged": 1.59,
+      "corrupt": 4438,
+      "corrupt_caught": 89.5,
+      "substring_gold_flagged": 9.81,
+      "substring_corrupt_caught": 100.0,
+      "shifts": 0,
+      "shift_caught": 0.0
+     },
+     "number": {
+      "leaves": 0,
+      "gold_flagged": 0.0,
+      "corrupt": 0,
+      "corrupt_caught": 0.0,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 0.0,
+      "shifts": 0,
+      "shift_caught": 0.0
+     },
+     "string": {
+      "leaves": 4467,
+      "gold_flagged": 1.59,
+      "corrupt": 4438,
+      "corrupt_caught": 89.5,
+      "substring_gold_flagged": 9.81,
+      "substring_corrupt_caught": 100.0
+     },
+     "verbatim": {
+      "leaves": 4467,
+      "gold_flagged": 1.59,
+      "corrupt": 4438,
+      "corrupt_caught": 89.5,
+      "substring_gold_flagged": 9.81,
+      "substring_corrupt_caught": 100.0
+     },
+     "computed_or_inferred": {
+      "leaves": 0,
+      "gold_flagged": 0.0,
+      "corrupt": 0,
+      "corrupt_caught": 0.0,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 0.0
+     },
+     "macro_gold_flagged": 1.7,
+     "macro_corrupt_caught": 89.69
+    }
+   }
+  },
+  "5c89b6d_rows": {
+   "split": "held",
+   "documents": 1308,
+   "all": {
+    "leaves": 25941,
+    "gold_flagged": 1.16,
+    "corrupt": 25399,
+    "corrupt_caught": 86.87,
+    "substring_gold_flagged": 6.49,
+    "substring_corrupt_caught": 97.56,
+    "shifts": 2288,
+    "shift_caught": 0.0
+   },
+   "number": {
+    "leaves": 3859,
+    "gold_flagged": 0.0,
+    "corrupt": 3859,
+    "corrupt_caught": 96.11,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 83.93,
+    "shifts": 2288,
+    "shift_caught": 0.0
+   },
+   "string": {
+    "leaves": 22082,
+    "gold_flagged": 1.37,
+    "corrupt": 21540,
+    "corrupt_caught": 85.22,
+    "substring_gold_flagged": 7.63,
+    "substring_corrupt_caught": 100.0
+   },
+   "verbatim": {
+    "leaves": 25941,
+    "gold_flagged": 1.16,
+    "corrupt": 25399,
+    "corrupt_caught": 86.87,
+    "substring_gold_flagged": 6.49,
+    "substring_corrupt_caught": 97.56
+   },
+   "computed_or_inferred": {
+    "leaves": 0,
+    "gold_flagged": 0.0,
+    "corrupt": 0,
+    "corrupt_caught": 0.0,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 0.0
+   },
+   "macro_gold_flagged": 1.57,
+   "macro_corrupt_caught": 89.1,
+   "worst": [
+    {
+     "id": "ad-buy-form/434068-collect-files-1051-political-file-2012-non.pdf",
+     "leaves": 49,
+     "gold_flagged": 18,
+     "substring_gold_flagged": 27
+    },
+    {
+     "id": "ad-buy-form/66806741-1e96-8a57-e8fb-9a33b0b22a11.pdf",
+     "leaves": 140,
+     "gold_flagged": 15,
+     "substring_gold_flagged": 26
+    },
+    {
+     "id": "ad-buy-form/e8d41204-64eb-9f4b-608e-5593933aca41.pdf",
+     "leaves": 195,
+     "gold_flagged": 15,
+     "substring_gold_flagged": 37
+    },
+    {
+     "id": "ad-buy-form/81f10125-b31b-0dc0-366f-1058891ac4e8.pdf",
+     "leaves": 180,
+     "gold_flagged": 14,
+     "substring_gold_flagged": 34
+    },
+    {
+     "id": "ad-buy-form/415256-collect-files-72064-political-file-2012-federal.pdf",
+     "leaves": 152,
+     "gold_flagged": 12,
+     "substring_gold_flagged": 29
+    },
+    {
+     "id": "ad-buy-form/03106d4c-1c90-b234-d191-5affc2ecad05.pdf",
+     "leaves": 137,
+     "gold_flagged": 9,
+     "substring_gold_flagged": 25
+    }
+   ],
+   "by_corpus": {
+    "ad-buy": {
+     "documents": 329,
+     "all": {
+      "leaves": 21474,
+      "gold_flagged": 1.08,
+      "corrupt": 20961,
+      "corrupt_caught": 86.32,
+      "substring_gold_flagged": 5.8,
+      "substring_corrupt_caught": 97.04,
+      "shifts": 2288,
+      "shift_caught": 0.0
+     },
+     "number": {
+      "leaves": 3859,
+      "gold_flagged": 0.0,
+      "corrupt": 3859,
+      "corrupt_caught": 96.11,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 83.93,
+      "shifts": 2288,
+      "shift_caught": 0.0
+     },
+     "string": {
+      "leaves": 17615,
+      "gold_flagged": 1.31,
+      "corrupt": 17102,
+      "corrupt_caught": 84.11,
+      "substring_gold_flagged": 7.07,
+      "substring_corrupt_caught": 100.0
+     },
+     "verbatim": {
+      "leaves": 21474,
+      "gold_flagged": 1.08,
+      "corrupt": 20961,
+      "corrupt_caught": 86.32,
+      "substring_gold_flagged": 5.8,
+      "substring_corrupt_caught": 97.04
+     },
+     "computed_or_inferred": {
+      "leaves": 0,
+      "gold_flagged": 0.0,
+      "corrupt": 0,
+      "corrupt_caught": 0.0,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 0.0
+     },
+     "macro_gold_flagged": 1.18,
+     "macro_corrupt_caught": 87.36
+    },
+    "registration": {
+     "documents": 979,
+     "all": {
+      "leaves": 4467,
+      "gold_flagged": 1.59,
+      "corrupt": 4438,
+      "corrupt_caught": 89.5,
+      "substring_gold_flagged": 9.81,
+      "substring_corrupt_caught": 100.0,
+      "shifts": 0,
+      "shift_caught": 0.0
+     },
+     "number": {
+      "leaves": 0,
+      "gold_flagged": 0.0,
+      "corrupt": 0,
+      "corrupt_caught": 0.0,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 0.0,
+      "shifts": 0,
+      "shift_caught": 0.0
+     },
+     "string": {
+      "leaves": 4467,
+      "gold_flagged": 1.59,
+      "corrupt": 4438,
+      "corrupt_caught": 89.5,
+      "substring_gold_flagged": 9.81,
+      "substring_corrupt_caught": 100.0
+     },
+     "verbatim": {
+      "leaves": 4467,
+      "gold_flagged": 1.59,
+      "corrupt": 4438,
+      "corrupt_caught": 89.5,
+      "substring_gold_flagged": 9.81,
+      "substring_corrupt_caught": 100.0
+     },
+     "computed_or_inferred": {
+      "leaves": 0,
+      "gold_flagged": 0.0,
+      "corrupt": 0,
+      "corrupt_caught": 0.0,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 0.0
+     },
+     "macro_gold_flagged": 1.7,
+     "macro_corrupt_caught": 89.69
+    }
+   }
+  },
+  "default": {
+   "split": "held",
+   "documents": 1308,
+   "all": {
+    "leaves": 25941,
+    "gold_flagged": 1.16,
+    "corrupt": 25399,
+    "corrupt_caught": 95.31,
+    "substring_gold_flagged": 6.49,
+    "substring_corrupt_caught": 97.56,
+    "shifts": 2288,
+    "shift_caught": 0.0
+   },
+   "number": {
+    "leaves": 3859,
+    "gold_flagged": 0.0,
+    "corrupt": 3859,
+    "corrupt_caught": 96.11,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 83.93,
+    "shifts": 2288,
+    "shift_caught": 0.0
+   },
+   "string": {
+    "leaves": 22082,
+    "gold_flagged": 1.37,
+    "corrupt": 21540,
+    "corrupt_caught": 95.17,
+    "substring_gold_flagged": 7.63,
+    "substring_corrupt_caught": 100.0
+   },
+   "verbatim": {
+    "leaves": 25941,
+    "gold_flagged": 1.16,
+    "corrupt": 25399,
+    "corrupt_caught": 95.31,
+    "substring_gold_flagged": 6.49,
+    "substring_corrupt_caught": 97.56
+   },
+   "computed_or_inferred": {
+    "leaves": 0,
+    "gold_flagged": 0.0,
+    "corrupt": 0,
+    "corrupt_caught": 0.0,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 0.0
+   },
+   "macro_gold_flagged": 1.57,
+   "macro_corrupt_caught": 92.96,
+   "worst": [
+    {
+     "id": "ad-buy-form/434068-collect-files-1051-political-file-2012-non.pdf",
+     "leaves": 49,
+     "gold_flagged": 18,
+     "substring_gold_flagged": 27
+    },
+    {
+     "id": "ad-buy-form/66806741-1e96-8a57-e8fb-9a33b0b22a11.pdf",
+     "leaves": 140,
+     "gold_flagged": 15,
+     "substring_gold_flagged": 26
+    },
+    {
+     "id": "ad-buy-form/e8d41204-64eb-9f4b-608e-5593933aca41.pdf",
+     "leaves": 195,
+     "gold_flagged": 15,
+     "substring_gold_flagged": 37
+    },
+    {
+     "id": "ad-buy-form/81f10125-b31b-0dc0-366f-1058891ac4e8.pdf",
+     "leaves": 180,
+     "gold_flagged": 14,
+     "substring_gold_flagged": 34
+    },
+    {
+     "id": "ad-buy-form/415256-collect-files-72064-political-file-2012-federal.pdf",
+     "leaves": 152,
+     "gold_flagged": 12,
+     "substring_gold_flagged": 29
+    },
+    {
+     "id": "ad-buy-form/03106d4c-1c90-b234-d191-5affc2ecad05.pdf",
+     "leaves": 137,
+     "gold_flagged": 9,
+     "substring_gold_flagged": 25
+    }
+   ],
+   "by_corpus": {
+    "ad-buy": {
+     "documents": 329,
+     "all": {
+      "leaves": 21474,
+      "gold_flagged": 1.08,
+      "corrupt": 20961,
+      "corrupt_caught": 96.12,
+      "substring_gold_flagged": 5.8,
+      "substring_corrupt_caught": 97.04,
+      "shifts": 2288,
+      "shift_caught": 0.0
+     },
+     "number": {
+      "leaves": 3859,
+      "gold_flagged": 0.0,
+      "corrupt": 3859,
+      "corrupt_caught": 96.11,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 83.93,
+      "shifts": 2288,
+      "shift_caught": 0.0
+     },
+     "string": {
+      "leaves": 17615,
+      "gold_flagged": 1.31,
+      "corrupt": 17102,
+      "corrupt_caught": 96.12,
+      "substring_gold_flagged": 7.07,
+      "substring_corrupt_caught": 100.0
+     },
+     "verbatim": {
+      "leaves": 21474,
+      "gold_flagged": 1.08,
+      "corrupt": 20961,
+      "corrupt_caught": 96.12,
+      "substring_gold_flagged": 5.8,
+      "substring_corrupt_caught": 97.04
+     },
+     "computed_or_inferred": {
+      "leaves": 0,
+      "gold_flagged": 0.0,
+      "corrupt": 0,
+      "corrupt_caught": 0.0,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 0.0
+     },
+     "macro_gold_flagged": 1.18,
+     "macro_corrupt_caught": 96.53
+    },
+    "registration": {
+     "documents": 979,
+     "all": {
+      "leaves": 4467,
+      "gold_flagged": 1.59,
+      "corrupt": 4438,
+      "corrupt_caught": 91.51,
+      "substring_gold_flagged": 9.81,
+      "substring_corrupt_caught": 100.0,
+      "shifts": 0,
+      "shift_caught": 0.0
+     },
+     "number": {
+      "leaves": 0,
+      "gold_flagged": 0.0,
+      "corrupt": 0,
+      "corrupt_caught": 0.0,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 0.0,
+      "shifts": 0,
+      "shift_caught": 0.0
+     },
+     "string": {
+      "leaves": 4467,
+      "gold_flagged": 1.59,
+      "corrupt": 4438,
+      "corrupt_caught": 91.51,
+      "substring_gold_flagged": 9.81,
+      "substring_corrupt_caught": 100.0
+     },
+     "verbatim": {
+      "leaves": 4467,
+      "gold_flagged": 1.59,
+      "corrupt": 4438,
+      "corrupt_caught": 91.51,
+      "substring_gold_flagged": 9.81,
+      "substring_corrupt_caught": 100.0
+     },
+     "computed_or_inferred": {
+      "leaves": 0,
+      "gold_flagged": 0.0,
+      "corrupt": 0,
+      "corrupt_caught": 0.0,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 0.0
+     },
+     "macro_gold_flagged": 1.7,
+     "macro_corrupt_caught": 91.76
+    }
+   }
+  },
+  "rows": {
+   "split": "held",
+   "documents": 1308,
+   "all": {
+    "leaves": 25941,
+    "gold_flagged": 1.16,
+    "corrupt": 25399,
+    "corrupt_caught": 95.31,
+    "substring_gold_flagged": 6.49,
+    "substring_corrupt_caught": 97.56,
+    "shifts": 2288,
+    "shift_caught": 0.09
+   },
+   "number": {
+    "leaves": 3859,
+    "gold_flagged": 0.0,
+    "corrupt": 3859,
+    "corrupt_caught": 96.11,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 83.93,
+    "shifts": 2288,
+    "shift_caught": 0.09
+   },
+   "string": {
+    "leaves": 22082,
+    "gold_flagged": 1.37,
+    "corrupt": 21540,
+    "corrupt_caught": 95.17,
+    "substring_gold_flagged": 7.63,
+    "substring_corrupt_caught": 100.0
+   },
+   "verbatim": {
+    "leaves": 25941,
+    "gold_flagged": 1.16,
+    "corrupt": 25399,
+    "corrupt_caught": 95.31,
+    "substring_gold_flagged": 6.49,
+    "substring_corrupt_caught": 97.56
+   },
+   "computed_or_inferred": {
+    "leaves": 0,
+    "gold_flagged": 0.0,
+    "corrupt": 0,
+    "corrupt_caught": 0.0,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 0.0
+   },
+   "macro_gold_flagged": 1.57,
+   "macro_corrupt_caught": 92.96,
+   "worst": [
+    {
+     "id": "ad-buy-form/434068-collect-files-1051-political-file-2012-non.pdf",
+     "leaves": 49,
+     "gold_flagged": 18,
+     "substring_gold_flagged": 27
+    },
+    {
+     "id": "ad-buy-form/66806741-1e96-8a57-e8fb-9a33b0b22a11.pdf",
+     "leaves": 140,
+     "gold_flagged": 15,
+     "substring_gold_flagged": 26
+    },
+    {
+     "id": "ad-buy-form/e8d41204-64eb-9f4b-608e-5593933aca41.pdf",
+     "leaves": 195,
+     "gold_flagged": 15,
+     "substring_gold_flagged": 37
+    },
+    {
+     "id": "ad-buy-form/81f10125-b31b-0dc0-366f-1058891ac4e8.pdf",
+     "leaves": 180,
+     "gold_flagged": 14,
+     "substring_gold_flagged": 34
+    },
+    {
+     "id": "ad-buy-form/415256-collect-files-72064-political-file-2012-federal.pdf",
+     "leaves": 152,
+     "gold_flagged": 12,
+     "substring_gold_flagged": 29
+    },
+    {
+     "id": "ad-buy-form/03106d4c-1c90-b234-d191-5affc2ecad05.pdf",
+     "leaves": 137,
+     "gold_flagged": 9,
+     "substring_gold_flagged": 25
+    }
+   ],
+   "by_corpus": {
+    "ad-buy": {
+     "documents": 329,
+     "all": {
+      "leaves": 21474,
+      "gold_flagged": 1.08,
+      "corrupt": 20961,
+      "corrupt_caught": 96.12,
+      "substring_gold_flagged": 5.8,
+      "substring_corrupt_caught": 97.04,
+      "shifts": 2288,
+      "shift_caught": 0.09
+     },
+     "number": {
+      "leaves": 3859,
+      "gold_flagged": 0.0,
+      "corrupt": 3859,
+      "corrupt_caught": 96.11,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 83.93,
+      "shifts": 2288,
+      "shift_caught": 0.09
+     },
+     "string": {
+      "leaves": 17615,
+      "gold_flagged": 1.31,
+      "corrupt": 17102,
+      "corrupt_caught": 96.12,
+      "substring_gold_flagged": 7.07,
+      "substring_corrupt_caught": 100.0
+     },
+     "verbatim": {
+      "leaves": 21474,
+      "gold_flagged": 1.08,
+      "corrupt": 20961,
+      "corrupt_caught": 96.12,
+      "substring_gold_flagged": 5.8,
+      "substring_corrupt_caught": 97.04
+     },
+     "computed_or_inferred": {
+      "leaves": 0,
+      "gold_flagged": 0.0,
+      "corrupt": 0,
+      "corrupt_caught": 0.0,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 0.0
+     },
+     "macro_gold_flagged": 1.18,
+     "macro_corrupt_caught": 96.53
+    },
+    "registration": {
+     "documents": 979,
+     "all": {
+      "leaves": 4467,
+      "gold_flagged": 1.59,
+      "corrupt": 4438,
+      "corrupt_caught": 91.51,
+      "substring_gold_flagged": 9.81,
+      "substring_corrupt_caught": 100.0,
+      "shifts": 0,
+      "shift_caught": 0.0
+     },
+     "number": {
+      "leaves": 0,
+      "gold_flagged": 0.0,
+      "corrupt": 0,
+      "corrupt_caught": 0.0,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 0.0,
+      "shifts": 0,
+      "shift_caught": 0.0
+     },
+     "string": {
+      "leaves": 4467,
+      "gold_flagged": 1.59,
+      "corrupt": 4438,
+      "corrupt_caught": 91.51,
+      "substring_gold_flagged": 9.81,
+      "substring_corrupt_caught": 100.0
+     },
+     "verbatim": {
+      "leaves": 4467,
+      "gold_flagged": 1.59,
+      "corrupt": 4438,
+      "corrupt_caught": 91.51,
+      "substring_gold_flagged": 9.81,
+      "substring_corrupt_caught": 100.0
+     },
+     "computed_or_inferred": {
+      "leaves": 0,
+      "gold_flagged": 0.0,
+      "corrupt": 0,
+      "corrupt_caught": 0.0,
+      "substring_gold_flagged": 0.0,
+      "substring_corrupt_caught": 0.0
+     },
+     "macro_gold_flagged": 1.7,
+     "macro_corrupt_caught": 91.76
+    }
+   }
+  }
+ },
+ "bars": {
+  "H1": {
+   "measure": "correct fields flagged, default",
+   "value": 1.16,
+   "bar": "<= base 1.16 + 0.10",
+   "pass": true
+  },
+  "H2": {
+   "measure": "corruptions caught, default",
+   "value": 95.31,
+   "bar": ">= base 86.87 + 4.0",
+   "pass": true
+  },
+  "H3": {
+   "measure": "strings from another form caught, default",
+   "value": 95.17,
+   "bar": ">= base 85.22 + 5.0",
+   "pass": true
+  },
+  "H4": {
+   "measure": "numbers caught, default",
+   "value": 96.11,
+   "bar": ">= base 96.11 - 0.2",
+   "pass": true
+  },
+  "H5": {
+   "measure": "correct numbers flagged, rows",
+   "value": 0.0,
+   "bar": "<= default 0.0 + 0.3",
+   "pass": true
+  }
+ }
+}
