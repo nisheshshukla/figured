@@ -186,11 +186,13 @@ METRICS: dict[str, tuple[bool, float]] = {
     "ragbench_dev.balanced_accuracy": (True, 1.0),  # 55.19
     "ragbench_dev.reach": (True, 1.0),  # 61.03
     "ragbench_dev.numbers_checked": (True, 1.0),  # 42.86
-    "ragbench_dev.corrupt_num_7": (True, 1.0),  # 76.78 on the frozen set
-    "ragbench_dev.corrupt_num_swap": (True, 1.0),  # 76.14
-    "ragbench_dev.corrupt_result_7": (True, 1.0),  # 71.09
-    "ragbench_dev.corrupt_result_swap": (True, 1.0),  # 72.01
-    "ragbench_dev.arith_originals_flagged": (False, 1.0),  # 53.53
+    # on the frozen sets, each answer found by its id and model (corrected in phase 2: RAGBench gives each
+    # question twice, and the phase-0 scorer laid a third of the cases on the other model's answer)
+    "ragbench_dev.corrupt_num_7": (True, 1.0),  # 84.37 at 58f7931
+    "ragbench_dev.corrupt_num_swap": (True, 1.0),  # 80.87
+    "ragbench_dev.corrupt_result_7": (True, 1.0),  # 70.62
+    "ragbench_dev.corrupt_result_swap": (True, 1.0),  # 71.26
+    "ragbench_dev.arith_originals_flagged": (False, 1.0),  # 51.41
     "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
     "speed.trace_2000x10_us": (False, 10.0),
     "speed.before_call_p50_us": (False, 10.0),
@@ -771,8 +773,9 @@ LATER_TARGETS: list[tuple[str, int, float, float]] = [
     # interleaved. Phase 2's result targets count only with arith_originals_flagged <= 7.0. The review's own rule:
     # improved only if a phase-2 target is met at the default and no limit or falsifier fails.
     ("ragbench_dev.clean_flagged", 15, 40.02, 12.0),  # phase 1: amounts with a stated scale
-    ("ragbench_dev.corrupt_result_swap", 15, 72.01, 85.0),  # phase 2: arithmetic an answer writes
-    ("ragbench_dev.corrupt_result_7", 15, 71.09, 95.0),  # phase 2
+    # phase 2: arithmetic an answer writes; the baselines as corrected in phase 2, the targets as committed
+    ("ragbench_dev.corrupt_result_swap", 15, 71.26, 85.0),
+    ("ragbench_dev.corrupt_result_7", 15, 70.62, 95.0),
 ]
 STRICT_FROM = 3
 

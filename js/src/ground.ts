@@ -15,16 +15,20 @@
  * not checked. Same results as figured.ground in Python.
  */
 
-import { AgentPolicy, RunMonitor, type AgentPolicyOptions, type Finding, type FindingDict, type Kinds, type ValueCheck } from "./agents/monitor.ts";
+import { AgentPolicy, Finding, RunMonitor, ValueCheck, type AgentPolicyOptions, type FindingDict, type Kinds } from "./agents/monitor.ts";
 import { evaluation, type OtelEvent } from "./agents/otel.ts";
 import { datePosition, extractTimes, parseDates, timePosition } from "./agents/values.ts";
+import * as arith from "./arithmetic.ts";
 import { extractNumbers, type Figure } from "./extract.ts";
 import { ljust, str } from "./py.ts";
+
+/** "miscomputed": a result the arithmetic written beside it does not give */
+export type GroundStatus = "sourced" | "unsourced" | "miscomputed";
 
 export interface GroundValueDict {
   value: string;
   kind: string;
-  status: "sourced" | "unsourced";
+  status: GroundStatus;
   source?: string;
 }
 
@@ -37,7 +41,7 @@ export interface Quote {
 export interface Citation {
   value: string;
   kind: string;
-  status: "sourced" | "unsourced";
+  status: GroundStatus;
   start?: number;
   end?: number;
   source?: string;
@@ -105,7 +109,7 @@ export class GroundReport {
         at = lit ? this.answer.indexOf(lit, at + 1) : -1;
         if (at < 0) break;
       }
-      const item: Citation = { value: lit, kind: c.kind, status: c.status === "sourced" ? "sourced" : "unsourced" };
+      const item: Citation = { value: lit, kind: c.kind, status: statusOf(c) };
       if (at >= 0) {
         item.start = codePoints(this.answer.slice(0, at));
         item.end = item.start + codePoints(lit);
@@ -127,7 +131,7 @@ export class GroundReport {
    */
   annotated(): string {
     const marks: [number, string][] = [];
-    for (const c of this.citations()) if (c.end !== undefined) marks.push([c.end, c.status === "sourced" ? ` [${c.source}]` : " [not in sources]"]);
+    for (const c of this.citations()) if (c.end !== undefined) marks.push([c.end, MARKS[c.status] ?? ` [${c.source}]`]);
     marks.sort((a, b) => b[0] - a[0]); // stable, as Python's sort, so equal ends keep their reversed order
     const cps = Array.from(this.answer);
     for (const [end, mark] of marks) cps.splice(end, 0, mark);
@@ -163,7 +167,7 @@ export class GroundReport {
       unsourced: this.unsourced,
       values: this.checks.map((c) => {
         const sourced = c.status === "sourced";
-        const d: GroundValueDict = { value: shown(c), kind: c.kind, status: sourced ? "sourced" : "unsourced" };
+        const d: GroundValueDict = { value: shown(c), kind: c.kind, status: statusOf(c) };
         if (sourced && c.source) d.source = this.sourceOf(c);
         return d;
       }),
@@ -190,6 +194,13 @@ export interface GroundOptions {
   labels?: readonly string[] | null;
   /** `kinds`, `relTolerance`, `constants` and `asOf` apply. */
   policy?: AgentPolicy | AgentPolicyOptions | null;
+  /**
+   * Arithmetic the answer writes out is recomputed: a result it gives is sourced at every mention, and one
+   * it does not give is an `arithmetic` finding ("(14,920 + 15,570 + 17,769) / 3 = 16,086.3333, not
+   * $16,420.33 million"). "lenient" (the default) lets a quotient, mean or percentage be within 0.5%;
+   * "exact" holds it to the last digit written; "off" skips this.
+   */
+  arithmetic?: arith.ArithmeticMode;
 }
 
 /**
@@ -221,6 +232,8 @@ export function ground(answer: unknown, sources?: unknown, opts: GroundOptions =
   const text = typeof answer === "string" ? answer : str(answer);
   const checks = m.assistant(text);
   const findings = m.report().findings.slice(before).filter((f) => f.type === "unchecked");
+  const mode = opts.arithmetic ?? "lenient";
+  if (mode !== "off") recompute(text, checks, findings, mode, m.step);
   return new GroundReport(text, checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])));
 }
 
@@ -229,6 +242,126 @@ function labelled(sources: unknown): [string, unknown][] {
   if (sources instanceof Map) return [...sources].map(([k, v]) => [String(k), v]);
   if (!Array.isArray(sources)) return [["source1", sources]];
   return sources.map((s, i) => [`source${i + 1}`, s]);
+}
+
+/** A value's status: "sourced", "unsourced", or "miscomputed" for a result its own arithmetic does not give. */
+function statusOf(c: ValueCheck): GroundStatus {
+  if (c.status === "sourced") return "sourced";
+  return c.how === "arithmetic" ? "miscomputed" : "unsourced";
+}
+
+const MARKS: Partial<Record<GroundStatus, string>> = { unsourced: " [not in sources]", miscomputed: " [miscomputed]" };
+
+const DIGITS = /[0-9][0-9,]*(?:\.[0-9]+)?/;
+const NOT_DIGIT = /[^0-9.]/g;
+
+/**
+ * A number check's value and the place value of its last digit as written, zeros included ("6,000" is to
+ * the unit, "$1.2 million" to 100,000): a sum or mean an answer works out gives every digit.
+ */
+function numberOf(c: ValueCheck): [number, number] | null {
+  const figs = extractNumbers(str(c.value), 1);
+  if (!figs.length) return null;
+  const f = figs[0]!;
+  const digits = DIGITS.exec(f.literal);
+  const plain = digits ? Number(digits[0].replace(/,/g, "")) : 0;
+  if (!plain) return [Math.abs(f.value), f.unit || 1];
+  const dot = digits![0].indexOf(".");
+  const dec = dot >= 0 ? digits![0].length - dot - 1 : 0;
+  return [Math.abs(f.value), Math.abs(f.value) / plain / 10 ** dec];
+}
+
+/**
+ * The values of results the written arithmetic gives: as read ("$1.32 billion" is 1.32e9), and as their
+ * digits alone (1.32), since an answer may mention a result either way.
+ */
+function resultsOf(text: string, good: readonly arith.Worked[]): number[] {
+  const out: number[] = [];
+  for (const { start: s, end: e } of good) {
+    const figs = extractNumbers(text.slice(s, e), 1);
+    if (figs.length) out.push(Math.abs(figs[0]!.value));
+    const digits = text.slice(s, e).replace(NOT_DIGIT, "");
+    if (digits && (digits.match(/\./g) ?? []).length <= 1 && digits !== ".") out.push(Number(digits));
+  }
+  return out;
+}
+
+function derived(c: ValueCheck, how: string): ValueCheck {
+  return new ValueCheck(c.step, c.where, c.value, c.kind, "sourced", "text", how, "");
+}
+
+/**
+ * Recompute the arithmetic `text` writes out, in place: results it gives are sourced wherever they are
+ * mentioned, values that are sums, means or differences of sourced values the answer states are sourced,
+ * and results it does not give become `arithmetic` findings.
+ */
+function recompute(text: string, checks: ValueCheck[], findings: Finding[], mode: arith.ArithmeticMode, step: number): void {
+  const read = new Map<string, [number, number] | null>();
+  const number = (c: ValueCheck): [number, number] | null => {
+    const key = str(c.value);
+    if (!read.has(key)) read.set(key, numberOf(c));
+    return read.get(key)!;
+  };
+  // a result the answer works out, mentioned before or after the arithmetic that gives it
+  const workedOut: number[] = [];
+  for (const c of checks)
+    if (c.kind === "number" && c.status === "sourced" && (c.source === "text" || c.source === "derived")) {
+      const v = number(c);
+      if (v !== null) workedOut.push(v[0]);
+    }
+  if (workedOut.length)
+    checks.forEach((c, i) => {
+      if (c.kind === "number" && c.status !== "sourced") {
+        const v = number(c);
+        if (v !== null && workedOut.some((w) => arith.same(v[0], w))) checks[i] = derived(c, "derived:forward");
+      }
+    });
+  const [worked, wrong, operands] = arith.read(text, mode);
+  for (const bad of wrong) {
+    const literal = arith.strip(text.slice(bad.start, bad.end));
+    const message = arith.describe(bad, literal);
+    const check = new ValueCheck(step, "text", literal, "number", "unsourced", null, "arithmetic", message);
+    // every mention of a miscomputed result is that result
+    const at = checks.flatMap((c, i) => (c.kind === "number" && str(c.value) === literal ? [i] : []));
+    if (!at.length || at.some((i) => checks[i]!.how === "arithmetic")) checks.push(check);
+    for (const i of at)
+      if (checks[i]!.how !== "arithmetic") checks[i] = new ValueCheck(checks[i]!.step, "text", literal, "number", "unsourced", null, "arithmetic", message);
+    findings.push(new Finding("arithmetic", "warn", step, message, "text"));
+  }
+  const left = checks.flatMap((c, i) => (c.kind === "number" && c.status !== "sourced" ? [i] : []));
+  if (!left.length) return;
+  // a result counts only if none of its operands is a value no source gives: the answer does not vouch for
+  // itself ("Pay $300 + $113 = $413" with neither amount in a source)
+  const unsourced: number[] = [];
+  for (const i of left) {
+    const v = number(checks[i]!);
+    if (v !== null) unsourced.push(v[0]);
+  }
+  const good = worked.filter((w) => !w.operands.some((n) => [1, n.scale].some((k) => unsourced.some((u) => arith.same(Math.abs(n.value) * k, u)))));
+  const results = resultsOf(text, good);
+  const figs = extractNumbers(text).filter((f) => !f.isPercent);
+  // the values found in a source as written, not worked out in the answer
+  const found: number[] = [];
+  for (const c of checks)
+    if (c.kind === "number" && c.status === "sourced" && !(c.how ?? "").startsWith("derived") && c.source !== "text" && c.source !== "derived") {
+      const v = number(c);
+      if (v !== null) found.push(v[0]);
+    }
+  const stated = figs.map((f) => Math.abs(f.value)).filter((x) => found.some((y) => arith.same(x, y)));
+  for (const i of left) {
+    const c = checks[i]!;
+    if (c.how === "arithmetic") continue;
+    const v = number(c);
+    if (v === null) continue;
+    let ok = results.some((r) => arith.same(v[0], r));
+    if (!ok) {
+      // a value written as an operand of arithmetic must come from a source, not from other arithmetic
+      const places = figs.filter((f) => arith.same(Math.abs(f.value), v[0]));
+      const operand = places.some((f) => operands.some(([s, e]) => f.start < e && s < f.end));
+      ok = !operand && arith.aggregate(v[0], v[1], stated);
+    }
+    if (ok) checks[i] = derived(c, "derived:worked");
+  }
 }
 
 function codePoints(s: string): number {

@@ -83,7 +83,7 @@ def replay(rec: dict[str, Any], ground: Any = None) -> dict[str, Any]:
     spans = sentence_spans(rec)
     cites = rep.citations()
     placed = [c for c in cites if "start" in c]
-    flagged = [c for c in placed if c["status"] == "unsourced"]
+    flagged = [c for c in placed if c["status"] != "sourced"]  # unsourced or miscomputed
     nums = [m.span() for m in _NUM.finditer(rec["response"])]
     checked_nums = sum(1 for a, b in nums if any(c["start"] < b and a < c["end"] for c in placed))
     bad_sents = [(s, e) for s, e, b in spans if b]

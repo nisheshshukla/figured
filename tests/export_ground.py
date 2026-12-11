@@ -137,11 +137,57 @@ CASES: list[dict[str, Any]] = [
         "answer": "Revenue was $36,197 million, and GBP1,500 went to fees.",
         "sources": ["Results | 2019 | 36197 | fees | 1,500"],
     },
+    {
+        "id": "arithmetic-miscomputed",
+        "answer": (
+            "🙂 The average is $16,420.33 million.\n\n(14,920 + 15,570 + 17,769) / 3 = $16,420.33 million\n\n"
+            "Three tickets: $148 × 3 = $444, and the upgrade $126 × 3 = $380."
+        ),
+        "sources": ["Net sales (in millions) | 14,920 | 15,570 | 17,769", "Fare $148, upgrade $126"],
+    },
+    {
+        "id": "arithmetic-worked",
+        "answer": (
+            "The total of $1,234 and $2,461 is $3,695. Spending rose by $4.7 million:\n"
+            "Change = $136.4 million - $131.7 million\n"
+            "Change = $4.7 million\n"
+            "The share was 0.117 x 100 = 11.7%, since [($374 million) / $3173 million] x 100 = 0.117 x 100."
+        ),
+        "sources": ["Q1 1,234; Q2 2,461", "Revenue: $136.4 million (2019), $131.7 million (2018); 374; 3173"],
+    },
+    {
+        "id": "arithmetic-exact",
+        "answer": "The ratio is 208.1 / 193.5 = 1.07, and (240 / 52708) * 100 = 0.45%.",
+        "sources": ["S&P 208.1, Citi 193.5; charges 240; revenue 52708"],
+        "arithmetic": "exact",
+    },
+    {
+        "id": "arithmetic-off",
+        "answer": "Three tickets: $126 × 3 = $380.",
+        "sources": ["Upgrade $126"],
+        "arithmetic": "off",
+    },
+    {
+        "id": "arithmetic-readings",
+        "answer": (
+            "Sales were:\n- $3,287.0 million + $2,753.0 million = $6,040.0 million\n"
+            "28% of $21 billion = 0.28 x $21 billion = $5.88 billion.\n"
+            "Net sales fell by $115,040 - $115,651 = $611,000 (in thousands).\n"
+            "EPS rose $2.29 - $(-3.27) = $5.56. Highest (11.4%) - Average (8.87%) = 2.53 points.\n"
+            "Return = $19,51 / $109,54 = 0,1782. Binary 1010 is 10 + 2^2 + 2^3 = 10 + 4 + 8 = 12.\n"
+            "Next year $19686 (2012) * 1.05 = $20,670.30."
+        ),
+        "sources": [
+            "Net sales ($ in millions): Grocery 3,287.0; Refrigerated 2,753.0; backlog $21 billion, 28%; "
+            "Q3 115,651, Q4 115,040 ($ in thousands); EPS 2.29, (3.27); "
+            "margins 11.4%, 8.87%; 19,51; 109,54; 19686"
+        ],
+    },
 ]
 
 
 def _ground(case: dict[str, Any]) -> Any:
-    kw = {k: case[k] for k in ("question", "system", "history", "labels") if k in case}
+    kw = {k: case[k] for k in ("question", "system", "history", "labels", "arithmetic") if k in case}
     return ground(case["answer"], case["sources"], **kw)
 
 

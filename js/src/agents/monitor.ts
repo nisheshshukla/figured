@@ -49,7 +49,8 @@ export type FindingType =
   | "prose_text"
   | "desc_value"
   | "undeclared_arg"
-  | "denied_again";
+  | "denied_again"
+  | "arithmetic";
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
 const AS_OF = re(

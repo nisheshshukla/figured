@@ -2,12 +2,21 @@
 
 ## Unreleased
 
+### Answers: arithmetic recomputed
+
+- `ground` recomputes the arithmetic an answer writes out, wherever it stands: in a sentence, in brackets, or a line at a time ("Change = $136.4 million - $131.7 million" then "Change = $4.7 million"). When a result is not what its arithmetic gives, the result is an `arithmetic` finding naming both: "(14,920 + 15,570 + 17,769) / 3 = 16,086.3333, not $16,420.33 million". Every mention of that result has the new citation status `miscomputed`, marked `[miscomputed]` in `annotated()`.
+- Sums, differences and products must match to the last digit written. With `arithmetic="lenient"` (the default), a share (a quotient, or a percentage on either side) may also be within 0.5%, or cut off at its last digit: "208.1 / 193.5 = 1.07". `arithmetic="exact"` holds shares to the last digit too, and `"off"` skips the check.
+- A result the arithmetic gives is sourced at every mention, including one before the arithmetic. A value that is no operand may be the sum, the mean or the difference of amounts the answer states that a source gives, to the last digit written ("the total of $1,234 and $2,461 is $3,695"). A result counts only if none of its operands is a value no source gives.
+- None of these is read as arithmetic: a list's "- " bullet, "28% of $21 billion = 0.28 x $21 billion", a year in brackets after a figure ("$19686 (2012) * 1.05"), a figure in brackets ("Average (8.87%)"), a decimal comma ("0,1782"), an exponent ("2^3"), or a name's digits ("CET1 = ..."). "$611,000" can be a result in thousands written in full, and "$(-3.27)" and "$-1594" are negative amounts.
+- RAGBench FinQA and TAT-QA validation, on frozen corruption sets that need no labels: answers whose written result was changed are caught 99.6% of the time (7% off) and 95.3% (digits swapped), up from 47.0 and 48.3. Their unchanged originals are flagged 5.3% of the time, down from 12.5. Supported answers flagged: 10.3% to 6.3%. Corrupted numbers caught: 84.4 (7% off) and 81.3 (swapped), up from 82.5 and 79.2. RAGTruth dev is unchanged.
+- Two seeded samples of 30 `arithmetic` findings on RAGBench and RAGTruth dev were each read by hand: 22 of 30 were miscomputations, both times. The second sample's misreadings are fixed. Two of its other findings are equations written wrongly around a correct value ("$96.50 / $100.00 = -3.5%" for a return); they stay flagged.
+
 ### Answers: amounts in a stated scale, and currency codes
 
 - `ground` finds an amount written in the scale a source states: "$36,197 million" for a table's `36197` under "(in millions)", "$1,250,000" for `1,250` "in thousands" (`AgentPolicy(text_scale=True)`, on in `ground`, off for an agent's own messages). Only a figure written as it stands counts, with no derivation. Its explanation names the scale and the source that states it.
 - Currency codes before an amount are read as currency signs: "US$92,364,000", "HK$45", "RMB14,805 million" (no longer the identifier `RMB14` and the amount 805 million), "GBP1,500" (no longer 500).
 - `citations()` quotes a number by its value when the source writes it differently: "2,369" for "$2,369 million", "4820000" for "$4.82M".
-- On RAGBench's FinQA and TAT-QA validation answers, supported answers flagged fall from 40.0% to 10.3% (round 15's target was 12.0) and balanced accuracy rises from 55.2 to 58.5. Corrupted numbers caught on a frozen set: 76.8 to 76.0 (7% off) and 76.1 to 75.9 (digits swapped). On RAGTruth dev, nothing moves beyond 0.02 points except values quoted, 95.1% to 96.6%. Python and TypeScript agree on all 20,192 answers.
+- On RAGBench's FinQA and TAT-QA validation answers, supported answers flagged fall from 40.0% to 10.3% (round 15's target was 12.0) and balanced accuracy rises from 55.2 to 58.5. Corrupted numbers caught on a frozen set: 84.4 to 82.5 (7% off) and 80.9 to 79.2 (digits swapped). On RAGTruth dev, nothing moves beyond 0.02 points except values quoted, 95.1% to 96.6%. Python and TypeScript agree on all 20,192 answers.
 
 ### Round 14 result
 

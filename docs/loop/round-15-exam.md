@@ -45,17 +45,24 @@ The review sampled the number set from 2,000 answers and kept only cases both th
 
 | Frozen corruption sets | 58f7931 |
 |---|---|
-| Numbers 7% off / swapped, caught | 76.78 / 76.14 |
-| Written results 7% off / swapped, caught | 71.09 / 72.01 |
-| Their originals, flagged | **53.53** |
+| Numbers 7% off / swapped, caught | 84.37 / 80.87 |
+| Written results 7% off / swapped, caught | 70.62 / 71.26 |
+| Their originals, flagged | **51.41** |
+
+Corrected in phase 2. RAGBench gives each question twice, one answer per model, and the phase-0 scorer found
+an answer by its id alone, so it laid about a third of the cases on the other model's answer. It first
+reported 76.78 / 76.14, 71.09 / 72.01 and 53.53. The cases were chosen correctly: re-frozen at 58f7931 with
+each answer's model, they are the same 9,572 and 2,820 cases. Only the lookup changed. Phase 1, re-scored:
+82.49 / 79.22 for numbers (limit: 58f7931 − 2.0, met) and 47.04 / 48.28 for results, 12.52 of their
+originals flagged.
 
 ## Targets (in `benchmarks/scorecard.py`, `LATER_TARGETS`, round 15)
 
 | Phase | Metric | From | Target |
 |---|---|---|---|
 | 1 | `ragbench_dev.clean_flagged` | 40.02 | ≤ 12.0 |
-| 2 | `ragbench_dev.corrupt_result_swap` | 72.01 | ≥ 85.0, with `arith_originals_flagged` ≤ 7.0 |
-| 2 | `ragbench_dev.corrupt_result_7` | 71.09 | ≥ 95.0, with `arith_originals_flagged` ≤ 7.0 |
+| 2 | `ragbench_dev.corrupt_result_swap` | 71.26 | ≥ 85.0, with `arith_originals_flagged` ≤ 7.0 |
+| 2 | `ragbench_dev.corrupt_result_7` | 70.62 | ≥ 95.0, with `arith_originals_flagged` ≤ 7.0 |
 | 2 (labels, reported) | `ragbench_dev.clean_flagged` | 40.02 | ≤ 7.5 |
 | 3 (opt-in, no credit) | reach / numbers checked / clean flagged under `kinds` with "percent" | 61.0 / 42.9 / phase 2 | ≥ 74.0 / ≥ 49.0 / ≤ 9.5 |
 

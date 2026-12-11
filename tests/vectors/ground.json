@@ -588,10 +588,18 @@
     {
      "value": "$380",
      "kind": "number",
-     "status": "unsourced"
+     "status": "miscomputed"
     }
    ],
-   "findings": []
+   "findings": [
+    {
+     "type": "arithmetic",
+     "severity": "warn",
+     "step": 2,
+     "where": "text",
+     "message": "text=$380: $126 × 3 = 378, not $380"
+    }
+   ]
   },
   "cited": {
    "citations": [
@@ -624,12 +632,12 @@
     {
      "value": "$380",
      "kind": "number",
-     "status": "unsourced",
+     "status": "miscomputed",
      "start": 19,
      "end": 23
     }
    ],
-   "annotated": "HAT190 [source1]: $126 [source1] × 3 = $380 [not in sources]."
+   "annotated": "HAT190 [source1]: $126 [source1] × 3 = $380 [miscomputed]."
   }
  },
  {
@@ -2019,6 +2027,885 @@
     }
    ],
    "annotated": "Revenue was $36,197 million [not in sources], and GBP1,500 [source1] went to fees."
+  }
+ },
+ {
+  "id": "arithmetic-miscomputed",
+  "answer": "🙂 The average is $16,420.33 million.\n\n(14,920 + 15,570 + 17,769) / 3 = $16,420.33 million\n\nThree tickets: $148 × 3 = $444, and the upgrade $126 × 3 = $380.",
+  "sources": [
+   "Net sales (in millions) | 14,920 | 15,570 | 17,769",
+   "Fare $148, upgrade $126"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 9,
+   "unsourced": [
+    "$16,420.33 million",
+    "$16,420.33 million",
+    "$380"
+   ],
+   "values": [
+    {
+     "value": "$16,420.33 million",
+     "kind": "number",
+     "status": "miscomputed"
+    },
+    {
+     "value": "14,920",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "15,570",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "17,769",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$16,420.33 million",
+     "kind": "number",
+     "status": "miscomputed"
+    },
+    {
+     "value": "$148",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "value": "$444",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    },
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "value": "$380",
+     "kind": "number",
+     "status": "miscomputed"
+    }
+   ],
+   "findings": [
+    {
+     "type": "arithmetic",
+     "severity": "warn",
+     "step": 3,
+     "where": "text",
+     "message": "text=$16,420.33 million: (14,920 + 15,570 + 17,769) / 3 = 16,086.3333, not $16,420.33 million"
+    },
+    {
+     "type": "arithmetic",
+     "severity": "warn",
+     "step": 3,
+     "where": "text",
+     "message": "text=$380: $126 × 3 = 378, not $380"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$16,420.33 million",
+     "kind": "number",
+     "status": "miscomputed",
+     "start": 17,
+     "end": 35
+    },
+    {
+     "value": "14,920",
+     "kind": "number",
+     "status": "sourced",
+     "start": 39,
+     "end": 45,
+     "source": "source1",
+     "quote": {
+      "start": 26,
+      "end": 32,
+      "text": "Net sales (in millions) | 14,920 | 15,570 | 17,769"
+     }
+    },
+    {
+     "value": "15,570",
+     "kind": "number",
+     "status": "sourced",
+     "start": 48,
+     "end": 54,
+     "source": "source1",
+     "quote": {
+      "start": 35,
+      "end": 41,
+      "text": "Net sales (in millions) | 14,920 | 15,570 | 17,769"
+     }
+    },
+    {
+     "value": "17,769",
+     "kind": "number",
+     "status": "sourced",
+     "start": 57,
+     "end": 63,
+     "source": "source1",
+     "quote": {
+      "start": 44,
+      "end": 50,
+      "text": "…sales (in millions) | 14,920 | 15,570 | 17,769"
+     }
+    },
+    {
+     "value": "$16,420.33 million",
+     "kind": "number",
+     "status": "miscomputed",
+     "start": 71,
+     "end": 89
+    },
+    {
+     "value": "$148",
+     "kind": "number",
+     "status": "sourced",
+     "start": 106,
+     "end": 110,
+     "source": "source2",
+     "quote": {
+      "start": 5,
+      "end": 9,
+      "text": "Fare $148, upgrade $126"
+     }
+    },
+    {
+     "value": "$444",
+     "kind": "number",
+     "status": "sourced",
+     "start": 117,
+     "end": 121,
+     "source": "answer"
+    },
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "start": 139,
+     "end": 143,
+     "source": "source2",
+     "quote": {
+      "start": 19,
+      "end": 23,
+      "text": "Fare $148, upgrade $126"
+     }
+    },
+    {
+     "value": "$380",
+     "kind": "number",
+     "status": "miscomputed",
+     "start": 150,
+     "end": 154
+    }
+   ],
+   "annotated": "🙂 The average is $16,420.33 million [miscomputed].\n\n(14,920 [source1] + 15,570 [source1] + 17,769 [source1]) / 3 = $16,420.33 million [miscomputed]\n\nThree tickets: $148 [source2] × 3 = $444 [answer], and the upgrade $126 [source2] × 3 = $380 [miscomputed]."
+  }
+ },
+ {
+  "id": "arithmetic-worked",
+  "answer": "The total of $1,234 and $2,461 is $3,695. Spending rose by $4.7 million:\nChange = $136.4 million - $131.7 million\nChange = $4.7 million\nThe share was 0.117 x 100 = 11.7%, since [($374 million) / $3173 million] x 100 = 0.117 x 100.",
+  "sources": [
+   "Q1 1,234; Q2 2,461",
+   "Revenue: $136.4 million (2019), $131.7 million (2018); 374; 3173"
+  ],
+  "report": {
+   "ok": true,
+   "checked": 9,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "$1,234",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$2,461",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$3,695",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    },
+    {
+     "value": "$4.7 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "derived"
+    },
+    {
+     "value": "$136.4 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "value": "- $131.7 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    },
+    {
+     "value": "$4.7 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "derived"
+    },
+    {
+     "value": "$374 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "value": "$3173 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$1,234",
+     "kind": "number",
+     "status": "sourced",
+     "start": 13,
+     "end": 19,
+     "source": "source1",
+     "quote": {
+      "start": 3,
+      "end": 8,
+      "text": "Q1 1,234; Q2 2,461"
+     }
+    },
+    {
+     "value": "$2,461",
+     "kind": "number",
+     "status": "sourced",
+     "start": 24,
+     "end": 30,
+     "source": "source1",
+     "quote": {
+      "start": 13,
+      "end": 18,
+      "text": "Q1 1,234; Q2 2,461"
+     }
+    },
+    {
+     "value": "$3,695",
+     "kind": "number",
+     "status": "sourced",
+     "start": 34,
+     "end": 40,
+     "source": "answer"
+    },
+    {
+     "value": "$4.7 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 59,
+     "end": 71,
+     "source": "derived"
+    },
+    {
+     "value": "$136.4 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 82,
+     "end": 96,
+     "source": "source2",
+     "quote": {
+      "start": 9,
+      "end": 23,
+      "text": "Revenue: $136.4 million (2019), $131.7 million (2018); 374; 317…"
+     }
+    },
+    {
+     "value": "- $131.7 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 97,
+     "end": 113,
+     "source": "answer"
+    },
+    {
+     "value": "$4.7 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 123,
+     "end": 135,
+     "source": "derived"
+    },
+    {
+     "value": "$374 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 179,
+     "end": 191,
+     "source": "source2",
+     "quote": {
+      "start": 55,
+      "end": 58,
+      "text": "…million (2019), $131.7 million (2018); 374; 3173"
+     }
+    },
+    {
+     "value": "$3173 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 195,
+     "end": 208,
+     "source": "source2",
+     "quote": {
+      "start": 60,
+      "end": 64,
+      "text": "…ion (2019), $131.7 million (2018); 374; 3173"
+     }
+    }
+   ],
+   "annotated": "The total of $1,234 [source1] and $2,461 [source1] is $3,695 [answer]. Spending rose by $4.7 million [derived]:\nChange = $136.4 million [source2] - $131.7 million [answer]\nChange = $4.7 million [derived]\nThe share was 0.117 x 100 = 11.7%, since [($374 million [source2]) / $3173 million [source2]] x 100 = 0.117 x 100."
+  }
+ },
+ {
+  "id": "arithmetic-exact",
+  "answer": "The ratio is 208.1 / 193.5 = 1.07, and (240 / 52708) * 100 = 0.45%.",
+  "sources": [
+   "S&P 208.1, Citi 193.5; charges 240; revenue 52708"
+  ],
+  "arithmetic": "exact",
+  "report": {
+   "ok": false,
+   "checked": 6,
+   "unsourced": [
+    "1.07",
+    "0.45%"
+   ],
+   "values": [
+    {
+     "value": "208.1",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "193.5",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "240",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "52708",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "1.07",
+     "kind": "number",
+     "status": "miscomputed"
+    },
+    {
+     "value": "0.45%",
+     "kind": "number",
+     "status": "miscomputed"
+    }
+   ],
+   "findings": [
+    {
+     "type": "arithmetic",
+     "severity": "warn",
+     "step": 2,
+     "where": "text",
+     "message": "text=1.07: 208.1 / 193.5 = 1.0755, not 1.07"
+    },
+    {
+     "type": "arithmetic",
+     "severity": "warn",
+     "step": 2,
+     "where": "text",
+     "message": "text=0.45%: (240 / 52708) * 100 = 0.4553, not 0.45%"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "208.1",
+     "kind": "number",
+     "status": "sourced",
+     "start": 13,
+     "end": 18,
+     "source": "source1",
+     "quote": {
+      "start": 4,
+      "end": 9,
+      "text": "S&P 208.1, Citi 193.5; charges 240; revenue 52708"
+     }
+    },
+    {
+     "value": "193.5",
+     "kind": "number",
+     "status": "sourced",
+     "start": 21,
+     "end": 26,
+     "source": "source1",
+     "quote": {
+      "start": 16,
+      "end": 21,
+      "text": "S&P 208.1, Citi 193.5; charges 240; revenue 52708"
+     }
+    },
+    {
+     "value": "240",
+     "kind": "number",
+     "status": "sourced",
+     "start": 40,
+     "end": 43,
+     "source": "source1",
+     "quote": {
+      "start": 31,
+      "end": 34,
+      "text": "S&P 208.1, Citi 193.5; charges 240; revenue 52708"
+     }
+    },
+    {
+     "value": "52708",
+     "kind": "number",
+     "status": "sourced",
+     "start": 46,
+     "end": 51,
+     "source": "source1",
+     "quote": {
+      "start": 44,
+      "end": 49,
+      "text": "…208.1, Citi 193.5; charges 240; revenue 52708"
+     }
+    },
+    {
+     "value": "1.07",
+     "kind": "number",
+     "status": "miscomputed",
+     "start": 29,
+     "end": 33
+    },
+    {
+     "value": "0.45%",
+     "kind": "number",
+     "status": "miscomputed",
+     "start": 61,
+     "end": 66
+    }
+   ],
+   "annotated": "The ratio is 208.1 [source1] / 193.5 [source1] = 1.07 [miscomputed], and (240 [source1] / 52708 [source1]) * 100 = 0.45% [miscomputed]."
+  }
+ },
+ {
+  "id": "arithmetic-off",
+  "answer": "Three tickets: $126 × 3 = $380.",
+  "sources": [
+   "Upgrade $126"
+  ],
+  "arithmetic": "off",
+  "report": {
+   "ok": false,
+   "checked": 2,
+   "unsourced": [
+    "$380"
+   ],
+   "values": [
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$380",
+     "kind": "number",
+     "status": "unsourced"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$126",
+     "kind": "number",
+     "status": "sourced",
+     "start": 15,
+     "end": 19,
+     "source": "source1",
+     "quote": {
+      "start": 8,
+      "end": 12,
+      "text": "Upgrade $126"
+     }
+    },
+    {
+     "value": "$380",
+     "kind": "number",
+     "status": "unsourced",
+     "start": 26,
+     "end": 30
+    }
+   ],
+   "annotated": "Three tickets: $126 [source1] × 3 = $380 [not in sources]."
+  }
+ },
+ {
+  "id": "arithmetic-readings",
+  "answer": "Sales were:\n- $3,287.0 million + $2,753.0 million = $6,040.0 million\n28% of $21 billion = 0.28 x $21 billion = $5.88 billion.\nNet sales fell by $115,040 - $115,651 = $611,000 (in thousands).\nEPS rose $2.29 - $(-3.27) = $5.56. Highest (11.4%) - Average (8.87%) = 2.53 points.\nReturn = $19,51 / $109,54 = 0,1782. Binary 1010 is 10 + 2^2 + 2^3 = 10 + 4 + 8 = 12.\nNext year $19686 (2012) * 1.05 = $20,670.30.",
+  "sources": [
+   "Net sales ($ in millions): Grocery 3,287.0; Refrigerated 2,753.0; backlog $21 billion, 28%; Q3 115,651, Q4 115,040 ($ in thousands); EPS 2.29, (3.27); margins 11.4%, 8.87%; 19,51; 109,54; 19686"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 18,
+   "unsourced": [
+    "1782",
+    "12"
+   ],
+   "values": [
+    {
+     "value": "- $3,287.0 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$2,753.0 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$6,040.0 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    },
+    {
+     "value": "$21 billion",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$21 billion",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$5.88 billion",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    },
+    {
+     "value": "$115,040",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "- $115,651",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$611,000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    },
+    {
+     "value": "$2.29",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$5.56",
+     "kind": "number",
+     "status": "sourced",
+     "source": "derived"
+    },
+    {
+     "value": "$19",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$109",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "1782",
+     "kind": "number",
+     "status": "unsourced"
+    },
+    {
+     "value": "1010",
+     "kind": "number",
+     "status": "sourced",
+     "source": "derived"
+    },
+    {
+     "value": "$19686",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$20,670.30",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    },
+    {
+     "value": "12",
+     "kind": "number",
+     "status": "miscomputed"
+    }
+   ],
+   "findings": [
+    {
+     "type": "arithmetic",
+     "severity": "warn",
+     "step": 2,
+     "where": "text",
+     "message": "text=12: 10 + 4 + 8 = 22, not 12"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "- $3,287.0 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 12,
+     "end": 30,
+     "source": "source1",
+     "quote": {
+      "start": 35,
+      "end": 42,
+      "text": "Net sales ($ in millions): Grocery 3,287.0; Refrigerated 2,753.0; backlog $21 bill…"
+     }
+    },
+    {
+     "value": "$2,753.0 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 33,
+     "end": 49,
+     "source": "source1",
+     "quote": {
+      "start": 57,
+      "end": 64,
+      "text": "…illions): Grocery 3,287.0; Refrigerated 2,753.0; backlog $21 billion, 28%; Q3 115,651,…"
+     }
+    },
+    {
+     "value": "$6,040.0 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 52,
+     "end": 68,
+     "source": "answer"
+    },
+    {
+     "value": "$21 billion",
+     "kind": "number",
+     "status": "sourced",
+     "start": 76,
+     "end": 87,
+     "source": "source1",
+     "quote": {
+      "start": 74,
+      "end": 85,
+      "text": "…3,287.0; Refrigerated 2,753.0; backlog $21 billion, 28%; Q3 115,651, Q4 115,040 ($ in thou…"
+     }
+    },
+    {
+     "value": "$21 billion",
+     "kind": "number",
+     "status": "sourced",
+     "start": 97,
+     "end": 108,
+     "source": "source1",
+     "quote": {
+      "start": 74,
+      "end": 85,
+      "text": "…3,287.0; Refrigerated 2,753.0; backlog $21 billion, 28%; Q3 115,651, Q4 115,040 ($ in thou…"
+     }
+    },
+    {
+     "value": "$5.88 billion",
+     "kind": "number",
+     "status": "sourced",
+     "start": 111,
+     "end": 124,
+     "source": "answer"
+    },
+    {
+     "value": "$115,040",
+     "kind": "number",
+     "status": "sourced",
+     "start": 144,
+     "end": 152,
+     "source": "source1",
+     "quote": {
+      "start": 107,
+      "end": 114,
+      "text": "…acklog $21 billion, 28%; Q3 115,651, Q4 115,040 ($ in thousands); EPS 2.29, (3.27); mar…"
+     }
+    },
+    {
+     "value": "- $115,651",
+     "kind": "number",
+     "status": "sourced",
+     "start": 153,
+     "end": 163,
+     "source": "source1",
+     "quote": {
+      "start": 95,
+      "end": 102,
+      "text": "…d 2,753.0; backlog $21 billion, 28%; Q3 115,651, Q4 115,040 ($ in thousands); EPS 2.29,…"
+     }
+    },
+    {
+     "value": "$611,000",
+     "kind": "number",
+     "status": "sourced",
+     "start": 166,
+     "end": 174,
+     "source": "answer"
+    },
+    {
+     "value": "$2.29",
+     "kind": "number",
+     "status": "sourced",
+     "start": 200,
+     "end": 205,
+     "source": "source1",
+     "quote": {
+      "start": 137,
+      "end": 141,
+      "text": "…5,651, Q4 115,040 ($ in thousands); EPS 2.29, (3.27); margins 11.4%, 8.87%; 19,51; 1…"
+     }
+    },
+    {
+     "value": "$5.56",
+     "kind": "number",
+     "status": "sourced",
+     "start": 219,
+     "end": 224,
+     "source": "derived"
+    },
+    {
+     "value": "$19",
+     "kind": "number",
+     "status": "sourced",
+     "start": 284,
+     "end": 287,
+     "source": "source1",
+     "quote": {
+      "start": 173,
+      "end": 175,
+      "text": "…EPS 2.29, (3.27); margins 11.4%, 8.87%; 19,51; 109,54; 19686"
+     }
+    },
+    {
+     "value": "$109",
+     "kind": "number",
+     "status": "sourced",
+     "start": 293,
+     "end": 297,
+     "source": "source1",
+     "quote": {
+      "start": 180,
+      "end": 183,
+      "text": "…9, (3.27); margins 11.4%, 8.87%; 19,51; 109,54; 19686"
+     }
+    },
+    {
+     "value": "1782",
+     "kind": "number",
+     "status": "unsourced",
+     "start": 305,
+     "end": 309
+    },
+    {
+     "value": "1010",
+     "kind": "number",
+     "status": "sourced",
+     "start": 318,
+     "end": 322,
+     "source": "derived"
+    },
+    {
+     "value": "$19686",
+     "kind": "number",
+     "status": "sourced",
+     "start": 370,
+     "end": 376,
+     "source": "source1",
+     "quote": {
+      "start": 188,
+      "end": 193,
+      "text": "…); margins 11.4%, 8.87%; 19,51; 109,54; 19686"
+     }
+    },
+    {
+     "value": "$20,670.30",
+     "kind": "number",
+     "status": "sourced",
+     "start": 393,
+     "end": 403,
+     "source": "answer"
+    },
+    {
+     "value": "12",
+     "kind": "number",
+     "status": "miscomputed",
+     "start": 356,
+     "end": 358
+    }
+   ],
+   "annotated": "Sales were:\n- $3,287.0 million [source1] + $2,753.0 million [source1] = $6,040.0 million [answer]\n28% of $21 billion [source1] = 0.28 x $21 billion [source1] = $5.88 billion [answer].\nNet sales fell by $115,040 [source1] - $115,651 [source1] = $611,000 [answer] (in thousands).\nEPS rose $2.29 [source1] - $(-3.27) = $5.56 [derived]. Highest (11.4%) - Average (8.87%) = 2.53 points.\nReturn = $19 [source1],51 / $109 [source1],54 = 0,1782 [not in sources]. Binary 1010 [derived] is 10 + 2^2 + 2^3 = 10 + 4 + 8 = 12 [miscomputed].\nNext year $19686 [source1] (2012) * 1.05 = $20,670.30 [answer]."
   }
  }
 ]

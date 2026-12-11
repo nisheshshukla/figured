@@ -79,7 +79,14 @@ def freeze(which: str) -> dict[str, Any]:
                 bad = _corrupt(lit, how, rng)
                 if bad is not None:
                     numbers.append(
-                        {"id": r["id"], "how": how, "start": at, "end": at + len(lit), "text": bad}
+                        {
+                            "id": r["id"],
+                            "model": r["model"],
+                            "how": how,
+                            "start": at,
+                            "end": at + len(lit),
+                            "text": bad,
+                        }
                     )
     rng = random.Random(15)
     results = []
@@ -94,9 +101,20 @@ def freeze(which: str) -> dict[str, Any]:
             bad = _corrupt(lit, how, rng)
             if bad is not None:
                 results.append(
-                    {"id": r["id"], "how": how, "start": a, "end": b, "text": seg.replace(lit, bad)}
+                    {
+                        "id": r["id"],
+                        "model": r["model"],
+                        "how": how,
+                        "start": a,
+                        "end": b,
+                        "text": seg.replace(lit, bad),
+                    }
                 )
     return {"split": which, "numbers": numbers, "results": results}
+
+
+def _key(r: dict[str, Any]) -> str:
+    return f"{r['id']}|{r['model']}"
 
 
 def _pct(a: int, b: int) -> float:
@@ -110,10 +128,11 @@ def score(which: str = "dev", ground: Any = None) -> dict[str, Any]:
     if ground is None:
         from figured import ground
     cases = json.loads((CASES / f"ragbench_{which}_corruptions.json").read_text())
-    recs = {r["id"]: r for r in rb.records(which)}
+    # RAGBench gives each question twice, one answer per model: an answer is its id and its model
+    recs = {_key(r): r for r in rb.records(which)}
     passes: dict[str, bool] = {}
 
-    def ok(rid: str, text: str | None = None) -> bool:
+    def ok(rid: str, text: str | None = None) -> bool:  # rid: an answer's key
         r = recs[rid]
         if text is None:
             if rid not in passes:
@@ -124,19 +143,21 @@ def score(which: str = "dev", ground: Any = None) -> dict[str, Any]:
     out: dict[str, Any] = {}
     hit = {"7": [0, 0], "swap": [0, 0]}
     for c in cases["numbers"]:
-        if not ok(c["id"]):
+        k = _key(c)
+        if not ok(k):
             continue
-        t = recs[c["id"]]["response"]
+        t = recs[k]["response"]
         hit[c["how"]][1] += 1
-        hit[c["how"]][0] += not ok(c["id"], t[: c["start"]] + c["text"] + t[c["end"] :])
+        hit[c["how"]][0] += not ok(k, t[: c["start"]] + c["text"] + t[c["end"] :])
     out["num_7"], out["num_swap"] = _pct(*hit["7"]), _pct(*hit["swap"])
     out["num_cases"] = {k: v[1] for k, v in hit.items()}
     hit = {"7": [0, 0], "swap": [0, 0]}
-    originals = sorted({c["id"] for c in cases["results"]})
+    originals = sorted({_key(c) for c in cases["results"]})
     for c in cases["results"]:
-        t = recs[c["id"]]["response"]
+        k = _key(c)
+        t = recs[k]["response"]
         hit[c["how"]][1] += 1
-        hit[c["how"]][0] += not ok(c["id"], t[: c["start"]] + c["text"] + t[c["end"] :])
+        hit[c["how"]][0] += not ok(k, t[: c["start"]] + c["text"] + t[c["end"] :])
     out["result_7"], out["result_swap"] = _pct(*hit["7"]), _pct(*hit["swap"])
     out["originals_flagged"] = _pct(sum(not ok(i) for i in originals), len(originals))
     out["result_cases"] = {"7": hit["7"][1], "swap": hit["swap"][1], "originals": len(originals)}

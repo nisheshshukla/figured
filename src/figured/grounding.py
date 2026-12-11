@@ -19,11 +19,13 @@ from __future__ import annotations
 import re
 import string
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
+from figured import arithmetic as arith
 from figured.agents.monitor import AgentPolicy, Finding, RunMonitor, ValueCheck
 from figured.agents.values import date_position, extract_times, parse_dates, time_position
+from figured.arithmetic import Mode
 from figured.extract import Figure, extract_numbers
 
 
@@ -85,7 +87,7 @@ class GroundReport:
             item: dict[str, Any] = {
                 "value": lit,
                 "kind": c.kind,
-                "status": "sourced" if c.status == "sourced" else "unsourced",
+                "status": _status(c),
             }
             if at >= 0:
                 item["start"], item["end"] = at, at + len(lit)
@@ -103,7 +105,7 @@ class GroundReport:
         "[not in sources]" for one that was not."""
         marks = sorted(
             (
-                (c["end"], f" [{c['source']}]" if c["status"] == "sourced" else " [not in sources]")
+                (c["end"], _MARKS.get(c["status"], f" [{c.get('source')}]"))
                 for c in self.citations()
                 if "end" in c
             ),
@@ -139,7 +141,7 @@ class GroundReport:
                 {
                     "value": _shown(c),
                     "kind": c.kind,
-                    "status": "sourced" if c.status == "sourced" else "unsourced",
+                    "status": _status(c),
                     **({"source": self.source_of(c)} if c.status == "sourced" and c.source else {}),
                 }
                 for c in self.checks
@@ -157,6 +159,7 @@ def ground(
     history: Iterable[str] = (),
     labels: Iterable[str] | None = None,
     policy: AgentPolicy | None = None,
+    arithmetic: Mode = "lenient",
 ) -> GroundReport:
     """Check that every value `answer` states appears in `sources` or `question`.
 
@@ -172,6 +175,11 @@ def ground(
     earlier turns in the same conversation: a total it worked out there from sourced values may be
     quoted again ("the $2,010 difference"); what it made up there is still not a source. `policy` is
     an AgentPolicy: `kinds`, `rel_tolerance`, `constants` and `as_of` apply.
+
+    Arithmetic the answer writes out is recomputed (`figured.arithmetic`): a result it gives is sourced at
+    every mention, and one it does not give is an `arithmetic` finding ("(14,920 + 15,570 + 17,769) / 3 =
+    16,086.3, not $16,420.33 million"). `arithmetic="lenient"` (the default) lets a quotient, mean or
+    percentage be within 0.5%; "exact" holds it to the last digit written; "off" skips this.
     """
     m = RunMonitor(policy if policy is not None else _ANSWERS, system=system)
     if question is not None:
@@ -188,9 +196,133 @@ def ground(
     for turn in history:
         m.assistant(turn)
     before = len(m.report().findings)
-    checks = m.assistant(answer if isinstance(answer, str) else str(answer))
+    text = answer if isinstance(answer, str) else str(answer)
+    checks = m.assistant(text)
     findings = [f for f in m.report().findings[before:] if f.type == "unchecked"]
+    if arithmetic != "off":
+        _arithmetic(text, checks, findings, arithmetic, m.step)
     return GroundReport(answer, checks, findings, {s.ref(): s.raw for s in m.store.sources})
+
+
+def _number(c: ValueCheck) -> tuple[float, float] | None:
+    """A number check's value and the place value of its last digit as written, zeros included ("6,000" is
+    to the unit, "$1.2 million" to 100,000): a sum or mean an answer works out gives every digit."""
+    figs = extract_numbers(str(c.value), 1)
+    if not figs:
+        return None
+    f = figs[0]
+    digits = _DIGITS.search(f.literal)
+    plain = float(digits.group(0).replace(",", "")) if digits else 0.0
+    if not plain:
+        return abs(f.value), f.unit or 1.0
+    dec = len(digits.group(0).split(".")[1]) if digits and "." in digits.group(0) else 0
+    return abs(f.value), abs(f.value) / plain / 10.0**dec
+
+
+_DIGITS = re.compile(r"[0-9][0-9,]*(?:\.[0-9]+)?")
+
+
+def _arithmetic(text: str, checks: list[ValueCheck], findings: list[Finding], mode: Mode, step: int) -> None:
+    """Recompute the arithmetic `text` writes out, in place: results it gives are sourced wherever they are
+    mentioned, values that are sums, means or differences of sourced values the answer states are sourced,
+    and results it does not give become `arithmetic` findings."""
+    read: dict[str, tuple[float, float] | None] = {}
+
+    def number(c: ValueCheck) -> tuple[float, float] | None:
+        key = str(c.value)
+        if key not in read:
+            read[key] = _number(c)
+        return read[key]
+
+    # a result the answer works out, mentioned before or after the arithmetic that gives it
+    worked_out = [
+        v[0]
+        for c in checks
+        if c.kind == "number" and c.status == "sourced" and (c.source or "") in ("text", "derived")
+        for v in [number(c)]
+        if v is not None
+    ]
+    if worked_out:
+        for i, c in enumerate(checks):
+            if c.kind == "number" and c.status != "sourced":
+                v = number(c)
+                if v is not None and any(arith.same(v[0], w) for w in worked_out):
+                    checks[i] = replace(
+                        c, status="sourced", source="text", how="derived:forward", explanation=""
+                    )
+    good, wrong, operands = arith.read(text, mode)
+    for bad in wrong:
+        literal = text[bad.start : bad.end].strip(arith.SPACE)
+        message = arith.describe(bad, literal)
+        check = ValueCheck(step, "text", literal, "number", "unsourced", None, "arithmetic", message)
+        # every mention of a miscomputed result is that result
+        at = [i for i, c in enumerate(checks) if c.kind == "number" and str(c.value) == literal]
+        if not at or any(checks[i].how == "arithmetic" for i in at):
+            checks.append(check)
+        for i in at:
+            if checks[i].how != "arithmetic":
+                checks[i] = replace(check, step=checks[i].step)
+        findings.append(Finding("arithmetic", "warn", step, message, "text"))
+    left = [i for i, c in enumerate(checks) if c.kind == "number" and c.status != "sourced"]
+    if not left:
+        return
+    # a result counts only if none of its operands is a value no source gives: the answer does not vouch
+    # for itself ("Pay $300 + $113 = $413" with neither amount in a source)
+    unsourced = [v[0] for i in left for v in [number(checks[i])] if v is not None]
+    good = [
+        w
+        for w in good
+        if not any(
+            arith.same(abs(n.value) * k, u) for n in w.operands for k in (1.0, n.scale) for u in unsourced
+        )
+    ]
+    results = _results(text, good)
+    figs = [f for f in extract_numbers(text) if not f.is_percent]
+    # the values found in a source as written, not worked out in the answer
+    found = [
+        v[0]
+        for c in checks
+        if c.kind == "number"
+        and c.status == "sourced"
+        and not (c.how or "").startswith("derived")
+        and c.source not in ("text", "derived")
+        for v in [number(c)]
+        if v is not None
+    ]
+    stated = [abs(f.value) for f in figs if any(arith.same(abs(f.value), x) for x in found)]
+    for i in left:
+        c = checks[i]
+        if c.how == "arithmetic":
+            continue
+        v = number(c)
+        if v is None:
+            continue
+        ok = any(arith.same(v[0], r) for r in results)
+        if not ok:
+            # a value written as an operand of arithmetic must come from a source, not from other arithmetic
+            places = [f for f in figs if arith.same(abs(f.value), v[0])]
+            operand = any(f.start < e and s < f.end for f in places for s, e in operands)
+            ok = not operand and arith.aggregate(v[0], v[1], stated)
+        if ok:
+            checks[i] = replace(c, status="sourced", source="text", how="derived:worked", explanation="")
+
+
+def _results(text: str, good: list[arith.Worked]) -> list[float]:
+    """The values of results the written arithmetic gives: as read ("$1.32 billion" is 1.32e9), and as their
+    digits alone (1.32), since an answer may mention a result either way."""
+    out = []
+    for w in good:
+        s, e = w.start, w.end
+        figs = extract_numbers(text[s:e], 1)
+        if figs:
+            out.append(abs(figs[0].value))
+        digits = _NOT_DIGIT.sub("", text[s:e])
+        if digits and digits.count(".") <= 1 and digits != ".":
+            out.append(float(digits))
+    return out
+
+
+_NOT_DIGIT = re.compile(r"[^0-9.]")
 
 
 # an answer written from sources states times as claims; an agent's own messages mostly give advice,
@@ -214,6 +346,17 @@ def _labelled(sources: Any) -> list[tuple[str, Any]]:
 
 _ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 _SPACE = re.compile(r"[ \t\n\r\f\v]+")
+
+
+def _status(c: ValueCheck) -> str:
+    """A value's status: "sourced", "unsourced", or "miscomputed" for a result its own arithmetic does not
+    give."""
+    if c.status == "sourced":
+        return "sourced"
+    return "miscomputed" if c.how == "arithmetic" else "unsourced"
+
+
+_MARKS = {"unsourced": " [not in sources]", "miscomputed": " [miscomputed]"}
 
 
 def _scaled(c: ValueCheck) -> float | None:

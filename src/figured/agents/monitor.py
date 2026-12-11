@@ -493,6 +493,7 @@ class Finding:
         "desc_value",
         "undeclared_arg",
         "denied_again",
+        "arithmetic",
     ]
     severity: Severity
     step: int
