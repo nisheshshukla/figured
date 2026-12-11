@@ -482,6 +482,20 @@ CASES: list[dict[str, Any]] = [
         ],
     },
     {
+        # round 22: a string with no content word must be a span of a source, flattened. lines[0] and lines[1]
+        # are ("SA" and "6p-630p" on two lines); lines[2] is written twice and one half is a span; the
+        # initials are not checked; lines[3], lines[4], buyer ("WHO", a stopword) and quarter are not written
+        "id": "wordless-as-written",
+        "answer": {
+            "lines": ["Su 530p-6p", "SA\n6p-630p", "Su 530p-6p Su 530p-6p", "Su 4p-5p", "Sa 7p-730p"],
+            "station": "KXYZ",
+            "initials": "N M",
+            "buyer": "WHO",
+            "quarter": "Q4",
+        },
+        "sources": ["Order KXYZ\nLine 1 Su 530p-6p\nLine 2 Sa 6p-630p\nLine 3 1230-1p\nLine 4 Buyer: ACME"],
+    },
+    {
         # rows=True (round 19): checks[1].amount is checks[2]'s, read from the next row; checks[3] has no row
         # (two located values tie on two lines); a quantity under 100 neither votes nor is flagged
         "id": "rows-register",

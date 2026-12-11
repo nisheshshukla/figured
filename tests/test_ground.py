@@ -176,6 +176,19 @@ def test_a_number_typed_as_a_string_must_be_written_as_such() -> None:
     assert ground("The total is 31.500", [receipt]).ok
 
 
+def test_a_value_with_no_content_word_must_be_written_as_such() -> None:
+    order = "Order KXYZ\nLine 1 Su 530p-6p\nLine 2 Sa 6p-630p\nLine 3 1230-1p\nLine 4 Buyer: ACME"
+    good = {"a": "Su 530p-6p", "b": "SA\n6p-630p", "twice": "Su 530p-6p Su 530p-6p", "initials": "N M"}
+    assert ground(good, [order]).ok
+    r = ground({"a": "Su 4p-5p", "b": "Sa 7p-730p", "who": "WHO", "q": "Q4"}, [order])
+    got = {c.value: (c.status, c.explanation) for c in r.checks}
+    why = "no source writes this value, punctuation and spacing aside"
+    assert got == {v: ("unsourced", why) for v in ("Su 4p-5p", "Sa 7p-730p", "WHO", "Q4")}
+    assert [f.type for f in r.findings] == ["unsourced"] * 4
+    # a text answer is checked as before
+    assert ground("Su 4p-5p", [order]).ok
+
+
 def test_near_with_rows_passes_a_name_composed_from_its_heading_and_row() -> None:
     doc = (
         "Issuers include Northwind Capital Inc and Delta Freight, listed below by issuer with par and "

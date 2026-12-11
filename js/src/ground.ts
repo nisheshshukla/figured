@@ -713,6 +713,8 @@ function fields(answer: unknown, monitor: () => RunMonitor, opts: GroundOptions)
         extractive(v, got, found, tools, m.step, flats, true);
         if (opts.near === true && got.length === n) nearCheck(v, rest, got, found, m.step, flats);
       }
+
+      wordlessCheck(v, flats ?? [], got, found, m.step);
       if (m.store.sources.length !== known) m = monitor(); // a total it worked out is no source for the next field
       checks.push(...got);
       for (let i = 0; i < got.length; i++) paths.push(path);
@@ -1022,6 +1024,36 @@ function digitsCheck(text: string, raws: string[], flats: string[] | null, check
   const why = missing.length ? `no source writes ${shownRuns}` : `no source writes ${shownRuns} together, in that order`;
   checks.push(new ValueCheck(step, "text", text, "number", "unsourced", null, "as_written", why));
   findings.push(new Finding("unsourced", "warn", step, `"${text}": ${why}`, "text"));
+}
+
+// a string field with letters, no content word and no check: as written in a source
+const WORDLESS_WHY = "no source writes this value, punctuation and spacing aside";
+
+/**
+ * A string field with letters, no content word and no check ("Sa 6p-630p", "2025-2A", "WHO"): nothing else reads
+ * it. It must be a span of a source, flattened, unless it is only initials ("N M", "L.U.R."), which a form splits
+ * and joins at will, or the same value written twice ("530a-6a 530a-6a") and one of its halves is a span.
+ * Otherwise an unsourced `sentence` check.
+ */
+function wordlessCheck(text: string, flats: string[], checks: ValueCheck[], findings: Finding[], step: number): void {
+  if (checks.length || !LETTER.test(text)) return;
+  const f = flat(text);
+  if (!f || flats.some((g) => g.includes(f))) return;
+  if (supportRows(text, [], { minWords: 1, letters: true, drop: YES }).length) return; // a content word: extractive reads it
+  const tokens = f.match(WORDS) ?? [];
+  if (tokens.every((t) => t.length === 1 && !DIGIT.test(t))) return;
+  const chars = tokens.join("");
+  const half = Math.floor(chars.length / 2);
+  if (half && chars.slice(0, half) === chars.slice(half)) {
+    let seen = 0;
+    let cut = 0;
+    while (seen < half) if (ALNUM.test(f[cut++]!)) seen++;
+    const a = flat(f.slice(0, cut));
+    const b = flat(f.slice(cut));
+    if (flats.some((g) => (a && g.includes(a)) || (b && g.includes(b)))) return;
+  }
+  checks.push(new ValueCheck(step, "text", text, "sentence", "unsourced", null, "as_written", WORDLESS_WHY));
+  findings.push(new Finding("unsourced", "warn", step, `"${text}": ${WORDLESS_WHY}`, "text"));
 }
 
 // near with rows: a record's string composed from its row and its group heading

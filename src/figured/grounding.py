@@ -454,6 +454,8 @@ def _fields(
                 _extractive(v, got, found, tools, m.step, flats, field=True)
                 if near and len(got) == n:
                     _near_check(v, rest, got, found, m.step, flats)
+
+            _wordless_check(v, flats or [], got, found, m.step)
             if len(m.store.sources) != known:  # a total it worked out is no source for the next field
                 m = monitor()
             checks += got
@@ -1298,6 +1300,41 @@ def _digits_check(
     why = f"no source writes {shown}" if missing else f"no source writes {shown} together, in that order"
     checks.append(ValueCheck(step, "text", text, "number", "unsourced", None, "as_written", why))
     findings.append(Finding("unsourced", "warn", step, f'"{text}": {why}', "text"))
+
+
+# a string field with letters, no content word and no check: as written in a source
+_WORDLESS_WHY = "no source writes this value, punctuation and spacing aside"
+
+
+def _wordless_check(
+    text: str, flats: list[str], checks: list[ValueCheck], findings: list[Finding], step: int
+) -> None:
+    """A string field with letters, no content word and no check ("Sa 6p-630p", "2025-2A", "WHO"): nothing
+    else reads it. It must be a span of a source, flattened, unless it is only initials ("N M", "L.U.R."),
+    which a form splits and joins at will, or the same value written twice ("530a-6a 530a-6a") and one of
+    its halves is a span. Otherwise an unsourced `sentence` check."""
+    if checks or not _LETTER.search(text):
+        return
+    flat = _flat(text)
+    if not flat or any(flat in f for f in flats):
+        return
+    if support_rows(text, [], min_words=1, letters=True, drop=_YES):
+        return  # a content word: `_extractive` reads it
+    tokens = _ALNUM.findall(flat)
+    if all(len(t) == 1 and not t.isdigit() for t in tokens):
+        return
+    chars = "".join(tokens)
+    half = len(chars) // 2
+    if half and chars[:half] == chars[half:]:
+        seen = cut = 0
+        while seen < half:
+            seen += flat[cut] in _ALNUM_CHARS
+            cut += 1
+        a, b = _flat(flat[:cut]), _flat(flat[cut:])
+        if any((a and a in f) or (b and b in f) for f in flats):
+            return
+    checks.append(ValueCheck(step, "text", text, "sentence", "unsourced", None, "as_written", _WORDLESS_WHY))
+    findings.append(Finding("unsourced", "warn", step, f'"{text}": {_WORDLESS_WHY}', "text"))
 
 
 # near=True with rows=True: a record's string composed from its row and its group heading

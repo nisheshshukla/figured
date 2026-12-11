@@ -7773,6 +7773,155 @@
   }
  },
  {
+  "id": "wordless-as-written",
+  "answer": {
+   "lines": [
+    "Su 530p-6p",
+    "SA\n6p-630p",
+    "Su 530p-6p Su 530p-6p",
+    "Su 4p-5p",
+    "Sa 7p-730p"
+   ],
+   "station": "KXYZ",
+   "initials": "N M",
+   "buyer": "WHO",
+   "quarter": "Q4"
+  },
+  "sources": [
+   "Order KXYZ\nLine 1 Su 530p-6p\nLine 2 Sa 6p-630p\nLine 3 1230-1p\nLine 4 Buyer: ACME"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 4,
+   "unsourced": [
+    "Su 4p-5p",
+    "Sa 7p-730p",
+    "WHO",
+    "Q4"
+   ],
+   "values": [
+    {
+     "path": "lines[3]",
+     "value": "Su 4p-5p",
+     "kind": "sentence",
+     "status": "unsourced"
+    },
+    {
+     "path": "lines[4]",
+     "value": "Sa 7p-730p",
+     "kind": "sentence",
+     "status": "unsourced"
+    },
+    {
+     "path": "buyer",
+     "value": "WHO",
+     "kind": "sentence",
+     "status": "unsourced"
+    },
+    {
+     "path": "quarter",
+     "value": "Q4",
+     "kind": "sentence",
+     "status": "unsourced"
+    }
+   ],
+   "findings": [
+    {
+     "type": "unsourced",
+     "severity": "warn",
+     "step": 5,
+     "where": "text",
+     "message": "\"Su 4p-5p\": no source writes this value, punctuation and spacing aside"
+    },
+    {
+     "type": "unsourced",
+     "severity": "warn",
+     "step": 6,
+     "where": "text",
+     "message": "\"Sa 7p-730p\": no source writes this value, punctuation and spacing aside"
+    },
+    {
+     "type": "unsourced",
+     "severity": "warn",
+     "step": 9,
+     "where": "text",
+     "message": "\"WHO\": no source writes this value, punctuation and spacing aside"
+    },
+    {
+     "type": "unsourced",
+     "severity": "warn",
+     "step": 10,
+     "where": "text",
+     "message": "\"Q4\": no source writes this value, punctuation and spacing aside"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "lines[3]",
+     "value": "Su 4p-5p",
+     "kind": "sentence",
+     "status": "unsourced"
+    },
+    {
+     "path": "lines[4]",
+     "value": "Sa 7p-730p",
+     "kind": "sentence",
+     "status": "unsourced"
+    },
+    {
+     "path": "buyer",
+     "value": "WHO",
+     "kind": "sentence",
+     "status": "unsourced"
+    },
+    {
+     "path": "quarter",
+     "value": "Q4",
+     "kind": "sentence",
+     "status": "unsourced"
+    }
+   ],
+   "annotated": "lines[0]: Su 530p-6p\nlines[1]: SA 6p-630p\nlines[2]: Su 530p-6p Su 530p-6p\nlines[3]: Su 4p-5p [not in sources]\nlines[4]: Sa 7p-730p [not in sources]\nstation: KXYZ\ninitials: N M\nbuyer: WHO [not in sources]\nquarter: Q4 [not in sources]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 20,
+     "text": "lines[0]: Su 530p-6p",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "lines"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 11,
+      "end": 28,
+      "text": "Line 1 Su 530p-6p"
+     }
+    },
+    {
+     "start": 42,
+     "end": 73,
+     "text": "lines[2]: Su 530p-6p Su 530p-6p",
+     "unsupported_share": 0.19999999999999996,
+     "missing": [
+      "lines"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 11,
+      "end": 28,
+      "text": "Line 1 Su 530p-6p"
+     }
+    }
+   ],
+   "score": 0.33333333333333337
+  }
+ },
+ {
   "id": "rows-register",
   "rows": true,
   "answer": {
