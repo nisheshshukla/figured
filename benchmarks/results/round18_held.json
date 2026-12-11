@@ -1,0 +1,173 @@
+{
+ "round": 18,
+ "commits": {
+  "base": "fbb51db",
+  "final": "a25d76e"
+ },
+ "read": "once, after phase 3",
+ "bars": {
+  "H1": {
+   "measure": "multihiertt held wrongyear_caught, markdown",
+   "bar": ">= 40.0",
+   "value": 52.17,
+   "pass": true
+  },
+  "H2": {
+   "measure": "multihiertt held prose_contradicted, markdown",
+   "bar": "<= 0.54 + 0.10",
+   "value": 0.52,
+   "pass": true
+  },
+  "H3": {
+   "measure": "multihiertt held prose_contradicted, json",
+   "bar": "<= 0.54 - 0.05",
+   "value": 0.52,
+   "pass": false
+  },
+  "H4": {
+   "measure": "multihiertt held wrongyear_caught, json",
+   "bar": ">= 52.17 - 3.0",
+   "value": 52.17,
+   "pass": true
+  },
+  "H5": {
+   "measure": "extractbench held corrupt_caught, all leaves",
+   "bar": ">= 55.0",
+   "value": 62.61,
+   "pass": true
+  },
+  "H6": {
+   "measure": "extractbench held gold_flagged; numbers caught minus substring",
+   "bar": "<= 5.0, and > 0",
+   "value": [
+    10.99,
+    8.51
+   ],
+   "pass": false
+  }
+ },
+ "multihiertt_held": {
+  "base": [
+   {
+    "split": "held",
+    "format": "json",
+    "prose": 4265,
+    "prose_contradicted": 0.54,
+    "wrongyear_cases": 69,
+    "wrongyear_caught": 52.17,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   {
+    "split": "held",
+    "format": "markdown",
+    "prose": 4265,
+    "prose_contradicted": 0.0,
+    "wrongyear_cases": 69,
+    "wrongyear_caught": 0.0,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   {
+    "split": "held",
+    "format": "html",
+    "prose": 4265,
+    "prose_contradicted": 0.0,
+    "wrongyear_cases": 69,
+    "wrongyear_caught": 0.0,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   }
+  ],
+  "final": [
+   {
+    "split": "held",
+    "format": "json",
+    "prose": 4265,
+    "prose_contradicted": 0.52,
+    "wrongyear_cases": 69,
+    "wrongyear_caught": 52.17,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   {
+    "split": "held",
+    "format": "markdown",
+    "prose": 4265,
+    "prose_contradicted": 0.52,
+    "wrongyear_cases": 69,
+    "wrongyear_caught": 52.17,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   {
+    "split": "held",
+    "format": "html",
+    "prose": 4265,
+    "prose_contradicted": 0.52,
+    "wrongyear_cases": 69,
+    "wrongyear_caught": 52.17,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   }
+  ]
+ },
+ "extractbench_held": {
+  "base": {
+   "split": "held",
+   "documents": 54,
+   "all": {
+    "leaves": 11956,
+    "gold_flagged": 6.95,
+    "corrupt": 7537,
+    "corrupt_caught": 39.39,
+    "substring_gold_flagged": 14.06,
+    "substring_corrupt_caught": 78.76
+   },
+   "number": {
+    "leaves": 3022,
+    "gold_flagged": 6.88,
+    "corrupt": 3022,
+    "corrupt_caught": 28.19,
+    "substring_gold_flagged": 9.17,
+    "substring_corrupt_caught": 47.02
+   },
+   "string": {
+    "leaves": 8934,
+    "gold_flagged": 6.97,
+    "corrupt": 4515,
+    "corrupt_caught": 46.89,
+    "substring_gold_flagged": 15.72,
+    "substring_corrupt_caught": 100.0
+   }
+  },
+  "final": {
+   "split": "held",
+   "documents": 54,
+   "all": {
+    "leaves": 11956,
+    "gold_flagged": 10.99,
+    "corrupt": 7537,
+    "corrupt_caught": 62.61,
+    "substring_gold_flagged": 14.06,
+    "substring_corrupt_caught": 78.76
+   },
+   "number": {
+    "leaves": 3022,
+    "gold_flagged": 12.54,
+    "corrupt": 3022,
+    "corrupt_caught": 55.53,
+    "substring_gold_flagged": 9.17,
+    "substring_corrupt_caught": 47.02
+   },
+   "string": {
+    "leaves": 8934,
+    "gold_flagged": 10.47,
+    "corrupt": 4515,
+    "corrupt_caught": 67.35,
+    "substring_gold_flagged": 15.72,
+    "substring_corrupt_caught": 100.0
+   }
+  }
+ }
+}
