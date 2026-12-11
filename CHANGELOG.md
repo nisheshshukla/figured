@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Round 15 result
+
+- On RAGBench's held FinQA and TAT-QA test splits (5,632 answers, read once), `ground` flags 5.5% of the answers the labels call supported (37.8% at 58f7931) and catches 99.5% of written results changed by 7% and 94.4% with two digits swapped (66.6% each), flagging 3.1% of their originals (48.2%). Balanced accuracy 54.8 to 56.4. All six bars set before the run pass (`docs/loop/round-15-result.md`).
+- Of 90 `arithmetic` findings on that split, 79 are on answers the GPT-4 Turbo labeller called supported. In a seeded hand reading of 30, 16 were wrong by more than 0.5%, 7 by less, and 8 were misreadings (dates read as division, derivations read in part).
+
 ### Answers: percentages, on request
 
 - `ground(answer, sources, percentages=True)` (TypeScript: `{ percentages: true }`) checks the percentages an answer states, which it otherwise leaves alone. A percentage is found when a source or the question writes it, with or without "%" (a record's `"chance_of_rain": 35`); when the answer's arithmetic gives it, at that mention or another ("= 0.1148 or 11.48%"); when it is the difference or mean of two percentages a source writes, or the sum, mean or difference of percentages the answer states that are found ("from 50.9% to 40.0%, down 10.9 points"); or when it is one number as a share of another, or the change between them, for two numbers in one table row, column or sentence of a source, or two values the answer states that are sourced. Each to the digit written, or within 0.5% with `arithmetic="lenient"`. Checks have the kind `percent`; one a source writes is quoted.
