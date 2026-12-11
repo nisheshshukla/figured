@@ -127,3 +127,30 @@ def test_digits_with_a_leading_zero_match_as_written() -> None:
     assert not ground("Check 001092 cleared.", ["001091 10-06-2022"]).ok  # another number
     assert not ground("Check 001091 cleared.", ["1001091 10-06-2022"]).ok  # inside a longer run
     assert ground("Check 001091 cleared.", ["001091"]).citations()[0]["source"] == "source1"
+
+
+def test_rows_catch_a_value_read_from_another_records_row() -> None:
+    doc = (
+        "Check   Date        Payee              Amount\n"
+        "001091  2022-10-06  Northwind Traders  240.00\n"
+        "001092  2022-10-07  Harbor Freight     115.25\n"
+        "        reissued    Harbor Freight     240.00\n"
+        "001093  2022-10-09  Blue Ridge Paper    98.50\n"
+    )
+    rec = lambda n, d, a: {"no": n, "date": d, "amount": a}  # noqa: E731
+    good = {"checks": [rec("001091", "2022-10-06", 240.0), rec("001092", "2022-10-07", 115.25)]}
+    good["checks"].append(rec("001093", "2022-10-09", 98.5))
+    assert ground(good, [doc], rows=True).ok
+    # checks[0] given checks[2]'s amount: written in the document, so only the row check sees it
+    bad = {"checks": [rec("001091", "2022-10-06", 98.5), *good["checks"][1:]]}
+    assert ground(bad, [doc]).ok
+    r = ground(bad, [doc], rows=True)
+    assert r.citations()[2]["status"] == "contradicted"
+    assert "checks[2]" in r.citations()[2]["explanation"]
+    assert [c["status"] for c in r.citations()].count("contradicted") == 1
+    # a value on a line of its own block (the line after its row) is its own: checks[1] reissued for 240.00
+    moved = {"checks": [good["checks"][0], rec("001092", "2022-10-07", 240.0), good["checks"][2]]}
+    assert ground(moved, [doc], rows=True).ok
+    # text answers and records with no row are not affected
+    assert ground("Check 001091 paid 98.50.", [doc], rows=True).ok
+    assert ground({"checks": [{"amount": 98.5}, {"amount": 240.0}]}, [doc], rows=True).ok

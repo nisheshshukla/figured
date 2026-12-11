@@ -291,6 +291,16 @@ export interface GroundOptions {
    * writes in its own words.
    */
   extractive?: boolean;
+  /**
+   * Check a list of records in a structured answer against the rows of the sources (off by default): a
+   * record's values stand on one line of a list, its row. A number written outside its record's block (its row
+   * and the lines after it, up to the next record's row) and on another record's row, whose same field holds
+   * that value, was read from the wrong row: it is `contradicted`, and the explanation names the record it
+   * belongs to. A record's row is the one line most of its located values share (numbers, and strings of six
+   * characters or more holding a digit); whole numbers under 100 neither vote nor are flagged. Text answers
+   * are not affected.
+   */
+  rows?: boolean;
 }
 
 /**
@@ -402,10 +412,218 @@ function asWritten(f: Figure): number[] {
 function extraction(answer: unknown, monitor: () => RunMonitor, opts: GroundOptions): GroundReport {
   const before = READ_ONCE.memo;
   READ_ONCE.memo = { numbers: new Map(), dates: new Map() }; // the monitor is rebuilt below: each source read once
+  let rep: GroundReport;
   try {
-    return fields(answer, monitor, opts);
+    rep = fields(answer, monitor, opts);
   } finally {
     READ_ONCE.memo = before;
+  }
+  if (opts.rows === true && rep.paths.length) rowsCheck(answer, rep);
+  return rep;
+}
+
+// rows: a value read from another record's row of a list
+const ROW_MIN = 3; // located values a record needs before its row is known
+const DIGIT = /[0-9]/;
+const UPPER = /[A-Z]+/g;
+
+type LineNumbers = [Map<number, Set<number>>, string, number[], Map<string, Set<number>>];
+
+// a long source's numbers are read once, for every answer checked against it (the last 64; never changed)
+const FIGURES = new Map<string, Figure[]>();
+
+/** The numbers a source writes. */
+function figuresOf(raw: string): Figure[] {
+  if (raw.length <= 2000) return extractNumbers(raw);
+  const hit = FIGURES.get(raw);
+  if (hit !== undefined) {
+    FIGURES.delete(raw);
+    FIGURES.set(raw, hit);
+    return hit;
+  }
+  const got = extractNumbers(raw);
+  if (FIGURES.size >= 64) FIGURES.delete(FIGURES.keys().next().value!);
+  FIGURES.set(raw, got);
+  return got;
+}
+
+/** Each number a source writes (as `asWritten` reads it), with the lines it stands on (where it starts); the text, ASCII lowercased; and where each line starts. */
+function lineNumbers(raw: string): LineNumbers {
+  const starts = [0];
+  for (let at = raw.indexOf("\n"); at >= 0; at = raw.indexOf("\n", at + 1)) starts.push(at + 1);
+  const by = new Map<number, Set<number>>();
+  for (const f of figuresOf(raw)) {
+    const k = lineAt(starts, f.start);
+    for (const v of asWritten(f)) {
+      const s = by.get(v);
+      if (s) s.add(k);
+      else by.set(v, new Set([k]));
+    }
+  }
+  return [by, raw.replace(UPPER, (m) => m.toLowerCase()), starts, new Map()];
+}
+
+const ALNUM = /[a-z0-9]/;
+
+/** The lines where `t` (lowercased) stands as written in `low`, not inside a longer word. */
+function linesOfText(t: string, [, low, starts, found]: LineNumbers): Set<number> {
+  const hit = found.get(t);
+  if (hit !== undefined) return hit;
+  const out = new Set<number>();
+  const first = ALNUM.test(t[0]!);
+  const last = ALNUM.test(t[t.length - 1]!);
+  for (let s = low.indexOf(t); s >= 0; s = low.indexOf(t, s + 1)) {
+    if (first && s > 0 && ALNUM.test(low[s - 1]!)) continue; // inside a longer word
+    if (last && s + t.length < low.length && ALNUM.test(low[s + t.length]!)) continue;
+    out.add(lineAt(starts, s));
+  }
+  found.set(t, out);
+  return out;
+}
+
+// a long source's line index is read once, for every answer checked against it (the last 64)
+const LINES = new Map<string, LineNumbers>();
+
+function linesOf(raw: string): LineNumbers {
+  if (raw.length <= 2000) return lineNumbers(raw);
+  const hit = LINES.get(raw);
+  if (hit !== undefined) {
+    LINES.delete(raw);
+    LINES.set(raw, hit);
+    return hit;
+  }
+  const got = lineNumbers(raw);
+  if (LINES.size >= 64) LINES.delete(LINES.keys().next().value!);
+  LINES.set(raw, got);
+  return got;
+}
+
+/** A whole number under 100: a count or a line number, which stands on many rows by chance. */
+function small(v: number): boolean {
+  return Number.isInteger(v) && Math.abs(v) < 100;
+}
+
+/** The last index in sorted `xs` whose value is at most `v`. */
+function lineAt(xs: readonly number[], v: number): number {
+  let lo = 0;
+  let hi = xs.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (xs[mid]! <= v) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo - 1;
+}
+
+/**
+ * The lines of `raw` each located value of a record stands on: a number (not 0, not `small`), or a string of
+ * six characters or more holding a digit (an ID, a date: it anchors the row, and is not flagged).
+ */
+function located(record: ReadonlyMap<string, unknown>, lines: LineNumbers): Map<string, Set<number>> {
+  const by = lines[0];
+  const out = new Map<string, Set<number>>();
+  for (const [k, v] of record) {
+    let got: Set<number> | undefined;
+    if (typeof v === "number") {
+      if (v !== 0 && !small(v)) got = by.get(Math.abs(v));
+    } else if (typeof v === "string") {
+      const t0 = strip(v, WS);
+      if ([...t0].length >= 6 && !v.includes("\n") && DIGIT.test(v)) {
+        got = linesOfText(t0.replace(UPPER, (m) => m.toLowerCase()), lines);
+      }
+    }
+    if (got !== undefined && got.size) out.set(k, got);
+  }
+  return out;
+}
+
+/** A record's row: the one line most of its located values share, two at least, of three located at least; null when two lines tie. */
+function rowOf(where: ReadonlyMap<string, Set<number>>): number | null {
+  if (where.size < ROW_MIN) return null;
+  const count = new Map<number, number>();
+  for (const lines of where.values()) for (const line of lines) count.set(line, (count.get(line) ?? 0) + 1);
+  let best = 0;
+  for (const c of count.values()) if (c > best) best = c;
+  const tops = [...count].filter(([, c]) => c === best).map(([line]) => line);
+  if (best < 2 || 2 * best <= where.size || tops.length > 1) return null;
+  return tops[0]!;
+}
+
+/** [record path, field, other record's path] for each number field of a list's record read from another record's row. */
+function misread(items: readonly [string, Map<string, unknown>][], raw: string): [string, string, string][] {
+  const lines = linesOf(raw);
+  const homes = items.map(([path, record]) => {
+    const where = located(record, lines);
+    return [path, record, rowOf(where), where] as const;
+  });
+  const rows = [...new Set(homes.flatMap(([, , h]) => (h === null ? [] : [h])))].sort((a, b) => a - b);
+  const owner = new Map<string, Set<number>>(); // `${row}|${field}`: the values the records on that row hold
+  const holder = new Map<number, string>(); // row: the first record on it
+  for (const [path, record, h] of homes) {
+    if (h === null) continue;
+    if (!holder.has(h)) holder.set(h, path);
+    for (const [k, v] of record) {
+      if (typeof v !== "number") continue;
+      const key = `${h}|${k}`;
+      const s = owner.get(key);
+      if (s) s.add(Math.abs(v));
+      else owner.set(key, new Set([Math.abs(v)]));
+    }
+  }
+  const out: [string, string, string][] = [];
+  for (const [path, record, h, where] of homes) {
+    if (h === null) continue;
+    const end = rows.find((r) => r > h) ?? Number.MAX_SAFE_INTEGER;
+    for (const [k, lines] of where) {
+      const v = record.get(k);
+      if (typeof v !== "number" || small(v)) continue;
+      if ([...lines].some((line) => h <= line && line < end)) continue; // in its own block
+      const value = Math.abs(v);
+      const other = [...lines].sort((a, b) => a - b).find((r) => r !== h && owner.get(`${r}|${k}`)?.has(value));
+      if (other !== undefined) out.push([path, k, holder.get(other)!]);
+    }
+  }
+  return out;
+}
+
+/** [list path, record path, scalar fields] for each object directly inside an array, at any depth. */
+function records(x: unknown, path = ""): [string, string, Map<string, unknown>][] {
+  const out: [string, string, Map<string, unknown>][] = [];
+  if (Array.isArray(x)) {
+    x.forEach((v, i) => {
+      const p = `${path}[${i}]`;
+      if (isPlain(v)) out.push([path, p, new Map(Object.entries(v).filter(([, w]) => !Array.isArray(w) && !isPlain(w)))]);
+      out.push(...records(v, p));
+    });
+  } else if (isPlain(x)) {
+    for (const [k, v] of Object.entries(x)) out.push(...records(v, path ? `${path}.${k}` : k));
+  }
+  return out;
+}
+
+/** rows: mark each number field of a list's record that was read from another record's row. */
+function rowsCheck(answer: unknown, rep: GroundReport): void {
+  const lists = new Map<string, [string, Map<string, unknown>][]>();
+  for (const [at, path, record] of records(answer)) {
+    const l = lists.get(at);
+    if (l) l.push([path, record]);
+    else lists.set(at, [[path, record]]);
+  }
+  const index = new Map<string, number>();
+  rep.paths.forEach((p, i) => index.set(p, i));
+  const tools = rep.given.filter(([ref]) => !ref.startsWith("user")).map(([, raw]) => raw);
+  const checks = rep.checks as ValueCheck[];
+  for (const items of lists.values()) {
+    if (items.length < 2) continue;
+    for (const raw of tools) {
+      for (const [path, k, other] of misread(items, raw)) {
+        const i = index.get(`${path}.${k}`);
+        const c = i === undefined ? undefined : checks[i];
+        if (c === undefined || c.status !== "sourced" || c.kind !== "number") continue;
+        const why = `on the row of ${other}, whose ${k} it is, not on ${path}'s row`;
+        checks[i!] = new ValueCheck(c.step, c.where, c.value, "number", "unsourced", c.source, "misbound", why);
+      }
+    }
   }
 }
 
@@ -443,7 +661,7 @@ function fields(answer: unknown, monitor: () => RunMonitor, opts: GroundOptions)
     if (numbers === null) {
       const all: [number, number, string][] = [];
       m.store.sources.forEach((s, k) => {
-        if (s.kind === "tool" || s.kind === "user" || s.kind === "system") for (const f of extractNumbers(s.raw)) for (const x of asWritten(f)) all.push([x, k, s.ref()]);
+        if (s.kind === "tool" || s.kind === "user" || s.kind === "system") for (const f of figuresOf(s.raw)) for (const x of asWritten(f)) all.push([x, k, s.ref()]);
       });
       numbers = all.sort((a, b) => a[0] - b[0] || a[1] - b[1] || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
     }
@@ -777,9 +995,24 @@ function numberPosition(raw: string, target: number, figures: Map<string, Figure
   return null;
 }
 
+// a source as quoting reads it: lowercased, and its code points (null when it has no surrogate pairs, so a
+// code point's index is its UTF-16 index); the last few sources, since a report quotes one source many times
+type Quoted = { low: string; cps: string[] | null };
+const QUOTED = new Map<string, Quoted>();
+
+function quoted(raw: string): Quoted {
+  let q = QUOTED.get(raw);
+  if (q === undefined) {
+    q = { low: asciiLower(raw), cps: /[\uD800-\uDFFF]/.test(raw) ? Array.from(raw) : null };
+    if (QUOTED.size >= 8) QUOTED.delete(QUOTED.keys().next().value!);
+    QUOTED.set(raw, q);
+  }
+  return q;
+}
+
 function quoteOf(raw: string, literal: string, kind: string, figure: number | null = null, figures: Map<string, Figure[]> = new Map()): Quote | null {
   if (!literal) return null;
-  const low = asciiLower(raw);
+  const { low, cps } = quoted(raw);
   const at16 = low.indexOf(asciiLower(literal));
   let span: [number, number] | null = at16 >= 0 ? [at16, at16 + literal.length] : null;
   if (span === null && kind === "time") {
@@ -796,12 +1029,12 @@ function quoteOf(raw: string, literal: string, kind: string, figure: number | nu
     if (figure !== null) span = numberPosition(raw, figure, figures);
   }
   if (span === null) return null;
-  const cps = Array.from(raw);
-  const start = codePoints(raw.slice(0, span[0]));
-  const end = start + codePoints(raw.slice(span[0], span[1]));
+  const start = cps === null ? span[0] : codePoints(raw.slice(0, span[0]));
+  const end = start + (cps === null ? span[1] - span[0] : codePoints(raw.slice(span[0], span[1])));
+  const n = cps === null ? raw.length : cps.length;
   const a = Math.max(0, start - 40);
-  const b = Math.min(cps.length, end + 40);
-  const text = (a ? "…" : "") + cps.slice(a, b).join("").replace(/[ \t\n\r\f\v]+/g, " ").replace(/^ +| +$/g, "") + (b < cps.length ? "…" : "");
+  const b = Math.min(n, end + 40);
+  const text = (a ? "…" : "") + (cps === null ? raw.slice(a, b) : cps.slice(a, b).join("")).replace(/[ \t\n\r\f\v]+/g, " ").replace(/^ +| +$/g, "") + (b < n ? "…" : "");
   return { start, end, text };
 }
 

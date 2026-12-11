@@ -6404,6 +6404,689 @@
   }
  },
  {
+  "id": "rows-register",
+  "rows": true,
+  "answer": {
+   "account": "Operating 4471-002",
+   "checks": [
+    {
+     "number": "001091",
+     "date": "2022-10-06",
+     "payee": "Northwind",
+     "amount": 240.0,
+     "qty": 3
+    },
+    {
+     "number": "001092",
+     "date": "2022-10-07",
+     "payee": "Harbor Freight",
+     "amount": 98.5,
+     "qty": 2
+    },
+    {
+     "number": "001093",
+     "date": "2022-10-09",
+     "payee": "Blue Ridge",
+     "amount": 98.5,
+     "qty": 4
+    },
+    {
+     "number": "001094",
+     "amount": 1250.0
+    }
+   ],
+   "totals": [
+    {
+     "month": "October",
+     "amount": 1703.75
+    },
+    {
+     "month": "November",
+     "amount": 115.25
+    }
+   ]
+  },
+  "sources": [
+   "Check register, account Operating 4471-002\nCheck   Date        Payee           Qty  Amount\n001000  2021-01-11  Vendor 0           0  300.00\n001001  2021-02-11  Vendor 1           1  311.50\n001002  2021-03-11  Vendor 2           2  323.00\n001003  2021-04-11  Vendor 3           3  334.50\n001004  2021-05-11  Vendor 4           4  346.00\n001005  2021-06-11  Vendor 5           5  357.50\n001006  2021-07-11  Vendor 6           6  369.00\n001007  2021-08-11  Vendor 7           7  380.50\n001008  2021-09-11  Vendor 8           8  392.00\n001009  2021-10-11  Vendor 9           0  403.50\n001010  2021-11-11  Vendor 10          1  415.00\n001011  2021-12-11  Vendor 11          2  426.50\n001012  2021-01-11  Vendor 12          3  438.00\n001013  2021-02-11  Vendor 13          4  449.50\n001014  2021-03-11  Vendor 14          5  461.00\n001015  2021-04-11  Vendor 15          6  472.50\n001016  2021-05-11  Vendor 16          7  484.00\n001017  2021-06-11  Vendor 17          8  495.50\n001018  2021-07-11  Vendor 18          0  507.00\n001019  2021-08-11  Vendor 19          1  518.50\n001020  2021-09-11  Vendor 20          2  530.00\n001021  2021-10-11  Vendor 21          3  541.50\n001022  2021-11-11  Vendor 22          4  553.00\n001023  2021-12-11  Vendor 23          5  564.50\n001024  2021-01-11  Vendor 24          6  576.00\n001025  2021-02-11  Vendor 25          7  587.50\n001026  2021-03-11  Vendor 26          8  599.00\n001027  2021-04-11  Vendor 27          0  610.50\n001028  2021-05-11  Vendor 28          1  622.00\n001029  2021-06-11  Vendor 29          2  633.50\n001030  2021-07-11  Vendor 30          3  645.00\n001031  2021-08-11  Vendor 31          4  656.50\n001032  2021-09-11  Vendor 32          5  668.00\n001033  2021-10-11  Vendor 33          6  679.50\n001034  2021-11-11  Vendor 34          7  691.00\n001035  2021-12-11  Vendor 35          8  702.50\n001036  2021-01-11  Vendor 36          0  714.00\n001037  2021-02-11  Vendor 37          1  725.50\n001038  2021-03-11  Vendor 38          2  737.00\n001039  2021-04-11  Vendor 39          3  748.50\n001091  2022-10-06  Northwind         3  240.00\n001092  2022-10-07  Harbor Freight    2  115.25\n        memo: freight for October\n001093  2022-10-09  Blue Ridge        4  98.50\n001094 voided, reissued as 001095 for 1,250.00\nTotal October 1,703.75; November 115.25"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 17,
+   "unsourced": [
+    "98.5"
+   ],
+   "values": [
+    {
+     "path": "account",
+     "value": "4471",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[0].number",
+     "value": "001091",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[0].date",
+     "value": "2022-10-06",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[0].amount",
+     "value": "240",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[0].qty",
+     "value": "3",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[1].number",
+     "value": "001092",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[1].date",
+     "value": "2022-10-07",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[1].amount",
+     "value": "98.5",
+     "kind": "number",
+     "status": "contradicted"
+    },
+    {
+     "path": "checks[1].qty",
+     "value": "2",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[2].number",
+     "value": "001093",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[2].date",
+     "value": "2022-10-09",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[2].amount",
+     "value": "98.5",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[2].qty",
+     "value": "4",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[3].number",
+     "value": "001094",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[3].amount",
+     "value": "1250",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "totals[0].amount",
+     "value": "1703.75",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "totals[1].amount",
+     "value": "115.25",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "account",
+     "value": "4471",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 34,
+      "end": 38,
+      "text": "Check register, account Operating 4471-002 Check Date Payee…"
+     }
+    },
+    {
+     "path": "checks[0].number",
+     "value": "001091",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 2051,
+      "end": 2057,
+      "text": "…021-04-11 Vendor 39 3 748.50 001091 2022-10-06 Northwind 3 240.0…"
+     }
+    },
+    {
+     "path": "checks[0].date",
+     "value": "2022-10-06",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 2059,
+      "end": 2069,
+      "text": "…1 Vendor 39 3 748.50 001091 2022-10-06 Northwind 3 240.00 001092 20…"
+     }
+    },
+    {
+     "path": "checks[0].amount",
+     "value": "240",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 2092,
+      "end": 2095,
+      "text": "…01091 2022-10-06 Northwind 3 240.00 001092 2022-10-07 Harbor Freight…"
+     }
+    },
+    {
+     "path": "checks[0].qty",
+     "value": "3",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 133,
+      "end": 134,
+      "text": "…1000 2021-01-11 Vendor 0 0 300.00 001001 2021-02-11 Vendor 1…"
+     }
+    },
+    {
+     "path": "checks[1].number",
+     "value": "001092",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 2099,
+      "end": 2105,
+      "text": "…2022-10-06 Northwind 3 240.00 001092 2022-10-07 Harbor Freight 2 115.2…"
+     }
+    },
+    {
+     "path": "checks[1].date",
+     "value": "2022-10-07",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 2107,
+      "end": 2117,
+      "text": "…06 Northwind 3 240.00 001092 2022-10-07 Harbor Freight 2 115.25 me…"
+     }
+    },
+    {
+     "path": "checks[1].amount",
+     "value": "98.5",
+     "kind": "number",
+     "status": "contradicted",
+     "explanation": "on the row of checks[2], whose amount it is, not on checks[1]'s row",
+     "source": "source1",
+     "quote": {
+      "start": 2222,
+      "end": 2226,
+      "text": "…01093 2022-10-09 Blue Ridge 4 98.50 001094 voided, reissued as 001095 for…"
+     }
+    },
+    {
+     "path": "checks[1].qty",
+     "value": "2",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 41,
+      "end": 42,
+      "text": "…heck register, account Operating 4471-002 Check Date Payee Qty…"
+     }
+    },
+    {
+     "path": "checks[2].number",
+     "value": "001093",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 2181,
+      "end": 2187,
+      "text": "…15.25 memo: freight for October 001093 2022-10-09 Blue Ridge 4 98.50…"
+     }
+    },
+    {
+     "path": "checks[2].date",
+     "value": "2022-10-09",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 2189,
+      "end": 2199,
+      "text": "…memo: freight for October 001093 2022-10-09 Blue Ridge 4 98.50 001094 void…"
+     }
+    },
+    {
+     "path": "checks[2].amount",
+     "value": "98.5",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 2222,
+      "end": 2226,
+      "text": "…01093 2022-10-09 Blue Ridge 4 98.50 001094 voided, reissued as 001095 for…"
+     }
+    },
+    {
+     "path": "checks[2].qty",
+     "value": "4",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 34,
+      "end": 35,
+      "text": "Check register, account Operating 4471-002 Check Date Payee…"
+     }
+    },
+    {
+     "path": "checks[3].number",
+     "value": "001094",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 2228,
+      "end": 2234,
+      "text": "…2022-10-09 Blue Ridge 4 98.50 001094 voided, reissued as 001095 for 1,250.00…"
+     }
+    },
+    {
+     "path": "checks[3].amount",
+     "value": "1250",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 2266,
+      "end": 2274,
+      "text": "…0 001094 voided, reissued as 001095 for 1,250.00 Total October 1,703.75; November 115.25"
+     }
+    },
+    {
+     "path": "totals[0].amount",
+     "value": "1703.75",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 2289,
+      "end": 2297,
+      "text": "…ed as 001095 for 1,250.00 Total October 1,703.75; November 115.25"
+     }
+    },
+    {
+     "path": "totals[1].amount",
+     "value": "115.25",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 2140,
+      "end": 2146,
+      "text": "…01092 2022-10-07 Harbor Freight 2 115.25 memo: freight for October 00109…"
+     }
+    }
+   ],
+   "annotated": "account: Operating 4471-002 [source1]\nchecks[0].number: 001091 [source1]\nchecks[0].date: 2022-10-06 [source1]\nchecks[0].payee: Northwind\nchecks[0].amount: 240 [source1]\nchecks[0].qty: 3 [source1]\nchecks[1].number: 001092 [source1]\nchecks[1].date: 2022-10-07 [source1]\nchecks[1].payee: Harbor Freight\nchecks[1].amount: 98.5 [contradicted]\nchecks[1].qty: 2 [source1]\nchecks[2].number: 001093 [source1]\nchecks[2].date: 2022-10-09 [source1]\nchecks[2].payee: Blue Ridge\nchecks[2].amount: 98.5 [source1]\nchecks[2].qty: 4 [source1]\nchecks[3].number: 001094 [source1]\nchecks[3].amount: 1250 [source1]\ntotals[0].month: October\ntotals[0].amount: 1703.75 [source1]\ntotals[1].month: November\ntotals[1].amount: 115.25 [source1]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 27,
+     "text": "account: Operating 4471-002",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 42,
+      "text": "Check register, account Operating 4471-002"
+     }
+    },
+    {
+     "start": 28,
+     "end": 52,
+     "text": "checks[0].number: 001091",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks",
+      "number"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 2051,
+      "end": 2098,
+      "text": "001091  2022-10-06  Northwind         3  240.00"
+     }
+    },
+    {
+     "start": 53,
+     "end": 79,
+     "text": "checks[0].date: 2022-10-06",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 43,
+      "end": 90,
+      "text": "Check   Date        Payee           Qty  Amount"
+     }
+    },
+    {
+     "start": 80,
+     "end": 106,
+     "text": "checks[0].payee: Northwind",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 43,
+      "end": 90,
+      "text": "Check   Date        Payee           Qty  Amount"
+     }
+    },
+    {
+     "start": 107,
+     "end": 128,
+     "text": "checks[0].amount: 240",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks",
+      "240"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 43,
+      "end": 90,
+      "text": "Check   Date        Payee           Qty  Amount"
+     }
+    },
+    {
+     "start": 146,
+     "end": 170,
+     "text": "checks[1].number: 001092",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks",
+      "number"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 2099,
+      "end": 2146,
+      "text": "001092  2022-10-07  Harbor Freight    2  115.25"
+     }
+    },
+    {
+     "start": 171,
+     "end": 197,
+     "text": "checks[1].date: 2022-10-07",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 43,
+      "end": 90,
+      "text": "Check   Date        Payee           Qty  Amount"
+     }
+    },
+    {
+     "start": 198,
+     "end": 229,
+     "text": "checks[1].payee: Harbor Freight",
+     "unsupported_share": 0.5,
+     "missing": [
+      "checks"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 2099,
+      "end": 2146,
+      "text": "001092  2022-10-07  Harbor Freight    2  115.25"
+     }
+    },
+    {
+     "start": 230,
+     "end": 252,
+     "text": "checks[1].amount: 98.5",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks",
+      "98.5"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 43,
+      "end": 90,
+      "text": "Check   Date        Payee           Qty  Amount"
+     }
+    },
+    {
+     "start": 270,
+     "end": 294,
+     "text": "checks[2].number: 001093",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks",
+      "number"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 2181,
+      "end": 2227,
+      "text": "001093  2022-10-09  Blue Ridge        4  98.50"
+     }
+    },
+    {
+     "start": 295,
+     "end": 321,
+     "text": "checks[2].date: 2022-10-09",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 43,
+      "end": 90,
+      "text": "Check   Date        Payee           Qty  Amount"
+     }
+    },
+    {
+     "start": 322,
+     "end": 349,
+     "text": "checks[2].payee: Blue Ridge",
+     "unsupported_share": 0.5,
+     "missing": [
+      "checks"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 2181,
+      "end": 2227,
+      "text": "001093  2022-10-09  Blue Ridge        4  98.50"
+     }
+    },
+    {
+     "start": 350,
+     "end": 372,
+     "text": "checks[2].amount: 98.5",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks",
+      "98.5"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 43,
+      "end": 90,
+      "text": "Check   Date        Payee           Qty  Amount"
+     }
+    },
+    {
+     "start": 390,
+     "end": 414,
+     "text": "checks[3].number: 001094",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks",
+      "number"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 2228,
+      "end": 2274,
+      "text": "001094 voided, reissued as 001095 for 1,250.00"
+     }
+    },
+    {
+     "start": 415,
+     "end": 437,
+     "text": "checks[3].amount: 1250",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks",
+      "1250"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 43,
+      "end": 90,
+      "text": "Check   Date        Payee           Qty  Amount"
+     }
+    },
+    {
+     "start": 438,
+     "end": 462,
+     "text": "totals[0].month: October",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "totals",
+      "month"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 2155,
+      "end": 2180,
+      "text": "memo: freight for October"
+     }
+    },
+    {
+     "start": 463,
+     "end": 488,
+     "text": "totals[0].amount: 1703.75",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "totals"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 43,
+      "end": 90,
+      "text": "Check   Date        Payee           Qty  Amount"
+     }
+    },
+    {
+     "start": 489,
+     "end": 514,
+     "text": "totals[1].month: November",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "totals",
+      "month"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 2275,
+      "end": 2314,
+      "text": "Total October 1,703.75; November 115.25"
+     }
+    },
+    {
+     "start": 515,
+     "end": 539,
+     "text": "totals[1].amount: 115.25",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "totals"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 43,
+      "end": 90,
+      "text": "Check   Date        Payee           Qty  Amount"
+     }
+    }
+   ],
+   "score": 0.6666666666666667
+  }
+ },
+ {
   "id": "leading-zeros",
   "answer": {
    "check": "001091",

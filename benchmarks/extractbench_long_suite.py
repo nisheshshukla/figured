@@ -286,11 +286,21 @@ def summarize(outs: list[dict[str, Any]]) -> dict[str, Any]:
     return res
 
 
-def _work(which: str, i: int) -> dict[str, Any]:
-    return replay(records(which)[i], which)
+def _rows_ground() -> Any:
+    """`ground` with the row check on (`rows=True`, round 19)."""
+    from figured import ground
+
+    return functools.partial(ground, rows=True)
 
 
-def score(which: str = "dev", ground: Any = None, jobs: int = 1) -> dict[str, Any]:
+def _work(which: str, i: int, rows: bool = False) -> dict[str, Any]:
+    return replay(records(which)[i], which, _rows_ground() if rows else None)
+
+
+def score(which: str = "dev", ground: Any = None, jobs: int = 1, rows: bool = False) -> dict[str, Any]:
+    """The split's summary; `rows` checks with `ground(..., rows=True)`."""
+    if rows and ground is None:
+        ground = _rows_ground() if jobs <= 1 else None
     recs = records(which)
     order = sorted(range(len(recs)), key=lambda i: -len(recs[i]["text"]))  # longest first, for the pool
     if ground is None and jobs > 1:
@@ -298,7 +308,7 @@ def score(which: str = "dev", ground: Any = None, jobs: int = 1) -> dict[str, An
 
         got: dict[int, dict[str, Any]] = {}
         with ProcessPoolExecutor(jobs) as pool:
-            futures = {pool.submit(_work, which, i): i for i in order}
+            futures = {pool.submit(_work, which, i, rows): i for i in order}
             for f in as_completed(futures):
                 got[futures[f]] = f.result()
                 print(f"{len(got)}/{len(recs)} {recs[futures[f]]['id']}", file=sys.stderr, flush=True)
@@ -314,6 +324,7 @@ def main() -> None:
     ap.add_argument("--parse-only", action="store_true")
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--json")
+    ap.add_argument("--rows", action="store_true", help="check with ground(..., rows=True)")
     a = ap.parse_args()
     which = "held" if a.held else "dev"
     if a.parse_only:
@@ -333,7 +344,7 @@ def main() -> None:
         )
         return
     sys.path.insert(0, str(ROOT / "src"))
-    out = score(which, jobs=a.jobs)
+    out = score(which, jobs=a.jobs, rows=a.rows)
     print(json.dumps(out, indent=1))
     if a.json:
         Path(a.json).write_text(json.dumps(out, indent=1) + "\n")

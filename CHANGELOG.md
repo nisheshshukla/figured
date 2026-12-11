@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Reports: citations of a large extraction in under a second, in TypeScript
+
+- `citations()` and `annotated()` lowercased the whole source once per field quoted (and in TypeScript also split it into code points). On a 579,000-character filing with 47,930 fields that took 208 s in TypeScript and, by estimate, about 24 minutes in Python; the source is now read once per report: 0.65 s and 2.3 s. Quotes unchanged.
+
+### Answers: values read from the wrong row, on request
+
+- `ground(extraction, sources, rows=True)` (`{ rows: true }` in TypeScript) checks a list of records against the rows of the sources. A record's row is the one line most of its located values share: numbers, and strings of six characters or more holding a digit (an ID, a date), three located at least, with no tie. A number written outside its record's block (its row and the lines after it, up to the next record's row) and on another record's row, whose same field holds that value, is `contradicted`; the explanation names the record it belongs to ("on the row of checks[2], whose amount it is, not on checks[1]'s row") and the citation quotes that row. Whole numbers under 100 neither vote nor are flagged. Off by default; text answers and every default report unchanged.
+- ExtractBench medium and long dev, each record's number given the next record's value (a value from the next row, which the document writes, so a substring check and every value-only check pass it): 0.00% to 49.15% caught (round 19's target 40.0), correct numbers flagged 0.03% to 0.30%. Short dev: 1.26% to 66.21%, correct numbers flagged 4.00% to 4.03%. Field names do not work as a signal there: in these documents' tables a value's label is a column header far from it, and correct and moved values stand near their field's words about equally often (46% against 55%).
+
 ### Answers: digits written with a leading zero
 
 - A number in an answer's text written with a leading zero ("001091", "NJ 07070", a CUSIP "020002101", an account "0123456789") is sourced when a source holds the same digits as a whole token. Before, it was read as 1,091 or 7,070, which no source holds as a number (a bare run of five digits or more is an identifier there), and the fallback searched the digits without their zeros, so it was never found however the source wrote it. Tool arguments keep their own rules; this reaches only text: answers to `ground`, fields of an extraction, and an agent's own messages.

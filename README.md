@@ -282,6 +282,14 @@ print(r.annotated())  # one line per field: "lines[0].item: Copper wire [not in 
 
 A number must be one the document writes, sign aside, to one part in a billion ("$22,027.00" and "(22,027)" hold 22027; "$412 million" holds 412 too). Counts are not exempt, since a field's value is never prose. A string is checked as an extractive answer is: a span of the document, or every word in one of its sentences, with every date, ID, email or amount in it sourced. Nulls, booleans and blank strings are skipped. Each value's citation carries its field's `path` in place of a position. On ExtractBench's short documents with a text layer (dev half, `benchmarks/extractbench_suite.py`), with each field's value corrupted once (a number one digit off, a string taken from another document of the same schema), it catches 65.4% of the corruptions (numbers 58.0%), flagging 3.5% of correct fields; checking "field: value" as text caught 31.8%. A substring check catches 53.8% of the number corruptions, at 3.7% of correct numbers flagged. Most of what it misses is a digit change that lands on another number the document writes. One call for a whole extraction takes 7 ms at the median (78 fields, 2,800 characters), against 95 ms for the same fields checked one call each. On its medium and long documents (fund holdings, check registers: whole extractions of up to 50,672 fields) it flags 0.19% of correct fields, against 3.45% for a substring check; digits written with a leading zero, such as check and PO numbers, are matched as written. A long document is read once per call, not once per field: ExtractBench's three largest medium and long dev extractions (35,239 to 50,672 fields, up to 580,000 characters) take 19 s together, against 222 s before. The last 64 long sources stay read (their sentences, flattened text and tables), so a batch of answers about one document reads it once.
 
+In a list of records, a value can be real and still wrong: read from the next row of a check register or a holdings table. No check of values alone sees it, since the document writes it. `rows=True` (`{ rows: true }`) finds each record's row (the one line most of its values share) and marks a number that stands on another record's row, in that record's field, as `contradicted`, naming the record it belongs to:
+
+```python
+ground({"checks": [{"no": "001091", "date": "2022-10-06", "amount": 98.5}, ...]}, [register], rows=True)
+# annotated():  checks[0].amount: 98.5 [contradicted]
+# citations():  "explanation": "on the row of checks[2], whose amount it is, not on checks[0]'s row"
+```
+
 Each value comes back with its evidence, for a UI to link or a reviewer to read:
 
 ```python
@@ -310,7 +318,7 @@ On the replies of 8 models in successful tau2-bench conversations (development d
 - A correct number attached to the wrong claim passes `trace` by default. `bind="rows"` (opt-in) catches it when the answer names another row or the figure's own word names another column ("530 wins" from the Runs column, a vote count written as a percentage): 43.5% of such numbers on FeTaQA's dev split, for 2.8 points more answers flagged. The optional `judge` extra sends a sample to a model for the rest.
 - Names, enum words and small counts are not checked unless a source rule covers the argument.
 - Tolerance matching on large tables accepts many wrong figures; `coincidence()` tells you how many.
-- A structured extraction is checked against the document's text: a scanned or handwritten document needs OCR first, and a field is not tied to its label in the document, so a right number under the wrong field passes.
+- A structured extraction is checked against the document's text: a scanned or handwritten document needs OCR first, and a field is not tied to its label in the document, so a right number under the wrong field passes. In a list of records, `rows=True` catches a value read from another record's row (49% of such misreads on ExtractBench's long documents, at 0.3% of correct numbers flagged); it is opt-in because it adds those false alarms, and a record laid out down the page has no row to check.
 - On answers written by people about Wikipedia tables, `trace` flags 7.2% of the answers it checks, about 2.9% wrongly. Answers from a model were not measured.
 
 The full list, and a comparison with other tools: [docs/limits.md](docs/limits.md).

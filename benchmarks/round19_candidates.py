@@ -318,8 +318,8 @@ def _records(obj: Any, path: str = "") -> list[tuple[str, dict[str, Any]]]:
     return out
 
 
-def _extraction(answer: Any, monitor: Any, opts: Any) -> Any:
-    rep = _ORIG_EXTRACTION(answer, monitor, opts)
+def _extraction(answer: Any, monitor: Any, opts: Any, *rest: Any) -> Any:
+    rep = _ORIG_EXTRACTION(answer, monitor, opts, *rest)
     if "rows2" in ON and rep.paths:
         raws = [r for k, r in rep.sources.items() if not k.startswith(("user", "system"))]
         at = {p: i for i, p in enumerate(rep.paths)}

@@ -19,7 +19,7 @@ from __future__ import annotations
 import functools
 import re
 import string
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
@@ -211,6 +211,7 @@ def ground(
     years: bool = True,
     contradictions: bool = True,
     extractive: bool = False,
+    rows: bool = False,
 ) -> GroundReport:
     """Check that every value `answer` states appears in `sources` or `question`.
 
@@ -246,6 +247,14 @@ def ground(
     the sources on its own. A number must be one a source writes (sign aside; "22,027" holds 22027), counts
     included. A string is checked as an answer is, with `extractive` on. Each value carries the `path` of its
     field in `citations()` ("lines[0].amount"); nulls, booleans and blank strings are not checked.
+
+    `rows` (off by default) checks a list of records in a structured answer against the rows of the sources:
+    a record's values stand on one line of a list, its row. A number written outside its record's block (its
+    row and the lines after it, up to the next record's row) and on another record's row, whose same field
+    holds that value, was read from the wrong row: it is `contradicted`, and the explanation names the record
+    it belongs to. A record's row is the one line most of its located values share (numbers, and strings of
+    six characters or more holding a digit); whole numbers under 100 neither vote nor are flagged. Text
+    answers are not affected.
     """
     pairs = _labelled(sources)
     if labels is not None:
@@ -268,7 +277,7 @@ def ground(
 
     opts = (arithmetic, percentages, years, contradictions)
     if isinstance(answer, Mapping | list | tuple):
-        return _extraction(answer, monitor, opts)
+        return _extraction(answer, monitor, opts, rows)
     m = monitor()
     text = answer if isinstance(answer, str) else str(answer)
     checks, findings = _check_text(m, text, opts, extractive)
@@ -377,7 +386,7 @@ def _as_written(f: Figure) -> list[float]:
 
 
 def _extraction(
-    answer: Any, monitor: Callable[[], RunMonitor], opts: tuple[Mode, bool, bool, bool]
+    answer: Any, monitor: Callable[[], RunMonitor], opts: tuple[Mode, bool, bool, bool], rows: bool = False
 ) -> GroundReport:
     """A structured answer, field by field. A number must be a number a source writes, sign aside, to 1e-9
     relative ("22,027", "$22,027.00" and "(22,027)" all hold 22027); counts are not exempt, since a field's
@@ -385,9 +394,12 @@ def _extraction(
     word in one source sentence, with each value it states sourced."""
     token = READ_ONCE.set({})  # the monitor is rebuilt below: each source's numbers and dates read once
     try:
-        return _fields(answer, monitor, opts)
+        rep = _fields(answer, monitor, opts)
     finally:
         READ_ONCE.reset(token)
+    if rows and rep.paths:
+        _rows_check(answer, rep)
+    return rep
 
 
 def _fields(
@@ -428,7 +440,7 @@ def _fields(
                 (x, k, s.ref())
                 for k, s in enumerate(m.store.sources)
                 if s.kind in ("tool", "user", "system")
-                for f in extract_numbers(s.raw)
+                for f in _figures(s.raw)
                 for x in _as_written(f)
             )
         want = abs(float(v))
@@ -446,6 +458,227 @@ def _fields(
         paths.append(path)
     raw = {s.ref(): s.raw for s in m.store.sources}
     return GroundReport("\n".join(lines), checks, findings, raw, _given(m), paths, fields)
+
+
+# rows=True: a value read from another record's row of a list
+_ROW_MIN = 3  # located values a record needs before its row is known
+_DIGIT = re.compile(r"[0-9]")
+_ALNUM = re.compile(r"[a-z0-9]+")
+_ALNUM_CHARS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789")
+_ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
+
+
+def _figures(raw: str) -> list[Figure]:
+    """The numbers a source writes (never changed): a long source's read once, for every answer checked
+    against it."""
+    return _figures_long(raw) if len(raw) > 2000 else extract_numbers(raw)
+
+
+_figures_long = functools.lru_cache(maxsize=64)(extract_numbers)
+
+
+class _Lines:
+    """A source as the row check reads it: each number it writes (as `_as_written` reads it) with the lines it
+    stands on (where it starts), where each line starts, and the text ASCII lowercased, to find strings in.
+    A string is found by scanning the text; after `_SCANS` of them, through an index of the text's words."""
+
+    __slots__ = ("_found", "_scans", "_words", "by", "low", "starts")
+
+    def __init__(self, raw: str) -> None:
+        starts = [0]
+        at = raw.find("\n")
+        while at >= 0:
+            starts.append(at + 1)
+            at = raw.find("\n", at + 1)
+        by: dict[float, set[int]] = {}
+        k, last = 0, len(starts) - 1
+        for f in _figures(raw):  # in the order they stand
+            while k < last and starts[k + 1] <= f.start:
+                k += 1
+            if starts[k] > f.start:
+                k = bisect_right(starts, f.start) - 1
+            for v in _as_written(f) if f.has_scale else (abs(f.value),):
+                got = by.get(v)
+                if got is None:
+                    by[v] = {k}
+                else:
+                    got.add(k)
+        self.by, self.starts = by, starts
+        self.low = _ascii_lower(raw)
+        self._scans = 0
+        self._words: dict[str, list[int]] | None = None
+        self._found: dict[str, set[int]] = {}
+
+    def lines_of(self, t: str) -> set[int]:
+        """The lines where `t` (lowercased) stands as written, not inside a longer word."""
+        hit = self._found.get(t)
+        if hit is not None:
+            return hit
+        low = self.low
+        if self._words is None and self._scans < _SCANS:
+            self._scans += 1
+            spots = []
+            at = low.find(t)
+            while at >= 0:
+                spots.append(at)
+                at = low.find(t, at + 1)
+        else:
+            if self._words is None:
+                words: dict[str, list[int]] = {}
+                for m in _ALNUM.finditer(low):
+                    words.setdefault(m.group(0), []).append(m.start())
+                self._words = words
+            words = self._words
+            parts = [(m.group(0), m.start()) for m in _ALNUM.finditer(t)]
+            word, off = min(parts, key=lambda x: len(words.get(x[0], ())))
+            spots = [p - off for p in words.get(word, ()) if p >= off and low.startswith(t, p - off)]
+        out: set[int] = set()
+        n, size = len(t), len(low)
+        first, last = t[0] in _ALNUM_CHARS, t[-1] in _ALNUM_CHARS
+        for s in spots:
+            if first and s and low[s - 1] in _ALNUM_CHARS:
+                continue  # inside a longer word
+            if last and s + n < size and low[s + n] in _ALNUM_CHARS:
+                continue
+            out.add(bisect_right(self.starts, s) - 1)
+        self._found[t] = out
+        return out
+
+
+def _ascii_lower(raw: str) -> str:
+    """`raw` with A-Z lowercased and nothing else changed (as `str.translate` with `_ASCII_LOWER`, faster)."""
+    if raw.isascii():
+        return raw.lower()
+    low = raw.lower()
+    if len(low) != len(raw):  # a letter lowercased to two ("İ"): the slow way
+        return raw.translate(_ASCII_LOWER)
+    parts, at = [], 0
+    for m in _NON_ASCII.finditer(raw):  # non-ASCII letters keep their case
+        parts += (low[at : m.start()], m.group(0))
+        at = m.end()
+    parts.append(low[at:])
+    return "".join(parts)
+
+
+_lowered = functools.lru_cache(maxsize=64)(_ascii_lower)  # a long source quoted many times is lowered once
+_NON_ASCII = re.compile(r"[^\x00-\x7f]+")
+_SCANS = 32  # strings found by scanning a source before its words are indexed
+_lines_long = functools.lru_cache(maxsize=64)(_Lines)
+
+
+def _small(v: Any) -> bool:
+    """A whole number under 100: a count or a line number, which stands on many rows by chance."""
+    return float(v).is_integer() and abs(v) < 100
+
+
+def _located(fields: dict[str, Any], lines: _Lines) -> dict[str, set[int]]:
+    """The lines of `raw` each located value of a record stands on: a number (not 0, not `_small`), or a
+    string of six characters or more holding a digit (an ID, a date: it anchors the row, and is not
+    flagged)."""
+    out: dict[str, set[int]] = {}
+    for k, v in fields.items():
+        if isinstance(v, bool) or v is None:
+            continue
+        got: set[int] | None = None
+        if isinstance(v, int | float):
+            if v != 0 and not _small(v):
+                got = lines.by.get(abs(float(v)))
+        elif isinstance(v, str) and len(v.strip(_WS)) >= 6 and "\n" not in v and _DIGIT.search(v):
+            got = lines.lines_of(v.strip(_WS).translate(_ASCII_LOWER))
+        if got:
+            out[k] = got
+    return out
+
+
+def _row_of(located: dict[str, set[int]]) -> int | None:
+    """A record's row: the one line most of its located values share, two at least, of three located at
+    least; None when two lines tie (a record laid out down the page has no row)."""
+    if len(located) < _ROW_MIN:
+        return None
+    count: dict[int, int] = {}
+    for lines in located.values():
+        for line in lines:
+            count[line] = count.get(line, 0) + 1
+    best = max(count.values())
+    tops = [line for line, c in count.items() if c == best]
+    if best < 2 or 2 * best <= len(located) or len(tops) > 1:
+        return None
+    return tops[0]
+
+
+def _misread(items: list[tuple[str, dict[str, Any]]], raw: str) -> list[tuple[str, str, str]]:
+    """(record path, field, other record's path) for each number field of a list's record written outside its
+    record's block and on the row of another record of the list whose same field holds that value."""
+    lines = _lines_long(raw) if len(raw) > 2000 else _Lines(raw)
+    homes = []
+    for path, fields in items:
+        located = _located(fields, lines)
+        homes.append((path, fields, _row_of(located), located))
+    rows = sorted({h for _, _, h, _ in homes if h is not None})
+    owner: dict[tuple[int, str], set[float]] = {}  # (row, field): the values the records on that row hold
+    holder: dict[int, str] = {}  # row: the first record on it
+    for path, fields, h, _ in homes:
+        if h is None:
+            continue
+        holder.setdefault(h, path)
+        for k, v in fields.items():
+            if isinstance(v, int | float) and not isinstance(v, bool):
+                owner.setdefault((h, k), set()).add(abs(float(v)))
+    out: list[tuple[str, str, str]] = []
+    for path, fields, h, located in homes:
+        if h is None:
+            continue
+        end = next((r for r in rows if r > h), len(raw))
+        for k, lines in located.items():
+            v = fields[k]
+            if not isinstance(v, int | float) or isinstance(v, bool) or _small(v):
+                continue
+            if any(h <= line < end for line in lines):
+                continue  # in its own block
+            value = abs(float(v))
+            other = next((r for r in sorted(lines) if r != h and value in owner.get((r, k), ())), None)
+            if other is not None:
+                out.append((path, k, holder[other]))
+    return out
+
+
+def _records(x: Any, path: str = "") -> list[tuple[str, str, dict[str, Any]]]:
+    """(list path, record path, scalar fields) for each object directly inside a list, at any depth."""
+    out: list[tuple[str, str, dict[str, Any]]] = []
+    if isinstance(x, Mapping):
+        for k, v in x.items():
+            out += _records(v, f"{path}.{k}" if path else str(k))
+    elif isinstance(x, list | tuple):
+        for i, v in enumerate(x):
+            p = f"{path}[{i}]"
+            if isinstance(v, Mapping):
+                out.append(
+                    (path, p, {str(k): w for k, w in v.items() if not isinstance(w, Mapping | list | tuple)})
+                )
+            out += _records(v, p)
+    return out
+
+
+def _rows_check(answer: Any, rep: GroundReport) -> None:
+    """rows=True: mark each number field of a list's record that was read from another record's row."""
+    lists: dict[str, list[tuple[str, dict[str, Any]]]] = {}
+    for at, path, fields in _records(answer):
+        lists.setdefault(at, []).append((path, fields))
+    index = {p: i for i, p in enumerate(rep.paths)}
+    tools = [raw for ref, raw in rep.given if not ref.startswith("user")]
+    for items in lists.values():
+        if len(items) < 2:
+            continue
+        for raw in tools:
+            for path, k, other in _misread(items, raw):
+                i = index.get(f"{path}.{k}")
+                c = rep.checks[i] if i is not None else None
+                if c is None or c.status != "sourced" or c.kind != "number":
+                    continue
+                why = f"on the row of {other}, whose {k} it is, not on {path}'s row"
+                rep.checks[i] = ValueCheck(
+                    c.step, c.where, c.value, "number", "unsourced", c.source, "misbound", why
+                )
 
 
 def _number(c: ValueCheck) -> tuple[float, float] | None:
@@ -902,7 +1135,7 @@ def _quote(
     millions"), with up to 40 characters either side."""
     if not literal:
         return None
-    low = raw.translate(_ASCII_LOWER)
+    low = _lowered(raw) if len(raw) > 2000 else _ascii_lower(raw)
     at = low.find(literal.translate(_ASCII_LOWER))
     span = (at, at + len(literal)) if at >= 0 else None
     if span is None and kind == "time":

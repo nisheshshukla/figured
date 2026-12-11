@@ -729,12 +729,17 @@ def extractbench_long_dev() -> dict[str, float]:
     if not (el.DATA / "text" / "long_text.json").exists():
         return {}
     r = el.score("dev", jobs=8)
-    return {
+    out = {
         "gold_flagged": r["all"]["gold_flagged"],
         "corrupt_caught": r["all"]["corrupt_caught"],
         "number_corrupt_caught": r["number"]["corrupt_caught"],
         "macro_gold_flagged": r["macro_gold_flagged"],
     }
+    if "rows" in inspect.signature(ground).parameters:  # round 19's row check, opt-in
+        w = el.score("dev", jobs=8, rows=True)
+        out["rows_shift_caught"] = w["number"]["shift_caught"]
+        out["rows_number_gold_flagged"] = w["number"]["gold_flagged"]
+    return out
 
 
 def _extraction_long_largest_s() -> float:

@@ -355,6 +355,43 @@ CASES: list[dict[str, Any]] = [
         ],
     },
     {
+        # rows=True (round 19): checks[1].amount is checks[2]'s, read from the next row; checks[3] has no row
+        # (two located values tie on two lines); a quantity under 100 neither votes nor is flagged
+        "id": "rows-register",
+        "rows": True,
+        "answer": {
+            "account": "Operating 4471-002",
+            "checks": [
+                {"number": "001091", "date": "2022-10-06", "payee": "Northwind", "amount": 240.0, "qty": 3},
+                {
+                    "number": "001092",
+                    "date": "2022-10-07",
+                    "payee": "Harbor Freight",
+                    "amount": 98.5,
+                    "qty": 2,
+                },
+                {"number": "001093", "date": "2022-10-09", "payee": "Blue Ridge", "amount": 98.5, "qty": 4},
+                {"number": "001094", "amount": 1250.0},
+            ],
+            "totals": [{"month": "October", "amount": 1703.75}, {"month": "November", "amount": 115.25}],
+        },
+        "sources": [
+            "Check register, account Operating 4471-002\n"
+            "Check   Date        Payee           Qty  Amount\n"
+            + "".join(
+                f"{1000 + k:06d}  2021-{1 + k % 12:02d}-11  Vendor {k:<8}  {k % 9:>3}  "
+                f"{300 + 11.5 * k:,.2f}\n"
+                for k in range(40)
+            )
+            + "001091  2022-10-06  Northwind         3  240.00\n"
+            "001092  2022-10-07  Harbor Freight    2  115.25\n"
+            "        memo: freight for October\n"
+            "001093  2022-10-09  Blue Ridge        4  98.50\n"
+            "001094 voided, reissued as 001095 for 1,250.00\n"
+            "Total October 1,703.75; November 115.25",
+        ],
+    },
+    {
         # digits written with a leading zero: matched as written, as a whole token (round 19)
         "id": "leading-zeros",
         "answer": {
@@ -431,7 +468,16 @@ CASES: list[dict[str, Any]] = [
 def _ground(case: dict[str, Any]) -> Any:
     kw = {
         k: case[k]
-        for k in ("question", "system", "history", "labels", "arithmetic", "percentages", "extractive")
+        for k in (
+            "question",
+            "system",
+            "history",
+            "labels",
+            "arithmetic",
+            "percentages",
+            "extractive",
+            "rows",
+        )
         if k in case
     }
     return ground(case["answer"], case["sources"], **kw)

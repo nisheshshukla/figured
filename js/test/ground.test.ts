@@ -17,6 +17,7 @@ interface Vector {
   arithmetic?: "lenient" | "exact" | "off";
   percentages?: boolean;
   extractive?: boolean;
+  rows?: boolean;
   report: unknown;
   cited: unknown;
   support: unknown;
@@ -26,7 +27,7 @@ const VECTORS = JSON.parse(readFileSync(new URL("../../tests/vectors/ground.json
 
 for (const v of VECTORS) {
   test(`ground vector ${v.id}`, () => {
-    const r = ground(v.answer, v.sources, { question: v.question, system: v.system, history: v.history, labels: v.labels, arithmetic: v.arithmetic, percentages: v.percentages, extractive: v.extractive });
+    const r = ground(v.answer, v.sources, { question: v.question, system: v.system, history: v.history, labels: v.labels, arithmetic: v.arithmetic, percentages: v.percentages, extractive: v.extractive, rows: v.rows });
     assert.deepEqual(r.toDict(), v.report);
     assert.deepEqual(JSON.parse(JSON.stringify(r)), v.report);
     assert.deepEqual(JSON.parse(JSON.stringify({ citations: r.citations(), annotated: r.annotated() })), v.cited);
