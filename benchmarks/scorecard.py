@@ -249,6 +249,16 @@ METRICS: dict[str, tuple[bool, float]] = {
     "extractbench_long_dev.near_corrupt_caught": (True, 1.0),  # 39.88
     "extractbench_long_dev.near_gold_flagged": (False, 0.2),  # 0.19
     "extractbench_long_dev.near_rows_gold_flagged": (False, 0.2),  # 1.05 (prototype, near without rows)
+    # round 21: CORD v2 receipts (prices typed as strings) and VRDU forms, dev halves (first byte of sha256 even)
+    "cord_dev.gold_flagged": (False, 0.1),  # 0.53 at 5c89b6d (substring 1.04)
+    "cord_dev.corrupt_caught": (True, 1.0),  # 78.14 (substring 82.67)
+    "cord_dev.string_corrupt_caught": (True, 1.0),  # 66.37 (substring 100)
+    "cord_dev.rows_shift_caught": (True, 2.0),  # 0.74 (rows=True)
+    "cord_dev.rows_number_gold_flagged": (False, 0.1),  # 0.00 (rows=True)
+    "vrdu_dev.gold_flagged": (False, 0.1),  # 1.42 (substring 5.66)
+    "vrdu_dev.corrupt_caught": (True, 1.0),  # 87.14 (substring 98.30)
+    "vrdu_dev.string_corrupt_caught": (True, 1.0),  # 85.72 (substring 100)
+    "vrdu_dev.number_corrupt_caught": (True, 1.0),  # 95.83 (substring 87.88)
 }
 
 
@@ -280,6 +290,8 @@ GROUPS = (
     "multihiertt_dev",
     "extractbench_dev",
     "extractbench_long_dev",
+    "cord_dev",
+    "vrdu_dev",
     "invariants",
     "speed",
 )
@@ -781,6 +793,40 @@ def extractbench_long_dev(parts: dict[str, Any] | None = None) -> dict[str, floa
     return out
 
 
+def cord_dev() -> dict[str, float]:
+    """CORD v2 receipts (round 21), dev half: each field of the receipt's parse, as written and corrupted,
+    checked against its OCR text (benchmarks/cord_suite.py); the default and rows=True."""
+    import cord_suite as cs
+
+    if not cs.DATA.exists():
+        return {}
+    r = cs.score("dev", jobs=4)
+    w = cs.score("dev", jobs=4, rows=True)
+    return {
+        "gold_flagged": r["all"]["gold_flagged"],
+        "corrupt_caught": r["all"]["corrupt_caught"],
+        "string_corrupt_caught": r["string"]["corrupt_caught"],
+        "rows_shift_caught": w["all"]["shift_caught"],
+        "rows_number_gold_flagged": w["number"]["gold_flagged"],
+    }
+
+
+def vrdu_dev() -> dict[str, float]:
+    """VRDU ad-buy and registration forms (round 21), dev half: each annotated field, as written and
+    corrupted, checked against the form's OCR text (benchmarks/vrdu_suite.py)."""
+    import vrdu_suite as vs
+
+    if not vs.DATA.exists():
+        return {}
+    r = vs.score("dev", jobs=4)
+    return {
+        "gold_flagged": r["all"]["gold_flagged"],
+        "corrupt_caught": r["all"]["corrupt_caught"],
+        "string_corrupt_caught": r["string"]["corrupt_caught"],
+        "number_corrupt_caught": r["number"]["corrupt_caught"],
+    }
+
+
 def _extraction_long_largest_s() -> float:
     """Seconds for the three largest ExtractBench medium and long dev extractions, one pass each, every
     per-source cache emptied before each."""
@@ -1062,6 +1108,13 @@ LATER_TARGETS: list[tuple[str, int, float, float]] = [
     # near_gold_flagged <= 1.2; ExtractBench short dev with near on, correct flagged <= 3.6.
     ("extractbench_long_dev.near_string_corrupt_caught", 20, 29.71, 45.0),  # phase 1: near=True (opt-in)
     ("extractbench_long_dev.near_rows_gold_flagged", 20, 1.05, 0.5),  # phase 2: composed strings (a ceiling)
+    # round 21, committed before any change (docs/loop/round-21-review.md, sections 4 to 6). Limits: agent groups
+    # identical; before_call p50 within +3% of 5c89b6d; default reports byte-identical on every text suite;
+    # cord_dev.gold_flagged <= 0.60; vrdu_dev.gold_flagged <= 1.50; extractbench_dev.gold_flagged <= 3.65;
+    # extractbench_long_dev.gold_flagged <= 0.20, rows_number_gold_flagged <= 0.45, rows_shift_caught >= 49.0.
+    ("cord_dev.string_corrupt_caught", 21, 66.37, 90.0),  # phase 1: number-like strings checked as written
+    ("vrdu_dev.corrupt_caught", 21, 87.14, 93.0),  # phase 1
+    ("cord_dev.rows_shift_caught", 21, 0.74, 40.0),  # phase 2: a record's name anchors its row (opt-in)
 ]
 STRICT_FROM = 3
 
@@ -1132,7 +1185,7 @@ PART_FNS = {
 }
 # the slowest groups first (seconds measured on 12 cores in round 20), so the pool's tail is short
 SLOW_FIRST = ("extractbench_long_dev", "agentdyn", "tau2", "agentdyn_dev", "ground_tau2", "exam7_dev",
-              "ragtruth_dev", "ragbench_dev", "agentdojo", "interop", "multihiertt_dev", "extractbench_dev")  # fmt: skip
+              "ragtruth_dev", "ragbench_dev", "agentdojo", "interop", "multihiertt_dev", "vrdu_dev", "extractbench_dev")  # fmt: skip
 
 
 def _takes(option: str) -> bool:
