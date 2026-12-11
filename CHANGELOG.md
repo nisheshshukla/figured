@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Answers: digits written with a leading zero
+
+- A number in an answer's text written with a leading zero ("001091", "NJ 07070", a CUSIP "020002101", an account "0123456789") is sourced when a source holds the same digits as a whole token. Before, it was read as 1,091 or 7,070, which no source holds as a number (a bare run of five digits or more is an identifier there), and the fallback searched the digits without their zeros, so it was never found however the source wrote it. Tool arguments keep their own rules; this reaches only text: answers to `ground`, fields of an extraction, and an agent's own messages.
+- ExtractBench medium and long dev, whole extractions: correct fields flagged 2.21% to 0.19% (round 19's target 0.50; a substring check flags 3.45%), corruptions caught 39.89% to 39.88%. Short dev: correct fields flagged 3.94% to 3.50%, corruptions caught unchanged. Of 146,183 dev reports, the rest change in one: a RAGBench answer quoting the SQL state "08003" its source holds. In agent runs, 76 values in the agent's own messages that had been warned about are now sourced (AgentDojo and AgentDyn's "0123456789", a ZIP code 02115); no call's decision moves. `ground`'s time is unchanged within 1%, and `before_call`'s.
+
 ### Answers: long extractions read their document once
 
 - A structured extraction reads each long source (over 2,000 characters) once per call, not once per field. Its sentence index, its flattened text and its tables are kept for the last 64 long sources, in Python and TypeScript, so a batch of answers about one document reads it once too. The numbers and dates a monitor reads are read once per call while an extraction rebuilds its monitor. Every report is byte-identical: 146,183 dev reports across RAGTruth, RAGBench, the ten domains, HaluBench, MultiHiertt and ExtractBench, `support()` rows included.

@@ -575,6 +575,16 @@ export class SourceStore {
   }
 
   /**
+   * The newest untainted source holding `digits` as a whole token, as written. A run with a leading zero
+   * ("001091", "07070") is no number any source holds: a bare run of five digits or more is an identifier
+   * there, and `findNumber` searches the value's digits without the zeros.
+   */
+  findDigits(digits: string): Hit | null {
+    const i = this.search(digits, null, false, true);
+    return i >= 0 ? new Hit(this.sources[i]!, "exact") : null;
+  }
+
+  /**
    * Sources of `kind` from index `start` on whose lowercased text contains `lowValue`, oldest first. Candidates come from the token index
    * (the posting list of the value's rarest token), so the cost does not grow with the session.
    */

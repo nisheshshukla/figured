@@ -116,3 +116,14 @@ def test_structured_answer() -> None:
     assert ground({"b": "$12"}, ["$5 and $7"]).ok == ground("$12", ["$5 and $7"]).ok
     # the text path is unchanged: a string is still an answer
     assert ground("Invoice INV-2041.", [doc]).citations()[0]["start"] == 8
+
+
+def test_digits_with_a_leading_zero_match_as_written() -> None:
+    # read as 1,091 or 7,070, they are no number a source holds: a run of five digits or more is an identifier
+    # there. The digits as written, as a whole token, source them
+    assert ground("Check 001091 cleared.", ["001091 10-06-2022 Northwind $240.00"]).ok
+    assert ground("Ship to Rutherford, NJ 07070.", ["Rutherford, NJ 07070"]).ok
+    assert ground({"cusip": "020002101", "zip": "07070"}, ["CUSIP 020002101, NJ 07070"]).ok
+    assert not ground("Check 001092 cleared.", ["001091 10-06-2022"]).ok  # another number
+    assert not ground("Check 001091 cleared.", ["1001091 10-06-2022"]).ok  # inside a longer run
+    assert ground("Check 001091 cleared.", ["001091"]).citations()[0]["source"] == "source1"

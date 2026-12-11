@@ -355,6 +355,16 @@ CASES: list[dict[str, Any]] = [
         ],
     },
     {
+        # digits written with a leading zero: matched as written, as a whole token (round 19)
+        "id": "leading-zeros",
+        "answer": {
+            "check": "001091",
+            "po": 36946,
+            "note": "Check 001091 for PO 036946 went to Rutherford, NJ 07070; check 001092 did not clear.",
+        },
+        "sources": ["Check register: 001091 10-06-2022 $240.00 PO 036946. Ship to Rutherford, NJ 07070."],
+    },
+    {
         "id": "json-invoice",
         "answer": {
             "invoice": {

@@ -558,6 +558,13 @@ class SourceStore:
         self._memo[key] = (n, found)
         return found
 
+    def find_digits(self, digits: str) -> Hit | None:
+        """The newest untainted source holding `digits` as a whole token, as written. A run with a leading
+        zero ("001091", "07070") is no number any source holds: a bare run of five digits or more is an
+        identifier there, and `_find_number` searches the value's digits without the zeros."""
+        i = self._search(digits, None, tails=True)
+        return Hit(self.sources[i], "exact") if i >= 0 else None
+
     def holders(self, low_value: str, kind: str = "tool", start: int = 0) -> list[Source]:
         """Sources of `kind` from index `start` on whose lowercased text contains `low_value`, oldest first.
         Candidates come from the token index (the posting list of the value's rarest token), so the cost

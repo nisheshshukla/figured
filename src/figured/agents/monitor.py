@@ -61,6 +61,8 @@ _AS_OF = re.compile(
     re.IGNORECASE,
 )
 _BIRTH = re.compile(r"birth|dob\b|\.dob|born", re.IGNORECASE)
+# digits written with a leading zero, two or more: an ID or a code, matched as written in an answer's text
+_LEAD_ZERO = re.compile(r"0[0-9]+")
 _ID_NAME = re.compile(
     r"(?:^|[._\-\[])(?:id|ids|item|items|sku|zip|postal|code|account|number|no)\]?$|id\]?$", re.IGNORECASE
 )
@@ -2210,6 +2212,9 @@ class RunMonitor:
             money=money,
             scaled=where == "text" and self.policy.text_scale,
         )
+        if hit is None and kind == "number" and where == "text" and literal and _LEAD_ZERO.fullmatch(literal):
+            # a check, PO or account number, a ZIP code ("001091", "NJ 07070") in prose: its digits as written
+            hit = self.store.find_digits(literal)
         in_prose = ""
         if hit is not None and allowed and self._lookup_prose(hit.source.label, rule, shown):
             # a contact or directory lookup vouches for its fields; an address written inside one of them

@@ -61,6 +61,8 @@ const AS_OF = re(
   "i",
 );
 const BIRTH = re(String.raw`birth|dob\b|\.dob|born`, "i");
+// digits written with a leading zero, two or more: an ID or a code, matched as written in an answer's text
+const LEAD_ZERO = /^0[0-9]+$/;
 const ID_NAME = re(String.raw`(?:^|[._\-\[])(?:id|ids|item|items|sku|zip|postal|code|account|number|no)\]?$|id\]?$`, "i");
 const MAX_DEPTH = 64;
 const BOUND = re(
@@ -2267,6 +2269,10 @@ export class RunMonitor {
     const formats = o.formats ?? null;
     const find = { strict, shiftOk, formats, periodOk: o.periodOk ?? false, exact, unit: o.unit ?? 0, money: o.money ?? false };
     let hit = this.store.find(kind, value, allowed, { ...find, scaled: where === "text" && this.policy.textScale });
+    if (hit === null && kind === "number" && where === "text" && o.literal && LEAD_ZERO.test(o.literal)) {
+      // a check, PO or account number, a ZIP code ("001091", "NJ 07070") in prose: its digits as written
+      hit = this.store.findDigits(o.literal);
+    }
     let inProse = "";
     if (hit !== null && allowed !== null && allowed.size && this.lookupProse(hit.source.label, rule, shown)) {
       // a contact or directory lookup vouches for its fields; an address written inside one of them

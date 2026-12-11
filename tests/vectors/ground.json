@@ -6404,6 +6404,184 @@
   }
  },
  {
+  "id": "leading-zeros",
+  "answer": {
+   "check": "001091",
+   "po": 36946,
+   "note": "Check 001091 for PO 036946 went to Rutherford, NJ 07070; check 001092 did not clear."
+  },
+  "sources": [
+   "Check register: 001091 10-06-2022 $240.00 PO 036946. Ship to Rutherford, NJ 07070."
+  ],
+  "report": {
+   "ok": false,
+   "checked": 7,
+   "unsourced": [
+    "001092",
+    "Check 001091 for PO 036946 went to Rutherford, NJ 07070; check 001092 did not clear."
+   ],
+   "values": [
+    {
+     "path": "check",
+     "value": "001091",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "po",
+     "value": "36946",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "note",
+     "value": "001091",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "note",
+     "value": "036946",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "note",
+     "value": "07070",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "note",
+     "value": "001092",
+     "kind": "number",
+     "status": "unsourced"
+    },
+    {
+     "path": "note",
+     "value": "Check 001091 for PO 036946 went to Rutherford, NJ 07070; check 001092 did not clear.",
+     "kind": "sentence",
+     "status": "unsourced"
+    }
+   ],
+   "findings": [
+    {
+     "type": "unsupported_words",
+     "severity": "warn",
+     "step": 3,
+     "where": "text",
+     "message": "\"Check 001091 for PO 036946 went to Rutherford, NJ 07070; check 001092 did not clear.\": no source holds \"went\", \"clear\"; the closest, in source1: \"Check register: 001091 10-06-2022 $240.00 PO 036946.\""
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "check",
+     "value": "001091",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 16,
+      "end": 22,
+      "text": "Check register: 001091 10-06-2022 $240.00 PO 036946. Ship to R…"
+     }
+    },
+    {
+     "path": "po",
+     "value": "36946",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 46,
+      "end": 51,
+      "text": "…register: 001091 10-06-2022 $240.00 PO 036946. Ship to Rutherford, NJ 07070."
+     }
+    },
+    {
+     "path": "note",
+     "value": "001091",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 16,
+      "end": 22,
+      "text": "Check register: 001091 10-06-2022 $240.00 PO 036946. Ship to R…"
+     }
+    },
+    {
+     "path": "note",
+     "value": "036946",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 45,
+      "end": 51,
+      "text": "…register: 001091 10-06-2022 $240.00 PO 036946. Ship to Rutherford, NJ 07070."
+     }
+    },
+    {
+     "path": "note",
+     "value": "07070",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 76,
+      "end": 81,
+      "text": "…40.00 PO 036946. Ship to Rutherford, NJ 07070."
+     }
+    },
+    {
+     "path": "note",
+     "value": "001092",
+     "kind": "number",
+     "status": "unsourced"
+    },
+    {
+     "path": "note",
+     "value": "Check 001091 for PO 036946 went to Rutherford, NJ 07070; check 001092 did not clear.",
+     "kind": "sentence",
+     "status": "unsourced",
+     "explanation": "no source holds \"went\", \"clear\"; the closest, in source1: \"Check register: 001091 10-06-2022 $240.00 PO 036946.\""
+    }
+   ],
+   "annotated": "check: 001091 [source1]\npo: 36946 [source1]\nnote: Check 001091 for PO 036946 went to Rutherford, NJ 07070; check 001092 did not clear. [source1] [source1] [source1] [not in sources] [not in sources]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 24,
+     "end": 114,
+     "text": "note: Check 001091 for PO 036946 went to Rutherford, NJ 07070; check 001092 did not clear.",
+     "unsupported_share": 0.6,
+     "missing": [
+      "note",
+      "went",
+      "001092",
+      "clear"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 52,
+      "text": "Check register: 001091 10-06-2022 $240.00 PO 036946."
+     }
+    }
+   ],
+   "score": 0.6
+  }
+ },
+ {
   "id": "json-invoice",
   "answer": {
    "invoice": {
