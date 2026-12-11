@@ -710,7 +710,7 @@ function fields(answer: unknown, monitor: () => RunMonitor, opts: GroundOptions)
         // words beyond its checked values ("March 14, 2024" has none)
         const tools = m.store.sources.filter((s) => s.kind === "tool").map((s): [string, string] => [s.ref(), s.raw]);
         const n = got.length;
-        extractive(v, got, found, tools, m.step, flats);
+        extractive(v, got, found, tools, m.step, flats, true);
         if (opts.near === true && got.length === n) nearCheck(v, rest, got, found, m.step, flats);
       }
       if (m.store.sources.length !== known) m = monitor(); // a total it worked out is no source for the next field
@@ -840,10 +840,14 @@ function flatten(s: string): string {
  * A one-sentence answer that is not a span of a source and whose words no one source sentence holds: a
  * `sentence` check and an `unsupported_words` finding.
  */
-function extractive(text: string, checks: ValueCheck[], findings: Finding[], given: [string, string][], step: number, flats: string[] | null = null): void {
+function extractive(text: string, checks: ValueCheck[], findings: Finding[], given: [string, string][], step: number, flats: string[] | null = null, field = false): void {
   const f = flat(text);
   if (f && flats !== null && flats.some((g) => g.includes(f))) return; // a span: the same as below, sooner
   const rows = supportRows(text, given, { minWords: 1, letters: true, drop: YES });
+  if (rows.length > 1) {
+    sentences(text, f, rows, checks, findings, given, step, field);
+    return;
+  }
   if (rows.length !== 1 || rows[0]!.unsupported_share === 0) return;
   if (f && given.some(([, raw]) => flat(raw).includes(f))) return;
   const r = rows[0]!;
@@ -851,6 +855,52 @@ function extractive(text: string, checks: ValueCheck[], findings: Finding[], giv
   if (r.quote) why += `; the closest, in ${r.source}: "${r.quote.text}"`;
   checks.push(new ValueCheck(step, "text", r.text, "sentence", "unsourced", null, "extractive", why));
   findings.push(new Finding("unsupported_words", "warn", step, `"${r.text}": ${why}`, "text"));
+}
+
+// an answer or field read as two sentences or more
+const BREAK = /[.!?][ \t\n\r\f\v]+|\n+/g;
+const BEFORE = /([A-Za-z/&]+)$/;
+const LOWER = /^\p{Ll}$/u;
+// prettier-ignore
+const ABBREVIATIONS = new Set([
+  "inc", "co", "corp", "ltd", "llc", "lp", "llp", "plc", "mr", "mrs", "ms", "dr", "jr", "sr", "st",
+  "no", "nos", "vs", "etc", "al", "cie", "bv", "nv", "sa", "ag", "gmbh", "pte", "pty", "dept",
+  "univ", "assn", "intl", "bros", "mfg", "fka", "dba", "aka",
+]);
+
+/**
+ * Every break `support` reads in `text` follows an initial ("W."), an abbreviation ("Inc.", "f/k/a.") or runs into
+ * a lower-case letter: one sentence written with abbreviations.
+ */
+function oneSentence(text: string): boolean {
+  for (const m of text.matchAll(BREAK)) {
+    if (m[0][0] !== ".") return false;
+    const before = BEFORE.exec(text.slice(0, m.index));
+    const word = before ? before[1]!.toLowerCase().replaceAll("/", "") : "";
+    const end = m.index + m[0].length;
+    const after = end < text.length ? String.fromCodePoint(text.codePointAt(end)!) : "";
+    if (word.length === 1 || ABBREVIATIONS.has(word) || (after && LOWER.test(after))) continue;
+    return false;
+  }
+  return true;
+}
+
+/**
+ * `extractive` for a text `support` reads as two sentences or more (`rows`, one per sentence), not a span of a
+ * source. A field: a word of it that stands in no source. A text answer that is one sentence written with
+ * abbreviations: a sentence whose words no one source sentence holds.
+ */
+function sentences(text: string, f: string, rows: SupportSentence[], checks: ValueCheck[], findings: Finding[], given: [string, string][], step: number, field: boolean): void {
+  if (f && given.some(([, raw]) => flat(raw).includes(f))) return;
+  if (!field && !oneSentence(text)) return; // a paragraph of real sentences: support() reads it, as before
+  const bad = field ? rows : rows.filter((r) => r.unsupported_share > 0);
+  const missing = [...new Set(bad.flatMap((r) => r.missing))];
+  let why: string;
+  if (missing.length) why = "no source holds " + missing.map((w) => `"${w}"`).join(", ");
+  else if (field || !bad.length) return;
+  else why = "no one source sentence holds all its words";
+  checks.push(new ValueCheck(step, "text", text, "sentence", "unsourced", null, "extractive", why));
+  findings.push(new Finding("unsupported_words", "warn", step, `"${text}": ${why}`, "text"));
 }
 
 // near: a string field's words near each other in one source

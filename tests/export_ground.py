@@ -433,6 +433,37 @@ CASES: list[dict[str, Any]] = [
         "sources": [_HOLDINGS],
     },
     {
+        # round 22: a field the sentence splitter reads as two sentences or more (initials, "Inc.", a clause
+        # of two sentences) was never checked. signer and former are written nowhere; the clause's words all
+        # stand (unflagged); company is a span with its spacing changed (unflagged)
+        "id": "fields-of-sentences",
+        "answer": {
+            "signer": "JAMES W. NANTZ III",
+            "former": "Glu Mobile, Inc. f/k/a Sorrent, Inc.",
+            "company": "Acme   Holdings, LLC",
+            "clause": "Either party may terminate. Notice must be in writing.",
+        },
+        "sources": [
+            "This Agreement is between Acme Holdings, LLC and Bob Smith. Either party may terminate on "
+            "notice. "
+            "Notice must be in writing and signed."
+        ],
+    },
+    {
+        # the same names as text answers, extractive: one sentence written with abbreviations, checked
+        "id": "extractive-abbreviations",
+        "extractive": True,
+        "answer": "Scientific Products Pharmaceutical Co. LTD. signed it.",
+        "sources": ["This Agreement is between Acme Holdings, LLC and Bob Smith, dated March 3, 2015."],
+    },
+    {
+        # a paragraph of real sentences under extractive=True: support() reads it, as before (no check)
+        "id": "extractive-paragraph",
+        "extractive": True,
+        "answer": "Acme signed it. Bob Smith runs a bakery.",
+        "sources": ["This Agreement is between Acme Holdings, LLC and Bob Smith, dated March 3, 2015."],
+    },
+    {
         # round 21: a number the schema types as a string. receipt.total, lines[0].price and both periods are
         # written as such ("04/06/20"; "06 04"); lines[1].price ("14.545") and lines[1].qty ("x3") are not;
         # receipt.from's digits stand in the receipt, but never together; the cusip is a span with its space

@@ -7326,6 +7326,222 @@
   }
  },
  {
+  "id": "fields-of-sentences",
+  "answer": {
+   "signer": "JAMES W. NANTZ III",
+   "former": "Glu Mobile, Inc. f/k/a Sorrent, Inc.",
+   "company": "Acme   Holdings, LLC",
+   "clause": "Either party may terminate. Notice must be in writing."
+  },
+  "sources": [
+   "This Agreement is between Acme Holdings, LLC and Bob Smith. Either party may terminate on notice. Notice must be in writing and signed."
+  ],
+  "report": {
+   "ok": false,
+   "checked": 2,
+   "unsourced": [
+    "JAMES W. NANTZ III",
+    "Glu Mobile, Inc. f/k/a Sorrent, Inc."
+   ],
+   "values": [
+    {
+     "path": "signer",
+     "value": "JAMES W. NANTZ III",
+     "kind": "sentence",
+     "status": "unsourced"
+    },
+    {
+     "path": "former",
+     "value": "Glu Mobile, Inc. f/k/a Sorrent, Inc.",
+     "kind": "sentence",
+     "status": "unsourced"
+    }
+   ],
+   "findings": [
+    {
+     "type": "unsupported_words",
+     "severity": "warn",
+     "step": 2,
+     "where": "text",
+     "message": "\"JAMES W. NANTZ III\": no source holds \"JAMES\", \"NANTZ\", \"III\""
+    },
+    {
+     "type": "unsupported_words",
+     "severity": "warn",
+     "step": 3,
+     "where": "text",
+     "message": "\"Glu Mobile, Inc. f/k/a Sorrent, Inc.\": no source holds \"Glu\", \"Mobile\", \"Inc\", \"Sorrent\""
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "signer",
+     "value": "JAMES W. NANTZ III",
+     "kind": "sentence",
+     "status": "unsourced",
+     "explanation": "no source holds \"JAMES\", \"NANTZ\", \"III\""
+    },
+    {
+     "path": "former",
+     "value": "Glu Mobile, Inc. f/k/a Sorrent, Inc.",
+     "kind": "sentence",
+     "status": "unsourced",
+     "explanation": "no source holds \"Glu\", \"Mobile\", \"Inc\", \"Sorrent\""
+    }
+   ],
+   "annotated": "signer: JAMES W. NANTZ III [not in sources]\nformer: Glu Mobile, Inc. f/k/a Sorrent, Inc. [not in sources]\ncompany: Acme   Holdings, LLC\nclause: Either party may terminate. Notice must be in writing."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 27,
+     "end": 51,
+     "text": "former: Glu Mobile, Inc.",
+     "unsupported_share": 1.0,
+     "missing": [
+      "former",
+      "Glu",
+      "Mobile",
+      "Inc"
+     ]
+    },
+    {
+     "start": 72,
+     "end": 101,
+     "text": "company: Acme   Holdings, LLC",
+     "unsupported_share": 0.25,
+     "missing": [
+      "company"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 59,
+      "text": "This Agreement is between Acme Holdings, LLC and Bob Smith."
+     }
+    },
+    {
+     "start": 102,
+     "end": 137,
+     "text": "clause: Either party may terminate.",
+     "unsupported_share": 0.25,
+     "missing": [
+      "clause"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 60,
+      "end": 97,
+      "text": "Either party may terminate on notice."
+     }
+    }
+   ],
+   "score": 1.0
+  }
+ },
+ {
+  "id": "extractive-abbreviations",
+  "extractive": true,
+  "answer": "Scientific Products Pharmaceutical Co. LTD. signed it.",
+  "sources": [
+   "This Agreement is between Acme Holdings, LLC and Bob Smith, dated March 3, 2015."
+  ],
+  "report": {
+   "ok": false,
+   "checked": 1,
+   "unsourced": [
+    "Scientific Products Pharmaceutical Co. LTD. signed it."
+   ],
+   "values": [
+    {
+     "value": "Scientific Products Pharmaceutical Co. LTD. signed it.",
+     "kind": "sentence",
+     "status": "unsourced"
+    }
+   ],
+   "findings": [
+    {
+     "type": "unsupported_words",
+     "severity": "warn",
+     "step": 2,
+     "where": "text",
+     "message": "\"Scientific Products Pharmaceutical Co. LTD. signed it.\": no source holds \"Scientific\", \"Products\", \"Pharmaceutical\", \"LTD\", \"signed\""
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "Scientific Products Pharmaceutical Co. LTD. signed it.",
+     "kind": "sentence",
+     "status": "unsourced",
+     "start": 0,
+     "end": 54,
+     "explanation": "no source holds \"Scientific\", \"Products\", \"Pharmaceutical\", \"LTD\", \"signed\""
+    }
+   ],
+   "annotated": "Scientific Products Pharmaceutical Co. LTD. signed it. [not in sources]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 38,
+     "text": "Scientific Products Pharmaceutical Co.",
+     "unsupported_share": 1.0,
+     "missing": [
+      "Scientific",
+      "Products",
+      "Pharmaceutical"
+     ]
+    }
+   ],
+   "score": 1.0
+  }
+ },
+ {
+  "id": "extractive-paragraph",
+  "extractive": true,
+  "answer": "Acme signed it. Bob Smith runs a bakery.",
+  "sources": [
+   "This Agreement is between Acme Holdings, LLC and Bob Smith, dated March 3, 2015."
+  ],
+  "report": {
+   "ok": true,
+   "checked": 0,
+   "unsourced": [],
+   "values": [],
+   "findings": []
+  },
+  "cited": {
+   "citations": [],
+   "annotated": "Acme signed it. Bob Smith runs a bakery."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 16,
+     "end": 40,
+     "text": "Bob Smith runs a bakery.",
+     "unsupported_share": 0.5,
+     "missing": [
+      "runs",
+      "bakery"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 80,
+      "text": "This Agreement is between Acme Holdings, LLC and Bob Smith, dated March 3, 2015."
+     }
+    }
+   ],
+   "score": 0.5
+  }
+ },
+ {
   "id": "digits-as-written",
   "answer": {
    "receipt": {

@@ -147,6 +147,20 @@ def test_near_flags_a_string_whose_words_are_far_apart() -> None:
     assert ground(f"{names[0]} {names[9]} issued notes.", [doc], near=True).ok
 
 
+def test_a_field_read_as_several_sentences_is_checked() -> None:
+    src = [
+        "This Agreement is between Acme Holdings, LLC and Bob Smith. Either party may terminate on notice."
+    ]
+    for v in ("JAMES W. NANTZ III", "Glu Mobile, Inc. f/k/a Sorrent, Inc.", "Pharmaceutical Co. LTD."):
+        r = ground({"party": v}, src)
+        assert [(c.kind, c.status) for c in r.checks] == [("sentence", "unsourced")], v
+        assert r.checks[0].explanation.startswith("no source holds")
+        assert not ground(v, src, extractive=True).ok, v
+    assert ground({"party": "Acme Holdings, LLC", "clause": "Either party may terminate. On notice."}, src).ok
+    # a paragraph of real sentences as a text answer is left to support(), as before
+    assert ground("Acme signed it. Bob Smith runs a bakery.", src, extractive=True).ok
+
+
 def test_a_number_typed_as_a_string_must_be_written_as_such() -> None:
     receipt = "Nasi goreng x2 18.000\nEs teh x1 7.000\nperiod 04 to 06\nTOTAL Rp 25.000"
     good = {"lines": [{"price": "18.000", "qty": "x2"}], "total": "Rp 25.000", "paid": "25.000"}

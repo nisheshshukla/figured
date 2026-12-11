@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Answers: a field read as several sentences is checked
+
+- A string field that the sentence splitter reads as two sentences or more got no check at all. That covers a name with initials ("JAMES W. NANTZ III"), one with abbreviations ("Glu Mobile, Inc. f/k/a Sorrent, Inc.", "Co. LTD.") and a clause of two sentences. The word check took only a one-sentence value. Such a field, not a span of a source, is now an unsourced `sentence` check and an `unsupported_words` finding when a word of it stands in no source ("no source holds \"nantz\""). Words standing in different sentences of the source are not flagged.
+- With `extractive=True`, a text answer whose every break follows an initial or an abbreviation ("Inc.", "Co.", "f/k/a", "Jr.") is one sentence. Each of its parts is checked as a one-sentence answer is. A paragraph of real sentences is left to `support()`, as before. Default text answers are unchanged.
+- **CUAD v1 contracts, dev half**, each field given the same field's value from another contract: caught 92.60% to 97.76%, correct fields flagged unchanged at 0.07% (a substring check: 100% caught at 21.03% flagged).
+- **Other extraction sets, caught:**
+  - VRDU dev: 94.93% to 96.14%;
+  - CORD dev: 90.58% to 90.59%;
+  - ExtractBench short: 66.41% to 66.68%;
+  - ExtractBench medium and long: 39.93% to 40.10%.
+  - Correct fields flagged are unchanged on every set.
+- **HaluBench dev with `extractive=True`:** HaluEval balanced accuracy 92.84 to 94.19, CovidQA 76.4 to 76.6.
+- **Reports:** every default text answer's report is byte-identical (117,265 RAGTruth, RAGBench, HaluBench and MultiHiertt reports). With the rule switched off, every report matches round 21's.
+
 ### Answers: a receipt line's row found by its name, under `rows=True`
 
 - With `rows=True`, a record with at most one located value (a receipt's line: a name, a count under 100, one price) has its row where its names stand: its string fields with no digit, of four characters or more, each written on exactly one line of the source (not inside a longer word), all on the same line. Before, a row needed three located values, so a receipt had none and its rows went unchecked. Records with two or more located values keep their rule. A record placed by its names is not flagged for a value ten records of the list or more hold in that field: on a bankruptcy creditor list every creditor holds its page number, and an address number ("Suite 100") on one creditor's row made 45 others' pages (100, 101, 111) look read from it. Off by default; every default report unchanged (per-leaf outcomes identical on CORD, VRDU and ExtractBench short, medium and long dev).

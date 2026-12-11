@@ -19,6 +19,7 @@ from __future__ import annotations
 import functools
 import re
 import string
+import unicodedata
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
@@ -450,7 +451,7 @@ def _fields(
             if _LETTER.search(rest):  # words beyond its checked values ("March 14, 2024" has none)
                 tools = [(s.ref(), s.raw) for s in m.store.sources if s.kind == "tool"]
                 n = len(got)
-                _extractive(v, got, found, tools, m.step, flats)
+                _extractive(v, got, found, tools, m.step, flats, field=True)
                 if near and len(got) == n:
                     _near_check(v, rest, got, found, m.step, flats)
             if len(m.store.sources) != known:  # a total it worked out is no source for the next field
@@ -1117,13 +1118,20 @@ def _extractive(
     given: list[tuple[str, str]],
     step: int,
     flats: list[str] | None = None,
+    field: bool = False,
 ) -> None:
     """A one-sentence answer that is not a span of a source and whose words no one source sentence holds:
-    a `sentence` check and an `unsupported_words` finding. `flats` are the sources flattened, when known."""
+    a `sentence` check and an `unsupported_words` finding. `flats` are the sources flattened, when known.
+    Read as two sentences or more, a `field` of an extraction is flagged when a word of it stands in no
+    source; a text answer only when its breaks all follow an abbreviation or an initial ("JAMES W. NANTZ III",
+    "Glu Mobile, Inc. f/k/a Sorrent, Inc."), and then sentence by sentence."""
     flat = _flat(text)
     if flat and flats is not None and any(flat in f for f in flats):
         return  # a span: the same as below, sooner
     rows = support_rows(text, given, min_words=1, letters=True, drop=_YES)
+    if len(rows) > 1:
+        _sentences(text, flat, rows, checks, findings, given, step, field)
+        return
     if len(rows) != 1 or rows[0]["unsupported_share"] == 0:
         return
     if flat and any(flat in _flat(raw) for _, raw in given):
@@ -1137,6 +1145,62 @@ def _extractive(
         why += f'; the closest, in {r["source"]}: "{r["quote"]["text"]}"'
     checks.append(ValueCheck(step, "text", r["text"], "sentence", "unsourced", None, "extractive", why))
     findings.append(Finding("unsupported_words", "warn", step, f'"{r["text"]}": {why}', "text"))
+
+
+# an answer or field read as two sentences or more
+_BREAK = re.compile(r"[.!?][ \t\n\r\f\v]+|\n+")
+_BEFORE = re.compile(r"([A-Za-z/&]+)$")
+# fmt: off
+_ABBREVIATIONS = frozenset((
+    "inc", "co", "corp", "ltd", "llc", "lp", "llp", "plc", "mr", "mrs", "ms", "dr", "jr", "sr", "st",
+    "no", "nos", "vs", "etc", "al", "cie", "bv", "nv", "sa", "ag", "gmbh", "pte", "pty", "dept",
+    "univ", "assn", "intl", "bros", "mfg", "fka", "dba", "aka"
+))
+# fmt: on
+
+
+def _one_sentence(text: str) -> bool:
+    """Every break `support` reads in `text` follows an initial ("W."), an abbreviation ("Inc.", "f/k/a.") or
+    runs into a lower-case letter: one sentence written with abbreviations."""
+    for m in _BREAK.finditer(text):
+        if m.group(0)[0] != ".":
+            return False
+        before = _BEFORE.search(text, 0, m.start())
+        word = before.group(1).lower().replace("/", "") if before else ""
+        after = text[m.end() : m.end() + 1]
+        if len(word) == 1 or word in _ABBREVIATIONS or (after and unicodedata.category(after) == "Ll"):
+            continue
+        return False
+    return True
+
+
+def _sentences(
+    text: str,
+    flat: str,
+    rows: list[dict[str, Any]],
+    checks: list[ValueCheck],
+    findings: list[Finding],
+    given: list[tuple[str, str]],
+    step: int,
+    field: bool,
+) -> None:
+    """`_extractive` for a text `support` reads as two sentences or more (`rows`, one per sentence), not a
+    span of a source. A field: a word of it that stands in no source. A text answer that is one sentence
+    written with abbreviations: a sentence whose words no one source sentence holds."""
+    if flat and any(flat in _flat(raw) for _, raw in given):
+        return
+    if not field and not _one_sentence(text):
+        return  # a paragraph of real sentences: support() reads it, as before
+    bad = rows if field else [r for r in rows if r["unsupported_share"] > 0]
+    missing = list(dict.fromkeys(w for r in bad for w in r["missing"]))
+    if missing:
+        why = "no source holds " + ", ".join(f'"{w}"' for w in missing)
+    elif field or not bad:
+        return
+    else:
+        why = "no one source sentence holds all its words"
+    checks.append(ValueCheck(step, "text", text, "sentence", "unsourced", None, "extractive", why))
+    findings.append(Finding("unsupported_words", "warn", step, f'"{text}": {why}', "text"))
 
 
 # near=True: a string field's words near each other in one source
