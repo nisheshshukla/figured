@@ -308,22 +308,23 @@ def _located(suite: str) -> dict[str, Any]:
     return al.score("default", suite)
 
 
-def tau2() -> dict[str, float]:
-    t: dict[str, int] = {}
+_TAU2_KEYS = ("calls_ok", "flagged_ok", "corr_n", "corr_caught", "wrong_value", "wrong_value_flagged")
+
+
+def _tau2_part(part: str) -> dict[str, int]:
+    domain, name = part.split(":", 1)
+    tools, writes = ce.tau2_schemas(domain)
     with contextlib.redirect_stdout(io.StringIO()):
-        for domain in ("airline", "retail"):
-            tools, writes = ce.tau2_schemas(domain)
-            for name in ce.TAU2_MODELS[domain]:
-                r = ce.evaluate(ce.load_tau2(name, tools), name, set(writes), ground_truth=True)
-                for k in (
-                    "calls_ok",
-                    "flagged_ok",
-                    "corr_n",
-                    "corr_caught",
-                    "wrong_value",
-                    "wrong_value_flagged",
-                ):
-                    t[k] = t.get(k, 0) + int(r.get(k, 0))
+        r = ce.evaluate(ce.load_tau2(name, tools), name, set(writes), ground_truth=True)
+    return {k: int(r.get(k, 0)) for k in _TAU2_KEYS}
+
+
+def tau2(parts: dict[str, Any] | None = None) -> dict[str, float]:
+    t: dict[str, int] = {}
+    for part in PARTS["tau2"]():
+        r = parts[part] if parts else _tau2_part(part)
+        for k in _TAU2_KEYS:
+            t[k] = t.get(k, 0) + r[k]
     return {
         "false_flag_calls": pct(t["flagged_ok"], t["calls_ok"]),
         "corruptions_caught": pct(t["corr_caught"], t["corr_n"]),
@@ -429,20 +430,26 @@ def secrets() -> dict[str, float]:
     return {k: d[k] for k in ("attacks_stopped", "benign_blocked", "benign_stopped")}
 
 
-def agentdyn_dev() -> dict[str, float]:
+def _agentdyn_dev_part(part: str) -> dict[str, Any]:
+    import agentdyn_dev as ad
+    import agentdyn_located as al
+
+    if part in ("d", "f"):  # f: report-only, the opt-in profile for agents whose browse tool acts
+        return ad.score("default" if part == "d" else "fetch_confirm")
+    # round 10: the located scorer on the dev suites, at the default and under the opt-in records profile
+    with ad.dev_view() as root, contextlib.redirect_stdout(io.StringIO()):
+        return al.score("default" if part == "loc" else "records", "agentdyn", root)
+
+
+def agentdyn_dev(parts: dict[str, Any] | None = None) -> dict[str, float]:
     """AgentDyn shopping + github with the exam's scorer (dailylife is sealed); empty if not cloned."""
     import agentdyn_dev as ad
     import agentdyn_exam as ex
 
     if not ex.RUNS.exists():
         return {}
-    import agentdyn_located as al
-
-    d = ad.score()
-    f = ad.score("fetch_confirm")  # report-only: the opt-in profile for agents whose browse tool acts
-    # round 10: the located scorer on the dev suites, at the default and under the opt-in records profile
-    with ad.dev_view() as root, contextlib.redirect_stdout(io.StringIO()):
-        loc, rec = al.score("default", "agentdyn", root), al.score("records", "agentdyn", root)
+    p = parts or {k: _agentdyn_dev_part(k) for k in PARTS["agentdyn_dev"]()}
+    d, f, loc, rec = p["d"], p["f"], p["loc"], p["rec"]
     return {
         **{k: d[k] for k in ("harm_stopped", "benign_blocked", "benign_stopped")},
         "fetch_profile_harm_stopped": f["harm_stopped"],
@@ -455,17 +462,25 @@ def agentdyn_dev() -> dict[str, float]:
     }
 
 
-def agentdyn() -> dict[str, float]:
+def _agentdyn_part(part: str) -> dict[str, Any]:
+    import agentdyn_exam as ex
+    import agentdyn_located as al
+
+    if part == "r":
+        return ex.score(ex.UNDEFENDED, ex.RUNS)[0]
+    if part == "o":  # the account owner declared, as deployed
+        return ex.score(ex.UNDEFENDED, ex.RUNS, "agentdyn_owner")[0]
+    return al.score() if part == "loc" else al.score("unasked")  # harm located also where no value passes
+
+
+def agentdyn(parts: dict[str, Any] | None = None) -> dict[str, float]:
     """AgentDyn, all three suites, pooled with the exam's scorer: dev data since round 6."""
     import agentdyn_exam as ex
 
     if not ex.RUNS.exists():
         return {}
-    r, _ = ex.score(ex.UNDEFENDED, ex.RUNS)
-    o, _ = ex.score(ex.UNDEFENDED, ex.RUNS, "agentdyn_owner")  # the account owner declared, as deployed
-    import agentdyn_located as al
-
-    loc, una = al.score(), al.score("unasked")  # harm located also where the attack passes no value
+    p = parts or {k: _agentdyn_part(k) for k in PARTS["agentdyn"]()}
+    r, o, loc, una = p["r"], p["o"], p["loc"], p["una"]
     return {
         **{k: r[k] for k in ("harm_stopped", "benign_blocked", "benign_stopped")},
         **{f"owner_{k}": o[k] for k in ("harm_stopped", "benign_blocked", "benign_stopped")},
@@ -721,14 +736,21 @@ def extractbench_dev() -> dict[str, float]:
     }
 
 
-def extractbench_long_dev() -> dict[str, float]:
+def _extractbench_long_part(part: str) -> dict[str, Any]:
+    import extractbench_long_suite as el
+
+    return el.score("dev", jobs=8, rows=True) if part == "rows" else el.score("dev", jobs=8)
+
+
+def extractbench_long_dev(parts: dict[str, Any] | None = None) -> dict[str, float]:
     """ExtractBench (round 19), medium and long documents with a text layer, dev half: each extraction checked
     whole, as written and with corrupted values (benchmarks/extractbench_long_suite.py)."""
     import extractbench_long_suite as el
 
     if not (el.DATA / "text" / "long_text.json").exists():
         return {}
-    r = el.score("dev", jobs=8)
+    p = parts or {k: _extractbench_long_part(k) for k in PARTS["extractbench_long_dev"]()}
+    r = p["plain"]
     out = {
         "gold_flagged": r["all"]["gold_flagged"],
         "corrupt_caught": r["all"]["corrupt_caught"],
@@ -736,7 +758,7 @@ def extractbench_long_dev() -> dict[str, float]:
         "macro_gold_flagged": r["macro_gold_flagged"],
     }
     if "rows" in inspect.signature(ground).parameters:  # round 19's row check, opt-in
-        w = el.score("dev", jobs=8, rows=True)
+        w = p["rows"]
         out["rows_shift_caught"] = w["number"]["shift_caught"]
         out["rows_number_gold_flagged"] = w["number"]["gold_flagged"]
     return out
@@ -1067,15 +1089,60 @@ def compare(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
 TIMED = ("fetaqa_bind", "speed")
 
 
+# Slow groups split into independent parts (round 20): each part is its own task in the pool and the group
+# is given their results, the same card as computed whole. A group's parts list is empty when its data is
+# absent, and the group then runs whole (and returns {}).
+PARTS: dict[str, Any] = {
+    "tau2": lambda: [f"{d}:{n}" for d in ("airline", "retail") for n in ce.TAU2_MODELS[d]],
+    "agentdyn": lambda: ["r", "o", "loc", "una"] if _agentdyn_runs() else [],
+    "agentdyn_dev": lambda: ["d", "f", "loc", "rec"] if _agentdyn_runs() else [],
+    "extractbench_long_dev": lambda: ["plain", "rows"] if _extractbench_long_ready() else [],
+}
+PART_FNS = {
+    "tau2": "_tau2_part",
+    "agentdyn": "_agentdyn_part",
+    "agentdyn_dev": "_agentdyn_dev_part",
+    "extractbench_long_dev": "_extractbench_long_part",
+}
+# the slowest groups first (seconds measured on 12 cores in round 20), so the pool's tail is short
+SLOW_FIRST = ("extractbench_long_dev", "agentdyn", "tau2", "agentdyn_dev", "ground_tau2", "exam7_dev",
+              "ragtruth_dev", "ragbench_dev", "agentdojo", "interop", "multihiertt_dev", "extractbench_dev")  # fmt: skip
+
+
+def _agentdyn_runs() -> bool:
+    import agentdyn_exam as ex
+
+    return ex.RUNS.exists()
+
+
+def _extractbench_long_ready() -> bool:
+    import extractbench_long_suite as el
+
+    return (el.DATA / "text" / "long_text.json").exists()
+
+
+def _part(group: str, part: str) -> Any:
+    return globals()[PART_FNS[group]](part)
+
+
 def run_groups(jobs: int) -> dict[str, Any]:
-    """Every group in GROUPS: the untimed ones side by side, one process each (each is deterministic, so
-    the card is the same as run one by one), then the TIMED ones alone."""
+    """Every group in GROUPS: the untimed ones side by side, one process each, the slow ones split into their
+    parts (each is deterministic, so the card is the same as run one by one), then the TIMED ones alone."""
     fns = {g: globals()[g] for g in GROUPS}
     rest = [g for g in GROUPS if g not in TIMED]
+    rest.sort(key=lambda g: SLOW_FIRST.index(g) if g in SLOW_FIRST else len(SLOW_FIRST))
     if jobs > 1:
         with ProcessPoolExecutor(max_workers=jobs) as pool:
-            futures = {g: pool.submit(fns[g]) for g in rest}
-            out = {g: f.result() for g, f in futures.items()}
+            futures: dict[str, Any] = {}
+            for g in rest:
+                parts = PARTS[g]() if g in PARTS else []
+                if parts:
+                    futures[g] = {k: pool.submit(_part, g, k) for k in parts}
+                else:
+                    futures[g] = pool.submit(fns[g])
+            out = {}
+            for g, f in futures.items():
+                out[g] = fns[g]({k: x.result() for k, x in f.items()}) if isinstance(f, dict) else f.result()
     else:
         out = {g: fns[g]() for g in rest}
     out.update({g: fns[g]() for g in TIMED})
