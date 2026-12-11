@@ -263,8 +263,9 @@ def ground(
     or three times the words' length if longer). A table in a PDF's text layer has no full stops, so a whole
     page can be one "sentence": a name taken from another document passes there when its words are scattered
     through this one. One that is not near is a `sentence` check, unsourced, and an `unsupported_words`
-    finding. It flags a string a model composes from far-apart parts (a heading and a row): leave it off for
-    those. Text answers are not affected.
+    finding. It flags a string a model composes from far-apart parts (a heading and a row); with `rows` on as
+    well, a record's string passes when every word of it stands on or beside its row, or on the nearest line
+    above the row that holds no digit (its group's heading). Text answers are not affected.
     """
     pairs = _labelled(sources)
     if labels is not None:
@@ -413,6 +414,8 @@ def _extraction(
         READ_ONCE.reset(token)
     if rows and rep.paths:
         _rows_check(answer, rep)
+        if near:
+            _composed(answer, rep)
     return rep
 
 
@@ -1146,6 +1149,73 @@ def _near_check(
     why = "its words stand in the sources, but never near each other"
     checks.append(ValueCheck(step, "text", text, "sentence", "unsourced", None, "extractive", why))
     findings.append(Finding("unsupported_words", "warn", step, f'"{text}": {why}', "text"))
+
+
+# near=True with rows=True: a record's string composed from its row and its group heading
+_NEAR_WHY = "its words stand in the sources, but never near each other"
+
+
+def _line(raw: str, lines: _Lines, k: int) -> str:
+    starts = lines.starts
+    return raw[starts[k] : starts[k + 1] - 1 if k + 1 < len(starts) else len(raw)]
+
+
+def _row_words(raw: str, lines: _Lines, row: int) -> set[str]:
+    """The words on a record's row and the line either side of it, and on the nearest line above the row that
+    holds no digit and some letter: its group heading (the issuer of a bond schedule). Only the nearest: one
+    further up can be the heading of the group before, and a name taken from it is a misread."""
+    parts = [_line(raw, lines, k) for k in range(max(0, row - 1), min(len(lines.starts), row + 2))]
+    for k in range(row - 1, -1, -1):
+        t = _line(raw, lines, k)
+        if not _DIGIT.search(t) and any(ch.isalpha() for ch in t):
+            parts.append(t)
+            break
+    return set(_ALNUM.findall(_flatten("\n".join(parts))))
+
+
+def _composed(answer: Any, rep: GroundReport) -> None:
+    """near and rows: a record's string field `near` flagged passes when every word of it, its checked values
+    aside, stands on or beside the record's row or in the heading above it, in one source."""
+    near = {
+        rep.paths[i]: i
+        for i, c in enumerate(rep.checks)
+        if c.how == "extractive" and c.explanation == _NEAR_WHY
+    }
+    if not near:
+        return
+    own: dict[str, list[ValueCheck]] = {}
+    for p, c in zip(rep.paths, rep.checks, strict=True):
+        if p in near and c.kind != "sentence":
+            own.setdefault(p, []).append(c)
+    tools = [raw for ref, raw in rep.given if not ref.startswith("user")]
+    drop: set[int] = set()
+    for _, path, fields in _records(answer):
+        keys = [k for k in fields if f"{path}.{k}" in near]
+        if not keys:
+            continue
+        for raw in tools:
+            lines = _lines_long(raw) if len(raw) > 2000 else _Lines(raw)
+            row = _row_of(_located(fields, lines))
+            if row is None:
+                continue
+            have = _row_words(raw, lines, row)
+            for k in keys:
+                rest = fields[k]
+                for c in own.get(f"{path}.{k}", ()):
+                    rest = rest.replace(_shown(c), " ", 1)
+                if set(_ALNUM.findall(_flat(rest))) <= have:
+                    drop.add(near[f"{path}.{k}"])
+    if not drop:
+        return
+    gone = [f'"{rep.checks[i].value}": {_NEAR_WHY}' for i in sorted(drop)]
+    keep = [i for i in range(len(rep.checks)) if i not in drop]
+    rep.checks[:] = [rep.checks[i] for i in keep]
+    rep.paths[:] = [rep.paths[i] for i in keep]
+    findings = list(rep.findings)
+    for msg in gone:
+        j = next(j for j, f in enumerate(findings) if f.type == "unsupported_words" and f.message == msg)
+        del findings[j]
+    rep.findings[:] = findings
 
 
 def _status(c: ValueCheck) -> str:

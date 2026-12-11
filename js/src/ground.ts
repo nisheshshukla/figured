@@ -308,8 +308,9 @@ export interface GroundOptions {
    * times the words' length if longer). A table in a PDF's text layer has no full stops, so a whole page can be
    * one "sentence": a name taken from another document passes there when its words are scattered through this
    * one. One that is not near is a `sentence` check, unsourced, and an `unsupported_words` finding. It flags a
-   * string a model composes from far-apart parts (a heading and a row): leave it off for those. Text answers
-   * are not affected.
+   * string a model composes from far-apart parts (a heading and a row); with `rows` on as well, a record's string
+   * passes when every word of it stands on or beside its row, or on the nearest line above the row that holds no
+   * digit (its group's heading). Text answers are not affected.
    */
   near?: boolean;
 }
@@ -429,7 +430,10 @@ function extraction(answer: unknown, monitor: () => RunMonitor, opts: GroundOpti
   } finally {
     READ_ONCE.memo = before;
   }
-  if (opts.rows === true && rep.paths.length) rowsCheck(answer, rep);
+  if (opts.rows === true && rep.paths.length) {
+    rowsCheck(answer, rep);
+    if (opts.near === true) composed(answer, rep);
+  }
   return rep;
 }
 
@@ -869,6 +873,83 @@ function nearCheck(text: string, rest: string, checks: ValueCheck[], findings: F
   const why = "its words stand in the sources, but never near each other";
   checks.push(new ValueCheck(step, "text", text, "sentence", "unsourced", null, "extractive", why));
   findings.push(new Finding("unsupported_words", "warn", step, `"${text}": ${why}`, "text"));
+}
+
+// near with rows: a record's string composed from its row and its group heading
+const NEAR_WHY = "its words stand in the sources, but never near each other";
+const LETTER_ANY = /\p{L}/u;
+
+function lineText(raw: string, starts: readonly number[], k: number): string {
+  return raw.slice(starts[k], k + 1 < starts.length ? starts[k + 1]! - 1 : raw.length);
+}
+
+/**
+ * The words on a record's row and the line either side of it, and on the nearest line above the row that holds no
+ * digit and some letter: its group heading (the issuer of a bond schedule). Only the nearest: one further up can
+ * be the heading of the group before, and a name taken from it is a misread.
+ */
+function rowWords(raw: string, starts: readonly number[], row: number): Set<string> {
+  const parts: string[] = [];
+  for (let k = Math.max(0, row - 1); k < Math.min(starts.length, row + 2); k++) parts.push(lineText(raw, starts, k));
+  for (let k = row - 1; k >= 0; k--) {
+    const t = lineText(raw, starts, k);
+    if (!DIGIT.test(t) && LETTER_ANY.test(t)) {
+      parts.push(t);
+      break;
+    }
+  }
+  return new Set(flatten(parts.join("\n")).match(WORDS) ?? []);
+}
+
+/**
+ * near and rows: a record's string field `near` flagged passes when every word of it, its checked values aside,
+ * stands on or beside the record's row or in the heading above it, in one source.
+ */
+function composed(answer: unknown, rep: GroundReport): void {
+  const checks = rep.checks as ValueCheck[];
+  const paths = rep.paths as string[];
+  const near = new Map<string, number>();
+  checks.forEach((c, i) => {
+    if (c.how === "extractive" && c.explanation === NEAR_WHY) near.set(paths[i]!, i);
+  });
+  if (!near.size) return;
+  const own = new Map<string, ValueCheck[]>();
+  checks.forEach((c, i) => {
+    const p = paths[i]!;
+    if (near.has(p) && c.kind !== "sentence") {
+      const l = own.get(p);
+      if (l) l.push(c);
+      else own.set(p, [c]);
+    }
+  });
+  const tools = rep.given.filter(([ref]) => !ref.startsWith("user")).map(([, raw]) => raw);
+  const drop = new Set<number>();
+  for (const [, path, record] of records(answer)) {
+    const keys = [...record.keys()].filter((k) => near.has(`${path}.${k}`));
+    if (!keys.length) continue;
+    for (const raw of tools) {
+      const lines = linesOf(raw);
+      const row = rowOf(located(record, lines));
+      if (row === null) continue;
+      const have = rowWords(raw, lines[2], row);
+      for (const k of keys) {
+        let rest = record.get(k) as string;
+        for (const c of own.get(`${path}.${k}`) ?? []) rest = rest.replace(shown(c), " ");
+        if ((flat(rest).match(WORDS) ?? []).every((w) => have.has(w))) drop.add(near.get(`${path}.${k}`)!);
+      }
+    }
+  }
+  if (!drop.size) return;
+  const gone = [...drop].sort((a, b) => a - b).map((i) => `"${str(checks[i]!.value)}": ${NEAR_WHY}`);
+  for (const i of [...drop].sort((a, b) => b - a)) {
+    checks.splice(i, 1);
+    paths.splice(i, 1);
+  }
+  const findings = rep.findings as Finding[];
+  for (const msg of gone) {
+    const j = findings.findIndex((f) => f.type === "unsupported_words" && f.message === msg);
+    findings.splice(j, 1);
+  }
 }
 
 /** A value's status: "sourced", "unsourced", or "miscomputed" for a result its own arithmetic does not give. */

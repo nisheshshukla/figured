@@ -6404,6 +6404,628 @@
   }
  },
  {
+  "id": "near-rows-composed",
+  "near": true,
+  "rows": true,
+  "answer": {
+   "holdings": [
+    {
+     "security_name": "Lamar Media Corp Senior Notes 4.00% 02/15/30",
+     "cusip": "513075BW0",
+     "par": 750000,
+     "value": 690000
+    },
+    {
+     "security_name": "Clear Channel Outdoor Holdings Inc Senior Notes 7.75% 04/15/28",
+     "cusip": "18453HAA4",
+     "par": 2100000,
+     "value": 1932000
+    },
+    {
+     "security_name": "Clear Channel Outdoor Holdings Inc Senior Secured Notes 9.00% 09/15/28",
+     "cusip": "18453HAF3",
+     "par": 1250000,
+     "value": 1302500
+    },
+    {
+     "security_name": "Lamar Media Senior Secured Notes 7.50% 06/01/29",
+     "cusip": "18453HAB2",
+     "par": 1800000,
+     "value": 1611000
+    }
+   ]
+  },
+  "sources": [
+   "Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and every coupon shown as written, across advertising, broadcasting and other sectors over the next decade, rated by Moodys where a rating exists and listed below by issuer with each holding on its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue senior secured and unsecured notes\nCorporate Bonds\nLamar Media Corp\n  Senior Notes 4.00% due 02/15/30 CUSIP 513075BW0 par 750,000 value 690,000 rated Ba1 by Moodys\nClear Channel Outdoor Holdings Inc\n  Senior Notes 7.75% due 04/15/28 CUSIP 18453HAA4 par 2,100,000 value 1,932,000 rated B3 by Moodys\n  Senior Notes 7.50% due 06/01/29 CUSIP 18453HAB2 par 1,800,000 value 1,611,000 rated B3 by Moodys\n  Senior Notes 7.875% due 04/01/30 CUSIP 18453HAD8 par 900,000 value 853,000 rated B3 by Moodys\n  Senior Secured Notes 9.00% due 09/15/28 CUSIP 18453HAF3 par 1,250,000 value 1,302,500 rated B1\n"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 18,
+   "unsourced": [
+    "Lamar Media Corp Senior Notes 4.00% 02/15/30",
+    "Lamar Media Senior Secured Notes 7.50% 06/01/29"
+   ],
+   "values": [
+    {
+     "path": "holdings[0].security_name",
+     "value": "02/15/30",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[0].security_name",
+     "value": "Lamar Media Corp Senior Notes 4.00% 02/15/30",
+     "kind": "sentence",
+     "status": "unsourced"
+    },
+    {
+     "path": "holdings[0].cusip",
+     "value": "513075BW0",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[0].par",
+     "value": "750000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[0].value",
+     "value": "690000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[1].security_name",
+     "value": "04/15/28",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[1].cusip",
+     "value": "18453HAA4",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[1].par",
+     "value": "2100000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[1].value",
+     "value": "1932000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[2].security_name",
+     "value": "09/15/28",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[2].cusip",
+     "value": "18453HAF3",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[2].par",
+     "value": "1250000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[2].value",
+     "value": "1302500",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[3].security_name",
+     "value": "06/01/29",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[3].security_name",
+     "value": "Lamar Media Senior Secured Notes 7.50% 06/01/29",
+     "kind": "sentence",
+     "status": "unsourced"
+    },
+    {
+     "path": "holdings[3].cusip",
+     "value": "18453HAB2",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[3].par",
+     "value": "1800000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[3].value",
+     "value": "1611000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": [
+    {
+     "type": "unsupported_words",
+     "severity": "warn",
+     "step": 2,
+     "where": "text",
+     "message": "\"Lamar Media Corp Senior Notes 4.00% 02/15/30\": no one source sentence holds all its words; the closest, in source1: \"Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and every coupon shown as written, across advertising, broadcasting and other sectors over the next decade, rated by Moodys where a rating exists and listed below by issuer with each holding on its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue senior secured and unsecured notes\""
+    },
+    {
+     "type": "unsupported_words",
+     "severity": "warn",
+     "step": 8,
+     "where": "text",
+     "message": "\"Lamar Media Senior Secured Notes 7.50% 06/01/29\": its words stand in the sources, but never near each other"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "holdings[0].security_name",
+     "value": "02/15/30",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 475,
+      "end": 483,
+      "text": "…mar Media Corp Senior Notes 4.00% due 02/15/30 CUSIP 513075BW0 par 750,000 value 690,0…"
+     }
+    },
+    {
+     "path": "holdings[0].security_name",
+     "value": "Lamar Media Corp Senior Notes 4.00% 02/15/30",
+     "kind": "sentence",
+     "status": "unsourced",
+     "explanation": "no one source sentence holds all its words; the closest, in source1: \"Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and every coupon shown as written, across advertising, broadcasting and other sectors over the next decade, rated by Moodys where a rating exists and listed below by issuer with each holding on its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue senior secured and unsecured notes\""
+    },
+    {
+     "path": "holdings[0].cusip",
+     "value": "513075BW0",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 490,
+      "end": 499,
+      "text": "…Senior Notes 4.00% due 02/15/30 CUSIP 513075BW0 par 750,000 value 690,000 rated Ba1 by…"
+     }
+    },
+    {
+     "path": "holdings[0].par",
+     "value": "750000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 504,
+      "end": 511,
+      "text": "…4.00% due 02/15/30 CUSIP 513075BW0 par 750,000 value 690,000 rated Ba1 by Moodys Clear…"
+     }
+    },
+    {
+     "path": "holdings[0].value",
+     "value": "690000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 518,
+      "end": 525,
+      "text": "…15/30 CUSIP 513075BW0 par 750,000 value 690,000 rated Ba1 by Moodys Clear Channel Outdo…"
+     }
+    },
+    {
+     "path": "holdings[1].security_name",
+     "value": "04/15/28",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 606,
+      "end": 614,
+      "text": "…r Holdings Inc Senior Notes 7.75% due 04/15/28 CUSIP 18453HAA4 par 2,100,000 value 1,9…"
+     }
+    },
+    {
+     "path": "holdings[1].cusip",
+     "value": "18453HAA4",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 621,
+      "end": 630,
+      "text": "…Senior Notes 7.75% due 04/15/28 CUSIP 18453HAA4 par 2,100,000 value 1,932,000 rated B3…"
+     }
+    },
+    {
+     "path": "holdings[1].par",
+     "value": "2100000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 635,
+      "end": 644,
+      "text": "…7.75% due 04/15/28 CUSIP 18453HAA4 par 2,100,000 value 1,932,000 rated B3 by Moodys Se…"
+     }
+    },
+    {
+     "path": "holdings[1].value",
+     "value": "1932000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 651,
+      "end": 660,
+      "text": "…/28 CUSIP 18453HAA4 par 2,100,000 value 1,932,000 rated B3 by Moodys Senior Notes 7.50%…"
+     }
+    },
+    {
+     "path": "holdings[2].security_name",
+     "value": "09/15/28",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 908,
+      "end": 916,
+      "text": "…Moodys Senior Secured Notes 9.00% due 09/15/28 CUSIP 18453HAF3 par 1,250,000 value 1,3…"
+     }
+    },
+    {
+     "path": "holdings[2].cusip",
+     "value": "18453HAF3",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 923,
+      "end": 932,
+      "text": "…Secured Notes 9.00% due 09/15/28 CUSIP 18453HAF3 par 1,250,000 value 1,302,500 rated B1"
+     }
+    },
+    {
+     "path": "holdings[2].par",
+     "value": "1250000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 937,
+      "end": 946,
+      "text": "…9.00% due 09/15/28 CUSIP 18453HAF3 par 1,250,000 value 1,302,500 rated B1"
+     }
+    },
+    {
+     "path": "holdings[2].value",
+     "value": "1302500",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 953,
+      "end": 962,
+      "text": "…/28 CUSIP 18453HAF3 par 1,250,000 value 1,302,500 rated B1"
+     }
+    },
+    {
+     "path": "holdings[3].security_name",
+     "value": "06/01/29",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 705,
+      "end": 713,
+      "text": "…d B3 by Moodys Senior Notes 7.50% due 06/01/29 CUSIP 18453HAB2 par 1,800,000 value 1,6…"
+     }
+    },
+    {
+     "path": "holdings[3].security_name",
+     "value": "Lamar Media Senior Secured Notes 7.50% 06/01/29",
+     "kind": "sentence",
+     "status": "unsourced",
+     "explanation": "its words stand in the sources, but never near each other"
+    },
+    {
+     "path": "holdings[3].cusip",
+     "value": "18453HAB2",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 720,
+      "end": 729,
+      "text": "…Senior Notes 7.50% due 06/01/29 CUSIP 18453HAB2 par 1,800,000 value 1,611,000 rated B3…"
+     }
+    },
+    {
+     "path": "holdings[3].par",
+     "value": "1800000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 734,
+      "end": 743,
+      "text": "…7.50% due 06/01/29 CUSIP 18453HAB2 par 1,800,000 value 1,611,000 rated B3 by Moodys Se…"
+     }
+    },
+    {
+     "path": "holdings[3].value",
+     "value": "1611000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 750,
+      "end": 759,
+      "text": "…/29 CUSIP 18453HAB2 par 1,800,000 value 1,611,000 rated B3 by Moodys Senior Notes 7.875…"
+     }
+    }
+   ],
+   "annotated": "holdings[0].security_name: Lamar Media Corp Senior Notes 4.00% 02/15/30 [source1] [not in sources]\nholdings[0].cusip: 513075BW0 [source1]\nholdings[0].par: 750000 [source1]\nholdings[0].value: 690000 [source1]\nholdings[1].security_name: Clear Channel Outdoor Holdings Inc Senior Notes 7.75% 04/15/28 [source1]\nholdings[1].cusip: 18453HAA4 [source1]\nholdings[1].par: 2100000 [source1]\nholdings[1].value: 1932000 [source1]\nholdings[2].security_name: Clear Channel Outdoor Holdings Inc Senior Secured Notes 9.00% 09/15/28 [source1]\nholdings[2].cusip: 18453HAF3 [source1]\nholdings[2].par: 1250000 [source1]\nholdings[2].value: 1302500 [source1]\nholdings[3].security_name: Lamar Media Senior Secured Notes 7.50% 06/01/29 [source1] [not in sources]\nholdings[3].cusip: 18453HAB2 [source1]\nholdings[3].par: 1800000 [source1]\nholdings[3].value: 1611000 [source1]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 71,
+     "text": "holdings[0].security_name: Lamar Media Corp Senior Notes 4.00% 02/15/30",
+     "unsupported_share": 0.4444444444444444,
+     "missing": [
+      "security",
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 416,
+      "text": "Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and every coupon shown as written, across advertising, broadcasting and other sectors over the next decade, rated by Moodys where a rating exists and listed below by issuer with each holding on its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue senior secured and unsecured notes"
+     }
+    },
+    {
+     "start": 72,
+     "end": 100,
+     "text": "holdings[0].cusip: 513075BW0",
+     "unsupported_share": 0.25,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 452,
+      "end": 545,
+      "text": "Senior Notes 4.00% due 02/15/30 CUSIP 513075BW0 par 750,000 value 690,000 rated Ba1 by Moodys"
+     }
+    },
+    {
+     "start": 101,
+     "end": 124,
+     "text": "holdings[0].par: 750000",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 416,
+      "text": "Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and every coupon shown as written, across advertising, broadcasting and other sectors over the next decade, rated by Moodys where a rating exists and listed below by issuer with each holding on its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue senior secured and unsecured notes"
+     }
+    },
+    {
+     "start": 125,
+     "end": 150,
+     "text": "holdings[0].value: 690000",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 416,
+      "text": "Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and every coupon shown as written, across advertising, broadcasting and other sectors over the next decade, rated by Moodys where a rating exists and listed below by issuer with each holding on its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue senior secured and unsecured notes"
+     }
+    },
+    {
+     "start": 151,
+     "end": 240,
+     "text": "holdings[1].security_name: Clear Channel Outdoor Holdings Inc Senior Notes 7.75% 04/15/28",
+     "unsupported_share": 0.2727272727272727,
+     "missing": [
+      "security",
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 416,
+      "text": "Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and every coupon shown as written, across advertising, broadcasting and other sectors over the next decade, rated by Moodys where a rating exists and listed below by issuer with each holding on its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue senior secured and unsecured notes"
+     }
+    },
+    {
+     "start": 241,
+     "end": 269,
+     "text": "holdings[1].cusip: 18453HAA4",
+     "unsupported_share": 0.25,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 583,
+      "end": 679,
+      "text": "Senior Notes 7.75% due 04/15/28 CUSIP 18453HAA4 par 2,100,000 value 1,932,000 rated B3 by Moodys"
+     }
+    },
+    {
+     "start": 270,
+     "end": 294,
+     "text": "holdings[1].par: 2100000",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 416,
+      "text": "Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and every coupon shown as written, across advertising, broadcasting and other sectors over the next decade, rated by Moodys where a rating exists and listed below by issuer with each holding on its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue senior secured and unsecured notes"
+     }
+    },
+    {
+     "start": 295,
+     "end": 321,
+     "text": "holdings[1].value: 1932000",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 416,
+      "text": "Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and every coupon shown as written, across advertising, broadcasting and other sectors over the next decade, rated by Moodys where a rating exists and listed below by issuer with each holding on its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue senior secured and unsecured notes"
+     }
+    },
+    {
+     "start": 322,
+     "end": 419,
+     "text": "holdings[2].security_name: Clear Channel Outdoor Holdings Inc Senior Secured Notes 9.00% 09/15/28",
+     "unsupported_share": 0.25,
+     "missing": [
+      "security",
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 416,
+      "text": "Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and every coupon shown as written, across advertising, broadcasting and other sectors over the next decade, rated by Moodys where a rating exists and listed below by issuer with each holding on its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue senior secured and unsecured notes"
+     }
+    },
+    {
+     "start": 420,
+     "end": 448,
+     "text": "holdings[2].cusip: 18453HAF3",
+     "unsupported_share": 0.25,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 877,
+      "end": 971,
+      "text": "Senior Secured Notes 9.00% due 09/15/28 CUSIP 18453HAF3 par 1,250,000 value 1,302,500 rated B1"
+     }
+    },
+    {
+     "start": 449,
+     "end": 473,
+     "text": "holdings[2].par: 1250000",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 416,
+      "text": "Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and every coupon shown as written, across advertising, broadcasting and other sectors over the next decade, rated by Moodys where a rating exists and listed below by issuer with each holding on its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue senior secured and unsecured notes"
+     }
+    },
+    {
+     "start": 474,
+     "end": 500,
+     "text": "holdings[2].value: 1302500",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 416,
+      "text": "Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and every coupon shown as written, across advertising, broadcasting and other sectors over the next decade, rated by Moodys where a rating exists and listed below by issuer with each holding on its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue senior secured and unsecured notes"
+     }
+    },
+    {
+     "start": 501,
+     "end": 575,
+     "text": "holdings[3].security_name: Lamar Media Senior Secured Notes 7.50% 06/01/29",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "security",
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 416,
+      "text": "Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and every coupon shown as written, across advertising, broadcasting and other sectors over the next decade, rated by Moodys where a rating exists and listed below by issuer with each holding on its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue senior secured and unsecured notes"
+     }
+    },
+    {
+     "start": 576,
+     "end": 604,
+     "text": "holdings[3].cusip: 18453HAB2",
+     "unsupported_share": 0.25,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 682,
+      "end": 778,
+      "text": "Senior Notes 7.50% due 06/01/29 CUSIP 18453HAB2 par 1,800,000 value 1,611,000 rated B3 by Moodys"
+     }
+    },
+    {
+     "start": 605,
+     "end": 629,
+     "text": "holdings[3].par: 1800000",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 416,
+      "text": "Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and every coupon shown as written, across advertising, broadcasting and other sectors over the next decade, rated by Moodys where a rating exists and listed below by issuer with each holding on its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue senior secured and unsecured notes"
+     }
+    },
+    {
+     "start": 630,
+     "end": 656,
+     "text": "holdings[3].value: 1611000",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 416,
+      "text": "Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and every coupon shown as written, across advertising, broadcasting and other sectors over the next decade, rated by Moodys where a rating exists and listed below by issuer with each holding on its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue senior secured and unsecured notes"
+     }
+    }
+   ],
+   "score": 0.4444444444444444
+  }
+ },
+ {
   "id": "near-holdings",
   "near": true,
   "answer": {

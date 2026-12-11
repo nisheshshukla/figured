@@ -147,6 +147,38 @@ def test_near_flags_a_string_whose_words_are_far_apart() -> None:
     assert ground(f"{names[0]} {names[9]} issued notes.", [doc], near=True).ok
 
 
+def test_near_with_rows_passes_a_name_composed_from_its_heading_and_row() -> None:
+    doc = (
+        "Issuers include Northwind Capital Inc and Delta Freight, listed below by issuer with par and "
+        "value in dollars and each coupon and maturity as written, every holding on its own line of "
+        "the schedule, some as senior secured notes, rated where a rating exists and grouped by "
+        "sector over the next decade, with the par and the value of each holding in dollars as of the "
+        "close of the period and every rating as the agency publishes it, by the order the issuers "
+        "appear in the schedule that follows\n"
+        "Delta Freight LLC\n"
+        "  Notes 5.00% due 2029 CUSIP 247361ZK1 par 500,000 value 480,000\n"
+        "Northwind Capital Inc\n"
+        + "".join(
+            f"  Notes {6 + k}.00% due 203{k} CUSIP 66859{k}AA{k} par {k + 1},000,000 value 9{k}0,000\n"
+            for k in range(6)
+        )
+        + "  Senior Secured Notes 9.50% due 2034 CUSIP 668594AB2 par 1,250,000 value 1,302,500\n"
+    )
+    rec = lambda n, c, p, v: {"name": n, "cusip": c, "par": p, "value": v}  # noqa: E731
+    good = rec("Northwind Capital Inc Senior Secured Notes 9.50% 2034", "668594AB2", 1250000, 1302500)
+    wrong = rec("Delta Freight Senior Secured Notes 9.50% 2034", "668594AB2", 1250000, 1302500)
+    other = rec("Delta Freight LLC Notes 5.00% 2029", "247361ZK1", 500000, 480000)
+    flagged = lambda r: [c["path"] for c in r.citations() if c["status"] != "sourced"]  # noqa: E731
+    assert "h[1].name" not in flagged(ground({"h": [other, good]}, [doc]))
+    assert "h[1].name" in flagged(ground({"h": [other, good]}, [doc], near=True))
+    r = ground({"h": [other, good]}, [doc], near=True, rows=True)
+    assert "h[1].name" not in flagged(r)
+    assert not any("never near" in f.message for f in r.findings)
+    r = ground({"h": [other, wrong]}, [doc], near=True, rows=True)
+    assert "h[1].name" in flagged(r)
+    assert sum("never near" in f.message for f in r.findings) == 1
+
+
 def test_rows_catch_a_value_read_from_another_records_row() -> None:
     doc = (
         "Check   Date        Payee              Amount\n"

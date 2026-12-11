@@ -28,6 +28,23 @@ _HOLDINGS = "Schedule of investments as of June 30 2025, corporate bonds   " + "
     for k, name in enumerate(_ISSUERS)
 )
 
+# near-rows-composed: a bond schedule whose names a model composes from the issuer heading and the note's row
+_BONDS = (
+    "Portfolio summary Lamar is one of the issuers the fund holds, with par and value in dollars and "
+    "every coupon shown as written, across advertising, broadcasting and other sectors over the next "
+    "decade, rated by Moodys where a rating exists and listed below by issuer with each holding on "
+    "its own line of the schedule; Clear Channel Outdoor Holdings Inc and its media affiliates issue "
+    "senior secured and unsecured notes\n"
+    "Corporate Bonds\n"
+    "Lamar Media Corp\n"
+    "  Senior Notes 4.00% due 02/15/30 CUSIP 513075BW0 par 750,000 value 690,000 rated Ba1 by Moodys\n"
+    "Clear Channel Outdoor Holdings Inc\n"
+    "  Senior Notes 7.75% due 04/15/28 CUSIP 18453HAA4 par 2,100,000 value 1,932,000 rated B3 by Moodys\n"
+    "  Senior Notes 7.50% due 06/01/29 CUSIP 18453HAB2 par 1,800,000 value 1,611,000 rated B3 by Moodys\n"
+    "  Senior Notes 7.875% due 04/01/30 CUSIP 18453HAD8 par 900,000 value 853,000 rated B3 by Moodys\n"
+    "  Senior Secured Notes 9.00% due 09/15/28 CUSIP 18453HAF3 par 1,250,000 value 1,302,500 rated B1\n"
+)
+
 CASES: list[dict[str, Any]] = [
     {"id": "all-sourced", "answer": "Order ORD-88213 arrives March 14; total $49.99.", "sources": [ORDER]},
     {"id": "transposed-id", "answer": "Order ORD-88231 is on its way.", "sources": [ORDER]},
@@ -364,6 +381,37 @@ CASES: list[dict[str, Any]] = [
             "Northwind Traders shipped the bolts by sea. Harbor Freight Lines billed the March freight "
             "invoice.",
         ],
+    },
+    {
+        # near=True and rows=True (round 20): holdings[2]'s name is composed from its issuer heading and
+        # its row, far apart, so near alone flags it and the row clears it; holdings[3] holds another
+        # issuer's name, whose words are not on its row or heading, so it stays flagged; holdings[0] lacks
+        # "corp" in any sentence
+        "id": "near-rows-composed",
+        "near": True,
+        "rows": True,
+        "answer": {
+            "holdings": [
+                {"security_name": n, "cusip": c, "par": p, "value": v}
+                for n, c, p, v in [
+                    ("Lamar Media Corp Senior Notes 4.00% 02/15/30", "513075BW0", 750000, 690000),
+                    (
+                        "Clear Channel Outdoor Holdings Inc Senior Notes 7.75% 04/15/28",
+                        "18453HAA4",
+                        2100000,
+                        1932000,
+                    ),
+                    (
+                        "Clear Channel Outdoor Holdings Inc Senior Secured Notes 9.00% 09/15/28",
+                        "18453HAF3",
+                        1250000,
+                        1302500,
+                    ),
+                    ("Lamar Media Senior Secured Notes 7.50% 06/01/29", "18453HAB2", 1800000, 1611000),
+                ]
+            ]
+        },
+        "sources": [_BONDS],
     },
     {
         # near=True (round 20): a table on one line of a text layer, one "sentence"; holdings[2].name's words

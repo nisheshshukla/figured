@@ -290,6 +290,8 @@ ground({"checks": [{"no": "001091", "date": "2022-10-06", "amount": 98.5}, ...]}
 # citations():  "explanation": "on the row of checks[2], whose amount it is, not on checks[0]'s row"
 ```
 
+A string passes when every word of it stands in one sentence of the document, but a table in a PDF's text layer has no full stops: a whole page can be one "sentence", and a name taken from another document passes when its words are scattered through this one. `near=True` (`{ near: true }`) asks more of a string field that is not a span of the document: its words, its checked numbers and dates aside, must stand near each other, each within 200 characters (or three times the value's length) of one place its rarest word is written. On ExtractBench's medium and long dev documents it catches 48.70% of strings taken from another document, against 29.71% without it, and 42.71% of all corruptions (a substring check: 43.57%), at 1.05% of correct fields flagged, against 0.19%. Most of those false alarms are names a model composes from far-apart parts, such as a fund's holdings named by their issuer's heading and their row's coupon. With `rows=True` as well, a record's string also passes when every word of it stands on or beside its row or on the nearest line above that holds no digit (its group's heading): correct fields flagged fall to 0.48%, and strings caught stay at 48.70%. On the short documents `near` catches 79.56% of such strings, against 77.25%, at 3.51% of correct fields flagged, against 3.50%.
+
 Each value comes back with its evidence, for a UI to link or a reviewer to read:
 
 ```python
