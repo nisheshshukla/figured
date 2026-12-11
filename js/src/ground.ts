@@ -20,6 +20,7 @@ import { evaluation, type OtelEvent } from "./agents/otel.ts";
 import { datePosition, extractTimes, parseDates, timePosition } from "./agents/values.ts";
 import * as arith from "./arithmetic.ts";
 import { extractNumbers, type Figure } from "./extract.ts";
+import * as pct from "./percentages.ts";
 import { ljust, str } from "./py.ts";
 
 /** "miscomputed": a result the arithmetic written beside it does not give */
@@ -116,7 +117,8 @@ export class GroundReport {
       }
       if (c.status === "sourced") {
         item.source = this.sourceOf(c) || "derived";
-        const raw = this.sources.get(c.source ?? "");
+        // a percentage worked out from the source's numbers: nothing there to quote
+        const raw = c.kind === "percent" && c.how !== "exact" ? undefined : this.sources.get(c.source ?? "");
         const quote = raw !== undefined ? quoteOf(raw, lit, c.kind, scaledFigure(c), figures) : null;
         if (quote !== null) item.quote = quote;
       }
@@ -201,6 +203,12 @@ export interface GroundOptions {
    * "exact" holds it to the last digit written; "off" skips this.
    */
   arithmetic?: arith.ArithmeticMode;
+  /**
+   * Check the percentages the answer states too (figured/percentages): each must be in a source or the
+   * question, or follow from them (two percentages, two numbers in one row, column or sentence) or from the
+   * answer's own arithmetic.
+   */
+  percentages?: boolean;
 }
 
 /**
@@ -233,7 +241,11 @@ export function ground(answer: unknown, sources?: unknown, opts: GroundOptions =
   const checks = m.assistant(text);
   const findings = m.report().findings.slice(before).filter((f) => f.type === "unchecked");
   const mode = opts.arithmetic ?? "lenient";
-  if (mode !== "off") recompute(text, checks, findings, mode, m.step);
+  const good = mode !== "off" ? recompute(text, checks, findings, mode, m.step) : [];
+  if (opts.percentages) {
+    const given: [string, string][] = m.store.sources.filter((s) => s.kind === "tool" || s.kind === "user").map((s) => [s.ref(), s.raw]);
+    percentages(text, checks, given, good, mode, m.step);
+  }
   return new GroundReport(text, checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])));
 }
 
@@ -295,7 +307,8 @@ function derived(c: ValueCheck, how: string): ValueCheck {
  * mentioned, values that are sums, means or differences of sourced values the answer states are sourced,
  * and results it does not give become `arithmetic` findings.
  */
-function recompute(text: string, checks: ValueCheck[], findings: Finding[], mode: arith.ArithmeticMode, step: number): void {
+/** Returns the results the written arithmetic gives. */
+function recompute(text: string, checks: ValueCheck[], findings: Finding[], mode: arith.ArithmeticMode, step: number): arith.Worked[] {
   const read = new Map<string, [number, number] | null>();
   const number = (c: ValueCheck): [number, number] | null => {
     const key = str(c.value);
@@ -329,15 +342,13 @@ function recompute(text: string, checks: ValueCheck[], findings: Finding[], mode
     findings.push(new Finding("arithmetic", "warn", step, message, "text"));
   }
   const left = checks.flatMap((c, i) => (c.kind === "number" && c.status !== "sourced" ? [i] : []));
-  if (!left.length) return;
-  // a result counts only if none of its operands is a value no source gives: the answer does not vouch for
-  // itself ("Pay $300 + $113 = $413" with neither amount in a source)
+  if (!left.length) return worked;
   const unsourced: number[] = [];
   for (const i of left) {
     const v = number(checks[i]!);
     if (v !== null) unsourced.push(v[0]);
   }
-  const good = worked.filter((w) => !w.operands.some((n) => [1, n.scale].some((k) => unsourced.some((u) => arith.same(Math.abs(n.value) * k, u)))));
+  const good = vouched(worked, unsourced);
   const results = resultsOf(text, good);
   const figs = extractNumbers(text).filter((f) => !f.isPercent);
   // the values found in a source as written, not worked out in the answer
@@ -362,6 +373,65 @@ function recompute(text: string, checks: ValueCheck[], findings: Finding[], mode
     }
     if (ok) checks[i] = derived(c, "derived:worked");
   }
+  return worked;
+}
+
+/**
+ * The results none of whose operands is a value no source gives: the answer does not vouch for itself
+ * ("Pay $300 + $113 = $413" with neither amount in a source).
+ */
+function vouched(worked: readonly arith.Worked[], unsourced: readonly number[]): arith.Worked[] {
+  return worked.filter((w) => !w.operands.some((n) => [1, n.scale].some((k) => unsourced.some((u) => arith.same(Math.abs(n.value) * k, u)))));
+}
+
+const PERCENT_SIGN = /%|[Pp][Ee][Rr][Cc][Ee][Nn][Tt]/;
+
+/** The figures `percentages` checks, in order. */
+function percentFigures(figs: readonly Figure[], miscomputed: ReadonlySet<string>): Figure[] {
+  return figs.filter((f) => f.isPercent && !miscomputed.has(f.literal) && PERCENT_SIGN.test(f.literal));
+}
+
+/** Add a check for each percentage `text` states (figured/percentages). */
+function percentages(text: string, checks: ValueCheck[], sources: [string, string][], worked: readonly arith.Worked[], mode: arith.ArithmeticMode, step: number): void {
+  const figs = extractNumbers(text);
+  if (!figs.some((f) => f.isPercent)) return;
+  const slack = mode === "lenient" ? arith.SLACK : 0;
+  const where = pct.pool(sources);
+  // the values the answer states that are sourced, and the results of its arithmetic none of whose operands
+  // is unsourced, by the checks as they now stand
+  const found: number[] = [];
+  const unsourced: number[] = [];
+  for (const c of checks) {
+    const v = c.kind === "number" ? numberOf(c) : null;
+    if (v !== null) (c.status === "sourced" ? found : unsourced).push(v[0]);
+  }
+  const stated = figs.filter((f) => !f.isPercent && found.some((x) => arith.same(Math.abs(f.value), x))).map((f) => f.value);
+  const good = vouched(worked, unsourced);
+  const miscomputed = new Set(checks.filter((c) => c.how === "arithmetic").map((c) => str(c.value)));
+  const results = resultsOf(text, good);
+  const first = checks.length;
+  // "0.0473 or 4.73%" reads as a range of percentages: only a figure written as one is checked
+  const mine = percentFigures(figs, miscomputed);
+  for (const f of mine) {
+    const p = Math.abs(f.value);
+    const tol = pct.tolerance(p, f.unit || 1, slack);
+    // a result the answer works out, here or at another mention ("= 0.1148 or 11.48%")
+    if (good.some((w) => f.start < w.end && w.start < f.end) || results.some((r) => Math.abs(r - p) <= tol || Math.abs(100 * r - p) <= tol)) {
+      checks.push(new ValueCheck(step, "text", f.literal, "percent", "sourced", "text", "derived:arithmetic"));
+      continue;
+    }
+    const hit = pct.find(p, f.unit || 1, where, stated, slack);
+    if (hit === null) checks.push(new ValueCheck(step, "text", f.literal, "percent", "unsourced"));
+    else checks.push(new ValueCheck(step, "text", f.literal, "percent", "sourced", hit.source ?? "text", hit.how, hit.explanation));
+  }
+  // the sum, mean or difference of percentages the answer states and are found ("(73% + 62%) / 2 = 67.5%",
+  // "50.9% to 40.0%, down 10.9 points")
+  const credited = mine.filter((_, i) => checks[first + i]!.status === "sourced").map((f) => f.value);
+  mine.forEach((f, i) => {
+    const c = checks[first + i]!;
+    if (c.status !== "sourced" && arith.aggregate(Math.abs(f.value), f.unit || 1, credited))
+      checks[first + i] = new ValueCheck(c.step, "text", c.value, "percent", "sourced", "text", "derived:points");
+  });
 }
 
 function codePoints(s: string): number {
@@ -401,7 +471,7 @@ function quoteOf(raw: string, literal: string, kind: string, figure: number | nu
   } else if (span === null && kind === "date") {
     const keys = parseDates(literal);
     span = keys.size ? datePosition(raw, keys) : null;
-  } else if (span === null && kind === "number") {
+  } else if (span === null && (kind === "number" || kind === "percent")) {
     if (figure === null) {
       const nums = extractNumbers(literal, 1);
       figure = nums.length ? Math.abs(nums[0]!.value) : null;

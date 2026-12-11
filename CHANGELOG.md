@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Answers: percentages, on request
+
+- `ground(answer, sources, percentages=True)` (TypeScript: `{ percentages: true }`) checks the percentages an answer states, which it otherwise leaves alone. A percentage is found when a source or the question writes it, with or without "%" (a record's `"chance_of_rain": 35`); when the answer's arithmetic gives it, at that mention or another ("= 0.1148 or 11.48%"); when it is the difference or mean of two percentages a source writes, or the sum, mean or difference of percentages the answer states that are found ("from 50.9% to 40.0%, down 10.9 points"); or when it is one number as a share of another, or the change between them, for two numbers in one table row, column or sentence of a source, or two values the answer states that are sourced. Each to the digit written, or within 0.5% with `arithmetic="lenient"`. Checks have the kind `percent`; one a source writes is quoted.
+- RAGBench validation, with the option: unsupported sentences with a value checked 61.3% to 76.7%, numbers checked 42.9% to 50.5%, supported answers flagged 6.3% to 6.6%. Of a percentage found, written 7% off or with two digits swapped, 78.6% and 73.4% are caught. RAGTruth dev with the option: correct QA answers flagged 0.98% to 1.04%, values quoted 96.6%. Without it, nothing moves. `ground` with the option takes 14.5% longer on RAGBench and 1.8% on RAGTruth.
+- A hand reading of 24 percentages it still flags on answers the labels call supported found 3 wrong as written (16.4% for 16.8%, 43.1% for a share near 0.4%, -6.17% for -6.30%); the misreadings among the rest are fixed.
+
 ### Answers: arithmetic recomputed
 
 - `ground` recomputes the arithmetic an answer writes out, wherever it stands: in a sentence, in brackets, or a line at a time ("Change = $136.4 million - $131.7 million" then "Change = $4.7 million"). When a result is not what its arithmetic gives, the result is an `arithmetic` finding naming both: "(14,920 + 15,570 + 17,769) / 3 = 16,086.3333, not $16,420.33 million". Every mention of that result has the new citation status `miscomputed`, marked `[miscomputed]` in `annotated()`.

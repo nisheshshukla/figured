@@ -23,6 +23,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from figured import arithmetic as arith
+from figured import percentages as pct
 from figured.agents.monitor import AgentPolicy, Finding, RunMonitor, ValueCheck
 from figured.agents.values import date_position, extract_times, parse_dates, time_position
 from figured.arithmetic import Mode
@@ -94,6 +95,8 @@ class GroundReport:
             if c.status == "sourced":
                 item["source"] = self.source_of(c) or "derived"
                 raw = self.sources.get(c.source or "")
+                if c.kind == "percent" and c.how != "exact":
+                    raw = None  # worked out from the source's numbers: nothing there to quote
                 quote = _quote(raw, lit, c.kind, _scaled(c), figures) if raw is not None else None
                 if quote is not None:
                     item["quote"] = quote
@@ -160,6 +163,7 @@ def ground(
     labels: Iterable[str] | None = None,
     policy: AgentPolicy | None = None,
     arithmetic: Mode = "lenient",
+    percentages: bool = False,
 ) -> GroundReport:
     """Check that every value `answer` states appears in `sources` or `question`.
 
@@ -178,8 +182,12 @@ def ground(
 
     Arithmetic the answer writes out is recomputed (`figured.arithmetic`): a result it gives is sourced at
     every mention, and one it does not give is an `arithmetic` finding ("(14,920 + 15,570 + 17,769) / 3 =
-    16,086.3, not $16,420.33 million"). `arithmetic="lenient"` (the default) lets a quotient, mean or
+    16,086.3333, not $16,420.33 million"). `arithmetic="lenient"` (the default) lets a quotient, mean or
     percentage be within 0.5%; "exact" holds it to the last digit written; "off" skips this.
+
+    `percentages=True` checks the percentages the answer states too (`figured.percentages`): each must be
+    in a source or the question, or follow from them (two percentages, two numbers in one row, column or
+    sentence) or from the answer's own arithmetic.
     """
     m = RunMonitor(policy if policy is not None else _ANSWERS, system=system)
     if question is not None:
@@ -199,8 +207,10 @@ def ground(
     text = answer if isinstance(answer, str) else str(answer)
     checks = m.assistant(text)
     findings = [f for f in m.report().findings[before:] if f.type == "unchecked"]
-    if arithmetic != "off":
-        _arithmetic(text, checks, findings, arithmetic, m.step)
+    good = _arithmetic(text, checks, findings, arithmetic, m.step) if arithmetic != "off" else []
+    if percentages:
+        given = [(s.ref(), s.raw) for s in m.store.sources if s.kind in ("tool", "user")]
+        _percentages(text, checks, given, good, arithmetic, m.step)
     return GroundReport(answer, checks, findings, {s.ref(): s.raw for s in m.store.sources})
 
 
@@ -222,10 +232,12 @@ def _number(c: ValueCheck) -> tuple[float, float] | None:
 _DIGITS = re.compile(r"[0-9][0-9,]*(?:\.[0-9]+)?")
 
 
-def _arithmetic(text: str, checks: list[ValueCheck], findings: list[Finding], mode: Mode, step: int) -> None:
+def _arithmetic(
+    text: str, checks: list[ValueCheck], findings: list[Finding], mode: Mode, step: int
+) -> list[arith.Worked]:
     """Recompute the arithmetic `text` writes out, in place: results it gives are sourced wherever they are
     mentioned, values that are sums, means or differences of sourced values the answer states are sourced,
-    and results it does not give become `arithmetic` findings."""
+    and results it does not give become `arithmetic` findings. Returns the results it gives."""
     read: dict[str, tuple[float, float] | None] = {}
 
     def number(c: ValueCheck) -> tuple[float, float] | None:
@@ -250,7 +262,7 @@ def _arithmetic(text: str, checks: list[ValueCheck], findings: list[Finding], mo
                     checks[i] = replace(
                         c, status="sourced", source="text", how="derived:forward", explanation=""
                     )
-    good, wrong, operands = arith.read(text, mode)
+    worked, wrong, operands = arith.read(text, mode)
     for bad in wrong:
         literal = text[bad.start : bad.end].strip(arith.SPACE)
         message = arith.describe(bad, literal)
@@ -265,17 +277,9 @@ def _arithmetic(text: str, checks: list[ValueCheck], findings: list[Finding], mo
         findings.append(Finding("arithmetic", "warn", step, message, "text"))
     left = [i for i, c in enumerate(checks) if c.kind == "number" and c.status != "sourced"]
     if not left:
-        return
-    # a result counts only if none of its operands is a value no source gives: the answer does not vouch
-    # for itself ("Pay $300 + $113 = $413" with neither amount in a source)
+        return worked
     unsourced = [v[0] for i in left for v in [number(checks[i])] if v is not None]
-    good = [
-        w
-        for w in good
-        if not any(
-            arith.same(abs(n.value) * k, u) for n in w.operands for k in (1.0, n.scale) for u in unsourced
-        )
-    ]
+    good = _vouched(worked, unsourced)
     results = _results(text, good)
     figs = [f for f in extract_numbers(text) if not f.is_percent]
     # the values found in a source as written, not worked out in the answer
@@ -305,6 +309,82 @@ def _arithmetic(text: str, checks: list[ValueCheck], findings: list[Finding], mo
             ok = not operand and arith.aggregate(v[0], v[1], stated)
         if ok:
             checks[i] = replace(c, status="sourced", source="text", how="derived:worked", explanation="")
+    return worked
+
+
+def _vouched(worked: list[arith.Worked], unsourced: list[float]) -> list[arith.Worked]:
+    """The results none of whose operands is a value no source gives: the answer does not vouch for
+    itself ("Pay $300 + $113 = $413" with neither amount in a source)."""
+    return [
+        w
+        for w in worked
+        if not any(
+            arith.same(abs(n.value) * k, u) for n in w.operands for k in (1.0, n.scale) for u in unsourced
+        )
+    ]
+
+
+def _percentages(
+    text: str,
+    checks: list[ValueCheck],
+    sources: list[tuple[str, str]],
+    worked: list[arith.Worked],
+    mode: Mode,
+    step: int,
+) -> None:
+    """Add a check for each percentage `text` states (`figured.percentages`)."""
+    figs = extract_numbers(text)
+    if not any(f.is_percent for f in figs):
+        return
+    slack = arith.SLACK if mode == "lenient" else 0.0
+    where = pct.pool(sources)
+    # the values the answer states that are sourced, and the results of its arithmetic none of whose
+    # operands is unsourced, by the checks as they now stand
+    found: list[float] = []
+    unsourced: list[float] = []
+    for c in checks:
+        v = _number(c) if c.kind == "number" else None
+        if v is not None:
+            (found if c.status == "sourced" else unsourced).append(v[0])
+    stated = [f.value for f in figs if not f.is_percent and any(arith.same(abs(f.value), x) for x in found)]
+    good = _vouched(worked, unsourced)
+    miscomputed = {str(c.value) for c in checks if c.how == "arithmetic"}
+    results = _results(text, good)
+    first = len(checks)
+    # "0.0473 or 4.73%" reads as a range of percentages: only a figure written as one is checked
+    for f in _percent_figures(figs, miscomputed):
+        p = abs(f.value)
+        tol = pct.tolerance(p, f.unit or 1.0, slack)
+        # a result the answer works out, here or at another mention ("= 0.1148 or 11.48%")
+        if any(f.start < w.end and w.start < f.end for w in good) or any(
+            abs(r - p) <= tol or abs(100 * r - p) <= tol for r in results
+        ):
+            checks.append(
+                ValueCheck(step, "text", f.literal, "percent", "sourced", "text", "derived:arithmetic")
+            )
+            continue
+        hit = pct.find(p, f.unit or 1.0, where, stated, slack)
+        if hit is None:
+            checks.append(ValueCheck(step, "text", f.literal, "percent", "unsourced"))
+        else:
+            source = hit.source or "text"
+            checks.append(
+                ValueCheck(step, "text", f.literal, "percent", "sourced", source, hit.how, hit.explanation)
+            )
+    # the sum, mean or difference of percentages the answer states and are found ("(73% + 62%) / 2 = 67.5%",
+    # "50.9% to 40.0%, down 10.9 points")
+    pairs = list(zip(_percent_figures(figs, miscomputed), checks[first:], strict=True))
+    credited = [f.value for f, c in pairs if c.status == "sourced"]
+    for i, (f, c) in enumerate(pairs):
+        if c.status != "sourced" and arith.aggregate(abs(f.value), f.unit or 1.0, credited):
+            checks[first + i] = replace(c, status="sourced", source="text", how="derived:points")
+
+
+def _percent_figures(figs: list[Figure], miscomputed: set[str]) -> list[Figure]:
+    """The figures `_percentages` checks, in order."""
+    return [
+        f for f in figs if f.is_percent and f.literal not in miscomputed and _PERCENT_SIGN.search(f.literal)
+    ]
 
 
 def _results(text: str, good: list[arith.Worked]) -> list[float]:
@@ -323,6 +403,7 @@ def _results(text: str, good: list[arith.Worked]) -> list[float]:
 
 
 _NOT_DIGIT = re.compile(r"[^0-9.]")
+_PERCENT_SIGN = re.compile(r"%|[Pp][Ee][Rr][Cc][Ee][Nn][Tt]")
 
 
 # an answer written from sources states times as claims; an agent's own messages mostly give advice,
@@ -397,7 +478,7 @@ def _quote(
     elif span is None and kind == "date":
         keys = parse_dates(literal)
         span = date_position(raw, keys) if keys else None
-    elif span is None and kind == "number":
+    elif span is None and kind in ("number", "percent"):
         if figure is None:
             nums = extract_numbers(literal, 1)
             figure = abs(nums[0].value) if nums else None

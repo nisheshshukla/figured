@@ -183,11 +183,37 @@ CASES: list[dict[str, Any]] = [
             "margins 11.4%, 8.87%; 19,51; 109,54; 19686"
         ],
     },
+    {
+        "id": "percentages",
+        "answer": (
+            "Refrigerated sales rose 1.9% (2%), International fell 5.9%, and the margin was up 3.5 points to "
+            "44.7%; rain is 35% likely. Share: $672 / $8,109 = 0.0829 or 8.29%, so 8.29% of the cost.\n"
+            "Costs rose 12%, and the average was (41.2% + 44.7%) / 2 = 43.95%; 🙂 Pinnacle grew 100 percent."
+        ),
+        "sources": [
+            'Fiscal 2019 [["($ in millions)", ""], ["Segment", "2019", "2018", "% Inc"], '
+            '["Refrigerated", "2,804.0", "2,753.0", "2%"], ["International", "793.4", "843.5", "(6)%"], '
+            '["Pinnacle Foods", "1,727.6", "\u2014", "100%"]]. Margin was 41.2% in 2018 and 44.7% in 2019.',
+            '{"chance_of_rain": 35, "land": 672, "gross": 8109}',
+        ],
+        "percentages": True,
+    },
+    {
+        "id": "percentages-exact",
+        "answer": "Sales rose 1.86%, and later 1.9%; the margin was 3.5 points higher.",
+        "sources": ["Refrigerated 2,804.0 against 2,753.0. Margin 41.2% then 44.7%."],
+        "percentages": True,
+        "arithmetic": "exact",
+    },
 ]
 
 
 def _ground(case: dict[str, Any]) -> Any:
-    kw = {k: case[k] for k in ("question", "system", "history", "labels", "arithmetic") if k in case}
+    kw = {
+        k: case[k]
+        for k in ("question", "system", "history", "labels", "arithmetic", "percentages")
+        if k in case
+    }
     return ground(case["answer"], case["sources"], **kw)
 
 

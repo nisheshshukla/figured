@@ -2907,5 +2907,320 @@
    ],
    "annotated": "Sales were:\n- $3,287.0 million [source1] + $2,753.0 million [source1] = $6,040.0 million [answer]\n28% of $21 billion [source1] = 0.28 x $21 billion [source1] = $5.88 billion [answer].\nNet sales fell by $115,040 [source1] - $115,651 [source1] = $611,000 [answer] (in thousands).\nEPS rose $2.29 [source1] - $(-3.27) = $5.56 [derived]. Highest (11.4%) - Average (8.87%) = 2.53 points.\nReturn = $19 [source1],51 / $109 [source1],54 = 0,1782 [not in sources]. Binary 1010 [derived] is 10 + 2^2 + 2^3 = 10 + 4 + 8 = 12 [miscomputed].\nNext year $19686 [source1] (2012) * 1.05 = $20,670.30 [answer]."
   }
+ },
+ {
+  "id": "percentages",
+  "answer": "Refrigerated sales rose 1.9% (2%), International fell 5.9%, and the margin was up 3.5 points to 44.7%; rain is 35% likely. Share: $672 / $8,109 = 0.0829 or 8.29%, so 8.29% of the cost.\nCosts rose 12%, and the average was (41.2% + 44.7%) / 2 = 43.95%; 🙂 Pinnacle grew 100 percent.",
+  "sources": [
+   "Fiscal 2019 [[\"($ in millions)\", \"\"], [\"Segment\", \"2019\", \"2018\", \"% Inc\"], [\"Refrigerated\", \"2,804.0\", \"2,753.0\", \"2%\"], [\"International\", \"793.4\", \"843.5\", \"(6)%\"], [\"Pinnacle Foods\", \"1,727.6\", \"—\", \"100%\"]]. Margin was 41.2% in 2018 and 44.7% in 2019.",
+   "{\"chance_of_rain\": 35, \"land\": 672, \"gross\": 8109}"
+  ],
+  "percentages": true,
+  "report": {
+   "ok": false,
+   "checked": 14,
+   "unsourced": [
+    "43.95%",
+    "12%"
+   ],
+   "values": [
+    {
+     "value": "$672",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "value": "$8,109",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "value": "43.95%",
+     "kind": "number",
+     "status": "miscomputed"
+    },
+    {
+     "value": "1.9%",
+     "kind": "percent",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2%",
+     "kind": "percent",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "5.9%",
+     "kind": "percent",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "44.7%",
+     "kind": "percent",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "35%",
+     "kind": "percent",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "value": "8.29%",
+     "kind": "percent",
+     "status": "sourced",
+     "source": "answer"
+    },
+    {
+     "value": "8.29%",
+     "kind": "percent",
+     "status": "sourced",
+     "source": "answer"
+    },
+    {
+     "value": "12%",
+     "kind": "percent",
+     "status": "unsourced"
+    },
+    {
+     "value": "41.2%",
+     "kind": "percent",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "44.7%",
+     "kind": "percent",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "100 percent",
+     "kind": "percent",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": [
+    {
+     "type": "arithmetic",
+     "severity": "warn",
+     "step": 3,
+     "where": "text",
+     "message": "text=43.95%: (41.2% + 44.7%) / 2 = 42.95, not 43.95%"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$672",
+     "kind": "number",
+     "status": "sourced",
+     "start": 130,
+     "end": 134,
+     "source": "source2",
+     "quote": {
+      "start": 31,
+      "end": 34,
+      "text": "{\"chance_of_rain\": 35, \"land\": 672, \"gross\": 8109}"
+     }
+    },
+    {
+     "value": "$8,109",
+     "kind": "number",
+     "status": "sourced",
+     "start": 137,
+     "end": 143,
+     "source": "source2",
+     "quote": {
+      "start": 45,
+      "end": 49,
+      "text": "…nce_of_rain\": 35, \"land\": 672, \"gross\": 8109}"
+     }
+    },
+    {
+     "value": "43.95%",
+     "kind": "number",
+     "status": "miscomputed",
+     "start": 243,
+     "end": 249
+    },
+    {
+     "value": "1.9%",
+     "kind": "percent",
+     "status": "sourced",
+     "start": 24,
+     "end": 28,
+     "source": "source1"
+    },
+    {
+     "value": "2%",
+     "kind": "percent",
+     "status": "sourced",
+     "start": 30,
+     "end": 32,
+     "source": "source1",
+     "quote": {
+      "start": 116,
+      "end": 118,
+      "text": "…[\"Refrigerated\", \"2,804.0\", \"2,753.0\", \"2%\"], [\"International\", \"793.4\", \"843.5\",…"
+     }
+    },
+    {
+     "value": "5.9%",
+     "kind": "percent",
+     "status": "sourced",
+     "start": 54,
+     "end": 58,
+     "source": "source1"
+    },
+    {
+     "value": "44.7%",
+     "kind": "percent",
+     "status": "sourced",
+     "start": 96,
+     "end": 101,
+     "source": "source1",
+     "quote": {
+      "start": 241,
+      "end": 246,
+      "text": "…\"100%\"]]. Margin was 41.2% in 2018 and 44.7% in 2019."
+     }
+    },
+    {
+     "value": "35%",
+     "kind": "percent",
+     "status": "sourced",
+     "start": 111,
+     "end": 114,
+     "source": "source2",
+     "quote": {
+      "start": 19,
+      "end": 21,
+      "text": "{\"chance_of_rain\": 35, \"land\": 672, \"gross\": 8109}"
+     }
+    },
+    {
+     "value": "8.29%",
+     "kind": "percent",
+     "status": "sourced",
+     "start": 156,
+     "end": 161,
+     "source": "answer"
+    },
+    {
+     "value": "8.29%",
+     "kind": "percent",
+     "status": "sourced",
+     "start": 166,
+     "end": 171,
+     "source": "answer"
+    },
+    {
+     "value": "12%",
+     "kind": "percent",
+     "status": "unsourced",
+     "start": 196,
+     "end": 199
+    },
+    {
+     "value": "41.2%",
+     "kind": "percent",
+     "status": "sourced",
+     "start": 222,
+     "end": 227,
+     "source": "source1",
+     "quote": {
+      "start": 223,
+      "end": 228,
+      "text": "…\", \"1,727.6\", \"—\", \"100%\"]]. Margin was 41.2% in 2018 and 44.7% in 2019."
+     }
+    },
+    {
+     "value": "44.7%",
+     "kind": "percent",
+     "status": "sourced",
+     "start": 230,
+     "end": 235,
+     "source": "source1",
+     "quote": {
+      "start": 241,
+      "end": 246,
+      "text": "…\"100%\"]]. Margin was 41.2% in 2018 and 44.7% in 2019."
+     }
+    },
+    {
+     "value": "100 percent",
+     "kind": "percent",
+     "status": "sourced",
+     "start": 267,
+     "end": 278,
+     "source": "source1",
+     "quote": {
+      "start": 203,
+      "end": 207,
+      "text": "…\"], [\"Pinnacle Foods\", \"1,727.6\", \"—\", \"100%\"]]. Margin was 41.2% in 2018 and 44.7%…"
+     }
+    }
+   ],
+   "annotated": "Refrigerated sales rose 1.9% [source1] (2% [source1]), International fell 5.9% [source1], and the margin was up 3.5 points to 44.7% [source1]; rain is 35% [source2] likely. Share: $672 [source2] / $8,109 [source2] = 0.0829 or 8.29% [answer], so 8.29% [answer] of the cost.\nCosts rose 12% [not in sources], and the average was (41.2% [source1] + 44.7% [source1]) / 2 = 43.95% [miscomputed]; 🙂 Pinnacle grew 100 percent [source1]."
+  }
+ },
+ {
+  "id": "percentages-exact",
+  "answer": "Sales rose 1.86%, and later 1.9%; the margin was 3.5 points higher.",
+  "sources": [
+   "Refrigerated 2,804.0 against 2,753.0. Margin 41.2% then 44.7%."
+  ],
+  "percentages": true,
+  "arithmetic": "exact",
+  "report": {
+   "ok": false,
+   "checked": 2,
+   "unsourced": [
+    "1.86%"
+   ],
+   "values": [
+    {
+     "value": "1.86%",
+     "kind": "percent",
+     "status": "unsourced"
+    },
+    {
+     "value": "1.9%",
+     "kind": "percent",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "1.86%",
+     "kind": "percent",
+     "status": "unsourced",
+     "start": 11,
+     "end": 16
+    },
+    {
+     "value": "1.9%",
+     "kind": "percent",
+     "status": "sourced",
+     "start": 28,
+     "end": 32,
+     "source": "source1"
+    }
+   ],
+   "annotated": "Sales rose 1.86% [not in sources], and later 1.9% [source1]; the margin was 3.5 points higher."
+  }
  }
 ]

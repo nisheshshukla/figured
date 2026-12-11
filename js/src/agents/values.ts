@@ -6,7 +6,7 @@ import {
   divmod, isNumber, truthy, bisectRight,
 } from "../py.ts"; // prettier-ignore
 
-export type Kind = "identifier" | "email" | "url" | "date" | "number" | "phrase" | "time";
+export type Kind = "identifier" | "email" | "url" | "date" | "number" | "phrase" | "time" | "percent";
 
 /** (year or null, month, day): a calendar date as mentioned, the year missing when the text omits it. */
 export type DateKey = readonly [number | null, number, number];
