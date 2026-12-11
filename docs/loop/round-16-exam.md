@@ -83,7 +83,7 @@ By domain: HAGRID is the only one where the flag carries signal (16.7% of unsupp
 |---|---|
 | Wrong-year picks caught (prototype set, 2,331 cases) | **13.21** |
 | Their originals flagged | 0.0 |
-| Numbers checked, years and list markers left out | 59.18 (the review's 65.5 used an unrecorded rule; `ragbench_suite.py` now states it: a bare 1800 to 2099, or "2." / "2)" opening a line) |
+| Numbers checked, years and list markers left out | 63.05 (the review's 65.5 used an unrecorded rule; `ragbench_suite.py` now states it: a bare 1800 to 2099, with or without a trailing comma, or "2." / "2)" opening a line) |
 
 The prototype set is the review's. Freezing it in phase 0 must give the same count and the same baseline, or the freeze is wrong.
 

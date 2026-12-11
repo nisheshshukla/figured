@@ -196,7 +196,7 @@ METRICS: dict[str, tuple[bool, float]] = {
     # round 16 (docs/loop/round-16-review.md): claims_checked leaves years and list markers out of the
     # count, which are a third of numbers_checked's denominator; the frozen wrong-year set
     # (benchmarks/ragbench_bind.py, 2,331 cases, frozen at fc9bf68)
-    "ragbench_dev.claims_checked": (True, 1.0),  # 59.18 at fc9bf68
+    "ragbench_dev.claims_checked": (True, 1.0),  # 63.05 at fc9bf68 (corrected in phase 1: "2018," is a year)
     "ragbench_dev.bind_caught": (True, 1.0),  # 13.21
     "ragbench_dev.bind_originals_flagged": (False, 0.5),  # 0.0 by construction
     # round 16: RAGBench's ten other domains, validation (benchmarks/ragbench_x_suite.py), default policy

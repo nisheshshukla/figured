@@ -1831,7 +1831,7 @@
   ],
   "report": {
    "ok": true,
-   "checked": 7,
+   "checked": 8,
    "unsourced": [],
    "values": [
     {
@@ -1875,6 +1875,12 @@
      "kind": "number",
      "status": "sourced",
      "source": "source2"
+    },
+    {
+     "value": "2019",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
     }
    ],
    "findings": []
@@ -1971,9 +1977,22 @@
       "end": 60,
       "text": "…ds): 1,250 | Liabilities: 92,364 | Fee: 5"
      }
+    },
+    {
+     "value": "2019",
+     "kind": "year",
+     "status": "sourced",
+     "start": 31,
+     "end": 35,
+     "source": "source1",
+     "quote": {
+      "start": 37,
+      "end": 41,
+      "text": "Consolidated results (in millions) | 2019 | 36197 | 2018 | 35,410 | China | 14,80…"
+     }
     }
    ],
-   "annotated": "Revenue was $36,197 million [source1] in 2019 against $35,410 million [source1], and costs were $1,250,000 [source2]. China brought RMB14,805 million [source1] and Hong Kong HK$2,430 million [source1]; liabilities were US$92,364,000 [source2], and the fee was $5,000 [source2]."
+   "annotated": "Revenue was $36,197 million [source1] in 2019 [source1] against $35,410 million [source1], and costs were $1,250,000 [source2]. China brought RMB14,805 million [source1] and Hong Kong HK$2,430 million [source1]; liabilities were US$92,364,000 [source2], and the fee was $5,000 [source2]."
   }
  },
  {
@@ -2587,10 +2606,11 @@
   ],
   "report": {
    "ok": false,
-   "checked": 18,
+   "checked": 19,
    "unsourced": [
     "1782",
-    "12"
+    "12",
+    "2012"
    ],
    "values": [
     {
@@ -2698,6 +2718,11 @@
      "value": "12",
      "kind": "number",
      "status": "miscomputed"
+    },
+    {
+     "value": "2012",
+     "kind": "year",
+     "status": "unsourced"
     }
    ],
    "findings": [
@@ -2903,9 +2928,16 @@
      "status": "miscomputed",
      "start": 356,
      "end": 358
+    },
+    {
+     "value": "2012",
+     "kind": "year",
+     "status": "unsourced",
+     "start": 378,
+     "end": 382
     }
    ],
-   "annotated": "Sales were:\n- $3,287.0 million [source1] + $2,753.0 million [source1] = $6,040.0 million [answer]\n28% of $21 billion [source1] = 0.28 x $21 billion [source1] = $5.88 billion [answer].\nNet sales fell by $115,040 [source1] - $115,651 [source1] = $611,000 [answer] (in thousands).\nEPS rose $2.29 [source1] - $(-3.27) = $5.56 [derived]. Highest (11.4%) - Average (8.87%) = 2.53 points.\nReturn = $19 [source1],51 / $109 [source1],54 = 0,1782 [not in sources]. Binary 1010 [derived] is 10 + 2^2 + 2^3 = 10 + 4 + 8 = 12 [miscomputed].\nNext year $19686 [source1] (2012) * 1.05 = $20,670.30 [answer]."
+   "annotated": "Sales were:\n- $3,287.0 million [source1] + $2,753.0 million [source1] = $6,040.0 million [answer]\n28% of $21 billion [source1] = 0.28 x $21 billion [source1] = $5.88 billion [answer].\nNet sales fell by $115,040 [source1] - $115,651 [source1] = $611,000 [answer] (in thousands).\nEPS rose $2.29 [source1] - $(-3.27) = $5.56 [derived]. Highest (11.4%) - Average (8.87%) = 2.53 points.\nReturn = $19 [source1],51 / $109 [source1],54 = 0,1782 [not in sources]. Binary 1010 [derived] is 10 + 2^2 + 2^3 = 10 + 4 + 8 = 12 [miscomputed].\nNext year $19686 [source1] (2012 [not in sources]) * 1.05 = $20,670.30 [answer]."
   }
  },
  {
@@ -3171,6 +3203,167 @@
     }
    ],
    "annotated": "Refrigerated sales rose 1.9% [source1] (2% [source1]), International fell 5.9% [source1], and the margin was up 3.5 points to 44.7% [source1]; rain is 35% [source2] likely. Share: $672 [source2] / $8,109 [source2] = 0.0829 or 8.29% [answer], so 8.29% [answer] of the cost.\nCosts rose 12% [not in sources], and the average was (41.2% [source1] + 44.7% [source1]) / 2 = 43.95% [miscomputed]; 🙂 Pinnacle grew 100 percent [source1]."
+  }
+ },
+ {
+  "id": "years",
+  "answer": "Revenue rose in 2019 from 2018, and in fiscal 2021 too; the 2017 Reserve sold out; on March 3, 2016 a deal closed. 🙂 In 2014 there was none, and $2015 is an amount. A year looks like 1999. Results for 2020 and 2022 (FY22).",
+  "sources": [
+   "Revenue table 2 0 1 9 and 2018; March 3, 2016 deal; fiscal 2020-21",
+   {
+    "tip": "their 2017 Reserve",
+    "note": "report\n2022"
+   }
+  ],
+  "report": {
+   "ok": false,
+   "checked": 8,
+   "unsourced": [
+    "2014"
+   ],
+   "values": [
+    {
+     "value": "March 3, 2016",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2019",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2018",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2021",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2017",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "value": "2014",
+     "kind": "year",
+     "status": "unsourced"
+    },
+    {
+     "value": "2020",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source2"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "March 3, 2016",
+     "kind": "date",
+     "status": "sourced",
+     "start": 86,
+     "end": 99,
+     "source": "source1",
+     "quote": {
+      "start": 32,
+      "end": 45,
+      "text": "Revenue table 2 0 1 9 and 2018; March 3, 2016 deal; fiscal 2020-21"
+     }
+    },
+    {
+     "value": "2019",
+     "kind": "year",
+     "status": "sourced",
+     "start": 16,
+     "end": 20,
+     "source": "source1"
+    },
+    {
+     "value": "2018",
+     "kind": "year",
+     "status": "sourced",
+     "start": 26,
+     "end": 30,
+     "source": "source1",
+     "quote": {
+      "start": 26,
+      "end": 30,
+      "text": "Revenue table 2 0 1 9 and 2018; March 3, 2016 deal; fiscal 2020-21"
+     }
+    },
+    {
+     "value": "2021",
+     "kind": "year",
+     "status": "sourced",
+     "start": 46,
+     "end": 50,
+     "source": "source1"
+    },
+    {
+     "value": "2017",
+     "kind": "year",
+     "status": "sourced",
+     "start": 60,
+     "end": 64,
+     "source": "source2",
+     "quote": {
+      "start": 20,
+      "end": 24,
+      "text": "{\"tip\": \"their\\u00a02017 Reserve\", \"note\": \"report\\n2022\"}"
+     }
+    },
+    {
+     "value": "2014",
+     "kind": "year",
+     "status": "unsourced",
+     "start": 120,
+     "end": 124
+    },
+    {
+     "value": "2020",
+     "kind": "year",
+     "status": "sourced",
+     "start": 201,
+     "end": 205,
+     "source": "source1",
+     "quote": {
+      "start": 59,
+      "end": 63,
+      "text": "…9 and 2018; March 3, 2016 deal; fiscal 2020-21"
+     }
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "start": 210,
+     "end": 214,
+     "source": "source2",
+     "quote": {
+      "start": 52,
+      "end": 56,
+      "text": "…ir\\u00a02017 Reserve\", \"note\": \"report\\n2022\"}"
+     }
+    }
+   ],
+   "annotated": "Revenue rose in 2019 [source1] from 2018 [source1], and in fiscal 2021 [source1] too; the 2017 [source2] Reserve sold out; on March 3, 2016 [source1] a deal closed. 🙂 In 2014 [not in sources] there was none, and $2015 is an amount. A year looks like 1999. Results for 2020 [source1] and 2022 [source2] (FY22)."
   }
  },
  {

@@ -25,7 +25,8 @@ from typing import Any
 from figured import arithmetic as arith
 from figured import percentages as pct
 from figured.agents.monitor import AgentPolicy, Finding, RunMonitor, ValueCheck
-from figured.agents.values import date_position, extract_times, parse_dates, time_position
+from figured.agents.store import SourceStore
+from figured.agents.values import date_position, extract_times, is_example, parse_dates, time_position
 from figured.arithmetic import Mode
 from figured.extract import Figure, extract_numbers
 
@@ -164,6 +165,7 @@ def ground(
     policy: AgentPolicy | None = None,
     arithmetic: Mode = "lenient",
     percentages: bool = False,
+    years: bool = True,
 ) -> GroundReport:
     """Check that every value `answer` states appears in `sources` or `question`.
 
@@ -211,6 +213,8 @@ def ground(
     if percentages:
         given = [(s.ref(), s.raw) for s in m.store.sources if s.kind in ("tool", "user")]
         _percentages(text, checks, given, good, arithmetic, m.step)
+    if years:
+        _years(text, checks, m.store, m.step)
     return GroundReport(answer, checks, findings, {s.ref(): s.raw for s in m.store.sources})
 
 
@@ -378,6 +382,47 @@ def _percentages(
     for i, (f, c) in enumerate(pairs):
         if c.status != "sourced" and arith.aggregate(abs(f.value), f.unit or 1.0, credited):
             checks[first + i] = replace(c, status="sourced", source="text", how="derived:points")
+
+
+# a year the answer states: 1800 to 2099, standing alone, not part of an amount, a decimal, a fraction, a
+# time or an identifier
+_YEAR = re.compile(
+    r"(?<![A-Za-z0-9_.,$\u20ac\u00a3\u00a5/:#])(1[89][0-9]{2}|20[0-9]{2})(?![A-Za-z0-9_%]|[.,][0-9]|/[0-9])"
+)
+
+
+def _years(text: str, checks: list[ValueCheck], store: SourceStore, step: int) -> None:
+    """Add a check for each year `text` states that no other check holds (a date, an amount): found when a
+    source or the question writes it (`SourceStore.year_source`). Format examples are skipped."""
+    places = _places(text, checks)
+    for m in _YEAR.finditer(text):
+        a, b = m.span(1)
+        if any(s < b and a < e for s, e in places) or is_example(text, a):
+            continue
+        src = store.year_source(int(m.group(1)))
+        if src is None:
+            checks.append(ValueCheck(step, "text", m.group(1), "year", "unsourced"))
+        else:
+            checks.append(ValueCheck(step, "text", m.group(1), "year", "sourced", src.ref(), "exact"))
+
+
+def _places(text: str, checks: list[ValueCheck]) -> list[tuple[int, int]]:
+    """Where each check stands in `text`, as `citations()` places it: the n-th check of a value at its n-th
+    mention."""
+    used: dict[str, int] = {}
+    out = []
+    for c in checks:
+        lit = _shown(c)
+        n = used.get(lit, 0)
+        used[lit] = n + 1
+        at = -1
+        for _ in range(n + 1):
+            at = text.find(lit, at + 1) if lit else -1
+            if at < 0:
+                break
+        if at >= 0:
+            out.append((at, at + len(lit)))
+    return out
 
 
 def _percent_figures(figs: list[Figure], miscomputed: set[str]) -> list[Figure]:

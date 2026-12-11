@@ -83,6 +83,15 @@ export const SOURCE_CHARS_PER_INDEX_CHAR = 4; // raw text kept per source: 4 MB 
 export const MAX_TAIL_PARTS = 8;
 const JOIN = "\n\x00\n";
 const TOKENS = /[a-z0-9_]+/g;
+// years a source writes other than as a token of their own: a fiscal range ("2018-19", "2018/19"), "fy18",
+// "fiscal 18", "'18", spaced as some tables print them ("2 0 1 8"), and right after an escape in a record
+// written as JSON ("\n2018", "\u00a02018"), which the token index reads as one token
+const YEAR_FORMS = re(
+  String.raw`(?<![0-9])((?:18|19|20)[0-9]{2})[ \t]?[-\u2013/][ \t]?([0-9]{2})(?![0-9])` +
+    String.raw`|(?:(?<![a-z0-9_])fy[ \t]?|(?<![a-z0-9_])fiscal[ \t]+(?:year[ \t]+)?|['\u2019])([0-9]{2})(?![a-z0-9_])` +
+    String.raw`|(?<![0-9])([12]) ?([0-9]) ?([0-9]) ?([0-9])(?![0-9])` +
+    String.raw`|\\(?:u[0-9a-f]{4}|[nrtbf])((?:18|19|20)[0-9]{2})(?![0-9])`,
+);
 const PLAIN_DIGITS = re(String.raw`(?<![\d.,$€£¥\w-])\d{5,}(?![\d,%\w]|\.\d)`);
 const NON_ALNUM = /[^a-z0-9]/g;
 const URL_SCHEME = re(String.raw`^[a-z][a-z0-9+.\-]*://(?:www\.)?`);
@@ -235,6 +244,8 @@ export class SourceStore {
   private memo = new Map<string, [number, number]>();
   /** the sources stating each scale ("(in millions)"), read as sources arrive: (sources read, indices) */
   private scaledBy = new Map<number, [number, number[]]>();
+  /** the years written in other forms than a token, read once: (sources read, year to source) */
+  private yearForms: [number, Map<number, number>] | null = null;
 
   constructor(numericPolicy: Policy, asOf: PyDate | null = null, dateShiftDays = 31, maxIndexChars = MAX_INDEX_CHARS) {
     this.asOf = asOf;
@@ -582,6 +593,34 @@ export class SourceStore {
       if (s.kind === kind && s.low.includes(lowValue)) out.push(s);
     }
     return out;
+  }
+
+  /**
+   * The first source that writes `year`: as a token ("2018"), in a fiscal range ("2018-19"), as "FY18",
+   * "fiscal 18" or "'18", or spaced ("2 0 1 8"). A plain year is one index lookup; the other forms are read
+   * from every source once, the first time a year is not found as a token.
+   */
+  yearSource(year: number): Source | null {
+    const hits = this.tokens.get(String(year));
+    if (hits?.length) return this.sources[hits[0]!]!;
+    if (this.yearForms === null || this.yearForms[0] !== this.sources.length) {
+      const found = new Map<number, number>();
+      this.sources.forEach((src, i) => {
+        for (const m of finditer(YEAR_FORMS, src.low)) {
+          let ys: number[];
+          if (m[1] !== undefined) {
+            const a = Number(m[1]);
+            ys = [a - (a % 100) + Number(m[2])];
+          } else if (m[3] !== undefined) ys = [1900 + Number(m[3]), 2000 + Number(m[3])];
+          else if (m[8] !== undefined) ys = [Number(m[8])];
+          else ys = [Number(m[4]! + m[5]! + m[6]! + m[7]!)];
+          for (const y of ys) if (!found.has(y)) found.set(y, i);
+        }
+      });
+      this.yearForms = [this.sources.length, found];
+    }
+    const at = this.yearForms[1].get(year);
+    return at === undefined ? null : this.sources[at]!;
   }
 
   private indexTokens(low: string, i: number): void {

@@ -199,6 +199,19 @@ CASES: list[dict[str, Any]] = [
         "percentages": True,
     },
     {
+        "id": "years",
+        "answer": (
+            "Revenue rose in 2019 from 2018, and in fiscal 2021 too; the 2017 Reserve sold out; "
+            "on March 3, 2016 a deal closed. 🙂 In 2014 there was none, and $2015 is an amount. "
+            "A year looks like 1999. "
+            "Results for 2020 and 2022 (FY22)."
+        ),
+        "sources": [
+            "Revenue table 2 0 1 9 and 2018; March 3, 2016 deal; fiscal 2020-21",
+            {"tip": "their\u00a02017 Reserve", "note": "report\n2022"},
+        ],
+    },
+    {
         "id": "percentages-exact",
         "answer": "Sales rose 1.86%, and later 1.9%; the margin was 3.5 points higher.",
         "sources": ["Refrigerated 2,804.0 against 2,753.0. Margin 41.2% then 44.7%."],

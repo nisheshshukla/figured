@@ -115,7 +115,7 @@ def replay(rec: dict[str, Any], ground: Any = None) -> dict[str, Any]:
 
 
 def _year_or_marker(text: str, a: int, b: int) -> bool:
-    if _YEAR.fullmatch(text[a:b]):
+    if _YEAR.fullmatch(text[a:b].rstrip(",")):
         return True
     line = text.rfind("\n", 0, a) + 1
     return not text[line:a].strip() and _MARKER_AFTER.match(text, b) is not None

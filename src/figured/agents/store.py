@@ -119,6 +119,15 @@ SOURCE_CHARS_PER_INDEX_CHAR = 4  # raw text kept per source: 4 MB at the default
 MAX_TAIL_PARTS = 8
 _JOIN = "\n\x00\n"
 _TOKENS = re.compile(r"[a-z0-9_]+")
+# years a source writes other than as a token of their own: a fiscal range ("2018-19", "2018/19"), "fy18",
+# "fiscal 18", "'18", spaced as some tables print them ("2 0 1 8"), and right after an escape in a record
+# written as JSON ("\n2018", "\u00a02018"), which the token index reads as one token
+_YEAR_FORMS = re.compile(
+    r"(?<![0-9])((?:18|19|20)[0-9]{2})[ \t]?[-\u2013/][ \t]?([0-9]{2})(?![0-9])"
+    r"|(?:(?<![a-z0-9_])fy[ \t]?|(?<![a-z0-9_])fiscal[ \t]+(?:year[ \t]+)?|['\u2019])([0-9]{2})(?![a-z0-9_])"
+    r"|(?<![0-9])([12]) ?([0-9]) ?([0-9]) ?([0-9])(?![0-9])"
+    r"|\\(?:u[0-9a-f]{4}|[nrtbf])((?:18|19|20)[0-9]{2})(?![0-9])"
+)
 # `\d(?<!X\d)` is `(?<!X)\d` with the digit first, so the engine jumps between digits (3x faster)
 _ALT_EMAIL = re.compile(r"[\w.+-](?<![\w.+-][\w.+-])[\w.+-]*@[\w-]+(?:\.[\w-]+)+")
 _PLAIN_DIGITS = re.compile(r"\d(?<![\d.,$€£¥\w-]\d)\d{4,}(?![\d,%\w]|\.\d)")
@@ -228,6 +237,7 @@ class SourceStore:
         self._memo: dict[tuple[str, frozenset[str] | None, bool, bool, bool], tuple[int, int]] = {}
         # the sources stating each scale ("(in millions)"), read as sources arrive: (sources read, indices)
         self._scaled: dict[float, tuple[int, list[int]]] = {}
+        self._years: tuple[int, dict[int, int]] | None = None
 
     def add(
         self,
@@ -566,6 +576,32 @@ class SourceStore:
             if k >= start and sources[k].kind == kind and low_value in sources[k].low:
                 out.append(sources[k])
         return out
+
+    def year_source(self, year: int) -> Source | None:
+        """The first source that writes `year`: as a token ("2018"), in a fiscal range ("2018-19"), as
+        "FY18", "fiscal 18" or "'18", or spaced ("2 0 1 8"). A plain year is one index lookup; the other
+        forms are read from every source once, the first time a year is not found as a token."""
+        hits = self._tokens.get(str(year))
+        if hits:
+            return self.sources[hits[0]]
+        if self._years is None or self._years[0] != len(self.sources):
+            found: dict[int, int] = {}
+            for i, src in enumerate(self.sources):
+                for m in _YEAR_FORMS.finditer(src.low):
+                    if m.group(1) is not None:
+                        a = int(m.group(1))
+                        ys = [a - a % 100 + int(m.group(2))]
+                    elif m.group(3) is not None:
+                        ys = [1900 + int(m.group(3)), 2000 + int(m.group(3))]
+                    elif m.group(8) is not None:
+                        ys = [int(m.group(8))]
+                    else:
+                        ys = [int(m.group(4) + m.group(5) + m.group(6) + m.group(7))]
+                    for y in ys:
+                        found.setdefault(y, i)
+            self._years = (len(self.sources), found)
+        at = self._years[1].get(year)
+        return None if at is None else self.sources[at]
 
     def _index_tokens(self, low: str, i: int) -> None:
         tokens = self._tokens

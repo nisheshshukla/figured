@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Answers: years
+
+- `ground` checks the years an answer states (kind `year`; `years=False`, or `{ years: false }` in TypeScript, turns it off). A year from 1800 to 2099 standing on its own must appear in a source or the question: as a word, in a fiscal range ("2018-19"), as "FY18", "fiscal 18" or "'18", spaced ("2 0 1 8"), or right after an escape in a record written as JSON ("\u00a02018"). A year inside a date or an amount already checked, or in a format example, is skipped. One that is found is quoted. A plain year is one lookup in the index of the sources' words.
+- RAGTruth dev: hallucinated answers flagged 8.30% to 9.49% (round 16's target 9.3; summaries 8.77% to 13.43%), correct answers flagged 1.51% to 1.68% (summaries 2.56% to 3.02%: years the model worked out from "last year", which the article never writes), precision 81.6% to 81.9%, values quoted 96.6% to 96.9%. RAGBench finance: supported answers flagged 6.33% to 6.39%. The ten other RAGBench domains: unsupported answers flagged 2.30% to 2.71%, supported unchanged at 0.81%. tau2 replies and every agent decision unchanged. `ground` takes 0.5% to 2.4% longer.
+
 ### The README says what is not checked
 
 - The opening line no longer says "every number": years, counts up to 100 and (unless asked) percentages in answers are not checked yet, and "in microseconds" is now said of a tool call, with about a millisecond for an answer. A new paragraph states that on general RAG answers (RAGBench's ten other domains) `ground` flags 2.3% of unsupported answers and 0.8% of supported ones. The package descriptions follow.

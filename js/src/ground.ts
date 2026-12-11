@@ -17,11 +17,12 @@
 
 import { AgentPolicy, Finding, RunMonitor, ValueCheck, type AgentPolicyOptions, type FindingDict, type Kinds } from "./agents/monitor.ts";
 import { evaluation, type OtelEvent } from "./agents/otel.ts";
-import { datePosition, extractTimes, parseDates, timePosition } from "./agents/values.ts";
+import type { SourceStore } from "./agents/store.ts";
+import { datePosition, extractTimes, isExample, parseDates, timePosition } from "./agents/values.ts";
 import * as arith from "./arithmetic.ts";
 import { extractNumbers, type Figure } from "./extract.ts";
 import * as pct from "./percentages.ts";
-import { ljust, str } from "./py.ts";
+import { finditer, ljust, re, str } from "./py.ts";
 
 /** "miscomputed": a result the arithmetic written beside it does not give */
 export type GroundStatus = "sourced" | "unsourced" | "miscomputed";
@@ -209,6 +210,8 @@ export interface GroundOptions {
    * answer's own arithmetic.
    */
   percentages?: boolean;
+  /** Check the years the answer states (on by default): each must be in a source or the question. */
+  years?: boolean;
 }
 
 /**
@@ -246,6 +249,7 @@ export function ground(answer: unknown, sources?: unknown, opts: GroundOptions =
     const given: [string, string][] = m.store.sources.filter((s) => s.kind === "tool" || s.kind === "user").map((s) => [s.ref(), s.raw]);
     percentages(text, checks, given, good, mode, m.step);
   }
+  if (opts.years ?? true) years(text, checks, m.store, m.step);
   return new GroundReport(text, checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])));
 }
 
@@ -486,6 +490,44 @@ function quoteOf(raw: string, literal: string, kind: string, figure: number | nu
   const b = Math.min(cps.length, end + 40);
   const text = (a ? "…" : "") + cps.slice(a, b).join("").replace(/[ \t\n\r\f\v]+/g, " ").replace(/^ +| +$/g, "") + (b < cps.length ? "…" : "");
   return { start, end, text };
+}
+
+// a year the answer states: 1800 to 2099, standing alone, not part of an amount, a decimal, a fraction, a time
+// or an identifier
+const YEAR = re(String.raw`(?<![A-Za-z0-9_.,$\u20ac\u00a3\u00a5/:#])(1[89][0-9]{2}|20[0-9]{2})(?![A-Za-z0-9_%]|[.,][0-9]|/[0-9])`);
+
+/**
+ * Add a check for each year `text` states that no other check holds (a date, an amount): found when a source
+ * or the question writes it (`SourceStore.yearSource`). Format examples are skipped.
+ */
+function years(text: string, checks: ValueCheck[], store: SourceStore, step: number): void {
+  const at = places(text, checks);
+  for (const m of finditer(YEAR, text)) {
+    const a = m.index;
+    const b = a + m[1]!.length;
+    if (at.some(([s, e]) => s < b && a < e) || isExample(text, a)) continue;
+    const src = store.yearSource(Number(m[1]));
+    if (src === null) checks.push(new ValueCheck(step, "text", m[1]!, "year", "unsourced"));
+    else checks.push(new ValueCheck(step, "text", m[1]!, "year", "sourced", src.ref(), "exact"));
+  }
+}
+
+/** Where each check stands in `text`, as `citations()` places it: the n-th check of a value at its n-th mention. */
+function places(text: string, checks: readonly ValueCheck[]): [number, number][] {
+  const used = new Map<string, number>();
+  const out: [number, number][] = [];
+  for (const c of checks) {
+    const lit = shown(c);
+    const n = used.get(lit) ?? 0;
+    used.set(lit, n + 1);
+    let at = -1;
+    for (let k = 0; k <= n; k++) {
+      at = lit ? text.indexOf(lit, at + 1) : -1;
+      if (at < 0) break;
+    }
+    if (at >= 0) out.push([at, at + lit.length]);
+  }
+  return out;
 }
 
 function shown(c: ValueCheck): string {

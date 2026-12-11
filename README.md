@@ -1,6 +1,6 @@
 # figured
 
-**The numbers, IDs, dates and links your LLM writes or acts on, traced to their source.** Deterministic, in-process, zero dependencies, no model: the same verdict every time, in Python and TypeScript, in microseconds for a tool call and about a millisecond for an answer. Not yet checked in answers: years, counts up to 100, and percentages unless you ask.
+**The numbers, IDs, dates and links your LLM writes or acts on, traced to their source.** Deterministic, in-process, zero dependencies, no model: the same verdict every time, in Python and TypeScript, in microseconds for a tool call and about a millisecond for an answer. Not yet checked in answers: counts up to 100, and percentages unless you ask.
 
 An LLM's slips and an attacker's tricks reach the world the same way: as a value that came from nowhere, or from somewhere it should not have. figured asks one question of each value, which message, prompt, tool result or row it came from, and answers it before the answer is shown or the tool runs.
 
@@ -262,7 +262,7 @@ report = ground("Order ORD-88231 arrives March 15.", [{"order_id": "ORD-88213", 
 report.unsourced  # ["ORD-88231", "March 15"]
 ```
 
-`ground` checks a free-text answer against what it was written from: every identifier, email, URL, date, time of day and amount must be in a retrieved passage, a tool result, or the user's question, with the agent check's matching. A record's `"16:30-21:0"` sources "4:30 PM" and "9 PM", not "4:30 AM". Arithmetic the answer writes out is recomputed. "$148 × 3 passengers = $444" passes. "$126 × 3 = $380" is an `arithmetic` finding, "$126 × 3 = 378, not $380", and that result's status is `miscomputed`. A total of made-up amounts is three made-up amounts. Format examples ("for example, #W0001234") are not claims. Percentages are left alone unless you ask: with `percentages=True` (`{ percentages: true }` in TypeScript), each percentage the answer states must be in a source, follow from the answer's own arithmetic, be the difference or mean of two percentages, or be one number as a share of another, or the change between them, for two numbers in one table row, column or sentence.
+`ground` checks a free-text answer against what it was written from: every identifier, email, URL, date, time of day, year and amount must be in a retrieved passage, a tool result, or the user's question, with the agent check's matching. A record's `"16:30-21:0"` sources "4:30 PM" and "9 PM", not "4:30 AM". Arithmetic the answer writes out is recomputed. "$148 × 3 passengers = $444" passes. "$126 × 3 = $380" is an `arithmetic` finding, "$126 × 3 = 378, not $380", and that result's status is `miscomputed`. A total of made-up amounts is three made-up amounts. Format examples ("for example, #W0001234") are not claims. Percentages are left alone unless you ask: with `percentages=True` (`{ percentages: true }` in TypeScript), each percentage the answer states must be in a source, follow from the answer's own arithmetic, be the difference or mean of two percentages, or be one number as a share of another, or the change between them, for two numbers in one table row, column or sentence.
 
 Each value comes back with its evidence, for a UI to link or a reviewer to read:
 
