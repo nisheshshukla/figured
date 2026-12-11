@@ -236,6 +236,14 @@ METRICS: dict[str, tuple[bool, float]] = {
     "extractbench_dev.corrupt_caught": (True, 2.0),  # 31.80
     "extractbench_dev.number_corrupt_caught": (True, 2.0),  # 29.18 (substring 53.81)
     "speed.ground_multihiertt_p50_us": (False, 10.0),  # about 2,035 µs (markdown tables)
+    # round 19. ExtractBench medium and long dev (benchmarks/extractbench_long_suite.py; whole extractions)
+    "extractbench_long_dev.gold_flagged": (False, 0.2),  # 2.21 at 1254a88 (181,345 fields)
+    "extractbench_long_dev.corrupt_caught": (True, 1.0),  # 39.89 (substring 43.57)
+    "extractbench_long_dev.number_corrupt_caught": (True, 1.0),  # 41.66 (substring 33.70)
+    "extractbench_long_dev.macro_gold_flagged": (False, 0.5),  # 5.12 (each of 44 documents once)
+    "extractbench_long_dev.rows_shift_caught": (True, 2.0),  # 0.00 (rows=True once it exists)
+    "extractbench_long_dev.rows_number_gold_flagged": (False, 0.1),  # 0.03 (rows=True once it exists)
+    "speed.extraction_long_largest_s": (False, 15.0),  # 222.3 s at 1254a88 (three largest dev extractions)
 }
 
 
@@ -956,6 +964,14 @@ LATER_TARGETS: list[tuple[str, int, float, float]] = [
     ("multihiertt_dev.wrongyear_caught_markdown", 18, 0.00, 45.0),  # phase 1: tables as parsers emit them
     ("multihiertt_dev.prose_contradicted", 18, 0.55, 0.46),  # phase 2 (a ceiling)
     ("extractbench_dev.corrupt_caught", 18, 31.80, 60.0),  # phase 3: JSON extractions
+    # round 19, committed before any change (docs/loop/round-19-review.md, section 8). Limits: agent groups
+    # identical; before_call p50 within +3% of 1254a88; ground p50 within +3% on RAGTruth, RAGBench, ten domains,
+    # HaluBench and MultiHiertt, interleaved. Phase 1: every report byte-identical. Phase 2: corrupt_caught
+    # >= 39.4; extractbench_dev.gold_flagged <= 3.6. Phase 3 (rows=True): rows_number_gold_flagged <= 0.45;
+    # default reports identical. The owner's rule governs stopping: two rounds in a row that do not improve.
+    ("speed.extraction_long_largest_s", 19, 222.3, 45.0),  # phase 1: a fifth of 1254a88
+    ("extractbench_long_dev.gold_flagged", 19, 2.21, 0.50),  # phase 2: leading zeros (a ceiling)
+    ("extractbench_long_dev.rows_shift_caught", 19, 0.00, 40.0),  # phase 3: the row (opt-in)
 ]
 STRICT_FROM = 3
 
