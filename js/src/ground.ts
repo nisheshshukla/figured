@@ -297,8 +297,11 @@ export interface GroundOptions {
    * and the lines after it, up to the next record's row) and on another record's row, whose same field holds
    * that value, was read from the wrong row: it is `contradicted`, and the explanation names the record it
    * belongs to. A record's row is the one line most of its located values share (numbers, and strings of six
-   * characters or more holding a digit); whole numbers under 100 neither vote nor are flagged. Text answers
-   * are not affected.
+   * characters or more holding a digit); whole numbers under 100 neither vote nor are flagged. A record with at
+   * most one located value (a receipt's line: a name, a count, a price) has its row where its names stand:
+   * string fields with no digit, of four characters or more, each written on exactly one line of the source,
+   * all on the same line; it is not flagged for a value ten records of the list or more hold in that field (a
+   * page number). Text answers are not affected.
    */
   rows?: boolean;
   /**
@@ -439,6 +442,9 @@ function extraction(answer: unknown, monitor: () => RunMonitor, opts: GroundOpti
 
 // rows: a value read from another record's row of a list
 const ROW_MIN = 3; // located values a record needs before its row is known
+const ANCHOR_MAXLOC = 1; // located values a record may have for its names to anchor its row
+const ANCHOR_MIN = 4; // characters a name needs to anchor a row
+const SHARED = 10; // records of a list holding one value in one field: a page or a rate, no one record's
 const DIGIT = /[0-9]/;
 const UPPER = /[A-Z]+/g;
 
@@ -564,13 +570,47 @@ function rowOf(where: ReadonlyMap<string, Set<number>>): number | null {
   return tops[0]!;
 }
 
+/**
+ * The line a record's names stand on: each string field with no digit, of `ANCHOR_MIN` characters or more and a
+ * letter, written on exactly one line of the source (not inside a longer word); null unless there is one and they agree.
+ */
+function anchor(record: ReadonlyMap<string, unknown>, lines: LineNumbers): number | null {
+  const spots = new Set<number>();
+  for (const v of record.values()) {
+    if (typeof v !== "string" || v.includes("\n") || DIGIT.test(v)) continue;
+    const t = strip(v, WS);
+    if ([...t].length < ANCHOR_MIN || !LETTER.test(t)) continue;
+    const got = linesOfText(t.replace(UPPER, (m) => m.toLowerCase()), lines);
+    if (got.size === 1) for (const line of got) spots.add(line);
+  }
+  return spots.size === 1 ? spots.values().next().value! : null;
+}
+
+/** A record's row, its located values, and whether its names gave the row: the row its located values give, or, with at most `ANCHOR_MAXLOC` of them, the line its names stand on when they agree on one. */
+function home(
+  record: ReadonlyMap<string, unknown>,
+  lines: LineNumbers,
+): [number | null, Map<string, Set<number>>, boolean] {
+  const where = located(record, lines);
+  if (where.size <= ANCHOR_MAXLOC) {
+    const row = anchor(record, lines);
+    if (row !== null) return [row, where, true];
+  }
+  return [rowOf(where), where, false];
+}
+
 /** [record path, field, other record's path] for each number field of a list's record read from another record's row. */
 function misread(items: readonly [string, Map<string, unknown>][], raw: string): [string, string, string][] {
   const lines = linesOf(raw);
-  const homes = items.map(([path, record]) => {
-    const where = located(record, lines);
-    return [path, record, rowOf(where), where] as const;
-  });
+  const homes = items.map(([path, record]) => [path, record, ...home(record, lines)] as const);
+  const held = new Map<string, number>(); // `${field}|${value}`: the records of the list holding it
+  for (const [, record] of items) {
+    for (const [k, v] of record) {
+      if (typeof v !== "number") continue;
+      const key = `${k}|${Math.abs(v)}`;
+      held.set(key, (held.get(key) ?? 0) + 1);
+    }
+  }
   const rows = [...new Set(homes.flatMap(([, , h]) => (h === null ? [] : [h])))].sort((a, b) => a - b);
   const owner = new Map<string, Set<number>>(); // `${row}|${field}`: the values the records on that row hold
   const holder = new Map<number, string>(); // row: the first record on it
@@ -586,7 +626,7 @@ function misread(items: readonly [string, Map<string, unknown>][], raw: string):
     }
   }
   const out: [string, string, string][] = [];
-  for (const [path, record, h, where] of homes) {
+  for (const [path, record, h, where, named] of homes) {
     if (h === null) continue;
     const end = rows.find((r) => r > h) ?? Number.MAX_SAFE_INTEGER;
     for (const [k, lines] of where) {
@@ -594,6 +634,7 @@ function misread(items: readonly [string, Map<string, unknown>][], raw: string):
       if (typeof v !== "number" || small(v)) continue;
       if ([...lines].some((line) => h <= line && line < end)) continue; // in its own block
       const value = Math.abs(v);
+      if (named && held.get(`${k}|${value}`)! >= SHARED) continue; // a value many records hold names no one record's row
       const other = [...lines].sort((a, b) => a - b).find((r) => r !== h && owner.get(`${r}|${k}`)?.has(value));
       if (other !== undefined) out.push([path, k, holder.get(other)!]);
     }
@@ -987,7 +1028,7 @@ function composed(answer: unknown, rep: GroundReport): void {
     if (!keys.length) continue;
     for (const raw of tools) {
       const lines = linesOf(raw);
-      const row = rowOf(located(record, lines));
+      const [row] = home(record, lines);
       if (row === null) continue;
       const have = rowWords(raw, lines[2], row);
       for (const k of keys) {

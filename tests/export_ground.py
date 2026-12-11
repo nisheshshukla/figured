@@ -45,6 +45,8 @@ _BONDS = (
     "  Senior Secured Notes 9.00% due 09/15/28 CUSIP 18453HAF3 par 1,250,000 value 1,302,500 rated B1\n"
 )
 
+_TREES = ["Alder", "Birch", "Cedar", "Hazel", "Larch", "Maple", "Rowan", "Spruce", "Willow", "Yew Tree"]
+
 CASES: list[dict[str, Any]] = [
     {"id": "all-sourced", "answer": "Order ORD-88213 arrives March 14; total $49.99.", "sources": [ORDER]},
     {"id": "transposed-id", "answer": "Order ORD-88231 is on its way.", "sources": [ORDER]},
@@ -483,6 +485,46 @@ CASES: list[dict[str, Any]] = [
             "001093  2022-10-09  Blue Ridge        4  98.50\n"
             "001094 voided, reissued as 001095 for 1,250.00\n"
             "Total October 1,703.75; November 115.25",
+        ],
+    },
+    {
+        # rows=True (round 21): a receipt's line holds one located value, so its name marks its row; menu[1]
+        # is given menu[2]'s price; "Tea" is too short to mark a row, and "Lemon Tea" stands on two lines of
+        # the second receipt and marks none there
+        "id": "rows-receipt-names",
+        "rows": True,
+        "answer": {
+            "menu": [
+                {"nm": "Iced Americano", "cnt": 2, "price": 36000},
+                {"nm": "Chicken Sandwich", "cnt": 1, "price": 18000},
+                {"nm": "Lemon Tea", "cnt": 1, "price": 18000},
+                {"nm": "Tea", "cnt": 1, "price": 42500},
+            ],
+        },
+        "sources": [
+            "CAFE NORTHWIND\n"
+            "Iced Americano      2   36,000\n"
+            "Chicken Sandwich    1   42,500\n"
+            "Lemon Tea           1   18,000\n"
+            "TOTAL                   96,500\n",
+            "CAFE ALDERWIND\nLemon Tea  1  18,000\nLemon Tea refill  1  18,000\n"
+            "Chicken Sandwich  1  42,500\n",
+        ],
+    },
+    {
+        # rows=True (round 21): eleven creditors anchored by their names all hold page 100; "Suite 100" stands
+        # on creditors[0]'s row, but a value ten records or more hold is no one record's: nothing is flagged
+        "id": "rows-shared-page",
+        "rows": True,
+        "answer": {
+            "creditors": [
+                {"name": n, "page": 100} for n in ["Acme Supply", *(f"{w} Holdings" for w in _TREES)]
+            ],
+        },
+        "sources": [
+            "Creditor Matrix\nAcme Supply Suite 100 Main Street\n"
+            + "".join(f"{w} Holdings  Address Redacted\n" for w in _TREES)
+            + "Page 100\n"
         ],
     },
     {

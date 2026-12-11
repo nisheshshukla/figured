@@ -41,6 +41,8 @@ ON = {x for x in os.environ.get("R21_ON", "").split(",") if x}
 # ------------------------------------------------------------------------------------------------ anchor
 _ANCHOR_MIN = int(os.environ.get("R21_ANCHOR_MIN", "4"))
 _ANCHOR_ONLY = os.environ.get("R21_ANCHOR_ONLY", "") == "1"
+# R21_ANCHOR_MIN_LONG: the least length of an anchor in a source over 2,000 characters (0: as R21_ANCHOR_MIN)
+_ANCHOR_MIN_LONG = int(os.environ.get("R21_ANCHOR_MIN_LONG", "0"))
 _ANCHOR_MAXLOC = int(
     os.environ.get("R21_ANCHOR_MAXLOC", "99")
 )  # use an anchor only with at most this many located
@@ -63,7 +65,8 @@ def _located(fields: dict[str, Any], lines: Any) -> dict[str, set[int]]:
         if k in out or not isinstance(v, str) or "\n" in v or G._DIGIT.search(v):
             continue
         t = v.strip(G._WS)
-        if len(t) < _ANCHOR_MIN or not G._LETTER.search(t):
+        least = _ANCHOR_MIN_LONG if _ANCHOR_MIN_LONG and len(lines.low) > 2000 else _ANCHOR_MIN
+        if len(t) < least or not G._LETTER.search(t):
             continue
         got = lines.lines_of(t.translate(G._ASCII_LOWER))
         if len(got) == 1:
@@ -286,7 +289,7 @@ def main() -> None:
 
         order = list(range(len(cs.records("dev"))))
         fn = _cord_one
-    with ProcessPoolExecutor(min(a.jobs, 6)) as pool:
+    with ProcessPoolExecutor(min(a.jobs, 8)) as pool:
         got = dict(
             zip(
                 order,

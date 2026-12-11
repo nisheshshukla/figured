@@ -219,3 +219,35 @@ def test_rows_catch_a_value_read_from_another_records_row() -> None:
     # text answers and records with no row are not affected
     assert ground("Check 001091 paid 98.50.", [doc], rows=True).ok
     assert ground({"checks": [{"amount": 98.5}, {"amount": 240.0}]}, [doc], rows=True).ok
+
+
+def test_rows_find_a_receipt_line_by_its_name() -> None:
+    # a receipt's line holds one located value (a count under 100 does not count): its name marks its row
+    doc = (
+        "CAFE NORTHWIND\n"
+        "Iced Americano      2   36,000\n"
+        "Chicken Sandwich    1   42,500\n"
+        "Lemon Tea           1   18,000\n"
+        "TOTAL                   96,500\n"
+    )
+    item = lambda nm, cnt, price: {"nm": nm, "cnt": cnt, "price": price}  # noqa: E731
+    good = [item("Iced Americano", 2, 36000), item("Chicken Sandwich", 1, 42500), item("Lemon Tea", 1, 18000)]
+    assert ground({"menu": good}, [doc], rows=True).ok
+    # the sandwich given the tea's price: written in the receipt, so only the row check sees it
+    bad = {"menu": [good[0], item("Chicken Sandwich", 1, 18000), good[2]]}
+    assert ground(bad, [doc]).ok
+    r = ground(bad, [doc], rows=True)
+    assert [(c["path"], c["status"]) for c in r.citations() if c["status"] != "sourced"] == [
+        ("menu[1].price", "contradicted")
+    ]
+    assert "menu[2]" in next(c for c in r.citations() if c["path"] == "menu[1].price")["explanation"]
+    # a name on two lines marks no row: the tea's row is not known, and nothing is flagged
+    assert ground(bad, [doc + "Lemon Tea refill    1   18,000\n"], rows=True).ok
+    # a value ten records or more hold in one field (their page) is no one record's: "Suite 100" on another
+    # record's row does not make a page 100 read from it
+    names = ["Alder", "Birch", "Cedar", "Hazel", "Larch", "Maple", "Rowan", "Spruce", "Willow", "Yew Tree"]
+    page = "Creditor Matrix\nAcme Supply Suite 100 Main Street\n"
+    page += "".join(f"{n} Holdings  Address Redacted\n" for n in names) + "Page 100\n"
+    recs = [{"name": f"{n} Holdings", "page": 100} for n in ["Acme Supply", *names]]
+    recs[0]["name"] = "Acme Supply"
+    assert ground({"creditors": recs}, [page], rows=True).ok

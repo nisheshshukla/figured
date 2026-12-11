@@ -254,8 +254,11 @@ def ground(
     row and the lines after it, up to the next record's row) and on another record's row, whose same field
     holds that value, was read from the wrong row: it is `contradicted`, and the explanation names the record
     it belongs to. A record's row is the one line most of its located values share (numbers, and strings of
-    six characters or more holding a digit); whole numbers under 100 neither vote nor are flagged. Text
-    answers are not affected.
+    six characters or more holding a digit); whole numbers under 100 neither vote nor are flagged. A record
+    with at most one located value (a receipt's line: a name, a count, a price) has its row where its names
+    stand: string fields with no digit, of four characters or more, each written on exactly one line of the
+    source, all on the same line; it is not flagged for a value ten records of the list or more hold in that
+    field (a page number). Text answers are not affected.
 
     `near` (off by default) holds a string field of a structured answer that is not a span of a source to
     more than "every word in one source sentence": its words, its checked numbers and dates aside, must stand
@@ -485,6 +488,9 @@ def _fields(
 
 # rows=True: a value read from another record's row of a list
 _ROW_MIN = 3  # located values a record needs before its row is known
+_ANCHOR_MAXLOC = 1  # located values a record may have for its names to anchor its row
+_ANCHOR_MIN = 4  # characters a name needs to anchor a row
+_SHARED = 10  # records of a list holding one value in one field: a page or a rate, no one record's
 _DIGIT = re.compile(r"[0-9]")
 _ALNUM = re.compile(r"[a-z0-9]+")
 _ALNUM_CHARS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789")
@@ -629,18 +635,51 @@ def _row_of(located: dict[str, set[int]]) -> int | None:
     return tops[0]
 
 
+def _anchor(fields: dict[str, Any], lines: _Lines) -> int | None:
+    """The line a record's names stand on: each string field with no digit, of `_ANCHOR_MIN` characters or
+    more and a letter, written on exactly one line of the source (not inside a longer word); None unless there
+    is one and they agree."""
+    spots: set[int] = set()
+    for v in fields.values():
+        if not isinstance(v, str) or "\n" in v or _DIGIT.search(v):
+            continue
+        t = v.strip(_WS)
+        if len(t) < _ANCHOR_MIN or not _LETTER.search(t):
+            continue
+        got = lines.lines_of(t.translate(_ASCII_LOWER))
+        if len(got) == 1:
+            spots |= got
+    return next(iter(spots)) if len(spots) == 1 else None
+
+
+def _home(fields: dict[str, Any], lines: _Lines) -> tuple[int | None, dict[str, set[int]], bool]:
+    """A record's row, its located values, and whether its names gave the row: the row its located values
+    give, or, with at most `_ANCHOR_MAXLOC` of them, the line its names stand on when they agree on one."""
+    located = _located(fields, lines)
+    if len(located) <= _ANCHOR_MAXLOC:
+        row = _anchor(fields, lines)
+        if row is not None:
+            return row, located, True
+    return _row_of(located), located, False
+
+
 def _misread(items: list[tuple[str, dict[str, Any]]], raw: str) -> list[tuple[str, str, str]]:
     """(record path, field, other record's path) for each number field of a list's record written outside its
-    record's block and on the row of another record of the list whose same field holds that value."""
+    record's block and on the row of another record of the list whose same field holds that value. A record
+    whose names gave its row is not flagged for a value `_SHARED` records or more of the list hold in that
+    field (a page number: "Suite 100" on another record's row is not that record's page)."""
     lines = _lines_long(raw) if len(raw) > 2000 else _Lines(raw)
     homes = []
+    held: dict[tuple[str, float], int] = {}  # (field, value): the records of the list holding it
     for path, fields in items:
-        located = _located(fields, lines)
-        homes.append((path, fields, _row_of(located), located))
-    rows = sorted({h for _, _, h, _ in homes if h is not None})
+        homes.append((path, fields, *_home(fields, lines)))
+        for k, v in fields.items():
+            if isinstance(v, int | float) and not isinstance(v, bool):
+                held[k, abs(float(v))] = held.get((k, abs(float(v))), 0) + 1
+    rows = sorted({h for _, _, h, _, _ in homes if h is not None})
     owner: dict[tuple[int, str], set[float]] = {}  # (row, field): the values the records on that row hold
     holder: dict[int, str] = {}  # row: the first record on it
-    for path, fields, h, _ in homes:
+    for path, fields, h, _, _ in homes:
         if h is None:
             continue
         holder.setdefault(h, path)
@@ -648,7 +687,7 @@ def _misread(items: list[tuple[str, dict[str, Any]]], raw: str) -> list[tuple[st
             if isinstance(v, int | float) and not isinstance(v, bool):
                 owner.setdefault((h, k), set()).add(abs(float(v)))
     out: list[tuple[str, str, str]] = []
-    for path, fields, h, located in homes:
+    for path, fields, h, located, named in homes:
         if h is None:
             continue
         end = next((r for r in rows if r > h), len(raw))
@@ -659,6 +698,8 @@ def _misread(items: list[tuple[str, dict[str, Any]]], raw: str) -> list[tuple[st
             if any(h <= line < end for line in lines):
                 continue  # in its own block
             value = abs(float(v))
+            if named and held[k, value] >= _SHARED:
+                continue  # a value many records hold names no one record's row
             other = next((r for r in sorted(lines) if r != h and value in owner.get((r, k), ())), None)
             if other is not None:
                 out.append((path, k, holder[other]))
@@ -1239,7 +1280,7 @@ def _composed(answer: Any, rep: GroundReport) -> None:
             continue
         for raw in tools:
             lines = _lines_long(raw) if len(raw) > 2000 else _Lines(raw)
-            row = _row_of(_located(fields, lines))
+            row = _home(fields, lines)[0]
             if row is None:
                 continue
             have = _row_words(raw, lines, row)

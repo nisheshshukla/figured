@@ -8240,6 +8240,909 @@
   }
  },
  {
+  "id": "rows-receipt-names",
+  "rows": true,
+  "answer": {
+   "menu": [
+    {
+     "nm": "Iced Americano",
+     "cnt": 2,
+     "price": 36000
+    },
+    {
+     "nm": "Chicken Sandwich",
+     "cnt": 1,
+     "price": 18000
+    },
+    {
+     "nm": "Lemon Tea",
+     "cnt": 1,
+     "price": 18000
+    },
+    {
+     "nm": "Tea",
+     "cnt": 1,
+     "price": 42500
+    }
+   ]
+  },
+  "sources": [
+   "CAFE NORTHWIND\nIced Americano      2   36,000\nChicken Sandwich    1   42,500\nLemon Tea           1   18,000\nTOTAL                   96,500\n",
+   "CAFE ALDERWIND\nLemon Tea  1  18,000\nLemon Tea refill  1  18,000\nChicken Sandwich  1  42,500\n"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 8,
+   "unsourced": [
+    "18000"
+   ],
+   "values": [
+    {
+     "path": "menu[0].cnt",
+     "value": "2",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[0].price",
+     "value": "36000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[1].cnt",
+     "value": "1",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[1].price",
+     "value": "18000",
+     "kind": "number",
+     "status": "contradicted"
+    },
+    {
+     "path": "menu[2].cnt",
+     "value": "1",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[2].price",
+     "value": "18000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[3].cnt",
+     "value": "1",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[3].price",
+     "value": "42500",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "menu[0].cnt",
+     "value": "2",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 35,
+      "end": 36,
+      "text": "CAFE NORTHWIND Iced Americano 2 36,000 Chicken Sandwich 1 42,500…"
+     }
+    },
+    {
+     "path": "menu[0].price",
+     "value": "36000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 39,
+      "end": 45,
+      "text": "CAFE NORTHWIND Iced Americano 2 36,000 Chicken Sandwich 1 42,500 Lemon Te…"
+     }
+    },
+    {
+     "path": "menu[1].cnt",
+     "value": "1",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 66,
+      "end": 67,
+      "text": "…ano 2 36,000 Chicken Sandwich 1 42,500 Lemon Tea 1 18,000…"
+     }
+    },
+    {
+     "path": "menu[1].price",
+     "value": "18000",
+     "kind": "number",
+     "status": "contradicted",
+     "explanation": "on the row of menu[2], whose price it is, not on menu[1]'s row",
+     "source": "source1",
+     "quote": {
+      "start": 101,
+      "end": 107,
+      "text": "…h 1 42,500 Lemon Tea 1 18,000 TOTAL 96,500"
+     }
+    },
+    {
+     "path": "menu[2].cnt",
+     "value": "1",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 66,
+      "end": 67,
+      "text": "…ano 2 36,000 Chicken Sandwich 1 42,500 Lemon Tea 1 18,000…"
+     }
+    },
+    {
+     "path": "menu[2].price",
+     "value": "18000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 101,
+      "end": 107,
+      "text": "…h 1 42,500 Lemon Tea 1 18,000 TOTAL 96,500"
+     }
+    },
+    {
+     "path": "menu[3].cnt",
+     "value": "1",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 66,
+      "end": 67,
+      "text": "…ano 2 36,000 Chicken Sandwich 1 42,500 Lemon Tea 1 18,000…"
+     }
+    },
+    {
+     "path": "menu[3].price",
+     "value": "42500",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 70,
+      "end": 76,
+      "text": "…2 36,000 Chicken Sandwich 1 42,500 Lemon Tea 1 18,000 TOTAL…"
+     }
+    }
+   ],
+   "annotated": "menu[0].nm: Iced Americano\nmenu[0].cnt: 2 [source1]\nmenu[0].price: 36000 [source1]\nmenu[1].nm: Chicken Sandwich\nmenu[1].cnt: 1 [source1]\nmenu[1].price: 18000 [contradicted]\nmenu[2].nm: Lemon Tea\nmenu[2].cnt: 1 [source1]\nmenu[2].price: 18000 [source1]\nmenu[3].nm: Tea\nmenu[3].cnt: 1 [source1]\nmenu[3].price: 42500 [source1]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 26,
+     "text": "menu[0].nm: Iced Americano",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "menu"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 15,
+      "end": 45,
+      "text": "Iced Americano      2   36,000"
+     }
+    },
+    {
+     "start": 42,
+     "end": 62,
+     "text": "menu[0].price: 36000",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "menu",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 15,
+      "end": 45,
+      "text": "Iced Americano      2   36,000"
+     }
+    },
+    {
+     "start": 63,
+     "end": 91,
+     "text": "menu[1].nm: Chicken Sandwich",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "menu"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 46,
+      "end": 76,
+      "text": "Chicken Sandwich    1   42,500"
+     }
+    },
+    {
+     "start": 107,
+     "end": 127,
+     "text": "menu[1].price: 18000",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "menu",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 77,
+      "end": 107,
+      "text": "Lemon Tea           1   18,000"
+     }
+    },
+    {
+     "start": 128,
+     "end": 149,
+     "text": "menu[2].nm: Lemon Tea",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "menu"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 77,
+      "end": 107,
+      "text": "Lemon Tea           1   18,000"
+     }
+    },
+    {
+     "start": 165,
+     "end": 185,
+     "text": "menu[2].price: 18000",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "menu",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 77,
+      "end": 107,
+      "text": "Lemon Tea           1   18,000"
+     }
+    },
+    {
+     "start": 217,
+     "end": 237,
+     "text": "menu[3].price: 42500",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "menu",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 46,
+      "end": 76,
+      "text": "Chicken Sandwich    1   42,500"
+     }
+    }
+   ],
+   "score": 0.6666666666666667
+  }
+ },
+ {
+  "id": "rows-shared-page",
+  "rows": true,
+  "answer": {
+   "creditors": [
+    {
+     "name": "Acme Supply",
+     "page": 100
+    },
+    {
+     "name": "Alder Holdings",
+     "page": 100
+    },
+    {
+     "name": "Birch Holdings",
+     "page": 100
+    },
+    {
+     "name": "Cedar Holdings",
+     "page": 100
+    },
+    {
+     "name": "Hazel Holdings",
+     "page": 100
+    },
+    {
+     "name": "Larch Holdings",
+     "page": 100
+    },
+    {
+     "name": "Maple Holdings",
+     "page": 100
+    },
+    {
+     "name": "Rowan Holdings",
+     "page": 100
+    },
+    {
+     "name": "Spruce Holdings",
+     "page": 100
+    },
+    {
+     "name": "Willow Holdings",
+     "page": 100
+    },
+    {
+     "name": "Yew Tree Holdings",
+     "page": 100
+    }
+   ]
+  },
+  "sources": [
+   "Creditor Matrix\nAcme Supply Suite 100 Main Street\nAlder Holdings  Address Redacted\nBirch Holdings  Address Redacted\nCedar Holdings  Address Redacted\nHazel Holdings  Address Redacted\nLarch Holdings  Address Redacted\nMaple Holdings  Address Redacted\nRowan Holdings  Address Redacted\nSpruce Holdings  Address Redacted\nWillow Holdings  Address Redacted\nYew Tree Holdings  Address Redacted\nPage 100\n"
+  ],
+  "report": {
+   "ok": true,
+   "checked": 11,
+   "unsourced": [],
+   "values": [
+    {
+     "path": "creditors[0].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "creditors[1].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "creditors[2].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "creditors[3].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "creditors[4].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "creditors[5].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "creditors[6].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "creditors[7].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "creditors[8].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "creditors[9].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "creditors[10].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "creditors[0].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 34,
+      "end": 37,
+      "text": "Creditor Matrix Acme Supply Suite 100 Main Street Alder Holdings Address Red…"
+     }
+    },
+    {
+     "path": "creditors[1].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 34,
+      "end": 37,
+      "text": "Creditor Matrix Acme Supply Suite 100 Main Street Alder Holdings Address Red…"
+     }
+    },
+    {
+     "path": "creditors[2].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 34,
+      "end": 37,
+      "text": "Creditor Matrix Acme Supply Suite 100 Main Street Alder Holdings Address Red…"
+     }
+    },
+    {
+     "path": "creditors[3].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 34,
+      "end": 37,
+      "text": "Creditor Matrix Acme Supply Suite 100 Main Street Alder Holdings Address Red…"
+     }
+    },
+    {
+     "path": "creditors[4].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 34,
+      "end": 37,
+      "text": "Creditor Matrix Acme Supply Suite 100 Main Street Alder Holdings Address Red…"
+     }
+    },
+    {
+     "path": "creditors[5].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 34,
+      "end": 37,
+      "text": "Creditor Matrix Acme Supply Suite 100 Main Street Alder Holdings Address Red…"
+     }
+    },
+    {
+     "path": "creditors[6].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 34,
+      "end": 37,
+      "text": "Creditor Matrix Acme Supply Suite 100 Main Street Alder Holdings Address Red…"
+     }
+    },
+    {
+     "path": "creditors[7].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 34,
+      "end": 37,
+      "text": "Creditor Matrix Acme Supply Suite 100 Main Street Alder Holdings Address Red…"
+     }
+    },
+    {
+     "path": "creditors[8].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 34,
+      "end": 37,
+      "text": "Creditor Matrix Acme Supply Suite 100 Main Street Alder Holdings Address Red…"
+     }
+    },
+    {
+     "path": "creditors[9].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 34,
+      "end": 37,
+      "text": "Creditor Matrix Acme Supply Suite 100 Main Street Alder Holdings Address Red…"
+     }
+    },
+    {
+     "path": "creditors[10].page",
+     "value": "100",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 34,
+      "end": 37,
+      "text": "Creditor Matrix Acme Supply Suite 100 Main Street Alder Holdings Address Red…"
+     }
+    }
+   ],
+   "annotated": "creditors[0].name: Acme Supply\ncreditors[0].page: 100 [source1]\ncreditors[1].name: Alder Holdings\ncreditors[1].page: 100 [source1]\ncreditors[2].name: Birch Holdings\ncreditors[2].page: 100 [source1]\ncreditors[3].name: Cedar Holdings\ncreditors[3].page: 100 [source1]\ncreditors[4].name: Hazel Holdings\ncreditors[4].page: 100 [source1]\ncreditors[5].name: Larch Holdings\ncreditors[5].page: 100 [source1]\ncreditors[6].name: Maple Holdings\ncreditors[6].page: 100 [source1]\ncreditors[7].name: Rowan Holdings\ncreditors[7].page: 100 [source1]\ncreditors[8].name: Spruce Holdings\ncreditors[8].page: 100 [source1]\ncreditors[9].name: Willow Holdings\ncreditors[9].page: 100 [source1]\ncreditors[10].name: Yew Tree Holdings\ncreditors[10].page: 100 [source1]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 30,
+     "text": "creditors[0].name: Acme Supply",
+     "unsupported_share": 0.5,
+     "missing": [
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 16,
+      "end": 49,
+      "text": "Acme Supply Suite 100 Main Street"
+     }
+    },
+    {
+     "start": 31,
+     "end": 53,
+     "text": "creditors[0].page: 100",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 385,
+      "end": 393,
+      "text": "Page 100"
+     }
+    },
+    {
+     "start": 54,
+     "end": 87,
+     "text": "creditors[1].name: Alder Holdings",
+     "unsupported_share": 0.5,
+     "missing": [
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 50,
+      "end": 82,
+      "text": "Alder Holdings  Address Redacted"
+     }
+    },
+    {
+     "start": 88,
+     "end": 110,
+     "text": "creditors[1].page: 100",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 385,
+      "end": 393,
+      "text": "Page 100"
+     }
+    },
+    {
+     "start": 111,
+     "end": 144,
+     "text": "creditors[2].name: Birch Holdings",
+     "unsupported_share": 0.5,
+     "missing": [
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 83,
+      "end": 115,
+      "text": "Birch Holdings  Address Redacted"
+     }
+    },
+    {
+     "start": 145,
+     "end": 167,
+     "text": "creditors[2].page: 100",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 385,
+      "end": 393,
+      "text": "Page 100"
+     }
+    },
+    {
+     "start": 168,
+     "end": 201,
+     "text": "creditors[3].name: Cedar Holdings",
+     "unsupported_share": 0.5,
+     "missing": [
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 116,
+      "end": 148,
+      "text": "Cedar Holdings  Address Redacted"
+     }
+    },
+    {
+     "start": 202,
+     "end": 224,
+     "text": "creditors[3].page: 100",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 385,
+      "end": 393,
+      "text": "Page 100"
+     }
+    },
+    {
+     "start": 225,
+     "end": 258,
+     "text": "creditors[4].name: Hazel Holdings",
+     "unsupported_share": 0.5,
+     "missing": [
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 149,
+      "end": 181,
+      "text": "Hazel Holdings  Address Redacted"
+     }
+    },
+    {
+     "start": 259,
+     "end": 281,
+     "text": "creditors[4].page: 100",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 385,
+      "end": 393,
+      "text": "Page 100"
+     }
+    },
+    {
+     "start": 282,
+     "end": 315,
+     "text": "creditors[5].name: Larch Holdings",
+     "unsupported_share": 0.5,
+     "missing": [
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 182,
+      "end": 214,
+      "text": "Larch Holdings  Address Redacted"
+     }
+    },
+    {
+     "start": 316,
+     "end": 338,
+     "text": "creditors[5].page: 100",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 385,
+      "end": 393,
+      "text": "Page 100"
+     }
+    },
+    {
+     "start": 339,
+     "end": 372,
+     "text": "creditors[6].name: Maple Holdings",
+     "unsupported_share": 0.5,
+     "missing": [
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 215,
+      "end": 247,
+      "text": "Maple Holdings  Address Redacted"
+     }
+    },
+    {
+     "start": 373,
+     "end": 395,
+     "text": "creditors[6].page: 100",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 385,
+      "end": 393,
+      "text": "Page 100"
+     }
+    },
+    {
+     "start": 396,
+     "end": 429,
+     "text": "creditors[7].name: Rowan Holdings",
+     "unsupported_share": 0.5,
+     "missing": [
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 248,
+      "end": 280,
+      "text": "Rowan Holdings  Address Redacted"
+     }
+    },
+    {
+     "start": 430,
+     "end": 452,
+     "text": "creditors[7].page: 100",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 385,
+      "end": 393,
+      "text": "Page 100"
+     }
+    },
+    {
+     "start": 453,
+     "end": 487,
+     "text": "creditors[8].name: Spruce Holdings",
+     "unsupported_share": 0.5,
+     "missing": [
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 281,
+      "end": 314,
+      "text": "Spruce Holdings  Address Redacted"
+     }
+    },
+    {
+     "start": 488,
+     "end": 510,
+     "text": "creditors[8].page: 100",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 385,
+      "end": 393,
+      "text": "Page 100"
+     }
+    },
+    {
+     "start": 511,
+     "end": 545,
+     "text": "creditors[9].name: Willow Holdings",
+     "unsupported_share": 0.5,
+     "missing": [
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 315,
+      "end": 348,
+      "text": "Willow Holdings  Address Redacted"
+     }
+    },
+    {
+     "start": 546,
+     "end": 568,
+     "text": "creditors[9].page: 100",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 385,
+      "end": 393,
+      "text": "Page 100"
+     }
+    },
+    {
+     "start": 569,
+     "end": 606,
+     "text": "creditors[10].name: Yew Tree Holdings",
+     "unsupported_share": 0.4,
+     "missing": [
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 349,
+      "end": 384,
+      "text": "Yew Tree Holdings  Address Redacted"
+     }
+    },
+    {
+     "start": 607,
+     "end": 630,
+     "text": "creditors[10].page: 100",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 385,
+      "end": 393,
+      "text": "Page 100"
+     }
+    }
+   ],
+   "score": 0.5
+  }
+ },
+ {
   "id": "leading-zeros",
   "answer": {
    "check": "001091",
