@@ -1,0 +1,356 @@
+{
+ "head": "9d162d0",
+ "note": "Round 18 review dev numbers. Produced by benchmarks/multihiertt_suite.py, benchmarks/extractbench_suite.py and benchmarks/round18_candidates.py (modes tables, precision, json, speed). No model called.",
+ "multihiertt_dev_head": [
+  {
+   "split": "dev",
+   "format": "json",
+   "prose": 21268,
+   "prose_contradicted": 0.55,
+   "wrongyear_cases": 311,
+   "wrongyear_caught": 53.05,
+   "wrongyear_originals": 0.0,
+   "substring_baseline_caught": 0.0
+  },
+  {
+   "split": "dev",
+   "format": "markdown",
+   "prose": 21268,
+   "prose_contradicted": 0.01,
+   "wrongyear_cases": 311,
+   "wrongyear_caught": 0.0,
+   "wrongyear_originals": 0.0,
+   "substring_baseline_caught": 0.0
+  },
+  {
+   "split": "dev",
+   "format": "html",
+   "prose": 21268,
+   "prose_contradicted": 0.01,
+   "wrongyear_cases": 311,
+   "wrongyear_caught": 0.0,
+   "wrongyear_originals": 0.0,
+   "substring_baseline_caught": 0.0
+  }
+ ],
+ "multihiertt_tables_candidate": {
+  "head_json": {
+   "prose": 21268,
+   "prose_contradicted": 0.55,
+   "wrongyear_cases": 311,
+   "wrongyear_caught": 53.05,
+   "wrongyear_originals": 0.0,
+   "substring_baseline_caught": 0.0
+  },
+  "tables_json": {
+   "prose": 21268,
+   "prose_contradicted": 0.55,
+   "wrongyear_cases": 311,
+   "wrongyear_caught": 53.05,
+   "wrongyear_originals": 0.0,
+   "substring_baseline_caught": 0.0
+  },
+  "head_markdown": {
+   "prose": 21268,
+   "prose_contradicted": 0.01,
+   "wrongyear_cases": 311,
+   "wrongyear_caught": 0.0,
+   "wrongyear_originals": 0.0,
+   "substring_baseline_caught": 0.0
+  },
+  "tables_markdown": {
+   "prose": 21268,
+   "prose_contradicted": 0.55,
+   "wrongyear_cases": 311,
+   "wrongyear_caught": 53.05,
+   "wrongyear_originals": 0.0,
+   "substring_baseline_caught": 0.0
+  },
+  "head_html": {
+   "prose": 21268,
+   "prose_contradicted": 0.01,
+   "wrongyear_cases": 311,
+   "wrongyear_caught": 0.0,
+   "wrongyear_originals": 0.0,
+   "substring_baseline_caught": 0.0
+  },
+  "tables_html": {
+   "prose": 21268,
+   "prose_contradicted": 0.55,
+   "wrongyear_cases": 311,
+   "wrongyear_caught": 53.05,
+   "wrongyear_originals": 0.0,
+   "substring_baseline_caught": 0.0
+  },
+  "ragbench_bind_tables": {
+   "bind_caught": 66.62,
+   "bind_originals_flagged": 0.29
+  }
+ },
+ "multihiertt_precision_candidates": {
+  "head": {
+   "multihiertt_json": {
+    "prose": 21268,
+    "prose_contradicted": 0.55,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 53.05,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "multihiertt_markdown_with_tables": {
+    "prose": 21268,
+    "prose_contradicted": 0.55,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 53.05,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "ragbench_bind": {
+    "bind_caught": 66.62,
+    "bind_originals_flagged": 0.29
+   }
+  },
+  "cue": {
+   "multihiertt_json": {
+    "prose": 21268,
+    "prose_contradicted": 0.33,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 24.12,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "multihiertt_markdown_with_tables": {
+    "prose": 21268,
+    "prose_contradicted": 0.33,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 24.12,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "ragbench_bind": {
+    "bind_caught": 62.81,
+    "bind_originals_flagged": 0.29
+   }
+  },
+  "clause": {
+   "multihiertt_json": {
+    "prose": 21268,
+    "prose_contradicted": 0.49,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 52.09,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "multihiertt_markdown_with_tables": {
+    "prose": 21268,
+    "prose_contradicted": 0.49,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 52.09,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "ragbench_bind": {
+    "bind_caught": 53.58,
+    "bind_originals_flagged": 0.24
+   }
+  },
+  "small": {
+   "multihiertt_json": {
+    "prose": 21268,
+    "prose_contradicted": 0.54,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 52.41,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "multihiertt_markdown_with_tables": {
+    "prose": 21268,
+    "prose_contradicted": 0.54,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 52.41,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "ragbench_bind": {
+    "bind_caught": 66.45,
+    "bind_originals_flagged": 0.29
+   }
+  },
+  "cue+clause": {
+   "multihiertt_json": {
+    "prose": 21268,
+    "prose_contradicted": 0.32,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 24.12,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "multihiertt_markdown_with_tables": {
+    "prose": 21268,
+    "prose_contradicted": 0.32,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 24.12,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "ragbench_bind": {
+    "bind_caught": 49.85,
+    "bind_originals_flagged": 0.24
+   }
+  },
+  "cue+clause+small": {
+   "multihiertt_json": {
+    "prose": 21268,
+    "prose_contradicted": 0.31,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 23.79,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "multihiertt_markdown_with_tables": {
+    "prose": 21268,
+    "prose_contradicted": 0.31,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 23.79,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "ragbench_bind": {
+    "bind_caught": 49.72,
+    "bind_originals_flagged": 0.24
+   }
+  },
+  "side": {
+   "multihiertt_json": {
+    "prose": 21268,
+    "prose_contradicted": 0.42,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 52.09,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "multihiertt_markdown_with_tables": {
+    "prose": 21268,
+    "prose_contradicted": 0.42,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 52.09,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "ragbench_bind": {
+    "bind_caught": 65.68,
+    "bind_originals_flagged": 0.29
+   }
+  },
+  "side+clause": {
+   "multihiertt_json": {
+    "prose": 21268,
+    "prose_contradicted": 0.4,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 51.13,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "multihiertt_markdown_with_tables": {
+    "prose": 21268,
+    "prose_contradicted": 0.4,
+    "wrongyear_cases": 311,
+    "wrongyear_caught": 51.13,
+    "wrongyear_originals": 0.0,
+    "substring_baseline_caught": 0.0
+   },
+   "ragbench_bind": {
+    "bind_caught": 52.64,
+    "bind_originals_flagged": 0.24
+   }
+  }
+ },
+ "multihiertt_prose_contradicted_audit": {
+  "head_findings": 117,
+  "sentences": 21268,
+  "read": 40,
+  "seed": 18,
+  "real_wrong_year_in_report": "0 of 40 (one, '$340 million in 2008', uncertain)",
+  "causes": {
+   "comparison order: a value before 'from', 'compared to/with', 'vs.' or 'than' given the year after it, or 'the prior year' read as the year named": 11,
+   "a coincidental cell: another row holds the same figure under another year (mostly $2m to $30m)": 25,
+   "not a value or not its year: a sentence split ('$27.2.2005'), 'S&P 500', 'Pension Protection Act of 2006'": 3,
+   "direction misread: 'a decrease of $574 million in ... gains, from $589 million to $15 million'": 1
+  }
+ },
+ "extractbench_dev": {
+  "head": {
+   "split": "dev",
+   "documents": 58,
+   "all": {
+    "leaves": 18237,
+    "gold_flagged": 3.61,
+    "corrupt": 10495,
+    "corrupt_caught": 31.8,
+    "substring_gold_flagged": 7.2,
+    "substring_corrupt_caught": 71.49
+   },
+   "number": {
+    "leaves": 6478,
+    "gold_flagged": 3.35,
+    "corrupt": 6478,
+    "corrupt_caught": 29.18,
+    "substring_gold_flagged": 3.67,
+    "substring_corrupt_caught": 53.81
+   },
+   "string": {
+    "leaves": 11759,
+    "gold_flagged": 3.75,
+    "corrupt": 4017,
+    "corrupt_caught": 36.02,
+    "substring_gold_flagged": 9.14,
+    "substring_corrupt_caught": 100.0
+   }
+  },
+  "leaf": {
+   "split": "dev",
+   "documents": 58,
+   "all": {
+    "leaves": 18237,
+    "gold_flagged": 3.94,
+    "corrupt": 10495,
+    "corrupt_caught": 65.37,
+    "substring_gold_flagged": 7.2,
+    "substring_corrupt_caught": 71.49
+   },
+   "number": {
+    "leaves": 6478,
+    "gold_flagged": 4.0,
+    "corrupt": 6478,
+    "corrupt_caught": 58.01,
+    "substring_gold_flagged": 3.67,
+    "substring_corrupt_caught": 53.81
+   },
+   "string": {
+    "leaves": 11759,
+    "gold_flagged": 3.9,
+    "corrupt": 4017,
+    "corrupt_caught": 77.25,
+    "substring_gold_flagged": 9.14,
+    "substring_corrupt_caught": 100.0
+   }
+  }
+ },
+ "speed_ground_p50_us_interleaved": {
+  "head": {
+   "multihiertt": 2034.9,
+   "ragbench": 2231.8
+  },
+  "tables": {
+   "multihiertt": 2266.6,
+   "ragbench": 2271.4
+  },
+  "note": "1,500 answers per set, five interleaved rounds, one process, timed alone. multihiertt: prose sentences against markdown tables; ragbench: dev answers (JSON-row tables). The 'both' row of the run was cue+clause, rejected, and is not reported."
+ },
+ "scorecard_99_vs_17": {
+  "accuracy_and_invariant_metrics_same": 145,
+  "speed_metrics_worse": 7,
+  "better": 0,
+  "note": "run concurrently with other measurements; speed rows reflect contention, code unchanged"
+ }
+}

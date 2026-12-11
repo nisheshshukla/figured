@@ -20,7 +20,7 @@ import subprocess
 import sys
 import time
 import timeit
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -224,6 +224,18 @@ METRICS: dict[str, tuple[bool, float]] = {
     "halubench_dev.halueval_extractive_bacc": (True, 1.0),  # 53.17: the default verdict until the mode exists
     "halubench_dev.covidqa_extractive_bacc": (True, 2.0),  # 52.82
     "speed.ground_halubench_p50_us": (False, 10.0),  # about 357 µs
+    # round 18. MultiHiertt dev (benchmarks/multihiertt_suite.py; train and dev files, fresh prose only)
+    "multihiertt_dev.wrongyear_caught_json": (True, 2.0),  # 53.05 at 9d162d0 (311 cases)
+    "multihiertt_dev.wrongyear_caught_markdown": (True, 2.0),  # 0.00
+    "multihiertt_dev.wrongyear_caught_html": (True, 2.0),  # 0.00
+    "multihiertt_dev.wrongyear_originals": (False, 0.5),  # 0.00
+    "multihiertt_dev.prose_contradicted": (False, 0.05),  # 0.55 (json; 21,268 sentences)
+    "multihiertt_dev.prose_contradicted_markdown": (False, 0.05),  # 0.01
+    # ExtractBench dev (benchmarks/extractbench_suite.py; short split, text layer, no perception tag)
+    "extractbench_dev.gold_flagged": (False, 0.5),  # 3.61 (9d162d0: "field: value")
+    "extractbench_dev.corrupt_caught": (True, 2.0),  # 31.80
+    "extractbench_dev.number_corrupt_caught": (True, 2.0),  # 29.18 (substring 53.81)
+    "speed.ground_multihiertt_p50_us": (False, 10.0),  # about 2,035 µs (markdown tables)
 }
 
 
@@ -252,6 +264,8 @@ GROUPS = (
     "ragbench_dev",
     "ragbench_x_dev",
     "halubench_dev",
+    "multihiertt_dev",
+    "extractbench_dev",
     "invariants",
     "speed",
 )
@@ -660,6 +674,44 @@ def halubench_dev() -> dict[str, float]:
     }
 
 
+FORMATS3 = ("json", "markdown", "html")
+
+
+def multihiertt_dev() -> dict[str, float]:
+    """MultiHiertt (round 18), train and dev files: binding on a company's own report prose against its year
+    tables, given as JSON rows, markdown and HTML. Prose false alarms, and a number moved to another year's cell."""
+    import multihiertt_suite as mh
+
+    if not (mh.DATA / "dev.json").exists():
+        return {}
+    mh.units("dev")  # read once, before the pools fork
+    with ThreadPoolExecutor(3) as pool:  # the three formats at once, each scored in its own process pool
+        r = dict(zip(FORMATS3, pool.map(lambda f: mh.score("dev", f, jobs=4), FORMATS3), strict=True))
+    return {
+        "wrongyear_caught_json": r["json"]["wrongyear_caught"],
+        "wrongyear_caught_markdown": r["markdown"]["wrongyear_caught"],
+        "wrongyear_caught_html": r["html"]["wrongyear_caught"],
+        "wrongyear_originals": r["json"]["wrongyear_originals"],
+        "prose_contradicted": r["json"]["prose_contradicted"],
+        "prose_contradicted_markdown": r["markdown"]["prose_contradicted"],
+    }
+
+
+def extractbench_dev() -> dict[str, float]:
+    """ExtractBench (round 18), short documents with a text layer, dev half: each scalar of the expected JSON,
+    and of a one-digit or wrong-record corruption of it, checked against the document's text."""
+    import extractbench_suite as eb
+
+    if not (eb.DATA / "text").exists():
+        return {}
+    r = eb.score("dev", eb.default_check(), jobs=8)
+    return {
+        "gold_flagged": r["all"]["gold_flagged"],
+        "corrupt_caught": r["all"]["corrupt_caught"],
+        "number_corrupt_caught": r["number"]["corrupt_caught"],
+    }
+
+
 def _ground_p50(answers: list[tuple[str, list[Any], str]]) -> float:
     """Median microseconds per `ground` call over a fixed list, best of three passes."""
     meds = []
@@ -732,6 +784,15 @@ def speed() -> dict[str, float]:
         hb = hb[:: max(1, len(hb) // 1000)][:1000]  # every subset, about 1,000 answers
         out["ground_halubench_p50_us"] = _ground_p50(
             [(r["answer"], [r["passage"]], r["question"]) for r in hb]
+        )
+    import multihiertt_suite as mhs
+
+    if (mhs.DATA / "dev.json").exists():
+        out["ground_multihiertt_p50_us"] = _ground_p50(
+            [
+                (u["text"], list(mhs._sources("dev", u["doc"], "markdown")), None)
+                for u in mhs.units("dev")[:1000]
+            ]
         )
     return out
 
@@ -886,6 +947,15 @@ LATER_TARGETS: list[tuple[str, int, float, float]] = [
     # 0.5. The review's own rule: stop the loop after round 17; stop at once if phase 1 misses.
     ("halubench_dev.halueval_extractive_bacc", 17, 53.17, 90.0),  # phase 1: extractive answers
     ("halubench_dev.financebench_faithful_flagged", 17, 13.49, 11.6),  # phase 2 (a ceiling)
+    # round 18, committed before any change (docs/loop/round-18-review.md, section 8). Limits: agent groups
+    # identical; before_call p50 within +3% of 9d162d0; ground p50 within +3% on RAGTruth, RAGBench, ten domains
+    # and HaluBench, interleaved. Phase 1: prose_contradicted_markdown <= 0.60; reports on sets without markdown
+    # or HTML tables byte-identical. Phase 2: wrongyear_caught_json >= 51.0; RAGBench bind_caught >= 65.0.
+    # Phase 3: gold_flagged <= 4.5; numbers caught >= substring + 2.0. Stop the loop after round 18 unless a held
+    # bar fails.
+    ("multihiertt_dev.wrongyear_caught_markdown", 18, 0.00, 45.0),  # phase 1: tables as parsers emit them
+    ("multihiertt_dev.prose_contradicted", 18, 0.55, 0.46),  # phase 2 (a ceiling)
+    ("extractbench_dev.corrupt_caught", 18, 31.80, 60.0),  # phase 3: JSON extractions
 ]
 STRICT_FROM = 3
 
