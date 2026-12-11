@@ -5016,5 +5016,404 @@
    ],
    "score": 0.8888888888888888
   }
+ },
+ {
+  "id": "extractive-span",
+  "answer": "Gustave Eiffel’s  company.",
+  "sources": [
+   "The tower was built by Gustave Eiffel's company for the 1889 World's Fair."
+  ],
+  "question": "Who built the tower?",
+  "extractive": true,
+  "report": {
+   "ok": true,
+   "checked": 0,
+   "unsourced": [],
+   "values": [],
+   "findings": []
+  },
+  "cited": {
+   "citations": [],
+   "annotated": "Gustave Eiffel’s  company."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 26,
+     "text": "Gustave Eiffel’s  company.",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "Eiffel"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 74,
+      "text": "The tower was built by Gustave Eiffel's company for the 1889 World's Fair."
+     }
+    }
+   ],
+   "score": 0.33333333333333337
+  }
+ },
+ {
+  "id": "extractive-words",
+  "answer": "It was built for the World's Fair by Eiffel.",
+  "sources": [
+   "Lyon is a city.",
+   "The tower was built by Gustave Eiffel's company for the 1889 World's Fair."
+  ],
+  "question": "Who built the tower?",
+  "extractive": true,
+  "report": {
+   "ok": true,
+   "checked": 0,
+   "unsourced": [],
+   "values": [],
+   "findings": []
+  },
+  "cited": {
+   "citations": [],
+   "annotated": "It was built for the World's Fair by Eiffel."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 44,
+     "text": "It was built for the World's Fair by Eiffel.",
+     "unsupported_share": 0.25,
+     "missing": [
+      "Eiffel"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 74,
+      "text": "The tower was built by Gustave Eiffel's company for the 1889 World's Fair."
+     }
+    }
+   ],
+   "score": 0.25
+  }
+ },
+ {
+  "id": "extractive-missing",
+  "answer": "🗼 The tower was designed by Gustave Eiffel in Lyon in 1889.",
+  "sources": [
+   "The tower was built by Gustave Eiffel's company for the 1889 World's Fair. It was designed by Maurice Koechlin.",
+   {
+    "city": "Paris"
+   }
+  ],
+  "question": "Who designed the tower in Lyon?",
+  "extractive": true,
+  "report": {
+   "ok": false,
+   "checked": 2,
+   "unsourced": [
+    "🗼 The tower was designed by Gustave Eiffel in Lyon in 1889."
+   ],
+   "values": [
+    {
+     "value": "1889",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "🗼 The tower was designed by Gustave Eiffel in Lyon in 1889.",
+     "kind": "sentence",
+     "status": "unsourced"
+    }
+   ],
+   "findings": [
+    {
+     "type": "unsupported_words",
+     "severity": "warn",
+     "step": 4,
+     "where": "text",
+     "message": "\"🗼 The tower was designed by Gustave Eiffel in Lyon in 1889.\": no source holds \"Lyon\"; the closest, in source1: \"The tower was built by Gustave Eiffel's company for the 1889 World's Fair.\""
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "1889",
+     "kind": "year",
+     "status": "sourced",
+     "start": 54,
+     "end": 58,
+     "source": "source1",
+     "quote": {
+      "start": 56,
+      "end": 60,
+      "text": "…ilt by Gustave Eiffel's company for the 1889 World's Fair. It was designed by Mauric…"
+     }
+    },
+    {
+     "value": "🗼 The tower was designed by Gustave Eiffel in Lyon in 1889.",
+     "kind": "sentence",
+     "status": "unsourced",
+     "start": 0,
+     "end": 59,
+     "explanation": "no source holds \"Lyon\"; the closest, in source1: \"The tower was built by Gustave Eiffel's company for the 1889 World's Fair.\""
+    }
+   ],
+   "annotated": "🗼 The tower was designed by Gustave Eiffel in Lyon in 1889 [source1]. [not in sources]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 59,
+     "text": "🗼 The tower was designed by Gustave Eiffel in Lyon in 1889.",
+     "unsupported_share": 0.5,
+     "missing": [
+      "Eiffel"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 74,
+      "text": "The tower was built by Gustave Eiffel's company for the 1889 World's Fair."
+     }
+    }
+   ],
+   "score": 0.5
+  }
+ },
+ {
+  "id": "extractive-scattered",
+  "answer": "Koechlin built the World's Fair.",
+  "sources": [
+   "The tower was built by Gustave Eiffel's company for the 1889 World's Fair. It was designed by Maurice Koechlin."
+  ],
+  "extractive": true,
+  "report": {
+   "ok": false,
+   "checked": 1,
+   "unsourced": [
+    "Koechlin built the World's Fair."
+   ],
+   "values": [
+    {
+     "value": "Koechlin built the World's Fair.",
+     "kind": "sentence",
+     "status": "unsourced"
+    }
+   ],
+   "findings": [
+    {
+     "type": "unsupported_words",
+     "severity": "warn",
+     "step": 2,
+     "where": "text",
+     "message": "\"Koechlin built the World's Fair.\": no one source sentence holds all its words; the closest, in source1: \"The tower was built by Gustave Eiffel's company for the 1889 World's Fair.\""
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "Koechlin built the World's Fair.",
+     "kind": "sentence",
+     "status": "unsourced",
+     "start": 0,
+     "end": 32,
+     "explanation": "no one source sentence holds all its words; the closest, in source1: \"The tower was built by Gustave Eiffel's company for the 1889 World's Fair.\""
+    }
+   ],
+   "annotated": "Koechlin built the World's Fair. [not in sources]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 32,
+     "text": "Koechlin built the World's Fair.",
+     "unsupported_share": 0.25,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 74,
+      "text": "The tower was built by Gustave Eiffel's company for the 1889 World's Fair."
+     }
+    }
+   ],
+   "score": 0.25
+  }
+ },
+ {
+  "id": "extractive-yes",
+  "answer": "Yes. It opened in 1889 and drew 2 million visitors, by most accounts.",
+  "sources": [
+   "The tower opened in 1889."
+  ],
+  "extractive": true,
+  "report": {
+   "ok": false,
+   "checked": 3,
+   "unsourced": [
+    "2 million",
+    "It opened in 1889 and drew 2 million visitors, by most accounts."
+   ],
+   "values": [
+    {
+     "value": "2 million",
+     "kind": "number",
+     "status": "unsourced"
+    },
+    {
+     "value": "1889",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "It opened in 1889 and drew 2 million visitors, by most accounts.",
+     "kind": "sentence",
+     "status": "unsourced"
+    }
+   ],
+   "findings": [
+    {
+     "type": "unsupported_words",
+     "severity": "warn",
+     "step": 2,
+     "where": "text",
+     "message": "\"It opened in 1889 and drew 2 million visitors, by most accounts.\": no source holds \"drew\", \"million\", \"visitors\", \"accounts\"; the closest, in source1: \"The tower opened in 1889.\""
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "2 million",
+     "kind": "number",
+     "status": "unsourced",
+     "start": 32,
+     "end": 41
+    },
+    {
+     "value": "1889",
+     "kind": "year",
+     "status": "sourced",
+     "start": 18,
+     "end": 22,
+     "source": "source1",
+     "quote": {
+      "start": 20,
+      "end": 24,
+      "text": "The tower opened in 1889."
+     }
+    },
+    {
+     "value": "It opened in 1889 and drew 2 million visitors, by most accounts.",
+     "kind": "sentence",
+     "status": "unsourced",
+     "start": 5,
+     "end": 69,
+     "explanation": "no source holds \"drew\", \"million\", \"visitors\", \"accounts\"; the closest, in source1: \"The tower opened in 1889.\""
+    }
+   ],
+   "annotated": "Yes. It opened in 1889 [source1] and drew 2 million [not in sources] visitors, by most accounts. [not in sources]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 5,
+     "end": 69,
+     "text": "It opened in 1889 and drew 2 million visitors, by most accounts.",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "drew",
+      "million",
+      "visitors",
+      "accounts"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 25,
+      "text": "The tower opened in 1889."
+     }
+    }
+   ],
+   "score": 0.6666666666666667
+  }
+ },
+ {
+  "id": "extractive-two-sentences",
+  "answer": "It opened in 1889. It drew 2 million visitors.",
+  "sources": [
+   "The tower opened in 1889."
+  ],
+  "extractive": true,
+  "report": {
+   "ok": false,
+   "checked": 2,
+   "unsourced": [
+    "2 million"
+   ],
+   "values": [
+    {
+     "value": "2 million",
+     "kind": "number",
+     "status": "unsourced"
+    },
+    {
+     "value": "1889",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "2 million",
+     "kind": "number",
+     "status": "unsourced",
+     "start": 27,
+     "end": 36
+    },
+    {
+     "value": "1889",
+     "kind": "year",
+     "status": "sourced",
+     "start": 13,
+     "end": 17,
+     "source": "source1",
+     "quote": {
+      "start": 20,
+      "end": 24,
+      "text": "The tower opened in 1889."
+     }
+    }
+   ],
+   "annotated": "It opened in 1889 [source1]. It drew 2 million [not in sources] visitors."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 19,
+     "end": 46,
+     "text": "It drew 2 million visitors.",
+     "unsupported_share": 1.0,
+     "missing": [
+      "drew",
+      "million",
+      "visitors"
+     ]
+    }
+   ],
+   "score": 1.0
+  }
  }
 ]

@@ -246,13 +246,62 @@ CASES: list[dict[str, Any]] = [
         "percentages": True,
         "arithmetic": "exact",
     },
+    {
+        "id": "extractive-span",
+        "answer": "Gustave Eiffel\u2019s  company.",
+        "sources": ["The tower was built by Gustave Eiffel's company for the 1889 World's Fair."],
+        "question": "Who built the tower?",
+        "extractive": True,
+    },
+    {
+        "id": "extractive-words",
+        "answer": "It was built for the World's Fair by Eiffel.",
+        "sources": [
+            "Lyon is a city.",
+            "The tower was built by Gustave Eiffel's company for the 1889 World's Fair.",
+        ],
+        "question": "Who built the tower?",
+        "extractive": True,
+    },
+    {
+        "id": "extractive-missing",
+        "answer": "\U0001f5fc The tower was designed by Gustave Eiffel in Lyon in 1889.",
+        "sources": [
+            "The tower was built by Gustave Eiffel's company for the 1889 World's Fair. "
+            "It was designed by Maurice Koechlin.",
+            {"city": "Paris"},
+        ],
+        "question": "Who designed the tower in Lyon?",
+        "extractive": True,
+    },
+    {
+        "id": "extractive-scattered",
+        "answer": "Koechlin built the World's Fair.",
+        "sources": [
+            "The tower was built by Gustave Eiffel's company for the 1889 World's Fair. It was designed by "
+            "Maurice Koechlin."
+        ],
+        "extractive": True,
+    },
+    {
+        "id": "extractive-yes",
+        "answer": "Yes. It opened in 1889 and drew 2 million visitors, by most accounts.",
+        "sources": ["The tower opened in 1889."],
+        "extractive": True,
+    },
+    {
+        "id": "extractive-two-sentences",
+        "answer": "It opened in 1889. It drew 2 million visitors.",
+        "sources": ["The tower opened in 1889."],
+        "extractive": True,
+    },
 ]
 
 
 def _ground(case: dict[str, Any]) -> Any:
     kw = {
         k: case[k]
-        for k in ("question", "system", "history", "labels", "arithmetic", "percentages")
+        for k in ("question", "system", "history", "labels", "arithmetic", "percentages", "extractive")
         if k in case
     }
     return ground(case["answer"], case["sources"], **kw)

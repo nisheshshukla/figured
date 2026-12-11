@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Answers: extractive answers, on request
+
+- `ground(..., extractive=True)` (`{ extractive: true }` in TypeScript) checks a one-sentence answer's words. The answer must be a span of a source, compared with case, punctuation and white space flattened, or else every word of it must stand in one source sentence. Words are read as `support()` reads them, from one content word up, with "yes" left out and numbers left to the value checks; an apostrophe ends a word. The question does not count. A violation is a check of the new kind `sentence`, unsourced, with an `explanation`, and an `unsupported_words` finding naming the words no source holds and quoting the closest source sentence. Off by default; every default report is unchanged.
+- HaluBench (Patronus AI), dev half: HaluEval balanced accuracy 53.17 to 92.84, with correct answers flagged 0.00% (round 17's target 90.0); CovidQA 52.82 to 76.41. A substring check alone scores 97.3 and 96.4 there, because those subsets' correct answers are copied spans. On paraphrased answers the mode flags many correct ones (PubMedQA 41.9%), which is why it is opt-in. `ground` takes 18% longer with it in Python, 16% in TypeScript.
+
 ### Answers: sentence support, on request
 
 - `GroundReport.support()` (`report.support()` in TypeScript) gives each sentence of the answer with three content words or more the one source sentence (or question sentence) that holds most of them. Each comes with its place, the share of its words that sentence lacks (`unsupported_share`), the words no source sentence holds (`missing`), and the best sentence as a `source` and `quote`. `support_score()` (`supportScore()`) is the worst sentence's share. Content words are words of three letters or more that are not stopwords, cut to six letters; numbers are kept whole. It is a ranking signal with a citation, not a verdict: it counts words, so it misses paraphrase and cannot see a negation. Computed on request, never part of `ok`; every report is unchanged.

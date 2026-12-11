@@ -10,7 +10,9 @@ import re
 from dataclasses import dataclass
 from typing import Any, Literal
 
-Kind = Literal["identifier", "email", "url", "date", "number", "phrase", "time", "percent", "year"]
+Kind = Literal[
+    "identifier", "email", "url", "date", "number", "phrase", "time", "percent", "year", "sentence"
+]
 
 # the lookbehind starts a match only where a local part starts, so a long run without "@" is one
 # linear scan instead of one per character

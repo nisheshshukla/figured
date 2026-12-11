@@ -494,6 +494,7 @@ class Finding:
         "undeclared_arg",
         "denied_again",
         "arithmetic",
+        "unsupported_words",
     ]
     severity: Severity
     step: int

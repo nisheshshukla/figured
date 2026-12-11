@@ -87,7 +87,7 @@ class GroundReport:
         for c in self.checks:
             if c.status == "sourced":
                 lines.append(f"  ✓ {_shown(c):<20} {c.kind:<11} {self.source_of(c) or 'derived'}")
-            elif c.how in ("misbound", "direction"):
+            elif c.how in ("misbound", "direction", "extractive"):
                 lines.append(f"  ✗ {_shown(c):<20} {c.kind:<11} {c.explanation}")
             else:
                 lines.append(f"  ✗ {_shown(c):<20} {c.kind:<11} not in any source")
@@ -118,7 +118,7 @@ class GroundReport:
             }
             if at >= 0:
                 item["start"], item["end"] = at, at + len(lit)
-            if c.how in ("misbound", "direction"):
+            if c.how in ("misbound", "direction", "extractive"):
                 item["explanation"] = c.explanation
             if c.status == "sourced" or (c.how == "misbound" and c.source):
                 item["source"] = self.source_of(c) or "derived"
@@ -196,6 +196,7 @@ def ground(
     percentages: bool = False,
     years: bool = True,
     contradictions: bool = True,
+    extractive: bool = False,
 ) -> GroundReport:
     """Check that every value `answer` states appears in `sources` or `question`.
 
@@ -220,6 +221,12 @@ def ground(
     `percentages=True` checks the percentages the answer states too (`figured.percentages`): each must be
     in a source or the question, or follow from them (two percentages, two numbers in one row, column or
     sentence) or from the answer's own arithmetic.
+
+    `extractive=True` is for answers taken from the sources (extraction, extractive QA): an answer of one
+    sentence must be a span of a source, or else every word of it must stand in one source sentence (the
+    question does not count). One that is neither is a `sentence` check, unsourced, and an `unsupported_words`
+    finding naming the words no source holds and the closest source sentence. It flags paraphrase: leave it
+    off for answers a model writes in its own words.
     """
     m = RunMonitor(policy if policy is not None else _ANSWERS, system=system)
     if question is not None:
@@ -251,6 +258,8 @@ def ground(
             given = [(s.ref(), s.raw) for s in m.store.sources if s.kind in ("tool", "user")]
             _contradictions(text, checks, given, m.step, placer)
     given = [(s.ref(), s.raw) for s in m.store.sources if s.kind == "tool"]
+    if extractive:
+        _extractive(text, checks, findings, given, m.step)
     given += [(s.ref(), s.raw) for s in m.store.sources if s.kind == "user"]
     return GroundReport(answer, checks, findings, {s.ref(): s.raw for s in m.store.sources}, given)
 
@@ -548,6 +557,40 @@ def _labelled(sources: Any) -> list[tuple[str, Any]]:
 
 _ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 _SPACE = re.compile(r"[ \t\n\r\f\v]+")
+
+
+# `extractive`: an answer is a span of a source when it is one after both are flattened: each character but
+# an ASCII letter, digit, "_", "%", ".", "$" or "-" made a space, runs of space made one, lowered, a final "."
+# cut
+_NOT_SPAN = re.compile(r"[^A-Za-z0-9_%.$\- \t\n\r\f\v]")
+_SPACES = re.compile(r"[ \t\n\r\f\v]+")
+_YES = frozenset(["yes"])  # "no" is under three letters, never a content word
+
+
+def _flat(s: str) -> str:
+    return _SPACES.sub(" ", _NOT_SPAN.sub(" ", s)).lower().strip(" ").rstrip(".").strip(" ")
+
+
+def _extractive(
+    text: str, checks: list[ValueCheck], findings: list[Finding], given: list[tuple[str, str]], step: int
+) -> None:
+    """A one-sentence answer that is not a span of a source and whose words no one source sentence holds:
+    a `sentence` check and an `unsupported_words` finding."""
+    rows = support_rows(text, given, min_words=1, letters=True, drop=_YES)
+    if len(rows) != 1 or rows[0]["unsupported_share"] == 0:
+        return
+    flat = _flat(text)
+    if flat and any(flat in _flat(raw) for _, raw in given):
+        return
+    r = rows[0]
+    if r["missing"]:
+        why = "no source holds " + ", ".join(f'"{w}"' for w in r["missing"])
+    else:
+        why = "no one source sentence holds all its words"
+    if "quote" in r:
+        why += f'; the closest, in {r["source"]}: "{r["quote"]["text"]}"'
+    checks.append(ValueCheck(step, "text", r["text"], "sentence", "unsourced", None, "extractive", why))
+    findings.append(Finding("unsupported_words", "warn", step, f'"{r["text"]}": {why}', "text"))
 
 
 def _status(c: ValueCheck) -> str:

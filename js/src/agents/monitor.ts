@@ -50,7 +50,8 @@ export type FindingType =
   | "desc_value"
   | "undeclared_arg"
   | "denied_again"
-  | "arithmetic";
+  | "arithmetic"
+  | "unsupported_words";
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
 const AS_OF = re(

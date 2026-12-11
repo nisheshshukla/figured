@@ -27,6 +27,9 @@ _SEPARATOR = re.compile(r"[.!?][ \t\n\r\f\v]+|\n+")
 # both cases spelled out, so that text need not be lowered: lowering a long source costs more than reading it
 _WORD = re.compile(r"[A-Za-z][A-Za-z0-9'\-]*|[0-9][0-9.,]*")
 _LETTERS = re.compile(r"[a-z]+")
+# words of letters alone, for `extractive`: numbers are left to `ground`'s value check, and an apostrophe ends
+# a word ("Eiffel's" reads as "Eiffel")
+_LETTER_WORD = re.compile(r"[A-Za-z][A-Za-z\-]*")
 _STOP = frozenset(
     [
         "about", "above", "according", "after", "again", "against", "all", "also", "and", "answer", "any",
@@ -84,9 +87,18 @@ def _label(ref: str) -> str:
     return {"user": "question"}.get(s, s)
 
 
-def support(answer: str, given: Iterable[tuple[str, str]]) -> list[dict[str, Any]]:
+def support(
+    answer: str,
+    given: Iterable[tuple[str, str]],
+    *,
+    min_words: int = MIN_WORDS,
+    letters: bool = False,
+    drop: frozenset[str] = frozenset(),
+) -> list[dict[str, Any]]:
     """Each scored sentence of `answer`, against the sentences of `given` (`(reference, text)` pairs, in
-    order; a tie goes to the earlier sentence):
+    order; a tie goes to the earlier sentence). A sentence is scored from `min_words` content words; with
+    `letters`, words are read without their digits and numbers not at all; stems in `drop` are not content
+    words. What it gives for each:
 
     - `start`, `end`, `text`: the sentence in the answer;
     - `unsupported_share`: the share of its content words the best source sentence lacks, 0 to 1;
@@ -95,16 +107,17 @@ def support(answer: str, given: Iterable[tuple[str, str]]) -> list[dict[str, Any
     stems = _STEMS
     if len(stems) > _STEMS_MAX:
         stems.clear()
+    word = _LETTER_WORD if letters else _WORD
     scored: list[tuple[int, int, list[tuple[str, str]]]] = []
     for s, e in _bounds(answer):
         words = []  # (stem, the word as written)
-        for w in _WORD.findall(answer, s, e):
+        for w in word.findall(answer, s, e):
             st = stems.get(w)
             if st is None:
                 st = stems[w] = _stem(w)
-            if st:
+            if st and st not in drop:
                 words.append((st, w))
-        if len(words) >= MIN_WORDS:
+        if len(words) >= min_words:
             scored.append((*_trim(answer, s, e), words))
     if not scored:
         return []
@@ -115,7 +128,7 @@ def support(answer: str, given: Iterable[tuple[str, str]]) -> list[dict[str, Any
     for ref, raw in given:
         for s, e in _bounds(raw):
             seen = set()
-            for w in _WORD.findall(raw, s, e):
+            for w in word.findall(raw, s, e):
                 st = stems.get(w)
                 if st is None:
                     st = stems[w] = _stem(w)

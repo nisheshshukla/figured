@@ -68,3 +68,15 @@ def test_times_are_checked_in_answers_not_by_default_in_agent_messages() -> None
     timed = RunMonitor(AgentPolicy(kinds=AgentPolicy().kinds | {"time"}))
     timed.tool_result("hours", hours)
     assert [c.status for c in timed.assistant("Open 4:30 AM.")] == ["unsourced"]
+
+
+def test_extractive_question_does_not_vouch() -> None:
+    src = ["The tower was built by Gustave Eiffel's company for the 1889 World's Fair."]
+    q = "Was the tower designed in Lyon?"
+    assert ground("The tower was designed in Lyon.", src, question=q).ok  # off by default
+    r = ground("The tower was designed in Lyon.", src, question=q, extractive=True)
+    assert not r.ok
+    assert [c.kind for c in r.checks] == ["sentence"]
+    assert [f.type for f in r.findings] == ["unsupported_words"]
+    assert 'no source holds "designed", "Lyon"' in r.findings[0].message
+    assert ground("built by Gustave Eiffel's company", src, extractive=True).ok

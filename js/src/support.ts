@@ -19,6 +19,9 @@ const SEPARATOR = /[.!?][ \t\n\r\f\v]+|\n+/g;
 // both cases spelled out, so that text need not be lowered: lowering a long source costs more than reading it
 const WORD = /[A-Za-z][A-Za-z0-9'-]*|[0-9][0-9.,]*/g;
 const LETTERS = /^[a-z]+$/;
+// words of letters alone, for `extractive`: numbers are left to `ground`'s value check, and an apostrophe ends a
+// word ("Eiffel's" reads as "Eiffel")
+const LETTER_WORD = /[A-Za-z][A-Za-z-]*/g;
 const STOP = new Set([
   "about", "above", "according", "after", "again", "against", "all", "also", "and", "answer", "any",
   "are", "based", "because", "been", "before", "being", "below", "between", "both", "but", "can",
@@ -142,20 +145,32 @@ function cp(text: string, i: number, plain: Map<string, boolean>): number {
   return pairs ? i - pairs.length : i;
 }
 
+export interface SupportOptions {
+  /** a sentence is scored from this many content words (3) */
+  minWords?: number;
+  /** read words without their digits, and numbers not at all */
+  letters?: boolean;
+  /** stems that are not content words */
+  drop?: ReadonlySet<string>;
+}
+
 /**
  * Each scored sentence of `answer`, against the sentences of `given` (`[reference, text]` pairs, in order;
  * a tie goes to the earlier sentence).
  */
-export function support(answer: string, given: Iterable<readonly [string, string]>): SupportSentence[] {
+export function support(answer: string, given: Iterable<readonly [string, string]>, opts: SupportOptions = {}): SupportSentence[] {
   if (STEMS.size > STEMS_MAX) STEMS.clear();
+  const word = opts.letters ? LETTER_WORD : WORD;
+  const minWords = opts.minWords ?? MIN_WORDS;
+  const drop = opts.drop;
   const scored: [number, number, [string, string][]][] = [];
   for (const [s, e] of bounds(answer)) {
     const words: [string, string][] = []; // [stem, the word as written]
-    for (const w of answer.slice(s, e).match(WORD) ?? []) {
+    for (const w of answer.slice(s, e).match(word) ?? []) {
       const st = stemOf(w);
-      if (st) words.push([st, w]);
+      if (st && !drop?.has(st)) words.push([st, w]);
     }
-    if (words.length >= MIN_WORDS) scored.push([...trim(answer, s, e), words]);
+    if (words.length >= minWords) scored.push([...trim(answer, s, e), words]);
   }
   if (scored.length === 0) return [];
   const wanted = new Set<string>();
@@ -175,7 +190,7 @@ export function support(answer: string, given: Iterable<readonly [string, string
   const index = new Map<string, number[]>();
   for (const [ref, raw] of given) {
     for (const [s, e] of bounds(raw)) {
-      const ws = raw.slice(s, e).match(WORD);
+      const ws = raw.slice(s, e).match(word);
       if (ws === null) continue;
       let seen: Set<string> | null = null;
       for (const w of ws) {

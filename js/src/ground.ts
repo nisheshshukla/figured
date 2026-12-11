@@ -154,7 +154,7 @@ export class GroundReport {
         item.start = codePoints(this.answer.slice(0, at));
         item.end = item.start + codePoints(lit);
       }
-      if (c.how === "misbound" || c.how === "direction") item.explanation = c.explanation;
+      if (c.how === "misbound" || c.how === "direction" || c.how === "extractive") item.explanation = c.explanation;
       if (c.status === "sourced" || (c.how === "misbound" && c.source)) {
         item.source = this.sourceOf(c) || "derived";
         // a percentage worked out from the source's numbers: nothing there to quote
@@ -186,7 +186,7 @@ export class GroundReport {
     const lines = [`${this.ok ? "OK" : "UNSOURCED"} · ${this.checks.length} checked · ${bad} unsourced`];
     for (const c of this.checks) {
       if (c.status === "sourced") lines.push(`  ✓ ${ljust(shown(c), 20)} ${ljust(c.kind, 11)} ${this.sourceOf(c) || "derived"}`);
-      else if (c.how === "misbound" || c.how === "direction") lines.push(`  ✗ ${ljust(shown(c), 20)} ${ljust(c.kind, 11)} ${c.explanation}`);
+      else if (c.how === "misbound" || c.how === "direction" || c.how === "extractive") lines.push(`  ✗ ${ljust(shown(c), 20)} ${ljust(c.kind, 11)} ${c.explanation}`);
       else lines.push(`  ✗ ${ljust(shown(c), 20)} ${ljust(c.kind, 11)} not in any source`);
     }
     for (const f of this.findings) lines.push(`  ! ${f.message}`);
@@ -258,6 +258,14 @@ export interface GroundOptions {
    * table puts under another, and a change told the wrong way round ("decreased from 5 to 9").
    */
   contradictions?: boolean;
+  /**
+   * For answers taken from the sources (extraction, extractive QA): an answer of one sentence must be a span
+   * of a source, or else every word of it must stand in one source sentence (the question does not count).
+   * One that is neither is a `sentence` check, unsourced, and an `unsupported_words` finding naming the words
+   * no source holds and the closest source sentence. It flags paraphrase: leave it off for answers a model
+   * writes in its own words.
+   */
+  extractive?: boolean;
 }
 
 /**
@@ -300,10 +308,9 @@ export function ground(answer: unknown, sources?: unknown, opts: GroundOptions =
     const given: [string, string][] = m.store.sources.filter((s) => s.kind === "tool" || s.kind === "user").map((s) => [s.ref(), s.raw]);
     contradictions(text, checks, given, m.step);
   }
-  const given: [string, string][] = [
-    ...m.store.sources.filter((s) => s.kind === "tool").map((s): [string, string] => [s.ref(), s.raw]),
-    ...m.store.sources.filter((s) => s.kind === "user").map((s): [string, string] => [s.ref(), s.raw]),
-  ];
+  const tools: [string, string][] = m.store.sources.filter((s) => s.kind === "tool").map((s): [string, string] => [s.ref(), s.raw]);
+  if (opts.extractive) extractive(text, checks, findings, tools, m.step);
+  const given: [string, string][] = [...tools, ...m.store.sources.filter((s) => s.kind === "user").map((s): [string, string] => [s.ref(), s.raw])];
   return new GroundReport(text, checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])), given);
 }
 
@@ -312,6 +319,40 @@ function labelled(sources: unknown): [string, unknown][] {
   if (sources instanceof Map) return [...sources].map(([k, v]) => [String(k), v]);
   if (!Array.isArray(sources)) return [["source1", sources]];
   return sources.map((s, i) => [`source${i + 1}`, s]);
+}
+
+// `extractive`: an answer is a span of a source when it is one after both are flattened: each character but an
+// ASCII letter, digit, "_", "%", ".", "$" or "-" made a space, runs of space made one, lowered, a final "." cut
+const NOT_SPAN = /[^A-Za-z0-9_%.$\- \t\n\r\f\v]/g;
+const SPACES = /[ \t\n\r\f\v]+/g;
+const YES: ReadonlySet<string> = new Set(["yes"]); // "no" is under three letters, never a content word
+
+function flat(s: string): string {
+  let t = s.replace(NOT_SPAN, " ").replace(SPACES, " ").toLowerCase();
+  let a = 0;
+  let b = t.length;
+  while (a < b && t[a] === " ") a++;
+  while (b > a && t[b - 1] === " ") b--;
+  while (b > a && t[b - 1] === ".") b--;
+  while (b > a && t[b - 1] === " ") b--;
+  t = t.slice(a, b);
+  return t;
+}
+
+/**
+ * A one-sentence answer that is not a span of a source and whose words no one source sentence holds: a
+ * `sentence` check and an `unsupported_words` finding.
+ */
+function extractive(text: string, checks: ValueCheck[], findings: Finding[], given: [string, string][], step: number): void {
+  const rows = supportRows(text, given, { minWords: 1, letters: true, drop: YES });
+  if (rows.length !== 1 || rows[0]!.unsupported_share === 0) return;
+  const f = flat(text);
+  if (f && given.some(([, raw]) => flat(raw).includes(f))) return;
+  const r = rows[0]!;
+  let why = r.missing.length ? "no source holds " + r.missing.map((w) => `"${w}"`).join(", ") : "no one source sentence holds all its words";
+  if (r.quote) why += `; the closest, in ${r.source}: "${r.quote.text}"`;
+  checks.push(new ValueCheck(step, "text", r.text, "sentence", "unsourced", null, "extractive", why));
+  findings.push(new Finding("unsupported_words", "warn", step, `"${r.text}": ${why}`, "text"));
 }
 
 /** A value's status: "sourced", "unsourced", or "miscomputed" for a result its own arithmetic does not give. */
