@@ -744,7 +744,13 @@ def extractbench_dev() -> dict[str, float]:
 def _extractbench_long_part(part: str) -> dict[str, Any]:
     import extractbench_long_suite as el
 
-    return el.score("dev", jobs=8, rows=True) if part == "rows" else el.score("dev", jobs=8)
+    kw = {
+        "plain": {},
+        "rows": {"rows": True},
+        "near": {"near": True},
+        "near_rows": {"near": True, "rows": True},
+    }
+    return el.score("dev", jobs=8, **kw[part])
 
 
 def extractbench_long_dev(parts: dict[str, Any] | None = None) -> dict[str, float]:
@@ -766,6 +772,12 @@ def extractbench_long_dev(parts: dict[str, Any] | None = None) -> dict[str, floa
         w = p["rows"]
         out["rows_shift_caught"] = w["number"]["shift_caught"]
         out["rows_number_gold_flagged"] = w["number"]["gold_flagged"]
+    if "near" in p:  # round 20's near check, opt-in
+        n = p["near"]
+        out["near_string_corrupt_caught"] = n["string"]["corrupt_caught"]
+        out["near_corrupt_caught"] = n["all"]["corrupt_caught"]
+        out["near_gold_flagged"] = n["all"]["gold_flagged"]
+        out["near_rows_gold_flagged"] = p["near_rows"]["all"]["gold_flagged"]
     return out
 
 
@@ -1106,7 +1118,11 @@ PARTS: dict[str, Any] = {
     "tau2": lambda: [f"{d}:{n}" for d in ("airline", "retail") for n in ce.TAU2_MODELS[d]],
     "agentdyn": lambda: ["r", "o", "loc", "una"] if _agentdyn_runs() else [],
     "agentdyn_dev": lambda: ["d", "f", "loc", "rec"] if _agentdyn_runs() else [],
-    "extractbench_long_dev": lambda: ["plain", "rows"] if _extractbench_long_ready() else [],
+    "extractbench_long_dev": lambda: (
+        (["plain", "rows"] + (["near", "near_rows"] if _takes("near") else []))
+        if _extractbench_long_ready()
+        else []
+    ),
 }
 PART_FNS = {
     "tau2": "_tau2_part",
@@ -1117,6 +1133,10 @@ PART_FNS = {
 # the slowest groups first (seconds measured on 12 cores in round 20), so the pool's tail is short
 SLOW_FIRST = ("extractbench_long_dev", "agentdyn", "tau2", "agentdyn_dev", "ground_tau2", "exam7_dev",
               "ragtruth_dev", "ragbench_dev", "agentdojo", "interop", "multihiertt_dev", "extractbench_dev")  # fmt: skip
+
+
+def _takes(option: str) -> bool:
+    return option in inspect.signature(ground).parameters
 
 
 def _agentdyn_runs() -> bool:

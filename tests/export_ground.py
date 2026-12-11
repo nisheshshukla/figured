@@ -17,6 +17,17 @@ VECTORS = Path(__file__).parent / "vectors"
 ORDER = {"order_id": "ORD-88213", "eta": "2025-03-14", "total": 49.99, "email": "ann@example.com"}
 FARES = {"flights": [{"flight": "HAT190", "price": 126}, {"flight": "HAT047", "price": 139}]}
 
+# near-holdings: a text layer's table of 60 bonds on one line, each issuer named once
+_ISSUERS = [
+    a + b
+    for b in ("wind", "stone", "field", "brook", "ridge", "gate")
+    for a in ("North", "Alder", "Cobalt", "Delta", "Ember", "Fjord", "Granite", "Harbor", "Ivory", "Juniper")
+]
+_HOLDINGS = "Schedule of investments as of June 30 2025, corporate bonds   " + "   ".join(
+    f"{name} Holdings Senior Notes {4 + k % 5}.{k % 4 * 25:02d}% due {2027 + k % 9} {1000 + 37 * k:,}"
+    for k, name in enumerate(_ISSUERS)
+)
+
 CASES: list[dict[str, Any]] = [
     {"id": "all-sourced", "answer": "Order ORD-88213 arrives March 14; total $49.99.", "sources": [ORDER]},
     {"id": "transposed-id", "answer": "Order ORD-88231 is on its way.", "sources": [ORDER]},
@@ -355,6 +366,23 @@ CASES: list[dict[str, Any]] = [
         ],
     },
     {
+        # near=True (round 20): a table on one line of a text layer, one "sentence"; holdings[2].name's words
+        # are all in it, but rows apart (a name from another document); holdings[1]'s coupon and maturity are
+        # checked on their own, so only its words must be near
+        "id": "near-holdings",
+        "near": True,
+        "answer": {
+            "fund": "corporate bonds",
+            "holdings": [
+                {"name": "Northwind Holdings Senior Notes", "par": 1000},
+                {"name": "Alderwind Holdings Senior Notes 5.25% due 2028", "par": 1037},
+                {"name": "Cobaltwind Juniperstone Granitegate", "par": 1074},
+                {"name": "Ember", "par": 1148},
+            ],
+        },
+        "sources": [_HOLDINGS],
+    },
+    {
         # rows=True (round 19): checks[1].amount is checks[2]'s, read from the next row; checks[3] has no row
         # (two located values tie on two lines); a quantity under 100 neither votes nor is flagged
         "id": "rows-register",
@@ -477,6 +505,7 @@ def _ground(case: dict[str, Any]) -> Any:
             "percentages",
             "extractive",
             "rows",
+            "near",
         )
         if k in case
     }

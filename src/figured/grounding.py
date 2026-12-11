@@ -212,6 +212,7 @@ def ground(
     contradictions: bool = True,
     extractive: bool = False,
     rows: bool = False,
+    near: bool = False,
 ) -> GroundReport:
     """Check that every value `answer` states appears in `sources` or `question`.
 
@@ -255,6 +256,15 @@ def ground(
     it belongs to. A record's row is the one line most of its located values share (numbers, and strings of
     six characters or more holding a digit); whole numbers under 100 neither vote nor are flagged. Text
     answers are not affected.
+
+    `near` (off by default) holds a string field of a structured answer that is not a span of a source to
+    more than "every word in one source sentence": its words, its checked numbers and dates aside, must stand
+    near each other in one source, each within W characters of one place its rarest word is written (W is 200,
+    or three times the words' length if longer). A table in a PDF's text layer has no full stops, so a whole
+    page can be one "sentence": a name taken from another document passes there when its words are scattered
+    through this one. One that is not near is a `sentence` check, unsourced, and an `unsupported_words`
+    finding. It flags a string a model composes from far-apart parts (a heading and a row): leave it off for
+    those. Text answers are not affected.
     """
     pairs = _labelled(sources)
     if labels is not None:
@@ -277,7 +287,7 @@ def ground(
 
     opts = (arithmetic, percentages, years, contradictions)
     if isinstance(answer, Mapping | list | tuple):
-        return _extraction(answer, monitor, opts, rows)
+        return _extraction(answer, monitor, opts, rows, near)
     m = monitor()
     text = answer if isinstance(answer, str) else str(answer)
     checks, findings = _check_text(m, text, opts, extractive)
@@ -386,7 +396,11 @@ def _as_written(f: Figure) -> list[float]:
 
 
 def _extraction(
-    answer: Any, monitor: Callable[[], RunMonitor], opts: tuple[Mode, bool, bool, bool], rows: bool = False
+    answer: Any,
+    monitor: Callable[[], RunMonitor],
+    opts: tuple[Mode, bool, bool, bool],
+    rows: bool = False,
+    near: bool = False,
 ) -> GroundReport:
     """A structured answer, field by field. A number must be a number a source writes, sign aside, to 1e-9
     relative ("22,027", "$22,027.00" and "(22,027)" all hold 22027); counts are not exempt, since a field's
@@ -394,7 +408,7 @@ def _extraction(
     word in one source sentence, with each value it states sourced."""
     token = READ_ONCE.set({})  # the monitor is rebuilt below: each source's numbers and dates read once
     try:
-        rep = _fields(answer, monitor, opts)
+        rep = _fields(answer, monitor, opts, near)
     finally:
         READ_ONCE.reset(token)
     if rows and rep.paths:
@@ -403,7 +417,7 @@ def _extraction(
 
 
 def _fields(
-    answer: Any, monitor: Callable[[], RunMonitor], opts: tuple[Mode, bool, bool, bool]
+    answer: Any, monitor: Callable[[], RunMonitor], opts: tuple[Mode, bool, bool, bool], near: bool = False
 ) -> GroundReport:
     m = monitor()
     known = len(m.store.sources)
@@ -426,7 +440,10 @@ def _fields(
                 rest = rest.replace(_shown(c), " ", 1)
             if _LETTER.search(rest):  # words beyond its checked values ("March 14, 2024" has none)
                 tools = [(s.ref(), s.raw) for s in m.store.sources if s.kind == "tool"]
+                n = len(got)
                 _extractive(v, got, found, tools, m.step, flats)
+                if near and len(got) == n:
+                    _near_check(v, rest, got, found, m.step, flats)
             if len(m.store.sources) != known:  # a total it worked out is no source for the next field
                 m = monitor()
             checks += got
@@ -1073,6 +1090,62 @@ def _extractive(
         why += f'; the closest, in {r["source"]}: "{r["quote"]["text"]}"'
     checks.append(ValueCheck(step, "text", r["text"], "sentence", "unsourced", None, "extractive", why))
     findings.append(Finding("unsupported_words", "warn", step, f'"{r["text"]}": {why}', "text"))
+
+
+# near=True: a string field's words near each other in one source
+_NEAR_MIN = 200  # characters: the least window; a longer value's is three times its length
+
+
+@functools.lru_cache(maxsize=64)
+def _word_places(flat: str) -> dict[str, list[int]]:
+    """Each word of a flattened source, with where it starts, in order."""
+    out: dict[str, list[int]] = {}
+    for m in _ALNUM.finditer(flat):
+        out.setdefault(m.group(0), []).append(m.start())
+    return out
+
+
+def _near(words: str, flat: str) -> bool:
+    """Every word of `words` (flattened) within W characters of one place `flat` writes its rarest word."""
+    ws = list(dict.fromkeys(_ALNUM.findall(words)))
+    if len(ws) < 2:
+        return True
+    idx = _word_places(flat)
+    spots = [idx.get(w) for w in ws]
+    if not all(spots):
+        return False
+    w = max(_NEAR_MIN, 3 * len(words))
+    order = sorted(range(len(ws)), key=lambda i: len(spots[i]))  # type: ignore[arg-type]
+    for p in spots[order[0]]:  # type: ignore[union-attr]
+        for i in order[1:]:
+            s = spots[i]
+            j = bisect_left(s, p - w)  # type: ignore[arg-type]
+            if j >= len(s) or s[j] > p + w:  # type: ignore[index]
+                break
+        else:
+            return True
+    return False
+
+
+def _near_check(
+    text: str,
+    rest: str,
+    checks: list[ValueCheck],
+    findings: list[Finding],
+    step: int,
+    flats: list[str] | None,
+) -> None:
+    """A string field `_extractive` passed that is not a span and whose words (`rest`: the field with its
+    checked values taken out) stand near each other in no source: a `sentence` check and a finding."""
+    flat = _flat(text)
+    if flats is None or not flat or any(flat in f for f in flats):
+        return
+    words = _flat(rest)
+    if any(_near(words, f) for f in flats):
+        return
+    why = "its words stand in the sources, but never near each other"
+    checks.append(ValueCheck(step, "text", text, "sentence", "unsourced", None, "extractive", why))
+    findings.append(Finding("unsupported_words", "warn", step, f'"{text}": {why}', "text"))
 
 
 def _status(c: ValueCheck) -> str:

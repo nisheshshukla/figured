@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Answers: a string field's words near each other, on request
+
+- `ground(extraction, sources, near=True)` (`{ near: true }` in TypeScript): a string field that is not a span of a source passes only when its words, its checked numbers and dates aside, stand near each other in one source, each within W characters of one place its rarest word is written (W = 200, or three times the words' length if longer). Without it a string passes when its words stand in one source "sentence", and a table in a PDF text layer has no full stops, so one sentence can hold thousands of words. One that is not near is a `sentence` check, unsourced, and an `unsupported_words` finding ("its words stand in the sources, but never near each other"). Off by default; text answers and every default report unchanged.
+- ExtractBench medium and long dev, each string field given the same field's value from another document: 29.71% to 48.70% caught (round 20's target 45), all corruptions 39.88% to 42.71% (a substring check: 43.57%), correct fields flagged 0.19% to 1.05%. Short dev: strings 77.25% to 79.56%, correct fields 3.50% to 3.51%. CORD v2 receipts, dev half: strings 66.37% to 71.36%, correct fields flagged unchanged at 0.53%.
+
 ### Reports: citations of a large extraction in under a second, in TypeScript
 
 - `citations()` and `annotated()` lowercased the whole source once per field quoted (and in TypeScript also split it into code points). On a 579,000-character filing with 47,930 fields that took 208 s in TypeScript and, by estimate, about 24 minutes in Python; the source is now read once per report: 0.65 s and 2.3 s. Quotes unchanged.

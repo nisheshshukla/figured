@@ -286,21 +286,25 @@ def summarize(outs: list[dict[str, Any]]) -> dict[str, Any]:
     return res
 
 
-def _rows_ground() -> Any:
-    """`ground` with the row check on (`rows=True`, round 19)."""
+def _opt_ground(rows: bool = False, near: bool = False) -> Any:
+    """`ground` with the row check (`rows=True`, round 19) and the near check (`near=True`, round 20) as asked;
+    None for the default."""
     from figured import ground
 
-    return functools.partial(ground, rows=True)
+    kw = {k: True for k, on in (("rows", rows), ("near", near)) if on}
+    return functools.partial(ground, **kw) if kw else None
 
 
-def _work(which: str, i: int, rows: bool = False) -> dict[str, Any]:
-    return replay(records(which)[i], which, _rows_ground() if rows else None)
+def _work(which: str, i: int, rows: bool = False, near: bool = False) -> dict[str, Any]:
+    return replay(records(which)[i], which, _opt_ground(rows, near))
 
 
-def score(which: str = "dev", ground: Any = None, jobs: int = 1, rows: bool = False) -> dict[str, Any]:
-    """The split's summary; `rows` checks with `ground(..., rows=True)`."""
-    if rows and ground is None:
-        ground = _rows_ground() if jobs <= 1 else None
+def score(
+    which: str = "dev", ground: Any = None, jobs: int = 1, rows: bool = False, near: bool = False
+) -> dict[str, Any]:
+    """The split's summary; `rows` and `near` check with `ground(..., rows=True)` and `near=True`."""
+    if ground is None and jobs <= 1:
+        ground = _opt_ground(rows, near)
     recs = records(which)
     order = sorted(range(len(recs)), key=lambda i: -len(recs[i]["text"]))  # longest first, for the pool
     if ground is None and jobs > 1:
@@ -308,7 +312,7 @@ def score(which: str = "dev", ground: Any = None, jobs: int = 1, rows: bool = Fa
 
         got: dict[int, dict[str, Any]] = {}
         with ProcessPoolExecutor(jobs) as pool:
-            futures = {pool.submit(_work, which, i, rows): i for i in order}
+            futures = {pool.submit(_work, which, i, rows, near): i for i in order}
             for f in as_completed(futures):
                 got[futures[f]] = f.result()
                 print(f"{len(got)}/{len(recs)} {recs[futures[f]]['id']}", file=sys.stderr, flush=True)
@@ -325,6 +329,7 @@ def main() -> None:
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--json")
     ap.add_argument("--rows", action="store_true", help="check with ground(..., rows=True)")
+    ap.add_argument("--near", action="store_true", help="check with ground(..., near=True)")
     a = ap.parse_args()
     which = "held" if a.held else "dev"
     if a.parse_only:
@@ -344,7 +349,7 @@ def main() -> None:
         )
         return
     sys.path.insert(0, str(ROOT / "src"))
-    out = score(which, jobs=a.jobs, rows=a.rows)
+    out = score(which, jobs=a.jobs, rows=a.rows, near=a.near)
     print(json.dumps(out, indent=1))
     if a.json:
         Path(a.json).write_text(json.dumps(out, indent=1) + "\n")

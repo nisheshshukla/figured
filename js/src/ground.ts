@@ -301,6 +301,17 @@ export interface GroundOptions {
    * are not affected.
    */
   rows?: boolean;
+  /**
+   * Hold a string field of a structured answer that is not a span of a source to more than "every word in one
+   * source sentence" (off by default): its words, its checked numbers and dates aside, must stand near each
+   * other in one source, each within W characters of one place its rarest word is written (W is 200, or three
+   * times the words' length if longer). A table in a PDF's text layer has no full stops, so a whole page can be
+   * one "sentence": a name taken from another document passes there when its words are scattered through this
+   * one. One that is not near is a `sentence` check, unsourced, and an `unsupported_words` finding. It flags a
+   * string a model composes from far-apart parts (a heading and a row): leave it off for those. Text answers
+   * are not affected.
+   */
+  near?: boolean;
 }
 
 /**
@@ -648,7 +659,9 @@ function fields(answer: unknown, monitor: () => RunMonitor, opts: GroundOptions)
       if (LETTER.test(rest)) {
         // words beyond its checked values ("March 14, 2024" has none)
         const tools = m.store.sources.filter((s) => s.kind === "tool").map((s): [string, string] => [s.ref(), s.raw]);
+        const n = got.length;
         extractive(v, got, found, tools, m.step, flats);
+        if (opts.near === true && got.length === n) nearCheck(v, rest, got, found, m.step, flats);
       }
       if (m.store.sources.length !== known) m = monitor(); // a total it worked out is no source for the next field
       checks.push(...got);
@@ -788,6 +801,74 @@ function extractive(text: string, checks: ValueCheck[], findings: Finding[], giv
   if (r.quote) why += `; the closest, in ${r.source}: "${r.quote.text}"`;
   checks.push(new ValueCheck(step, "text", r.text, "sentence", "unsourced", null, "extractive", why));
   findings.push(new Finding("unsupported_words", "warn", step, `"${r.text}": ${why}`, "text"));
+}
+
+// near: a string field's words near each other in one source
+const NEAR_MIN = 200; // characters: the least window; a longer value's is three times its length
+const WORDS = /[a-z0-9]+/g;
+const PLACES = new Map<string, Map<string, number[]>>(); // each flattened source's words and where they start (the last 64)
+
+function wordPlaces(f: string): Map<string, number[]> {
+  const hit = PLACES.get(f);
+  if (hit !== undefined) {
+    PLACES.delete(f);
+    PLACES.set(f, hit);
+    return hit;
+  }
+  const out = new Map<string, number[]>();
+  for (const m of f.matchAll(WORDS)) {
+    const at = out.get(m[0]);
+    if (at) at.push(m.index);
+    else out.set(m[0], [m.index]);
+  }
+  if (PLACES.size >= 64) PLACES.delete(PLACES.keys().next().value!);
+  PLACES.set(f, out);
+  return out;
+}
+
+/** Every word of `words` (flattened) within W characters of one place `f` writes its rarest word. */
+function near(words: string, f: string): boolean {
+  const ws = [...new Set(words.match(WORDS) ?? [])];
+  if (ws.length < 2) return true;
+  const idx = wordPlaces(f);
+  const spots = ws.map((w) => idx.get(w));
+  if (!spots.every((x) => x !== undefined && x.length > 0)) return false;
+  const at = spots as number[][];
+  const w = Math.max(NEAR_MIN, 3 * words.length);
+  const order = at.map((_, i) => i).sort((a, b) => at[a]!.length - at[b]!.length);
+  for (const p of at[order[0]!]!) {
+    let ok = true;
+    for (const i of order.slice(1)) {
+      const s = at[i]!;
+      let lo = 0;
+      let hi = s.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (s[mid]! < p - w) lo = mid + 1;
+        else hi = mid;
+      }
+      if (lo >= s.length || s[lo]! > p + w) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+
+/**
+ * A string field `extractive` passed that is not a span and whose words (`rest`: the field with its checked
+ * values taken out) stand near each other in no source: a `sentence` check and a finding.
+ */
+function nearCheck(text: string, rest: string, checks: ValueCheck[], findings: Finding[], step: number, flats: string[] | null): void {
+  const f = flat(text);
+  if (flats === null || !f || flats.some((g) => g.includes(f))) return;
+  const words = flat(rest);
+  if (flats.some((g) => near(words, g))) return;
+  const why = "its words stand in the sources, but never near each other";
+  checks.push(new ValueCheck(step, "text", text, "sentence", "unsourced", null, "extractive", why));
+  findings.push(new Finding("unsupported_words", "warn", step, `"${text}": ${why}`, "text"));
 }
 
 /** A value's status: "sourced", "unsourced", or "miscomputed" for a result its own arithmetic does not give. */

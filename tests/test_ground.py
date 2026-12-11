@@ -129,6 +129,24 @@ def test_digits_with_a_leading_zero_match_as_written() -> None:
     assert ground("Check 001091 cleared.", ["001091"]).citations()[0]["source"] == "source1"
 
 
+def test_near_flags_a_string_whose_words_are_far_apart() -> None:
+    # one "sentence" of a text layer's table: every word of a name stands in it, but rows apart
+    rows = [f"{w} Holdings Senior Notes due {2027 + k} {1000 + k:,}" for k, w in enumerate("abcdefghij")]
+    names = [f"{w}{w}stone{k}" for k, w in enumerate("abcdefghij")]
+    doc = "Schedule of investments   " + "   ".join(
+        r.replace(r[0], n, 1) for r, n in zip(rows, names, strict=True)
+    )
+    copied = {"holdings": [{"name": f"{names[0]} Holdings Senior Notes due 2027"}, {"name": names[3]}]}
+    assert ground(copied, [doc], near=True).ok
+    far = {"holdings": [{"name": f"{names[0]} {names[9]}"}]}
+    assert ground(far, [doc]).ok
+    r = ground(far, [doc], near=True)
+    assert [c["status"] for c in r.citations()] == ["unsourced"]
+    assert "never near each other" in r.citations()[0]["explanation"]
+    # text answers are not affected
+    assert ground(f"{names[0]} {names[9]} issued notes.", [doc], near=True).ok
+
+
 def test_rows_catch_a_value_read_from_another_records_row() -> None:
     doc = (
         "Check   Date        Payee              Amount\n"

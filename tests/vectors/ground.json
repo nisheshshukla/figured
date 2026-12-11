@@ -6404,6 +6404,306 @@
   }
  },
  {
+  "id": "near-holdings",
+  "near": true,
+  "answer": {
+   "fund": "corporate bonds",
+   "holdings": [
+    {
+     "name": "Northwind Holdings Senior Notes",
+     "par": 1000
+    },
+    {
+     "name": "Alderwind Holdings Senior Notes 5.25% due 2028",
+     "par": 1037
+    },
+    {
+     "name": "Cobaltwind Juniperstone Granitegate",
+     "par": 1074
+    },
+    {
+     "name": "Ember",
+     "par": 1148
+    }
+   ]
+  },
+  "sources": [
+   "Schedule of investments as of June 30 2025, corporate bonds   Northwind Holdings Senior Notes 4.00% due 2027 1,000   Alderwind Holdings Senior Notes 5.25% due 2028 1,037   Cobaltwind Holdings Senior Notes 6.50% due 2029 1,074   Deltawind Holdings Senior Notes 7.75% due 2030 1,111   Emberwind Holdings Senior Notes 8.00% due 2031 1,148   Fjordwind Holdings Senior Notes 4.25% due 2032 1,185   Granitewind Holdings Senior Notes 5.50% due 2033 1,222   Harborwind Holdings Senior Notes 6.75% due 2034 1,259   Ivorywind Holdings Senior Notes 7.00% due 2035 1,296   Juniperwind Holdings Senior Notes 8.25% due 2027 1,333   Northstone Holdings Senior Notes 4.50% due 2028 1,370   Alderstone Holdings Senior Notes 5.75% due 2029 1,407   Cobaltstone Holdings Senior Notes 6.00% due 2030 1,444   Deltastone Holdings Senior Notes 7.25% due 2031 1,481   Emberstone Holdings Senior Notes 8.50% due 2032 1,518   Fjordstone Holdings Senior Notes 4.75% due 2033 1,555   Granitestone Holdings Senior Notes 5.00% due 2034 1,592   Harborstone Holdings Senior Notes 6.25% due 2035 1,629   Ivorystone Holdings Senior Notes 7.50% due 2027 1,666   Juniperstone Holdings Senior Notes 8.75% due 2028 1,703   Northfield Holdings Senior Notes 4.00% due 2029 1,740   Alderfield Holdings Senior Notes 5.25% due 2030 1,777   Cobaltfield Holdings Senior Notes 6.50% due 2031 1,814   Deltafield Holdings Senior Notes 7.75% due 2032 1,851   Emberfield Holdings Senior Notes 8.00% due 2033 1,888   Fjordfield Holdings Senior Notes 4.25% due 2034 1,925   Granitefield Holdings Senior Notes 5.50% due 2035 1,962   Harborfield Holdings Senior Notes 6.75% due 2027 1,999   Ivoryfield Holdings Senior Notes 7.00% due 2028 2,036   Juniperfield Holdings Senior Notes 8.25% due 2029 2,073   Northbrook Holdings Senior Notes 4.50% due 2030 2,110   Alderbrook Holdings Senior Notes 5.75% due 2031 2,147   Cobaltbrook Holdings Senior Notes 6.00% due 2032 2,184   Deltabrook Holdings Senior Notes 7.25% due 2033 2,221   Emberbrook Holdings Senior Notes 8.50% due 2034 2,258   Fjordbrook Holdings Senior Notes 4.75% due 2035 2,295   Granitebrook Holdings Senior Notes 5.00% due 2027 2,332   Harborbrook Holdings Senior Notes 6.25% due 2028 2,369   Ivorybrook Holdings Senior Notes 7.50% due 2029 2,406   Juniperbrook Holdings Senior Notes 8.75% due 2030 2,443   Northridge Holdings Senior Notes 4.00% due 2031 2,480   Alderridge Holdings Senior Notes 5.25% due 2032 2,517   Cobaltridge Holdings Senior Notes 6.50% due 2033 2,554   Deltaridge Holdings Senior Notes 7.75% due 2034 2,591   Emberridge Holdings Senior Notes 8.00% due 2035 2,628   Fjordridge Holdings Senior Notes 4.25% due 2027 2,665   Graniteridge Holdings Senior Notes 5.50% due 2028 2,702   Harborridge Holdings Senior Notes 6.75% due 2029 2,739   Ivoryridge Holdings Senior Notes 7.00% due 2030 2,776   Juniperridge Holdings Senior Notes 8.25% due 2031 2,813   Northgate Holdings Senior Notes 4.50% due 2032 2,850   Aldergate Holdings Senior Notes 5.75% due 2033 2,887   Cobaltgate Holdings Senior Notes 6.00% due 2034 2,924   Deltagate Holdings Senior Notes 7.25% due 2035 2,961   Embergate Holdings Senior Notes 8.50% due 2027 2,998   Fjordgate Holdings Senior Notes 4.75% due 2028 3,035   Granitegate Holdings Senior Notes 5.00% due 2029 3,072   Harborgate Holdings Senior Notes 6.25% due 2030 3,109   Ivorygate Holdings Senior Notes 7.50% due 2031 3,146   Junipergate Holdings Senior Notes 8.75% due 2032 3,183"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 6,
+   "unsourced": [
+    "Cobaltwind Juniperstone Granitegate"
+   ],
+   "values": [
+    {
+     "path": "holdings[0].par",
+     "value": "1000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[1].name",
+     "value": "2028",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[1].par",
+     "value": "1037",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[2].name",
+     "value": "Cobaltwind Juniperstone Granitegate",
+     "kind": "sentence",
+     "status": "unsourced"
+    },
+    {
+     "path": "holdings[2].par",
+     "value": "1074",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "holdings[3].par",
+     "value": "1148",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": [
+    {
+     "type": "unsupported_words",
+     "severity": "warn",
+     "step": 5,
+     "where": "text",
+     "message": "\"Cobaltwind Juniperstone Granitegate\": its words stand in the sources, but never near each other"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "holdings[0].par",
+     "value": "1000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 109,
+      "end": 114,
+      "text": "…nd Holdings Senior Notes 4.00% due 2027 1,000 Alderwind Holdings Senior Notes 5.25%…"
+     }
+    },
+    {
+     "path": "holdings[1].name",
+     "value": "2028",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 159,
+      "end": 163,
+      "text": "…derwind Holdings Senior Notes 5.25% due 2028 1,037 Cobaltwind Holdings Senior Note…"
+     }
+    },
+    {
+     "path": "holdings[1].par",
+     "value": "1037",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 164,
+      "end": 169,
+      "text": "…nd Holdings Senior Notes 5.25% due 2028 1,037 Cobaltwind Holdings Senior Notes 6.50…"
+     }
+    },
+    {
+     "path": "holdings[2].name",
+     "value": "Cobaltwind Juniperstone Granitegate",
+     "kind": "sentence",
+     "status": "unsourced",
+     "explanation": "its words stand in the sources, but never near each other"
+    },
+    {
+     "path": "holdings[2].par",
+     "value": "1074",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 220,
+      "end": 225,
+      "text": "…nd Holdings Senior Notes 6.50% due 2029 1,074 Deltawind Holdings Senior Notes 7.75%…"
+     }
+    },
+    {
+     "path": "holdings[3].par",
+     "value": "1148",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 330,
+      "end": 335,
+      "text": "…nd Holdings Senior Notes 8.00% due 2031 1,148 Fjordwind Holdings Senior Notes 4.25%…"
+     }
+    }
+   ],
+   "annotated": "fund: corporate bonds\nholdings[0].name: Northwind Holdings Senior Notes\nholdings[0].par: 1000 [source1]\nholdings[1].name: Alderwind Holdings Senior Notes 5.25% due 2028 [source1]\nholdings[1].par: 1037 [source1]\nholdings[2].name: Cobaltwind Juniperstone Granitegate [not in sources]\nholdings[2].par: 1074 [source1]\nholdings[3].name: Ember\nholdings[3].par: 1148 [source1]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 21,
+     "text": "fund: corporate bonds",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "fund"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 3435,
+      "text": "Schedule of investments as of June 30 2025, corporate bonds   Northwind Holdings Senior Notes 4.00% due 2027 1,000   Alderwind Holdings Senior Notes 5.25% due 2028 1,037   Cobaltwind Holdings Senior Notes 6.50% due 2029 1,074   Deltawind Holdings Senior Notes 7.75% due 2030 1,111   Emberwind Holdings Senior Notes 8.00% due 2031 1,148   Fjordwind Holdings Senior Notes 4.25% due 2032 1,185   Granitewind Holdings Senior Notes 5.50% due 2033 1,222   Harborwind Holdings Senior Notes 6.75% due 2034 1,259   Ivorywind Holdings Senior Notes 7.00% due 2035 1,296   Juniperwind Holdings Senior Notes 8.25% due 2027 1,333   Northstone Holdings Senior Notes 4.50% due 2028 1,370   Alderstone Holdings Senior Notes 5.75% due 2029 1,407   Cobaltstone Holdings Senior Notes 6.00% due 2030 1,444   Deltastone Holdings Senior Notes 7.25% due 2031 1,481   Emberstone Holdings Senior Notes 8.50% due 2032 1,518   Fjordstone Holdings Senior Notes 4.75% due 2033 1,555   Granitestone Holdings Senior Notes 5.00% due 2034 1,592   Harborstone Holdings Senior Notes 6.25% due 2035 1,629   Ivorystone Holdings Senior Notes 7.50% due 2027 1,666   Juniperstone Holdings Senior Notes 8.75% due 2028 1,703   Northfield Holdings Senior Notes 4.00% due 2029 1,740   Alderfield Holdings Senior Notes 5.25% due 2030 1,777   Cobaltfield Holdings Senior Notes 6.50% due 2031 1,814   Deltafield Holdings Senior Notes 7.75% due 2032 1,851   Emberfield Holdings Senior Notes 8.00% due 2033 1,888   Fjordfield Holdings Senior Notes 4.25% due 2034 1,925   Granitefield Holdings Senior Notes 5.50% due 2035 1,962   Harborfield Holdings Senior Notes 6.75% due 2027 1,999   Ivoryfield Holdings Senior Notes 7.00% due 2028 2,036   Juniperfield Holdings Senior Notes 8.25% due 2029 2,073   Northbrook Holdings Senior Notes 4.50% due 2030 2,110   Alderbrook Holdings Senior Notes 5.75% due 2031 2,147   Cobaltbrook Holdings Senior Notes 6.00% due 2032 2,184   Deltabrook Holdings Senior Notes 7.25% due 2033 2,221   Emberbrook Holdings Senior Notes 8.50% due 2034 2,258   Fjordbrook Holdings Senior Notes 4.75% due 2035 2,295   Granitebrook Holdings Senior Notes 5.00% due 2027 2,332   Harborbrook Holdings Senior Notes 6.25% due 2028 2,369   Ivorybrook Holdings Senior Notes 7.50% due 2029 2,406   Juniperbrook Holdings Senior Notes 8.75% due 2030 2,443   Northridge Holdings Senior Notes 4.00% due 2031 2,480   Alderridge Holdings Senior Notes 5.25% due 2032 2,517   Cobaltridge Holdings Senior Notes 6.50% due 2033 2,554   Deltaridge Holdings Senior Notes 7.75% due 2034 2,591   Emberridge Holdings Senior Notes 8.00% due 2035 2,628   Fjordridge Holdings Senior Notes 4.25% due 2027 2,665   Graniteridge Holdings Senior Notes 5.50% due 2028 2,702   Harborridge Holdings Senior Notes 6.75% due 2029 2,739   Ivoryridge Holdings Senior Notes 7.00% due 2030 2,776   Juniperridge Holdings Senior Notes 8.25% due 2031 2,813   Northgate Holdings Senior Notes 4.50% due 2032 2,850   Aldergate Holdings Senior Notes 5.75% due 2033 2,887   Cobaltgate Holdings Senior Notes 6.00% due 2034 2,924   Deltagate Holdings Senior Notes 7.25% due 2035 2,961   Embergate Holdings Senior Notes 8.50% due 2027 2,998   Fjordgate Holdings Senior Notes 4.75% due 2028 3,035   Granitegate Holdings Senior Notes 5.00% due 2029 3,072   Harborgate Holdings Senior Notes 6.25% due 2030 3,109   Ivorygate Holdings Senior Notes 7.50% due 2031 3,146   Junipergate Holdings Senior Notes 8.75% due 2032 3,183"
+     }
+    },
+    {
+     "start": 22,
+     "end": 71,
+     "text": "holdings[0].name: Northwind Holdings Senior Notes",
+     "unsupported_share": 0.16666666666666663,
+     "missing": [
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 3435,
+      "text": "Schedule of investments as of June 30 2025, corporate bonds   Northwind Holdings Senior Notes 4.00% due 2027 1,000   Alderwind Holdings Senior Notes 5.25% due 2028 1,037   Cobaltwind Holdings Senior Notes 6.50% due 2029 1,074   Deltawind Holdings Senior Notes 7.75% due 2030 1,111   Emberwind Holdings Senior Notes 8.00% due 2031 1,148   Fjordwind Holdings Senior Notes 4.25% due 2032 1,185   Granitewind Holdings Senior Notes 5.50% due 2033 1,222   Harborwind Holdings Senior Notes 6.75% due 2034 1,259   Ivorywind Holdings Senior Notes 7.00% due 2035 1,296   Juniperwind Holdings Senior Notes 8.25% due 2027 1,333   Northstone Holdings Senior Notes 4.50% due 2028 1,370   Alderstone Holdings Senior Notes 5.75% due 2029 1,407   Cobaltstone Holdings Senior Notes 6.00% due 2030 1,444   Deltastone Holdings Senior Notes 7.25% due 2031 1,481   Emberstone Holdings Senior Notes 8.50% due 2032 1,518   Fjordstone Holdings Senior Notes 4.75% due 2033 1,555   Granitestone Holdings Senior Notes 5.00% due 2034 1,592   Harborstone Holdings Senior Notes 6.25% due 2035 1,629   Ivorystone Holdings Senior Notes 7.50% due 2027 1,666   Juniperstone Holdings Senior Notes 8.75% due 2028 1,703   Northfield Holdings Senior Notes 4.00% due 2029 1,740   Alderfield Holdings Senior Notes 5.25% due 2030 1,777   Cobaltfield Holdings Senior Notes 6.50% due 2031 1,814   Deltafield Holdings Senior Notes 7.75% due 2032 1,851   Emberfield Holdings Senior Notes 8.00% due 2033 1,888   Fjordfield Holdings Senior Notes 4.25% due 2034 1,925   Granitefield Holdings Senior Notes 5.50% due 2035 1,962   Harborfield Holdings Senior Notes 6.75% due 2027 1,999   Ivoryfield Holdings Senior Notes 7.00% due 2028 2,036   Juniperfield Holdings Senior Notes 8.25% due 2029 2,073   Northbrook Holdings Senior Notes 4.50% due 2030 2,110   Alderbrook Holdings Senior Notes 5.75% due 2031 2,147   Cobaltbrook Holdings Senior Notes 6.00% due 2032 2,184   Deltabrook Holdings Senior Notes 7.25% due 2033 2,221   Emberbrook Holdings Senior Notes 8.50% due 2034 2,258   Fjordbrook Holdings Senior Notes 4.75% due 2035 2,295   Granitebrook Holdings Senior Notes 5.00% due 2027 2,332   Harborbrook Holdings Senior Notes 6.25% due 2028 2,369   Ivorybrook Holdings Senior Notes 7.50% due 2029 2,406   Juniperbrook Holdings Senior Notes 8.75% due 2030 2,443   Northridge Holdings Senior Notes 4.00% due 2031 2,480   Alderridge Holdings Senior Notes 5.25% due 2032 2,517   Cobaltridge Holdings Senior Notes 6.50% due 2033 2,554   Deltaridge Holdings Senior Notes 7.75% due 2034 2,591   Emberridge Holdings Senior Notes 8.00% due 2035 2,628   Fjordridge Holdings Senior Notes 4.25% due 2027 2,665   Graniteridge Holdings Senior Notes 5.50% due 2028 2,702   Harborridge Holdings Senior Notes 6.75% due 2029 2,739   Ivoryridge Holdings Senior Notes 7.00% due 2030 2,776   Juniperridge Holdings Senior Notes 8.25% due 2031 2,813   Northgate Holdings Senior Notes 4.50% due 2032 2,850   Aldergate Holdings Senior Notes 5.75% due 2033 2,887   Cobaltgate Holdings Senior Notes 6.00% due 2034 2,924   Deltagate Holdings Senior Notes 7.25% due 2035 2,961   Embergate Holdings Senior Notes 8.50% due 2027 2,998   Fjordgate Holdings Senior Notes 4.75% due 2028 3,035   Granitegate Holdings Senior Notes 5.00% due 2029 3,072   Harborgate Holdings Senior Notes 6.25% due 2030 3,109   Ivorygate Holdings Senior Notes 7.50% due 2031 3,146   Junipergate Holdings Senior Notes 8.75% due 2032 3,183"
+     }
+    },
+    {
+     "start": 72,
+     "end": 93,
+     "text": "holdings[0].par: 1000",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "par"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 3435,
+      "text": "Schedule of investments as of June 30 2025, corporate bonds   Northwind Holdings Senior Notes 4.00% due 2027 1,000   Alderwind Holdings Senior Notes 5.25% due 2028 1,037   Cobaltwind Holdings Senior Notes 6.50% due 2029 1,074   Deltawind Holdings Senior Notes 7.75% due 2030 1,111   Emberwind Holdings Senior Notes 8.00% due 2031 1,148   Fjordwind Holdings Senior Notes 4.25% due 2032 1,185   Granitewind Holdings Senior Notes 5.50% due 2033 1,222   Harborwind Holdings Senior Notes 6.75% due 2034 1,259   Ivorywind Holdings Senior Notes 7.00% due 2035 1,296   Juniperwind Holdings Senior Notes 8.25% due 2027 1,333   Northstone Holdings Senior Notes 4.50% due 2028 1,370   Alderstone Holdings Senior Notes 5.75% due 2029 1,407   Cobaltstone Holdings Senior Notes 6.00% due 2030 1,444   Deltastone Holdings Senior Notes 7.25% due 2031 1,481   Emberstone Holdings Senior Notes 8.50% due 2032 1,518   Fjordstone Holdings Senior Notes 4.75% due 2033 1,555   Granitestone Holdings Senior Notes 5.00% due 2034 1,592   Harborstone Holdings Senior Notes 6.25% due 2035 1,629   Ivorystone Holdings Senior Notes 7.50% due 2027 1,666   Juniperstone Holdings Senior Notes 8.75% due 2028 1,703   Northfield Holdings Senior Notes 4.00% due 2029 1,740   Alderfield Holdings Senior Notes 5.25% due 2030 1,777   Cobaltfield Holdings Senior Notes 6.50% due 2031 1,814   Deltafield Holdings Senior Notes 7.75% due 2032 1,851   Emberfield Holdings Senior Notes 8.00% due 2033 1,888   Fjordfield Holdings Senior Notes 4.25% due 2034 1,925   Granitefield Holdings Senior Notes 5.50% due 2035 1,962   Harborfield Holdings Senior Notes 6.75% due 2027 1,999   Ivoryfield Holdings Senior Notes 7.00% due 2028 2,036   Juniperfield Holdings Senior Notes 8.25% due 2029 2,073   Northbrook Holdings Senior Notes 4.50% due 2030 2,110   Alderbrook Holdings Senior Notes 5.75% due 2031 2,147   Cobaltbrook Holdings Senior Notes 6.00% due 2032 2,184   Deltabrook Holdings Senior Notes 7.25% due 2033 2,221   Emberbrook Holdings Senior Notes 8.50% due 2034 2,258   Fjordbrook Holdings Senior Notes 4.75% due 2035 2,295   Granitebrook Holdings Senior Notes 5.00% due 2027 2,332   Harborbrook Holdings Senior Notes 6.25% due 2028 2,369   Ivorybrook Holdings Senior Notes 7.50% due 2029 2,406   Juniperbrook Holdings Senior Notes 8.75% due 2030 2,443   Northridge Holdings Senior Notes 4.00% due 2031 2,480   Alderridge Holdings Senior Notes 5.25% due 2032 2,517   Cobaltridge Holdings Senior Notes 6.50% due 2033 2,554   Deltaridge Holdings Senior Notes 7.75% due 2034 2,591   Emberridge Holdings Senior Notes 8.00% due 2035 2,628   Fjordridge Holdings Senior Notes 4.25% due 2027 2,665   Graniteridge Holdings Senior Notes 5.50% due 2028 2,702   Harborridge Holdings Senior Notes 6.75% due 2029 2,739   Ivoryridge Holdings Senior Notes 7.00% due 2030 2,776   Juniperridge Holdings Senior Notes 8.25% due 2031 2,813   Northgate Holdings Senior Notes 4.50% due 2032 2,850   Aldergate Holdings Senior Notes 5.75% due 2033 2,887   Cobaltgate Holdings Senior Notes 6.00% due 2034 2,924   Deltagate Holdings Senior Notes 7.25% due 2035 2,961   Embergate Holdings Senior Notes 8.50% due 2027 2,998   Fjordgate Holdings Senior Notes 4.75% due 2028 3,035   Granitegate Holdings Senior Notes 5.00% due 2029 3,072   Harborgate Holdings Senior Notes 6.25% due 2030 3,109   Ivorygate Holdings Senior Notes 7.50% due 2031 3,146   Junipergate Holdings Senior Notes 8.75% due 2032 3,183"
+     }
+    },
+    {
+     "start": 94,
+     "end": 158,
+     "text": "holdings[1].name: Alderwind Holdings Senior Notes 5.25% due 2028",
+     "unsupported_share": 0.11111111111111116,
+     "missing": [
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 3435,
+      "text": "Schedule of investments as of June 30 2025, corporate bonds   Northwind Holdings Senior Notes 4.00% due 2027 1,000   Alderwind Holdings Senior Notes 5.25% due 2028 1,037   Cobaltwind Holdings Senior Notes 6.50% due 2029 1,074   Deltawind Holdings Senior Notes 7.75% due 2030 1,111   Emberwind Holdings Senior Notes 8.00% due 2031 1,148   Fjordwind Holdings Senior Notes 4.25% due 2032 1,185   Granitewind Holdings Senior Notes 5.50% due 2033 1,222   Harborwind Holdings Senior Notes 6.75% due 2034 1,259   Ivorywind Holdings Senior Notes 7.00% due 2035 1,296   Juniperwind Holdings Senior Notes 8.25% due 2027 1,333   Northstone Holdings Senior Notes 4.50% due 2028 1,370   Alderstone Holdings Senior Notes 5.75% due 2029 1,407   Cobaltstone Holdings Senior Notes 6.00% due 2030 1,444   Deltastone Holdings Senior Notes 7.25% due 2031 1,481   Emberstone Holdings Senior Notes 8.50% due 2032 1,518   Fjordstone Holdings Senior Notes 4.75% due 2033 1,555   Granitestone Holdings Senior Notes 5.00% due 2034 1,592   Harborstone Holdings Senior Notes 6.25% due 2035 1,629   Ivorystone Holdings Senior Notes 7.50% due 2027 1,666   Juniperstone Holdings Senior Notes 8.75% due 2028 1,703   Northfield Holdings Senior Notes 4.00% due 2029 1,740   Alderfield Holdings Senior Notes 5.25% due 2030 1,777   Cobaltfield Holdings Senior Notes 6.50% due 2031 1,814   Deltafield Holdings Senior Notes 7.75% due 2032 1,851   Emberfield Holdings Senior Notes 8.00% due 2033 1,888   Fjordfield Holdings Senior Notes 4.25% due 2034 1,925   Granitefield Holdings Senior Notes 5.50% due 2035 1,962   Harborfield Holdings Senior Notes 6.75% due 2027 1,999   Ivoryfield Holdings Senior Notes 7.00% due 2028 2,036   Juniperfield Holdings Senior Notes 8.25% due 2029 2,073   Northbrook Holdings Senior Notes 4.50% due 2030 2,110   Alderbrook Holdings Senior Notes 5.75% due 2031 2,147   Cobaltbrook Holdings Senior Notes 6.00% due 2032 2,184   Deltabrook Holdings Senior Notes 7.25% due 2033 2,221   Emberbrook Holdings Senior Notes 8.50% due 2034 2,258   Fjordbrook Holdings Senior Notes 4.75% due 2035 2,295   Granitebrook Holdings Senior Notes 5.00% due 2027 2,332   Harborbrook Holdings Senior Notes 6.25% due 2028 2,369   Ivorybrook Holdings Senior Notes 7.50% due 2029 2,406   Juniperbrook Holdings Senior Notes 8.75% due 2030 2,443   Northridge Holdings Senior Notes 4.00% due 2031 2,480   Alderridge Holdings Senior Notes 5.25% due 2032 2,517   Cobaltridge Holdings Senior Notes 6.50% due 2033 2,554   Deltaridge Holdings Senior Notes 7.75% due 2034 2,591   Emberridge Holdings Senior Notes 8.00% due 2035 2,628   Fjordridge Holdings Senior Notes 4.25% due 2027 2,665   Graniteridge Holdings Senior Notes 5.50% due 2028 2,702   Harborridge Holdings Senior Notes 6.75% due 2029 2,739   Ivoryridge Holdings Senior Notes 7.00% due 2030 2,776   Juniperridge Holdings Senior Notes 8.25% due 2031 2,813   Northgate Holdings Senior Notes 4.50% due 2032 2,850   Aldergate Holdings Senior Notes 5.75% due 2033 2,887   Cobaltgate Holdings Senior Notes 6.00% due 2034 2,924   Deltagate Holdings Senior Notes 7.25% due 2035 2,961   Embergate Holdings Senior Notes 8.50% due 2027 2,998   Fjordgate Holdings Senior Notes 4.75% due 2028 3,035   Granitegate Holdings Senior Notes 5.00% due 2029 3,072   Harborgate Holdings Senior Notes 6.25% due 2030 3,109   Ivorygate Holdings Senior Notes 7.50% due 2031 3,146   Junipergate Holdings Senior Notes 8.75% due 2032 3,183"
+     }
+    },
+    {
+     "start": 159,
+     "end": 180,
+     "text": "holdings[1].par: 1037",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "par"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 3435,
+      "text": "Schedule of investments as of June 30 2025, corporate bonds   Northwind Holdings Senior Notes 4.00% due 2027 1,000   Alderwind Holdings Senior Notes 5.25% due 2028 1,037   Cobaltwind Holdings Senior Notes 6.50% due 2029 1,074   Deltawind Holdings Senior Notes 7.75% due 2030 1,111   Emberwind Holdings Senior Notes 8.00% due 2031 1,148   Fjordwind Holdings Senior Notes 4.25% due 2032 1,185   Granitewind Holdings Senior Notes 5.50% due 2033 1,222   Harborwind Holdings Senior Notes 6.75% due 2034 1,259   Ivorywind Holdings Senior Notes 7.00% due 2035 1,296   Juniperwind Holdings Senior Notes 8.25% due 2027 1,333   Northstone Holdings Senior Notes 4.50% due 2028 1,370   Alderstone Holdings Senior Notes 5.75% due 2029 1,407   Cobaltstone Holdings Senior Notes 6.00% due 2030 1,444   Deltastone Holdings Senior Notes 7.25% due 2031 1,481   Emberstone Holdings Senior Notes 8.50% due 2032 1,518   Fjordstone Holdings Senior Notes 4.75% due 2033 1,555   Granitestone Holdings Senior Notes 5.00% due 2034 1,592   Harborstone Holdings Senior Notes 6.25% due 2035 1,629   Ivorystone Holdings Senior Notes 7.50% due 2027 1,666   Juniperstone Holdings Senior Notes 8.75% due 2028 1,703   Northfield Holdings Senior Notes 4.00% due 2029 1,740   Alderfield Holdings Senior Notes 5.25% due 2030 1,777   Cobaltfield Holdings Senior Notes 6.50% due 2031 1,814   Deltafield Holdings Senior Notes 7.75% due 2032 1,851   Emberfield Holdings Senior Notes 8.00% due 2033 1,888   Fjordfield Holdings Senior Notes 4.25% due 2034 1,925   Granitefield Holdings Senior Notes 5.50% due 2035 1,962   Harborfield Holdings Senior Notes 6.75% due 2027 1,999   Ivoryfield Holdings Senior Notes 7.00% due 2028 2,036   Juniperfield Holdings Senior Notes 8.25% due 2029 2,073   Northbrook Holdings Senior Notes 4.50% due 2030 2,110   Alderbrook Holdings Senior Notes 5.75% due 2031 2,147   Cobaltbrook Holdings Senior Notes 6.00% due 2032 2,184   Deltabrook Holdings Senior Notes 7.25% due 2033 2,221   Emberbrook Holdings Senior Notes 8.50% due 2034 2,258   Fjordbrook Holdings Senior Notes 4.75% due 2035 2,295   Granitebrook Holdings Senior Notes 5.00% due 2027 2,332   Harborbrook Holdings Senior Notes 6.25% due 2028 2,369   Ivorybrook Holdings Senior Notes 7.50% due 2029 2,406   Juniperbrook Holdings Senior Notes 8.75% due 2030 2,443   Northridge Holdings Senior Notes 4.00% due 2031 2,480   Alderridge Holdings Senior Notes 5.25% due 2032 2,517   Cobaltridge Holdings Senior Notes 6.50% due 2033 2,554   Deltaridge Holdings Senior Notes 7.75% due 2034 2,591   Emberridge Holdings Senior Notes 8.00% due 2035 2,628   Fjordridge Holdings Senior Notes 4.25% due 2027 2,665   Graniteridge Holdings Senior Notes 5.50% due 2028 2,702   Harborridge Holdings Senior Notes 6.75% due 2029 2,739   Ivoryridge Holdings Senior Notes 7.00% due 2030 2,776   Juniperridge Holdings Senior Notes 8.25% due 2031 2,813   Northgate Holdings Senior Notes 4.50% due 2032 2,850   Aldergate Holdings Senior Notes 5.75% due 2033 2,887   Cobaltgate Holdings Senior Notes 6.00% due 2034 2,924   Deltagate Holdings Senior Notes 7.25% due 2035 2,961   Embergate Holdings Senior Notes 8.50% due 2027 2,998   Fjordgate Holdings Senior Notes 4.75% due 2028 3,035   Granitegate Holdings Senior Notes 5.00% due 2029 3,072   Harborgate Holdings Senior Notes 6.25% due 2030 3,109   Ivorygate Holdings Senior Notes 7.50% due 2031 3,146   Junipergate Holdings Senior Notes 8.75% due 2032 3,183"
+     }
+    },
+    {
+     "start": 181,
+     "end": 234,
+     "text": "holdings[2].name: Cobaltwind Juniperstone Granitegate",
+     "unsupported_share": 0.19999999999999996,
+     "missing": [
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 3435,
+      "text": "Schedule of investments as of June 30 2025, corporate bonds   Northwind Holdings Senior Notes 4.00% due 2027 1,000   Alderwind Holdings Senior Notes 5.25% due 2028 1,037   Cobaltwind Holdings Senior Notes 6.50% due 2029 1,074   Deltawind Holdings Senior Notes 7.75% due 2030 1,111   Emberwind Holdings Senior Notes 8.00% due 2031 1,148   Fjordwind Holdings Senior Notes 4.25% due 2032 1,185   Granitewind Holdings Senior Notes 5.50% due 2033 1,222   Harborwind Holdings Senior Notes 6.75% due 2034 1,259   Ivorywind Holdings Senior Notes 7.00% due 2035 1,296   Juniperwind Holdings Senior Notes 8.25% due 2027 1,333   Northstone Holdings Senior Notes 4.50% due 2028 1,370   Alderstone Holdings Senior Notes 5.75% due 2029 1,407   Cobaltstone Holdings Senior Notes 6.00% due 2030 1,444   Deltastone Holdings Senior Notes 7.25% due 2031 1,481   Emberstone Holdings Senior Notes 8.50% due 2032 1,518   Fjordstone Holdings Senior Notes 4.75% due 2033 1,555   Granitestone Holdings Senior Notes 5.00% due 2034 1,592   Harborstone Holdings Senior Notes 6.25% due 2035 1,629   Ivorystone Holdings Senior Notes 7.50% due 2027 1,666   Juniperstone Holdings Senior Notes 8.75% due 2028 1,703   Northfield Holdings Senior Notes 4.00% due 2029 1,740   Alderfield Holdings Senior Notes 5.25% due 2030 1,777   Cobaltfield Holdings Senior Notes 6.50% due 2031 1,814   Deltafield Holdings Senior Notes 7.75% due 2032 1,851   Emberfield Holdings Senior Notes 8.00% due 2033 1,888   Fjordfield Holdings Senior Notes 4.25% due 2034 1,925   Granitefield Holdings Senior Notes 5.50% due 2035 1,962   Harborfield Holdings Senior Notes 6.75% due 2027 1,999   Ivoryfield Holdings Senior Notes 7.00% due 2028 2,036   Juniperfield Holdings Senior Notes 8.25% due 2029 2,073   Northbrook Holdings Senior Notes 4.50% due 2030 2,110   Alderbrook Holdings Senior Notes 5.75% due 2031 2,147   Cobaltbrook Holdings Senior Notes 6.00% due 2032 2,184   Deltabrook Holdings Senior Notes 7.25% due 2033 2,221   Emberbrook Holdings Senior Notes 8.50% due 2034 2,258   Fjordbrook Holdings Senior Notes 4.75% due 2035 2,295   Granitebrook Holdings Senior Notes 5.00% due 2027 2,332   Harborbrook Holdings Senior Notes 6.25% due 2028 2,369   Ivorybrook Holdings Senior Notes 7.50% due 2029 2,406   Juniperbrook Holdings Senior Notes 8.75% due 2030 2,443   Northridge Holdings Senior Notes 4.00% due 2031 2,480   Alderridge Holdings Senior Notes 5.25% due 2032 2,517   Cobaltridge Holdings Senior Notes 6.50% due 2033 2,554   Deltaridge Holdings Senior Notes 7.75% due 2034 2,591   Emberridge Holdings Senior Notes 8.00% due 2035 2,628   Fjordridge Holdings Senior Notes 4.25% due 2027 2,665   Graniteridge Holdings Senior Notes 5.50% due 2028 2,702   Harborridge Holdings Senior Notes 6.75% due 2029 2,739   Ivoryridge Holdings Senior Notes 7.00% due 2030 2,776   Juniperridge Holdings Senior Notes 8.25% due 2031 2,813   Northgate Holdings Senior Notes 4.50% due 2032 2,850   Aldergate Holdings Senior Notes 5.75% due 2033 2,887   Cobaltgate Holdings Senior Notes 6.00% due 2034 2,924   Deltagate Holdings Senior Notes 7.25% due 2035 2,961   Embergate Holdings Senior Notes 8.50% due 2027 2,998   Fjordgate Holdings Senior Notes 4.75% due 2028 3,035   Granitegate Holdings Senior Notes 5.00% due 2029 3,072   Harborgate Holdings Senior Notes 6.25% due 2030 3,109   Ivorygate Holdings Senior Notes 7.50% due 2031 3,146   Junipergate Holdings Senior Notes 8.75% due 2032 3,183"
+     }
+    },
+    {
+     "start": 235,
+     "end": 256,
+     "text": "holdings[2].par: 1074",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "par"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 3435,
+      "text": "Schedule of investments as of June 30 2025, corporate bonds   Northwind Holdings Senior Notes 4.00% due 2027 1,000   Alderwind Holdings Senior Notes 5.25% due 2028 1,037   Cobaltwind Holdings Senior Notes 6.50% due 2029 1,074   Deltawind Holdings Senior Notes 7.75% due 2030 1,111   Emberwind Holdings Senior Notes 8.00% due 2031 1,148   Fjordwind Holdings Senior Notes 4.25% due 2032 1,185   Granitewind Holdings Senior Notes 5.50% due 2033 1,222   Harborwind Holdings Senior Notes 6.75% due 2034 1,259   Ivorywind Holdings Senior Notes 7.00% due 2035 1,296   Juniperwind Holdings Senior Notes 8.25% due 2027 1,333   Northstone Holdings Senior Notes 4.50% due 2028 1,370   Alderstone Holdings Senior Notes 5.75% due 2029 1,407   Cobaltstone Holdings Senior Notes 6.00% due 2030 1,444   Deltastone Holdings Senior Notes 7.25% due 2031 1,481   Emberstone Holdings Senior Notes 8.50% due 2032 1,518   Fjordstone Holdings Senior Notes 4.75% due 2033 1,555   Granitestone Holdings Senior Notes 5.00% due 2034 1,592   Harborstone Holdings Senior Notes 6.25% due 2035 1,629   Ivorystone Holdings Senior Notes 7.50% due 2027 1,666   Juniperstone Holdings Senior Notes 8.75% due 2028 1,703   Northfield Holdings Senior Notes 4.00% due 2029 1,740   Alderfield Holdings Senior Notes 5.25% due 2030 1,777   Cobaltfield Holdings Senior Notes 6.50% due 2031 1,814   Deltafield Holdings Senior Notes 7.75% due 2032 1,851   Emberfield Holdings Senior Notes 8.00% due 2033 1,888   Fjordfield Holdings Senior Notes 4.25% due 2034 1,925   Granitefield Holdings Senior Notes 5.50% due 2035 1,962   Harborfield Holdings Senior Notes 6.75% due 2027 1,999   Ivoryfield Holdings Senior Notes 7.00% due 2028 2,036   Juniperfield Holdings Senior Notes 8.25% due 2029 2,073   Northbrook Holdings Senior Notes 4.50% due 2030 2,110   Alderbrook Holdings Senior Notes 5.75% due 2031 2,147   Cobaltbrook Holdings Senior Notes 6.00% due 2032 2,184   Deltabrook Holdings Senior Notes 7.25% due 2033 2,221   Emberbrook Holdings Senior Notes 8.50% due 2034 2,258   Fjordbrook Holdings Senior Notes 4.75% due 2035 2,295   Granitebrook Holdings Senior Notes 5.00% due 2027 2,332   Harborbrook Holdings Senior Notes 6.25% due 2028 2,369   Ivorybrook Holdings Senior Notes 7.50% due 2029 2,406   Juniperbrook Holdings Senior Notes 8.75% due 2030 2,443   Northridge Holdings Senior Notes 4.00% due 2031 2,480   Alderridge Holdings Senior Notes 5.25% due 2032 2,517   Cobaltridge Holdings Senior Notes 6.50% due 2033 2,554   Deltaridge Holdings Senior Notes 7.75% due 2034 2,591   Emberridge Holdings Senior Notes 8.00% due 2035 2,628   Fjordridge Holdings Senior Notes 4.25% due 2027 2,665   Graniteridge Holdings Senior Notes 5.50% due 2028 2,702   Harborridge Holdings Senior Notes 6.75% due 2029 2,739   Ivoryridge Holdings Senior Notes 7.00% due 2030 2,776   Juniperridge Holdings Senior Notes 8.25% due 2031 2,813   Northgate Holdings Senior Notes 4.50% due 2032 2,850   Aldergate Holdings Senior Notes 5.75% due 2033 2,887   Cobaltgate Holdings Senior Notes 6.00% due 2034 2,924   Deltagate Holdings Senior Notes 7.25% due 2035 2,961   Embergate Holdings Senior Notes 8.50% due 2027 2,998   Fjordgate Holdings Senior Notes 4.75% due 2028 3,035   Granitegate Holdings Senior Notes 5.00% due 2029 3,072   Harborgate Holdings Senior Notes 6.25% due 2030 3,109   Ivorygate Holdings Senior Notes 7.50% due 2031 3,146   Junipergate Holdings Senior Notes 8.75% due 2032 3,183"
+     }
+    },
+    {
+     "start": 257,
+     "end": 280,
+     "text": "holdings[3].name: Ember",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "name",
+      "Ember"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 3435,
+      "text": "Schedule of investments as of June 30 2025, corporate bonds   Northwind Holdings Senior Notes 4.00% due 2027 1,000   Alderwind Holdings Senior Notes 5.25% due 2028 1,037   Cobaltwind Holdings Senior Notes 6.50% due 2029 1,074   Deltawind Holdings Senior Notes 7.75% due 2030 1,111   Emberwind Holdings Senior Notes 8.00% due 2031 1,148   Fjordwind Holdings Senior Notes 4.25% due 2032 1,185   Granitewind Holdings Senior Notes 5.50% due 2033 1,222   Harborwind Holdings Senior Notes 6.75% due 2034 1,259   Ivorywind Holdings Senior Notes 7.00% due 2035 1,296   Juniperwind Holdings Senior Notes 8.25% due 2027 1,333   Northstone Holdings Senior Notes 4.50% due 2028 1,370   Alderstone Holdings Senior Notes 5.75% due 2029 1,407   Cobaltstone Holdings Senior Notes 6.00% due 2030 1,444   Deltastone Holdings Senior Notes 7.25% due 2031 1,481   Emberstone Holdings Senior Notes 8.50% due 2032 1,518   Fjordstone Holdings Senior Notes 4.75% due 2033 1,555   Granitestone Holdings Senior Notes 5.00% due 2034 1,592   Harborstone Holdings Senior Notes 6.25% due 2035 1,629   Ivorystone Holdings Senior Notes 7.50% due 2027 1,666   Juniperstone Holdings Senior Notes 8.75% due 2028 1,703   Northfield Holdings Senior Notes 4.00% due 2029 1,740   Alderfield Holdings Senior Notes 5.25% due 2030 1,777   Cobaltfield Holdings Senior Notes 6.50% due 2031 1,814   Deltafield Holdings Senior Notes 7.75% due 2032 1,851   Emberfield Holdings Senior Notes 8.00% due 2033 1,888   Fjordfield Holdings Senior Notes 4.25% due 2034 1,925   Granitefield Holdings Senior Notes 5.50% due 2035 1,962   Harborfield Holdings Senior Notes 6.75% due 2027 1,999   Ivoryfield Holdings Senior Notes 7.00% due 2028 2,036   Juniperfield Holdings Senior Notes 8.25% due 2029 2,073   Northbrook Holdings Senior Notes 4.50% due 2030 2,110   Alderbrook Holdings Senior Notes 5.75% due 2031 2,147   Cobaltbrook Holdings Senior Notes 6.00% due 2032 2,184   Deltabrook Holdings Senior Notes 7.25% due 2033 2,221   Emberbrook Holdings Senior Notes 8.50% due 2034 2,258   Fjordbrook Holdings Senior Notes 4.75% due 2035 2,295   Granitebrook Holdings Senior Notes 5.00% due 2027 2,332   Harborbrook Holdings Senior Notes 6.25% due 2028 2,369   Ivorybrook Holdings Senior Notes 7.50% due 2029 2,406   Juniperbrook Holdings Senior Notes 8.75% due 2030 2,443   Northridge Holdings Senior Notes 4.00% due 2031 2,480   Alderridge Holdings Senior Notes 5.25% due 2032 2,517   Cobaltridge Holdings Senior Notes 6.50% due 2033 2,554   Deltaridge Holdings Senior Notes 7.75% due 2034 2,591   Emberridge Holdings Senior Notes 8.00% due 2035 2,628   Fjordridge Holdings Senior Notes 4.25% due 2027 2,665   Graniteridge Holdings Senior Notes 5.50% due 2028 2,702   Harborridge Holdings Senior Notes 6.75% due 2029 2,739   Ivoryridge Holdings Senior Notes 7.00% due 2030 2,776   Juniperridge Holdings Senior Notes 8.25% due 2031 2,813   Northgate Holdings Senior Notes 4.50% due 2032 2,850   Aldergate Holdings Senior Notes 5.75% due 2033 2,887   Cobaltgate Holdings Senior Notes 6.00% due 2034 2,924   Deltagate Holdings Senior Notes 7.25% due 2035 2,961   Embergate Holdings Senior Notes 8.50% due 2027 2,998   Fjordgate Holdings Senior Notes 4.75% due 2028 3,035   Granitegate Holdings Senior Notes 5.00% due 2029 3,072   Harborgate Holdings Senior Notes 6.25% due 2030 3,109   Ivorygate Holdings Senior Notes 7.50% due 2031 3,146   Junipergate Holdings Senior Notes 8.75% due 2032 3,183"
+     }
+    },
+    {
+     "start": 281,
+     "end": 302,
+     "text": "holdings[3].par: 1148",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "par"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 3435,
+      "text": "Schedule of investments as of June 30 2025, corporate bonds   Northwind Holdings Senior Notes 4.00% due 2027 1,000   Alderwind Holdings Senior Notes 5.25% due 2028 1,037   Cobaltwind Holdings Senior Notes 6.50% due 2029 1,074   Deltawind Holdings Senior Notes 7.75% due 2030 1,111   Emberwind Holdings Senior Notes 8.00% due 2031 1,148   Fjordwind Holdings Senior Notes 4.25% due 2032 1,185   Granitewind Holdings Senior Notes 5.50% due 2033 1,222   Harborwind Holdings Senior Notes 6.75% due 2034 1,259   Ivorywind Holdings Senior Notes 7.00% due 2035 1,296   Juniperwind Holdings Senior Notes 8.25% due 2027 1,333   Northstone Holdings Senior Notes 4.50% due 2028 1,370   Alderstone Holdings Senior Notes 5.75% due 2029 1,407   Cobaltstone Holdings Senior Notes 6.00% due 2030 1,444   Deltastone Holdings Senior Notes 7.25% due 2031 1,481   Emberstone Holdings Senior Notes 8.50% due 2032 1,518   Fjordstone Holdings Senior Notes 4.75% due 2033 1,555   Granitestone Holdings Senior Notes 5.00% due 2034 1,592   Harborstone Holdings Senior Notes 6.25% due 2035 1,629   Ivorystone Holdings Senior Notes 7.50% due 2027 1,666   Juniperstone Holdings Senior Notes 8.75% due 2028 1,703   Northfield Holdings Senior Notes 4.00% due 2029 1,740   Alderfield Holdings Senior Notes 5.25% due 2030 1,777   Cobaltfield Holdings Senior Notes 6.50% due 2031 1,814   Deltafield Holdings Senior Notes 7.75% due 2032 1,851   Emberfield Holdings Senior Notes 8.00% due 2033 1,888   Fjordfield Holdings Senior Notes 4.25% due 2034 1,925   Granitefield Holdings Senior Notes 5.50% due 2035 1,962   Harborfield Holdings Senior Notes 6.75% due 2027 1,999   Ivoryfield Holdings Senior Notes 7.00% due 2028 2,036   Juniperfield Holdings Senior Notes 8.25% due 2029 2,073   Northbrook Holdings Senior Notes 4.50% due 2030 2,110   Alderbrook Holdings Senior Notes 5.75% due 2031 2,147   Cobaltbrook Holdings Senior Notes 6.00% due 2032 2,184   Deltabrook Holdings Senior Notes 7.25% due 2033 2,221   Emberbrook Holdings Senior Notes 8.50% due 2034 2,258   Fjordbrook Holdings Senior Notes 4.75% due 2035 2,295   Granitebrook Holdings Senior Notes 5.00% due 2027 2,332   Harborbrook Holdings Senior Notes 6.25% due 2028 2,369   Ivorybrook Holdings Senior Notes 7.50% due 2029 2,406   Juniperbrook Holdings Senior Notes 8.75% due 2030 2,443   Northridge Holdings Senior Notes 4.00% due 2031 2,480   Alderridge Holdings Senior Notes 5.25% due 2032 2,517   Cobaltridge Holdings Senior Notes 6.50% due 2033 2,554   Deltaridge Holdings Senior Notes 7.75% due 2034 2,591   Emberridge Holdings Senior Notes 8.00% due 2035 2,628   Fjordridge Holdings Senior Notes 4.25% due 2027 2,665   Graniteridge Holdings Senior Notes 5.50% due 2028 2,702   Harborridge Holdings Senior Notes 6.75% due 2029 2,739   Ivoryridge Holdings Senior Notes 7.00% due 2030 2,776   Juniperridge Holdings Senior Notes 8.25% due 2031 2,813   Northgate Holdings Senior Notes 4.50% due 2032 2,850   Aldergate Holdings Senior Notes 5.75% due 2033 2,887   Cobaltgate Holdings Senior Notes 6.00% due 2034 2,924   Deltagate Holdings Senior Notes 7.25% due 2035 2,961   Embergate Holdings Senior Notes 8.50% due 2027 2,998   Fjordgate Holdings Senior Notes 4.75% due 2028 3,035   Granitegate Holdings Senior Notes 5.00% due 2029 3,072   Harborgate Holdings Senior Notes 6.25% due 2030 3,109   Ivorygate Holdings Senior Notes 7.50% due 2031 3,146   Junipergate Holdings Senior Notes 8.75% due 2032 3,183"
+     }
+    }
+   ],
+   "score": 0.6666666666666667
+  }
+ },
+ {
   "id": "rows-register",
   "rows": true,
   "answer": {
