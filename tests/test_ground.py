@@ -147,6 +147,21 @@ def test_near_flags_a_string_whose_words_are_far_apart() -> None:
     assert ground(f"{names[0]} {names[9]} issued notes.", [doc], near=True).ok
 
 
+def test_a_number_typed_as_a_string_must_be_written_as_such() -> None:
+    receipt = "Nasi goreng x2 18.000\nEs teh x1 7.000\nperiod 04 to 06\nTOTAL Rp 25.000"
+    good = {"lines": [{"price": "18.000", "qty": "x2"}], "total": "Rp 25.000", "paid": "25.000"}
+    assert ground(good, [receipt]).ok
+    r = ground({"total": "31.500", "qty": "x3", "period": "04/06/"}, [receipt])
+    got = {c.value: (c.status, c.explanation) for c in r.checks}
+    assert got["31.500"] == ("unsourced", 'no source writes "31.500"')
+    assert got["x3"] == ("unsourced", 'no source writes "3"')
+    assert got["04/06/"] == ("unsourced", 'no source writes "04", "06" together, in that order')
+    # a span of the source with its separators changed, a date, and a text answer are checked as before
+    assert ground({"id": "13342B105"}, ["CUSIP 13342B 105"]).ok
+    assert ground({"when": "12/17/2009"}, ["on 12/17/2009"]).ok
+    assert ground("The total is 31.500", [receipt]).ok
+
+
 def test_near_with_rows_passes_a_name_composed_from_its_heading_and_row() -> None:
     doc = (
         "Issuers include Northwind Capital Inc and Delta Freight, listed below by issuer with par and "

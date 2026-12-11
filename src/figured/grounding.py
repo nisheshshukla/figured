@@ -438,6 +438,9 @@ def _fields(
             if flats is None:
                 flats = [_flat(s.raw) for s in m.store.sources if s.kind == "tool"]
             got, found = _check_text(m, v, opts, False)
+            if not got and _DIGIT.search(v):  # digits no check reached: "25.000", "x2", "04/06/"
+                raws = [s.raw for s in m.store.sources if s.kind == "tool"]
+                _digits_check(v, raws, flats or [], got, found, m.step)
             rest = v
             for c in got:
                 rest = rest.replace(_shown(c), " ", 1)
@@ -1149,6 +1152,47 @@ def _near_check(
     why = "its words stand in the sources, but never near each other"
     checks.append(ValueCheck(step, "text", text, "sentence", "unsourced", None, "extractive", why))
     findings.append(Finding("unsupported_words", "warn", step, f'"{text}": {why}', "text"))
+
+
+# a string field that holds a number: its digits as written
+_RUN = re.compile(r"[0-9]+(?:[.,][0-9]+)*")
+_RUN_LETTERS = 3  # letters a field may hold beside its digits ("Rp 25.000", "x2", "13342B105")
+
+
+@functools.lru_cache(maxsize=256)
+def _runs_in(raw: str) -> frozenset[str]:
+    return frozenset(_RUN.findall(raw))
+
+
+@functools.lru_cache(maxsize=4096)
+def _side_by_side(runs: tuple[str, ...]) -> re.Pattern[str]:
+    return re.compile(r"(?<![0-9])" + r"[^0-9A-Za-z]{1,3}".join(map(re.escape, runs)) + r"(?![0-9])")
+
+
+def _digits_check(
+    text: str, raws: list[str], flats: list[str], checks: list[ValueCheck], findings: list[Finding], step: int
+) -> None:
+    """A string field with digits, at most three letters, and no check: a number the schema types as a
+    string ("25.000", "Rp 25.000", "x2", a date cut short as "04/06/"). Its run of digits must be written as
+    such in a source; two or more runs in one source, in order, each pair apart by one to three characters
+    that are neither letter nor digit. Or the field is a span of a source, flattened ("13342B105" written
+    "13342B 105"). Otherwise an unsourced `number` check."""
+    if sum(ch.isalpha() for ch in text) > _RUN_LETTERS:
+        return
+    runs = tuple(_RUN.findall(text))
+    if len(runs) == 1:
+        if any(runs[0] in _runs_in(r) for r in raws):
+            return
+    elif any(all(x in r for x in runs) and _side_by_side(runs).search(r) for r in raws):
+        return
+    flat = _flat(text)
+    if flat and any(flat in f for f in flats):
+        return
+    missing = [x for x in runs if not any(x in _runs_in(r) for r in raws)]
+    shown = ", ".join(f'"{x}"' for x in missing or runs)
+    why = f"no source writes {shown}" if missing else f"no source writes {shown} together, in that order"
+    checks.append(ValueCheck(step, "text", text, "number", "unsourced", None, "as_written", why))
+    findings.append(Finding("unsourced", "warn", step, f'"{text}": {why}', "text"))
 
 
 # near=True with rows=True: a record's string composed from its row and its group heading

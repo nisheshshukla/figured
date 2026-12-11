@@ -7326,6 +7326,237 @@
   }
  },
  {
+  "id": "digits-as-written",
+  "answer": {
+   "receipt": {
+    "total": "25.000",
+    "cusip": "13342B105",
+    "when": "12/17/2009",
+    "from": "20/04"
+   },
+   "lines": [
+    {
+     "item": "Nasi goreng",
+     "price": "18.000",
+     "qty": "x2",
+     "period": "04/06/"
+    },
+    {
+     "item": "Es teh",
+     "price": "14.545",
+     "qty": "x3",
+     "period": "06/04/"
+    }
+   ]
+  },
+  "sources": [
+   "TOKO MAJU 12/17/2009 cusip 13342B 105\nNasi goreng x2 18.000 04/06/20\nEs teh x1 7.000 06 04\nTOTAL Rp 25.000"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 5,
+   "unsourced": [
+    "20/04",
+    "14.545",
+    "x3"
+   ],
+   "values": [
+    {
+     "path": "receipt.cusip",
+     "value": "13342B105",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "receipt.when",
+     "value": "12/17/2009",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "receipt.from",
+     "value": "20/04",
+     "kind": "number",
+     "status": "unsourced"
+    },
+    {
+     "path": "lines[1].price",
+     "value": "14.545",
+     "kind": "number",
+     "status": "unsourced"
+    },
+    {
+     "path": "lines[1].qty",
+     "value": "x3",
+     "kind": "number",
+     "status": "unsourced"
+    }
+   ],
+   "findings": [
+    {
+     "type": "unsourced",
+     "severity": "warn",
+     "step": 5,
+     "where": "text",
+     "message": "\"20/04\": no source writes \"20\", \"04\" together, in that order"
+    },
+    {
+     "type": "unsourced",
+     "severity": "warn",
+     "step": 11,
+     "where": "text",
+     "message": "\"14.545\": no source writes \"14.545\""
+    },
+    {
+     "type": "unsourced",
+     "severity": "warn",
+     "step": 12,
+     "where": "text",
+     "message": "\"x3\": no source writes \"3\""
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "receipt.cusip",
+     "value": "13342B105",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "receipt.when",
+     "value": "12/17/2009",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 10,
+      "end": 20,
+      "text": "TOKO MAJU 12/17/2009 cusip 13342B 105 Nasi goreng x2 18.000…"
+     }
+    },
+    {
+     "path": "receipt.from",
+     "value": "20/04",
+     "kind": "number",
+     "status": "unsourced"
+    },
+    {
+     "path": "lines[1].price",
+     "value": "14.545",
+     "kind": "number",
+     "status": "unsourced"
+    },
+    {
+     "path": "lines[1].qty",
+     "value": "x3",
+     "kind": "number",
+     "status": "unsourced"
+    }
+   ],
+   "annotated": "receipt.total: 25.000\nreceipt.cusip: 13342B105 [source1]\nreceipt.when: 12/17/2009 [source1]\nreceipt.from: 20/04 [not in sources]\nlines[0].item: Nasi goreng\nlines[0].price: 18.000\nlines[0].qty: x2\nlines[0].period: 04/06/\nlines[1].item: Es teh\nlines[1].price: 14.545 [not in sources]\nlines[1].qty: x3 [not in sources]\nlines[1].period: 06/04/"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 21,
+     "text": "receipt.total: 25.000",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "receipt"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 91,
+      "end": 106,
+      "text": "TOTAL Rp 25.000"
+     }
+    },
+    {
+     "start": 22,
+     "end": 46,
+     "text": "receipt.cusip: 13342B105",
+     "unsupported_share": 0.5,
+     "missing": [
+      "receipt",
+      "B105"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 37,
+      "text": "TOKO MAJU 12/17/2009 cusip 13342B 105"
+     }
+    },
+    {
+     "start": 92,
+     "end": 118,
+     "text": "lines[0].item: Nasi goreng",
+     "unsupported_share": 0.5,
+     "missing": [
+      "lines",
+      "item"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 38,
+      "end": 68,
+      "text": "Nasi goreng x2 18.000 04/06/20"
+     }
+    },
+    {
+     "start": 119,
+     "end": 141,
+     "text": "lines[0].price: 18.000",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "lines",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 38,
+      "end": 68,
+      "text": "Nasi goreng x2 18.000 04/06/20"
+     }
+    },
+    {
+     "start": 183,
+     "end": 204,
+     "text": "lines[1].item: Es teh",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "lines",
+      "item"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 69,
+      "end": 90,
+      "text": "Es teh x1 7.000 06 04"
+     }
+    },
+    {
+     "start": 205,
+     "end": 227,
+     "text": "lines[1].price: 14.545",
+     "unsupported_share": 1.0,
+     "missing": [
+      "lines",
+      "price",
+      "14.545"
+     ]
+    }
+   ],
+   "score": 1.0
+  }
+ },
+ {
   "id": "rows-register",
   "rows": true,
   "answer": {

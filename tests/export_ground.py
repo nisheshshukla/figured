@@ -431,6 +431,24 @@ CASES: list[dict[str, Any]] = [
         "sources": [_HOLDINGS],
     },
     {
+        # round 21: a number the schema types as a string. receipt.total, lines[0].price and both periods are
+        # written as such ("04/06/20"; "06 04"); lines[1].price ("14.545") and lines[1].qty ("x3") are not;
+        # receipt.from's digits stand in the receipt, but never together; the cusip is a span with its space
+        # taken out; the date and the strings with words are checked as before
+        "id": "digits-as-written",
+        "answer": {
+            "receipt": {"total": "25.000", "cusip": "13342B105", "when": "12/17/2009", "from": "20/04"},
+            "lines": [
+                {"item": "Nasi goreng", "price": "18.000", "qty": "x2", "period": "04/06/"},
+                {"item": "Es teh", "price": "14.545", "qty": "x3", "period": "06/04/"},
+            ],
+        },
+        "sources": [
+            "TOKO MAJU 12/17/2009 cusip 13342B 105\nNasi goreng x2 18.000 04/06/20\nEs teh x1 7.000 06 04\n"
+            "TOTAL Rp 25.000"
+        ],
+    },
+    {
         # rows=True (round 19): checks[1].amount is checks[2]'s, read from the next row; checks[3] has no row
         # (two located values tie on two lines); a quantity under 100 neither votes nor is flagged
         "id": "rows-register",

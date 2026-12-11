@@ -658,6 +658,11 @@ function fields(answer: unknown, monitor: () => RunMonitor, opts: GroundOptions)
       lines.push(`${path}: ${v.replace(BREAKS, " ")}`);
       flats ??= m.store.sources.filter((s) => s.kind === "tool").map((s) => flat(s.raw));
       const [got, found] = checkText(m, v, opts, false);
+      if (got.length === 0 && DIGIT.test(v)) {
+        // digits no check reached: "25.000", "x2", "04/06/"
+        const raws = m.store.sources.filter((s) => s.kind === "tool").map((s) => s.raw);
+        digitsCheck(v, raws, flats, got, found, m.step);
+      }
       let rest = v;
       for (const c of got) rest = rest.replace(shown(c), " ");
       if (LETTER.test(rest)) {
@@ -873,6 +878,59 @@ function nearCheck(text: string, rest: string, checks: ValueCheck[], findings: F
   const why = "its words stand in the sources, but never near each other";
   checks.push(new ValueCheck(step, "text", text, "sentence", "unsourced", null, "extractive", why));
   findings.push(new Finding("unsupported_words", "warn", step, `"${text}": ${why}`, "text"));
+}
+
+// a string field that holds a number: its digits as written
+const RUN = /[0-9]+(?:[.,][0-9]+)*/g;
+const RUN_LETTERS = 3; // letters a field may hold beside its digits ("Rp 25.000", "x2", "13342B105")
+const LETTER_G = /\p{L}/gu;
+const RUNS_IN = new Map<string, Set<string>>(); // each source's runs of digits (the last 256)
+const SIDE_BY_SIDE = new Map<string, RegExp>(); // (the last 4096)
+
+function runsIn(raw: string): Set<string> {
+  const hit = RUNS_IN.get(raw);
+  if (hit !== undefined) {
+    RUNS_IN.delete(raw);
+    RUNS_IN.set(raw, hit);
+    return hit;
+  }
+  const out = new Set(raw.match(RUN) ?? []);
+  if (RUNS_IN.size >= 256) RUNS_IN.delete(RUNS_IN.keys().next().value!);
+  RUNS_IN.set(raw, out);
+  return out;
+}
+
+function sideBySide(runs: string[]): RegExp {
+  const key = runs.join("\u0000");
+  let re = SIDE_BY_SIDE.get(key);
+  if (re === undefined) {
+    re = new RegExp("(?<![0-9])" + runs.map((x) => x.replace(/[.]/g, "\\.")).join("[^0-9A-Za-z]{1,3}") + "(?![0-9])");
+    if (SIDE_BY_SIDE.size >= 4096) SIDE_BY_SIDE.delete(SIDE_BY_SIDE.keys().next().value!);
+    SIDE_BY_SIDE.set(key, re);
+  }
+  return re;
+}
+
+/**
+ * A string field with digits, at most three letters, and no check: a number the schema types as a string
+ * ("25.000", "Rp 25.000", "x2", a date cut short as "04/06/"). Its run of digits must be written as such in a
+ * source; two or more runs in one source, in order, each pair apart by one to three characters that are neither
+ * letter nor digit. Or the field is a span of a source, flattened ("13342B105" written "13342B 105"). Otherwise an
+ * unsourced `number` check.
+ */
+function digitsCheck(text: string, raws: string[], flats: string[] | null, checks: ValueCheck[], findings: Finding[], step: number): void {
+  if ((text.match(LETTER_G) ?? []).length > RUN_LETTERS) return;
+  const runs = text.match(RUN) ?? [];
+  if (runs.length === 1) {
+    if (raws.some((r) => runsIn(r).has(runs[0]!))) return;
+  } else if (raws.some((r) => runs.every((x) => r.includes(x)) && sideBySide(runs).test(r))) return;
+  const f = flat(text);
+  if (f && (flats ?? []).some((g) => g.includes(f))) return;
+  const missing = runs.filter((x) => !raws.some((r) => runsIn(r).has(x)));
+  const shownRuns = (missing.length ? missing : runs).map((x) => `"${x}"`).join(", ");
+  const why = missing.length ? `no source writes ${shownRuns}` : `no source writes ${shownRuns} together, in that order`;
+  checks.push(new ValueCheck(step, "text", text, "number", "unsourced", null, "as_written", why));
+  findings.push(new Finding("unsourced", "warn", step, `"${text}": ${why}`, "text"));
 }
 
 // near with rows: a record's string composed from its row and its group heading
