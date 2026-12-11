@@ -1,0 +1,308 @@
+{
+ "note": "RAGBench FinQA+TAT-QA validation (dev). Candidates prototyped in-process by benchmarks/round15_candidates.py; no file under src/ changed. Speeds were measured with other jobs running, except the baseline.",
+ "baseline_HEAD_58f7931": {
+  "split": "dev",
+  "pooled": {
+   "answers": 5102,
+   "unsupported": 250,
+   "halluc_flagged": 50.4,
+   "clean_flagged": 40.02,
+   "precision": 6.09,
+   "f1": 10.87,
+   "balanced_accuracy": 55.19,
+   "reach": 61.03,
+   "sentences_caught": 31.37,
+   "supported_sentences_flagged": 22.44,
+   "flagged_value_precision": 2.97,
+   "numbers_checked": 42.86,
+   "values_checked_per_answer": 3.91,
+   "speed_us_p50": 913.2
+  },
+  "finqa": {
+   "answers": 1766,
+   "unsupported": 123,
+   "halluc_flagged": 60.98,
+   "clean_flagged": 51.19,
+   "precision": 8.19,
+   "f1": 14.44,
+   "balanced_accuracy": 54.89,
+   "reach": 67.46,
+   "sentences_caught": 36.84,
+   "supported_sentences_flagged": 24.15,
+   "flagged_value_precision": 3.87,
+   "numbers_checked": 44.85,
+   "values_checked_per_answer": 5.24,
+   "speed_us_p50": 1272.4
+  },
+  "tatqa": {
+   "answers": 3336,
+   "unsupported": 127,
+   "halluc_flagged": 40.16,
+   "clean_flagged": 34.31,
+   "precision": 4.43,
+   "f1": 7.98,
+   "balanced_accuracy": 52.92,
+   "reach": 54.27,
+   "sentences_caught": 25.63,
+   "supported_sentences_flagged": 21.08,
+   "flagged_value_precision": 2.17,
+   "numbers_checked": 41.27,
+   "values_checked_per_answer": 3.2,
+   "speed_us_p50": 737.6
+  }
+ },
+ "phase1_scale": {
+  "split": "dev",
+  "pooled": {
+   "answers": 5102,
+   "unsupported": 250,
+   "halluc_flagged": 27.2,
+   "clean_flagged": 10.24,
+   "precision": 12.04,
+   "f1": 16.69,
+   "balanced_accuracy": 58.48,
+   "reach": 61.03,
+   "sentences_caught": 15.93,
+   "supported_sentences_flagged": 4.08,
+   "flagged_value_precision": 7.21,
+   "numbers_checked": 42.86,
+   "values_checked_per_answer": 3.91,
+   "speed_us_p50": 1006.5
+  },
+  "finqa": {
+   "answers": 1766,
+   "unsupported": 123,
+   "halluc_flagged": 35.77,
+   "clean_flagged": 14.73,
+   "precision": 15.38,
+   "f1": 21.51,
+   "balanced_accuracy": 60.52,
+   "reach": 67.46,
+   "sentences_caught": 21.05,
+   "supported_sentences_flagged": 4.37,
+   "flagged_value_precision": 10.36,
+   "numbers_checked": 44.85,
+   "values_checked_per_answer": 5.24,
+   "speed_us_p50": 1474.5
+  },
+  "tatqa": {
+   "answers": 3336,
+   "unsupported": 127,
+   "halluc_flagged": 18.9,
+   "clean_flagged": 7.95,
+   "precision": 8.6,
+   "f1": 11.82,
+   "balanced_accuracy": 55.48,
+   "reach": 54.27,
+   "sentences_caught": 10.55,
+   "supported_sentences_flagged": 3.86,
+   "flagged_value_precision": 4.42,
+   "numbers_checked": 41.27,
+   "values_checked_per_answer": 3.2,
+   "speed_us_p50": 784.0
+  }
+ },
+ "phase2_scale_arith": {
+  "split": "dev",
+  "pooled": {
+   "answers": 5102,
+   "unsupported": 250,
+   "halluc_flagged": 23.2,
+   "clean_flagged": 6.37,
+   "precision": 15.8,
+   "f1": 18.8,
+   "balanced_accuracy": 58.41,
+   "reach": 61.27,
+   "sentences_caught": 12.25,
+   "supported_sentences_flagged": 2.29,
+   "flagged_value_precision": 9.06,
+   "numbers_checked": 42.94,
+   "values_checked_per_answer": 3.92,
+   "speed_us_p50": 1223.1
+  },
+  "finqa": {
+   "answers": 1766,
+   "unsupported": 123,
+   "halluc_flagged": 30.08,
+   "clean_flagged": 9.62,
+   "precision": 18.97,
+   "f1": 23.27,
+   "balanced_accuracy": 60.23,
+   "reach": 67.94,
+   "sentences_caught": 17.22,
+   "supported_sentences_flagged": 2.43,
+   "flagged_value_precision": 14.39,
+   "numbers_checked": 45.01,
+   "values_checked_per_answer": 5.28,
+   "speed_us_p50": 1761.5
+  },
+  "tatqa": {
+   "answers": 3336,
+   "unsupported": 127,
+   "halluc_flagged": 16.54,
+   "clean_flagged": 4.71,
+   "precision": 12.21,
+   "f1": 14.05,
+   "balanced_accuracy": 55.91,
+   "reach": 54.27,
+   "sentences_caught": 7.04,
+   "supported_sentences_flagged": 2.18,
+   "flagged_value_precision": 4.65,
+   "numbers_checked": 41.29,
+   "values_checked_per_answer": 3.21,
+   "speed_us_p50": 958.6
+  }
+ },
+ "phase3_percent_optin": {
+  "split": "dev",
+  "pooled": {
+   "answers": 5102,
+   "unsupported": 250,
+   "halluc_flagged": 25.2,
+   "clean_flagged": 8.51,
+   "precision": 13.24,
+   "f1": 17.36,
+   "balanced_accuracy": 58.34,
+   "reach": 76.72,
+   "sentences_caught": 14.46,
+   "supported_sentences_flagged": 3.04,
+   "flagged_value_precision": 8.34,
+   "numbers_checked": 50.85,
+   "values_checked_per_answer": 4.71,
+   "speed_us_p50": 1870.4
+  },
+  "finqa": {
+   "answers": 1766,
+   "unsupported": 123,
+   "halluc_flagged": 32.52,
+   "clean_flagged": 13.76,
+   "precision": 15.04,
+   "f1": 20.57,
+   "balanced_accuracy": 59.38,
+   "reach": 84.21,
+   "sentences_caught": 18.66,
+   "supported_sentences_flagged": 3.55,
+   "flagged_value_precision": 11.39,
+   "numbers_checked": 55.27,
+   "values_checked_per_answer": 6.58,
+   "speed_us_p50": 2583.9
+  },
+  "tatqa": {
+   "answers": 3336,
+   "unsupported": 127,
+   "halluc_flagged": 18.11,
+   "clean_flagged": 5.83,
+   "precision": 10.95,
+   "f1": 13.65,
+   "balanced_accuracy": 56.14,
+   "reach": 68.84,
+   "sentences_caught": 10.05,
+   "supported_sentences_flagged": 2.64,
+   "flagged_value_precision": 5.39,
+   "numbers_checked": 47.33,
+   "values_checked_per_answer": 3.72,
+   "speed_us_p50": 1502.1
+  }
+ },
+ "corruptions_fixed_set": {
+  "baseline": {
+   "7": {
+    "caught": 87.0,
+    "n": 2116
+   },
+   "swap": {
+    "caught": 82.03,
+    "n": 1903
+   }
+  },
+  "candidate": {
+   "7": {
+    "caught": 87.48,
+    "n": 2116
+   },
+   "swap": {
+    "caught": 82.13,
+    "n": 1903
+   }
+  }
+ },
+ "ragtruth_dev_phase2": {
+  "pooled": {
+   "answers": 15090,
+   "hallucinated": 6721,
+   "clean": 8369,
+   "halluc_flagged": 8.24,
+   "clean_flagged": 1.48,
+   "precision": 81.71,
+   "f1": 14.97,
+   "spans": 12756,
+   "spans_with_checked_value": 9.31,
+   "spans_caught": 3.75,
+   "in_scope_caught": 40.24,
+   "values_checked_per_answer": 0.99,
+   "values_flagged": 878,
+   "sourced_values_quoted": 94.94,
+   "flagged_value_precision": 66.29,
+   "conflict_spans_caught": 5.73
+  },
+  "QA": {
+   "answers": 5034,
+   "hallucinated": 1564,
+   "clean": 3470,
+   "halluc_flagged": 7.16,
+   "clean_flagged": 0.92,
+   "precision": 77.78,
+   "f1": 13.11,
+   "spans": 2692,
+   "spans_with_checked_value": 8.32,
+   "spans_caught": 3.49,
+   "in_scope_caught": 41.96,
+   "values_checked_per_answer": 0.6,
+   "values_flagged": 266,
+   "sourced_values_quoted": 87.17,
+   "flagged_value_precision": 53.01,
+   "conflict_spans_caught": 2.94
+  },
+  "Summary": {
+   "answers": 4758,
+   "hallucinated": 1482,
+   "clean": 3276,
+   "halluc_flagged": 8.7,
+   "clean_flagged": 2.56,
+   "precision": 60.56,
+   "f1": 15.22,
+   "spans": 1828,
+   "spans_with_checked_value": 9.08,
+   "spans_caught": 4.16,
+   "in_scope_caught": 45.78,
+   "values_checked_per_answer": 0.74,
+   "values_flagged": 219,
+   "sourced_values_quoted": 92.59,
+   "flagged_value_precision": 35.62,
+   "conflict_spans_caught": 0.85
+  },
+  "Data2txt": {
+   "answers": 5298,
+   "hallucinated": 3675,
+   "clean": 1623,
+   "halluc_flagged": 8.52,
+   "clean_flagged": 0.49,
+   "precision": 97.51,
+   "f1": 15.67,
+   "spans": 8236,
+   "spans_with_checked_value": 9.69,
+   "spans_caught": 3.74,
+   "in_scope_caught": 38.6,
+   "values_checked_per_answer": 1.58,
+   "values_flagged": 393,
+   "sourced_values_quoted": 98.57,
+   "flagged_value_precision": 92.37,
+   "conflict_spans_caught": 6.97
+  },
+  "speed_us_p50": 2821.0
+ },
+ "ground_tau2_phase2": {
+  "replies_flagged": 0.84,
+  "corruptions_caught": 89.67
+ }
+}

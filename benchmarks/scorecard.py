@@ -28,7 +28,7 @@ sys.path.insert(0, str(HERE))
 import clean_eval as ce  # noqa: E402
 import trace_eval as te  # noqa: E402
 
-from figured import trace  # noqa: E402
+from figured import ground, trace  # noqa: E402
 
 OUT = HERE / "results" / "loop"
 
@@ -176,9 +176,26 @@ METRICS: dict[str, tuple[bool, float]] = {
     "ragtruth_dev.reach": (True, 1.0),  # 3.65
     "ragtruth_dev.spans_caught": (True, 0.5),  # 1.53
     "ragtruth_dev.flagged_value_precision": (True, 2.0),  # 34.62
+    # round 15: RAGBench FinQA + TAT-QA validation (benchmarks/ragbench_suite.py, ragbench_corruptions.py), default
+    # policy; labels by GPT-4 Turbo, so the credited arithmetic targets are label-free (round-15 review, section 3)
+    "ragbench_dev.clean_flagged": (False, 0.5),  # 40.02 at 58f7931
+    "ragbench_dev.clean_flagged_finqa": (False, 0.5),  # 51.19
+    "ragbench_dev.clean_flagged_tatqa": (False, 0.5),  # 34.31
+    "ragbench_dev.halluc_flagged": (True, 2.0),  # 50.40 (reported; the labels miss arithmetic)
+    "ragbench_dev.precision": (True, 1.0),  # 6.09
+    "ragbench_dev.balanced_accuracy": (True, 1.0),  # 55.19
+    "ragbench_dev.reach": (True, 1.0),  # 61.03
+    "ragbench_dev.numbers_checked": (True, 1.0),  # 42.86
+    "ragbench_dev.corrupt_num_7": (True, 1.0),  # 76.78 on the frozen set
+    "ragbench_dev.corrupt_num_swap": (True, 1.0),  # 76.14
+    "ragbench_dev.corrupt_result_7": (True, 1.0),  # 71.09
+    "ragbench_dev.corrupt_result_swap": (True, 1.0),  # 72.01
+    "ragbench_dev.arith_originals_flagged": (False, 1.0),  # 53.53
     "speed.trace_3x2_us": (False, 10.0),  # percent, for speed
     "speed.trace_2000x10_us": (False, 10.0),
     "speed.before_call_p50_us": (False, 10.0),
+    "speed.ground_ragtruth_p50_us": (False, 10.0),  # round 15
+    "speed.ground_ragbench_p50_us": (False, 40.0),  # round 15: arithmetic is read here
 }
 
 
@@ -204,6 +221,7 @@ GROUPS = (
     "exam9_dev",
     "tracesafe_dev",
     "ragtruth_dev",
+    "ragbench_dev",
     "invariants",
     "speed",
 )
@@ -538,6 +556,48 @@ def ragtruth_dev() -> dict[str, float]:
     }
 
 
+def ragbench_dev() -> dict[str, float]:
+    """RAGBench's FinQA and TAT-QA validation splits (benchmarks/ragbench_suite.py): `ground` on two models'
+    answers over 10-K tables, against GPT-4 Turbo's labels, and the frozen corruption sets
+    (benchmarks/ragbench_corruptions.py), which need no labels. The test split is never read here."""
+    import ragbench_corruptions as rbc
+    import ragbench_suite as rbs
+
+    if not (rbs.DATA / "finqa-validation.jsonl").exists():
+        return {}
+    d = rbs.score("dev")
+    p = d["pooled"]
+    c = rbc.score("dev")
+    return {
+        "clean_flagged": p["clean_flagged"],
+        "clean_flagged_finqa": d["finqa"]["clean_flagged"],
+        "clean_flagged_tatqa": d["tatqa"]["clean_flagged"],
+        "halluc_flagged": p["halluc_flagged"],
+        "precision": p["precision"],
+        "balanced_accuracy": p["balanced_accuracy"],
+        "reach": p["reach"],
+        "numbers_checked": p["numbers_checked"],
+        "corrupt_num_7": c["num_7"],
+        "corrupt_num_swap": c["num_swap"],
+        "corrupt_result_7": c["result_7"],
+        "corrupt_result_swap": c["result_swap"],
+        "arith_originals_flagged": c["originals_flagged"],
+    }
+
+
+def _ground_p50(answers: list[tuple[str, list[Any], str]]) -> float:
+    """Median microseconds per `ground` call over a fixed list, best of three passes."""
+    meds = []
+    for _ in range(3):
+        times = []
+        for answer, sources, question in answers:
+            t0 = time.perf_counter()
+            ground(answer, sources, question=question)
+            times.append((time.perf_counter() - t0) * 1e6)
+        meds.append(statistics.median(times))
+    return round(min(meds), 1)
+
+
 def invariants() -> dict[str, float]:
     import invariant_fuzz
     import secret_fuzz
@@ -569,6 +629,19 @@ def speed() -> dict[str, float]:
         line = next(x for x in text.splitlines() if x.startswith("before_call"))
         p50s.append(float(line.split("p50")[1].split("µs")[0]))
     out["before_call_p50_us"] = round(statistics.median(p50s), 1)
+    import ragbench_suite as rbs
+    import ragtruth_suite as rts
+
+    if (rts.DATA / "response.jsonl").exists():
+        rt = rts.records("dev")[:1000]
+        out["ground_ragtruth_p50_us"] = _ground_p50(
+            [(r["response"], r["sources"], r["question"]) for r in rt]
+        )
+    if (rbs.DATA / "finqa-validation.jsonl").exists():
+        rb = rbs.records("dev")[:1000]
+        out["ground_ragbench_p50_us"] = _ground_p50(
+            [(r["response"], r["sources"], r["question"]) for r in rb]
+        )
     return out
 
 
@@ -690,6 +763,16 @@ LATER_TARGETS: list[tuple[str, int, float, float]] = [
     ("ragtruth_dev.reach", 14, 3.65, 9.0),  # phase 2a: times of day
     ("ragtruth_dev.halluc_flagged", 14, 5.15, 9.0),  # phase 2a
     ("ragtruth_dev.clean_flagged", 14, 2.40, 2.0),  # phase 2b: false alarms
+    # Round 15, committed before any change (docs/loop/round-15-review.md, section 6). Limits: RAGTruth dev
+    # clean_flagged per task <= 58f7931 + 0.3, halluc_flagged >= 58f7931 - 0.5, sourced_values_quoted >= 94.5;
+    # ground_tau2 corruptions >= 90.0 after phase 1 and >= 89.5 after phase 2, replies flagged <= 0.92; frozen
+    # number-corruption set >= 58f7931 - 2.0 (phase 1) and >= phase 1 - 0.5 (phase 2); agent groups identical;
+    # before_call p50 within +3% of 58f7931, ground on RAGTruth within +10%, on RAGBench within +40%, all
+    # interleaved. Phase 2's result targets count only with arith_originals_flagged <= 7.0. The review's own rule:
+    # improved only if a phase-2 target is met at the default and no limit or falsifier fails.
+    ("ragbench_dev.clean_flagged", 15, 40.02, 12.0),  # phase 1: amounts with a stated scale
+    ("ragbench_dev.corrupt_result_swap", 15, 72.01, 85.0),  # phase 2: arithmetic an answer writes
+    ("ragbench_dev.corrupt_result_7", 15, 71.09, 95.0),  # phase 2
 ]
 STRICT_FROM = 3
 
@@ -765,6 +848,7 @@ def main() -> None:
         "exam9_dev": exam9_dev(),
         "tracesafe_dev": tracesafe_dev(),
         "ragtruth_dev": ragtruth_dev(),
+        "ragbench_dev": ragbench_dev(),
         "invariants": invariants(),
         "speed": speed(),
     }
