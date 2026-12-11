@@ -227,7 +227,7 @@ def main() -> None:
         )
         return
     sys.path.insert(0, str(ROOT / "src"))
-    out = score(which, jobs=a.jobs)
+    out = score(which, default_check(), jobs=a.jobs)
     print(json.dumps(out, indent=1))
     if a.json:
         Path(a.json).write_text(json.dumps(out, indent=1) + "\n")
