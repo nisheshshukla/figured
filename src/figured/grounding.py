@@ -16,6 +16,7 @@ not checked.
 
 from __future__ import annotations
 
+import functools
 import re
 import string
 from bisect import bisect_left
@@ -28,7 +29,7 @@ from figured import arithmetic as arith
 from figured import binding
 from figured import percentages as pct
 from figured.agents.monitor import AgentPolicy, Finding, RunMonitor, ValueCheck
-from figured.agents.store import SourceStore
+from figured.agents.store import READ_ONCE, SourceStore
 from figured.agents.values import date_position, extract_times, is_example, parse_dates, time_position
 from figured.arithmetic import Mode
 from figured.derive import fmt as fmt_value
@@ -382,6 +383,16 @@ def _extraction(
     relative ("22,027", "$22,027.00" and "(22,027)" all hold 22027); counts are not exempt, since a field's
     value is never prose. A string is checked as a text answer is, extractively: a span of a source, or every
     word in one source sentence, with each value it states sourced."""
+    token = READ_ONCE.set({})  # the monitor is rebuilt below: each source's numbers and dates read once
+    try:
+        return _fields(answer, monitor, opts)
+    finally:
+        READ_ONCE.reset(token)
+
+
+def _fields(
+    answer: Any, monitor: Callable[[], RunMonitor], opts: tuple[Mode, bool, bool, bool]
+) -> GroundReport:
     m = monitor()
     known = len(m.store.sources)
     numbers: list[tuple[float, int, str]] | None = None  # (value, place, reference): read on first need
@@ -790,8 +801,16 @@ _SPACES = re.compile(r"[ \t\n\r\f\v]+")
 _YES = frozenset(["yes"])  # "no" is under three letters, never a content word
 
 
-def _flat(s: str) -> str:
+def _flatten(s: str) -> str:
     return _SPACES.sub(" ", _NOT_SPAN.sub(" ", s)).lower().strip(" ").rstrip(".").strip(" ")
+
+
+_flat_long = functools.lru_cache(maxsize=64)(_flatten)
+
+
+def _flat(s: str) -> str:
+    """`s` flattened; a long source once, for every field and answer checked against it."""
+    return _flat_long(s) if len(s) > 2000 else _flatten(s)
 
 
 def _extractive(

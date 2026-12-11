@@ -216,8 +216,26 @@ function html(raw: string): unknown[][][] {
   return out;
 }
 
-/** The tables in a source's text, each a list of rows: JSON rows or records, markdown, HTML. */
+// a long source's tables are read once, for every field and answer checked against it (the last 64)
+const ROWS = new Map<string, unknown[][][]>();
+
+/** The tables in a source's text, each a list of rows (read, never changed). */
 function rowsOf(raw: string): unknown[][][] {
+  if (raw.length <= 2000) return readRows(raw);
+  const hit = ROWS.get(raw);
+  if (hit !== undefined) {
+    ROWS.delete(raw);
+    ROWS.set(raw, hit);
+    return hit;
+  }
+  const got = readRows(raw);
+  if (ROWS.size >= 64) ROWS.delete(ROWS.keys().next().value!);
+  ROWS.set(raw, got);
+  return got;
+}
+
+/** The tables in a source's text, each a list of rows: JSON rows or records, markdown, HTML. */
+function readRows(raw: string): unknown[][][] {
   const out: unknown[][][] = [];
   if (raw.includes("[[")) {
     for (const m of finditer(JSON_TABLE, raw)) {

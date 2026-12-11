@@ -185,30 +185,13 @@ export function support(answer: string, given: Iterable<readonly [string, string
       }
     }
   }
-  // the source sentences holding a word the answer's sentences use, in order, and which hold each word
-  const units: [string, string, number, number][] = []; // [reference, text, start, end]
-  const index = new Map<string, number[]>();
+  // each source's sentences, and for each stem the answer uses, the sentences holding it (in order)
+  const sources: [string, string, [number, number][], Map<string, number[]>][] = [];
+  const held = new Set<string>();
   for (const [ref, raw] of given) {
-    for (const [s, e] of bounds(raw)) {
-      const ws = raw.slice(s, e).match(word);
-      if (ws === null) continue;
-      let seen: Set<string> | null = null;
-      for (const w of ws) {
-        if (w.length <= 2) continue; // never a content word
-        const k = prefix(w);
-        if (k >= 0 && !PREFIX[k]) continue; // its stem starts as no stem the answer uses does
-        const st = stemOf(w);
-        if (wanted.has(st)) (seen ??= new Set<string>()).add(st);
-      }
-      if (seen === null) continue;
-      const u = units.length;
-      units.push([ref, raw, s, e]);
-      for (const st of seen) {
-        const list = index.get(st);
-        if (list) list.push(u);
-        else index.set(st, [u]);
-      }
-    }
+    const [bs, index] = raw.length > INDEX_MIN ? sourceIndex(raw, opts.letters === true) : shortIndex(raw, word, wanted);
+    sources.push([ref, raw, bs, index]);
+    for (const w of wanted) if (index.has(w)) held.add(w);
   }
   for (const k of keys) PREFIX[k] = 0;
   const out: SupportSentence[] = [];
@@ -216,20 +199,25 @@ export function support(answer: string, given: Iterable<readonly [string, string
   for (const [s, e, words] of scored) {
     const counts = new Map<string, number>();
     for (const [w] of words) counts.set(w, (counts.get(w) ?? 0) + 1);
-    const score = new Map<number, number>();
-    for (const [w, k] of counts) for (const u of index.get(w) ?? []) score.set(u, (score.get(u) ?? 0) + k);
     let best = 0;
-    let at = -1;
-    for (const [u, k] of score) {
-      if (k > best || (k === best && u < at)) {
-        best = k;
-        at = u;
+    let atK = -1; // the earliest of the best: [source, sentence]
+    let atU = -1;
+    for (let k = 0; k < sources.length; k++) {
+      const index = sources[k]![3];
+      const score = new Map<number, number>();
+      for (const [w, c] of counts) for (const u of index.get(w) ?? []) score.set(u, (score.get(u) ?? 0) + c);
+      for (const [u, c] of score) {
+        if (c > best || (c === best && (k < atK || (k === atK && u < atU)))) {
+          best = c;
+          atK = k;
+          atU = u;
+        }
       }
     }
     const missing: string[] = [];
     const gone = new Set<string>();
     for (const [w, written] of words) {
-      if (!index.has(w) && !gone.has(w)) {
+      if (!held.has(w) && !gone.has(w)) {
         gone.add(w);
         missing.push(strip(written));
       }
@@ -241,8 +229,9 @@ export function support(answer: string, given: Iterable<readonly [string, string
       unsupported_share: 1 - best / words.length,
       missing,
     };
-    if (at >= 0) {
-      const [ref, raw, us, ue] = units[at]!;
+    if (atK >= 0) {
+      const [ref, raw, bs] = sources[atK]!;
+      const [us, ue] = bs[atU]!;
       const [qs, qe] = trim(raw, us, ue);
       item.source = label(ref);
       item.quote = { start: cp(raw, qs, plain), end: cp(raw, qe, plain), text: raw.slice(qs, qe) };
@@ -250,6 +239,70 @@ export function support(answer: string, given: Iterable<readonly [string, string
     out.push(item);
   }
   return out;
+}
+
+type SourceIndex = [[number, number][], Map<string, number[]>];
+
+/** A short source's sentences, and for each stem in `wanted` the sentences holding it (`PREFIX` set). */
+function shortIndex(raw: string, word: RegExp, wanted: Set<string>): SourceIndex {
+  const bs = bounds(raw);
+  const index = new Map<string, number[]>();
+  for (let u = 0; u < bs.length; u++) {
+    const ws = raw.slice(bs[u]![0], bs[u]![1]).match(word);
+    if (ws === null) continue;
+    let seen: Set<string> | null = null;
+    for (const w of ws) {
+      if (w.length <= 2) continue; // never a content word
+      const k = prefix(w);
+      if (k >= 0 && !PREFIX[k]) continue; // its stem starts as no stem the answer uses does
+      const st = stemOf(w);
+      if (wanted.has(st)) (seen ??= new Set<string>()).add(st);
+    }
+    if (seen === null) continue;
+    for (const st of seen) {
+      const list = index.get(st);
+      if (list) list.push(u);
+      else index.set(st, [u]);
+    }
+  }
+  return [bs, index];
+}
+
+// a long source is indexed once, for every answer checked against it (each field of an extraction, each answer
+// of a batch): its sentences and every stem it holds, for the last INDEXED long sources
+const INDEX_MIN = 2000;
+const INDEXED = 64;
+const LONG: [Map<string, SourceIndex>, Map<string, SourceIndex>] = [new Map(), new Map()]; // words, letters
+
+function sourceIndex(raw: string, letters: boolean): SourceIndex {
+  const cache = LONG[letters ? 1 : 0];
+  const hit = cache.get(raw);
+  if (hit !== undefined) {
+    cache.delete(raw); // the most recent last
+    cache.set(raw, hit);
+    return hit;
+  }
+  const word = letters ? LETTER_WORD : WORD;
+  const bs = bounds(raw);
+  const index = new Map<string, number[]>();
+  for (let u = 0; u < bs.length; u++) {
+    const ws = raw.slice(bs[u]![0], bs[u]![1]).match(word);
+    if (ws === null) continue;
+    const seen = new Set<string>();
+    for (const w of ws) {
+      if (w.length <= 2) continue;
+      const st = stemOf(w);
+      if (st) seen.add(st);
+    }
+    for (const st of seen) {
+      const list = index.get(st);
+      if (list) list.push(u);
+      else index.set(st, [u]);
+    }
+  }
+  if (cache.size >= INDEXED) cache.delete(cache.keys().next().value!);
+  cache.set(raw, [bs, index]);
+  return [bs, index];
 }
 
 /** The worst sentence's share, 0 when no sentence is scored. */

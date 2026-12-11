@@ -49,3 +49,22 @@ def test_words_are_stemmed_crudely_and_numbers_kept_whole() -> None:
     assert r.support()[0]["unsupported_share"] == 0.0
     r = ground("The fence was painted twice.", ["They paint the fence twice."])
     assert r.support()[0]["missing"] == ["painted"]
+
+
+def test_a_long_source_is_indexed_once_with_the_same_rows(monkeypatch) -> None:
+    # a source over 2,000 characters is indexed whole, once, and reused; the rows are what a fresh read gives
+    from figured import support as sup
+
+    filler = "".join(f"Vendor {k} shipped crates of copper wire to the depot in May. " for k in range(60))
+    long = filler + "The board approved a dividend of 22,027 in fiscal 2023. Copper wire shipped late."
+    short = "The board approved a buyback. Copper wire shipped late."
+    answer = "The board approved a dividend of 22,027 in 2023. Copper wire shipped late in May!"
+    given = [("tool:a", long), ("tool:b", short)]
+    sup._source_index.cache_clear()
+    cached = [sup.support(answer, given), sup.support(answer, given, letters=True, min_words=1)]
+    assert sup.support(answer, given) == cached[0]
+    assert sup._source_index.cache_info()[:2] == (1, 2)  # (hits, misses): one read per source and mode
+    monkeypatch.setattr(sup, "_INDEX_MIN", 10**9)  # every source read fresh, for the answer's words alone
+    fresh = [sup.support(answer, given), sup.support(answer, given, letters=True, min_words=1)]
+    assert cached == fresh
+    assert cached[0][1]["source"] == "a"  # a tie goes to the earlier source

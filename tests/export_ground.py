@@ -326,6 +326,35 @@ CASES: list[dict[str, Any]] = [
         ],
     },
     {
+        # a source over 2,000 characters, read once for the whole extraction (round 19): its numbers, dates,
+        # sentences and flattened text; the summary's sum adds a derived source, which rebuilds the monitor
+        "id": "json-long-ledger",
+        "answer": {
+            "checks": [
+                {"number": 1091, "date": "2022-10-06", "amount": 240.0, "payee": "Northwind Traders"},
+                {"number": 1107, "date": "2022-11-21", "amount": 115.0, "payee": "Harbor Freight Lines"},
+                {"number": 1112, "date": "2022-12-02", "amount": 98.5, "payee": "Blue Ridge Paper"},
+            ],
+            "summary": "Freight paid: 240 + 115 = 355",
+            "note": "Harbor Freight Lines billed the March freight invoice",
+            "memo": "Northwind Traders shipped the bolts by air",
+        },
+        "sources": [
+            "Check register, fiscal 2022.\n"
+            + "".join(
+                f"Check {1000 + 7 * k} dated 2022-{1 + k % 12:02d}-{1 + k % 27:02d} "
+                f"paid ${20 + 3.5 * k:,.2f} to Vendor {k} for the {['March', 'April', 'May'][k % 3]} "
+                "freight invoice.\n"
+                for k in range(40)
+            )
+            + "Check 1091 dated 2022-10-06 paid $240.00 to Northwind Traders for the March freight "
+            "invoice.\nCheck 1107 dated 2022-11-21 paid $115.00 to Harbor Freight Lines for the March "
+            "freight invoice.\nCheck 1112 dated 2022-12-02 paid $98.50 to Blue Ridge Paper for copier paper.",
+            "Northwind Traders shipped the bolts by sea. Harbor Freight Lines billed the March freight "
+            "invoice.",
+        ],
+    },
+    {
         "id": "json-invoice",
         "answer": {
             "invoice": {

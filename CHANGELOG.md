@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Answers: long extractions read their document once
+
+- A structured extraction reads each long source (over 2,000 characters) once per call, not once per field. Its sentence index, its flattened text and its tables are kept for the last 64 long sources, in Python and TypeScript, so a batch of answers about one document reads it once too. The numbers and dates a monitor reads are read once per call while an extraction rebuilds its monitor. Every report is byte-identical: 146,183 dev reports across RAGTruth, RAGBench, the ten domains, HaluBench, MultiHiertt and ExtractBench, `support()` rows included.
+- ExtractBench's three largest medium and long dev extractions (35,239, 47,930 and 50,672 fields) take 19.4 s together, against 222.3 s before (round 19's target 45). `ground` on text answers is unchanged within 1% on RAGTruth, RAGBench, the ten domains, HaluBench and MultiHiertt (interleaved, with every cache emptied before each call), and `before_call` within 0.5%.
 ### Answers: structured extractions
 
 - `ground` takes a structured answer, a dict or list as JSON gives it (an object or array in TypeScript), and checks each field against the sources. A number must be one a source writes, sign aside, to 1e-9 relative ("$22,027.00" and "(22,027)" hold 22027; a figure with a scale word also holds its digits as written, 412 for "$412 million"); counts are not exempt. A string is checked as an answer is, with the extractive rule on when it has words beyond the values it states ("March 14, 2024" is one date, checked as a date). Nulls, booleans and blank strings are skipped. Citations, `to_dict()` values and `explain()` carry each field's `path` ("lines[0].amount") in place of a position; `annotated()` gives one line per field with its marks. A text answer's report is unchanged.

@@ -16,6 +16,7 @@ Patterns use ASCII classes only and positions count code points, so Python and T
 
 from __future__ import annotations
 
+import functools
 import re
 from collections.abc import Iterable
 from typing import Any
@@ -122,40 +123,34 @@ def support(
     if not scored:
         return []
     wanted = {w for _, _, words in scored for w, _ in words}
-    # the source sentences holding a word the answer's sentences use, in order, and which hold each word
-    units: list[tuple[str, str, int, int]] = []  # (reference, text, start, end)
-    index: dict[str, list[int]] = {}
+    # each source's sentences, and for each stem the answer uses, the sentences holding it (in order)
+    sources: list[tuple[str, str, list[tuple[int, int]], dict[str, list[int]]]] = []
+    held: set[str] = set()
     for ref, raw in given:
-        for s, e in _bounds(raw):
-            seen = set()
-            for w in word.findall(raw, s, e):
-                st = stems.get(w)
-                if st is None:
-                    st = stems[w] = _stem(w)
-                if st in wanted:
-                    seen.add(st)
-            if seen:
-                u = len(units)
-                units.append((ref, raw, s, e))
-                for st in seen:
-                    index.setdefault(st, []).append(u)
+        if len(raw) > _INDEX_MIN:
+            bounds, index = _source_index(raw, letters)
+        else:
+            bounds, index = _index(raw, letters, wanted)
+        sources.append((ref, raw, bounds, index))
+        held.update(w for w in wanted if w in index)
     out: list[dict[str, Any]] = []
     for s, e, words in scored:
         counts: dict[str, int] = {}
         for w, _ in words:
             counts[w] = counts.get(w, 0) + 1
-        score: dict[int, int] = {}
-        for w, k in counts.items():
-            for u in index.get(w, ()):
-                score[u] = score.get(u, 0) + k
-        best, at = 0, -1
-        for u, k in score.items():
-            if k > best or (k == best and u < at):
-                best, at = k, u
+        best, at = 0, (-1, -1)  # at: (source, sentence), the earliest of the best
+        for k, (_, _, _, index) in enumerate(sources):
+            score: dict[int, int] = {}
+            for w, c in counts.items():
+                for u in index.get(w, ()):
+                    score[u] = score.get(u, 0) + c
+            for u, c in score.items():
+                if c > best or (c == best and (k, u) < at):
+                    best, at = c, (k, u)
         missing: list[str] = []
         gone: set[str] = set()
         for w, written in words:
-            if w not in index and w not in gone:
+            if w not in held and w not in gone:
                 gone.add(w)
                 missing.append(written.strip("'-.,"))
         item: dict[str, Any] = {
@@ -165,13 +160,41 @@ def support(
             "unsupported_share": 1 - best / len(words),
             "missing": missing,
         }
-        if at >= 0:
-            ref, raw, qs, qe = units[at]
-            qs, qe = _trim(raw, qs, qe)
+        if at[0] >= 0:
+            ref, raw, bounds, _ = sources[at[0]]
+            qs, qe = _trim(raw, *bounds[at[1]])
             item["source"] = _label(ref)
             item["quote"] = {"start": qs, "end": qe, "text": raw[qs:qe]}
         out.append(item)
     return out
+
+
+def _index(
+    raw: str, letters: bool, wanted: set[str] | None = None
+) -> tuple[list[tuple[int, int]], dict[str, list[int]]]:
+    """A source's sentences, and for each stem (each one in `wanted`, when given) the sentences holding it."""
+    stems = _STEMS
+    word = _LETTER_WORD if letters else _WORD
+    bounds = _bounds(raw)
+    index: dict[str, list[int]] = {}
+    for u, (s, e) in enumerate(bounds):
+        seen = set()
+        for w in word.findall(raw, s, e):
+            st = stems.get(w)
+            if st is None:
+                st = stems[w] = _stem(w)
+            if st and (wanted is None or st in wanted):
+                seen.add(st)
+        for st in seen:
+            index.setdefault(st, []).append(u)
+    return bounds, index
+
+
+# a long source is indexed once, for every answer checked against it (each field of an extraction, each
+# answer of a batch): its sentences and every stem it holds, for the last `_INDEXED` long sources
+_INDEX_MIN = 2000
+_INDEXED = 64
+_source_index = functools.lru_cache(maxsize=_INDEXED)(_index)
 
 
 def score(rows: list[dict[str, Any]]) -> float:

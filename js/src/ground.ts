@@ -17,7 +17,7 @@
 
 import { AgentPolicy, Finding, RunMonitor, ValueCheck, type AgentPolicyOptions, type FindingDict, type Kinds } from "./agents/monitor.ts";
 import { evaluation, type OtelEvent } from "./agents/otel.ts";
-import type { SourceStore } from "./agents/store.ts";
+import { READ_ONCE, type SourceStore } from "./agents/store.ts";
 import { datePosition, extractTimes, isExample, parseDates, timePosition } from "./agents/values.ts";
 import * as arith from "./arithmetic.ts";
 import * as binding from "./binding.ts";
@@ -400,6 +400,16 @@ function asWritten(f: Figure): number[] {
  * word in one source sentence, with each value it states sourced.
  */
 function extraction(answer: unknown, monitor: () => RunMonitor, opts: GroundOptions): GroundReport {
+  const before = READ_ONCE.memo;
+  READ_ONCE.memo = { numbers: new Map(), dates: new Map() }; // the monitor is rebuilt below: each source read once
+  try {
+    return fields(answer, monitor, opts);
+  } finally {
+    READ_ONCE.memo = before;
+  }
+}
+
+function fields(answer: unknown, monitor: () => RunMonitor, opts: GroundOptions): GroundReport {
   let m = monitor();
   const known = m.store.sources.length;
   let numbers: [number, number, string][] | null = null; // [value, place, reference]: read on first need
@@ -516,7 +526,24 @@ const NOT_SPAN = /[^A-Za-z0-9_%.$\- \t\n\r\f\v]/g;
 const SPACES = /[ \t\n\r\f\v]+/g;
 const YES: ReadonlySet<string> = new Set(["yes"]); // "no" is under three letters, never a content word
 
+// a long source is flattened once, for every field and answer checked against it (the last 64)
+const FLATS = new Map<string, string>();
+
 function flat(s: string): string {
+  if (s.length <= 2000) return flatten(s);
+  const hit = FLATS.get(s);
+  if (hit !== undefined) {
+    FLATS.delete(s);
+    FLATS.set(s, hit);
+    return hit;
+  }
+  const got = flatten(s);
+  if (FLATS.size >= 64) FLATS.delete(FLATS.keys().next().value!);
+  FLATS.set(s, got);
+  return got;
+}
+
+function flatten(s: string): string {
   let t = s.replace(NOT_SPAN, " ").replace(SPACES, " ").toLowerCase();
   let a = 0;
   let b = t.length;

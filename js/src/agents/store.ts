@@ -312,7 +312,7 @@ export class SourceStore {
     const head = text.slice(0, this.maxIndexChars);
     src.squeezed = src.low.slice(0, this.maxIndexChars).replace(SQUEEZE, "");
     if (src.numbers === null) {
-      const [nums, lengths, money] = head ? numbersIn(head) : [[], [], []];
+      const [nums, lengths, money] = head ? readNumbers(head) : [[], [], []];
       src.numbers = nums;
       src.money = money;
       if (kind === "user" || kind === "tool") for (const n of lengths) if (n >= 2 && n <= MAX_COUNT) counts.add(n);
@@ -379,7 +379,7 @@ export class SourceStore {
     }
     this.total = total;
     this.count += nums.length;
-    src.dates = head ? parseDates(head, this.asOf, kind === "user" || kind === "system") : new DateSet();
+    src.dates = head ? readDates(head, this.asOf, kind === "user" || kind === "system") : new DateSet();
     if (echo.size) for (const e of echo) for (const [y, m, d] of parseDates(e, this.asOf)) src.dates.delete(y, m, d);
     for (const [y, m, d] of src.dates) {
       const key = `${m}|${d}`;
@@ -1464,6 +1464,42 @@ function decimalPart(haystack: string, i: number, n: number): boolean {
 
 function isDict(v: unknown): v is Record<string, unknown> {
   return isPlainObject(v);
+}
+
+/**
+ * Set while `ground` checks a structured answer, which rebuilds its monitor from the same sources: a long
+ * source's numbers and dates are then read once, not once per rebuild. Copies are handed out, since `add`
+ * edits them.
+ */
+export const READ_ONCE: { memo: { numbers: Map<string, [number[], number[], number[][]]>; dates: Map<string, Map<string, DateSet>> } | null } = {
+  memo: null,
+};
+
+function readNumbers(text: string): [number[], number[], number[][]] {
+  const memo = READ_ONCE.memo;
+  if (memo === null || text.length <= 2000) return numbersIn(text);
+  let got = memo.numbers.get(text);
+  if (got === undefined) {
+    got = numbersIn(text);
+    memo.numbers.set(text, got);
+  }
+  return [[...got[0]], [...got[1]], got[2].map((g) => [...g])];
+}
+
+function readDates(text: string, asOf: PyDate | null, intl: boolean): DateSet {
+  const memo = READ_ONCE.memo;
+  if (memo === null || text.length <= 2000) return parseDates(text, asOf, intl);
+  const key = `${asOf === null ? "" : `${asOf.year}-${asOf.month}-${asOf.day}`}|${intl}`;
+  let byKey = memo.dates.get(text);
+  if (byKey === undefined) memo.dates.set(text, (byKey = new Map()));
+  let got = byKey.get(key);
+  if (got === undefined) {
+    got = parseDates(text, asOf, intl);
+    byKey.set(key, got);
+  }
+  const out = new DateSet();
+  for (const [y, m, d] of got) out.add(y, m, d);
+  return out;
 }
 
 /**

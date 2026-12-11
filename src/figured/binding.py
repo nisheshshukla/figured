@@ -19,6 +19,7 @@ Patterns use ASCII classes only, and text is lowered by ASCII only, so Python an
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 from bisect import bisect_left
@@ -221,6 +222,12 @@ def _html(raw: str) -> list[list[list[Any]]]:
 
 
 def _rows(raw: str) -> list[list[list[Any]]]:
+    """The tables in a source's text, each a list of rows (read, never changed): a long source once, for every
+    field and answer checked against it."""
+    return _rows_long(raw) if len(raw) > 2000 else _read_rows(raw)
+
+
+def _read_rows(raw: str) -> list[list[list[Any]]]:
     """The tables in a source's text, each a list of rows: JSON rows or records, markdown, HTML."""
     out: list[list[list[Any]]] = []
     if "[[" in raw:
@@ -244,6 +251,9 @@ def _rows(raw: str) -> list[list[list[Any]]]:
     if "<" in raw:
         out.extend(_html(raw))
     return out
+
+
+_rows_long = functools.lru_cache(maxsize=64)(_read_rows)
 
 
 @dataclass(frozen=True)

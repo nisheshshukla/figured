@@ -5882,6 +5882,528 @@
   }
  },
  {
+  "id": "json-long-ledger",
+  "answer": {
+   "checks": [
+    {
+     "number": 1091,
+     "date": "2022-10-06",
+     "amount": 240.0,
+     "payee": "Northwind Traders"
+    },
+    {
+     "number": 1107,
+     "date": "2022-11-21",
+     "amount": 115.0,
+     "payee": "Harbor Freight Lines"
+    },
+    {
+     "number": 1112,
+     "date": "2022-12-02",
+     "amount": 98.5,
+     "payee": "Blue Ridge Paper"
+    }
+   ],
+   "summary": "Freight paid: 240 + 115 = 355",
+   "note": "Harbor Freight Lines billed the March freight invoice",
+   "memo": "Northwind Traders shipped the bolts by air"
+  },
+  "sources": [
+   "Check register, fiscal 2022.\nCheck 1000 dated 2022-01-01 paid $20.00 to Vendor 0 for the March freight invoice.\nCheck 1007 dated 2022-02-02 paid $23.50 to Vendor 1 for the April freight invoice.\nCheck 1014 dated 2022-03-03 paid $27.00 to Vendor 2 for the May freight invoice.\nCheck 1021 dated 2022-04-04 paid $30.50 to Vendor 3 for the March freight invoice.\nCheck 1028 dated 2022-05-05 paid $34.00 to Vendor 4 for the April freight invoice.\nCheck 1035 dated 2022-06-06 paid $37.50 to Vendor 5 for the May freight invoice.\nCheck 1042 dated 2022-07-07 paid $41.00 to Vendor 6 for the March freight invoice.\nCheck 1049 dated 2022-08-08 paid $44.50 to Vendor 7 for the April freight invoice.\nCheck 1056 dated 2022-09-09 paid $48.00 to Vendor 8 for the May freight invoice.\nCheck 1063 dated 2022-10-10 paid $51.50 to Vendor 9 for the March freight invoice.\nCheck 1070 dated 2022-11-11 paid $55.00 to Vendor 10 for the April freight invoice.\nCheck 1077 dated 2022-12-12 paid $58.50 to Vendor 11 for the May freight invoice.\nCheck 1084 dated 2022-01-13 paid $62.00 to Vendor 12 for the March freight invoice.\nCheck 1091 dated 2022-02-14 paid $65.50 to Vendor 13 for the April freight invoice.\nCheck 1098 dated 2022-03-15 paid $69.00 to Vendor 14 for the May freight invoice.\nCheck 1105 dated 2022-04-16 paid $72.50 to Vendor 15 for the March freight invoice.\nCheck 1112 dated 2022-05-17 paid $76.00 to Vendor 16 for the April freight invoice.\nCheck 1119 dated 2022-06-18 paid $79.50 to Vendor 17 for the May freight invoice.\nCheck 1126 dated 2022-07-19 paid $83.00 to Vendor 18 for the March freight invoice.\nCheck 1133 dated 2022-08-20 paid $86.50 to Vendor 19 for the April freight invoice.\nCheck 1140 dated 2022-09-21 paid $90.00 to Vendor 20 for the May freight invoice.\nCheck 1147 dated 2022-10-22 paid $93.50 to Vendor 21 for the March freight invoice.\nCheck 1154 dated 2022-11-23 paid $97.00 to Vendor 22 for the April freight invoice.\nCheck 1161 dated 2022-12-24 paid $100.50 to Vendor 23 for the May freight invoice.\nCheck 1168 dated 2022-01-25 paid $104.00 to Vendor 24 for the March freight invoice.\nCheck 1175 dated 2022-02-26 paid $107.50 to Vendor 25 for the April freight invoice.\nCheck 1182 dated 2022-03-27 paid $111.00 to Vendor 26 for the May freight invoice.\nCheck 1189 dated 2022-04-01 paid $114.50 to Vendor 27 for the March freight invoice.\nCheck 1196 dated 2022-05-02 paid $118.00 to Vendor 28 for the April freight invoice.\nCheck 1203 dated 2022-06-03 paid $121.50 to Vendor 29 for the May freight invoice.\nCheck 1210 dated 2022-07-04 paid $125.00 to Vendor 30 for the March freight invoice.\nCheck 1217 dated 2022-08-05 paid $128.50 to Vendor 31 for the April freight invoice.\nCheck 1224 dated 2022-09-06 paid $132.00 to Vendor 32 for the May freight invoice.\nCheck 1231 dated 2022-10-07 paid $135.50 to Vendor 33 for the March freight invoice.\nCheck 1238 dated 2022-11-08 paid $139.00 to Vendor 34 for the April freight invoice.\nCheck 1245 dated 2022-12-09 paid $142.50 to Vendor 35 for the May freight invoice.\nCheck 1252 dated 2022-01-10 paid $146.00 to Vendor 36 for the March freight invoice.\nCheck 1259 dated 2022-02-11 paid $149.50 to Vendor 37 for the April freight invoice.\nCheck 1266 dated 2022-03-12 paid $153.00 to Vendor 38 for the May freight invoice.\nCheck 1273 dated 2022-04-13 paid $156.50 to Vendor 39 for the March freight invoice.\nCheck 1091 dated 2022-10-06 paid $240.00 to Northwind Traders for the March freight invoice.\nCheck 1107 dated 2022-11-21 paid $115.00 to Harbor Freight Lines for the March freight invoice.\nCheck 1112 dated 2022-12-02 paid $98.50 to Blue Ridge Paper for copier paper.",
+   "Northwind Traders shipped the bolts by sea. Harbor Freight Lines billed the March freight invoice."
+  ],
+  "report": {
+   "ok": false,
+   "checked": 13,
+   "unsourced": [
+    "Northwind Traders shipped the bolts by air"
+   ],
+   "values": [
+    {
+     "path": "checks[0].number",
+     "value": "1091",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[0].date",
+     "value": "2022-10-06",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[0].amount",
+     "value": "240",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[1].number",
+     "value": "1107",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[1].date",
+     "value": "2022-11-21",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[1].amount",
+     "value": "115",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[2].number",
+     "value": "1112",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[2].date",
+     "value": "2022-12-02",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "checks[2].amount",
+     "value": "98.5",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "summary",
+     "value": "240",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "summary",
+     "value": "115",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "summary",
+     "value": "355",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    },
+    {
+     "path": "memo",
+     "value": "Northwind Traders shipped the bolts by air",
+     "kind": "sentence",
+     "status": "unsourced"
+    }
+   ],
+   "findings": [
+    {
+     "type": "unsupported_words",
+     "severity": "warn",
+     "step": 4,
+     "where": "text",
+     "message": "\"Northwind Traders shipped the bolts by air\": no source holds \"air\"; the closest, in source2: \"Northwind Traders shipped the bolts by sea.\""
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "checks[0].number",
+     "value": "1091",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 1109,
+      "end": 1113,
+      "text": "…12 for the March freight invoice. Check 1091 dated 2022-02-14 paid $65.50 to Vendor…"
+     }
+    },
+    {
+     "path": "checks[0].date",
+     "value": "2022-10-06",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 3387,
+      "end": 3397,
+      "text": "…March freight invoice. Check 1091 dated 2022-10-06 paid $240.00 to Northwind Traders for t…"
+     }
+    },
+    {
+     "path": "checks[0].amount",
+     "value": "240",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 3404,
+      "end": 3407,
+      "text": "…oice. Check 1091 dated 2022-10-06 paid $240.00 to Northwind Traders for the March f…"
+     }
+    },
+    {
+     "path": "checks[1].number",
+     "value": "1107",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 3469,
+      "end": 3473,
+      "text": "…rs for the March freight invoice. Check 1107 dated 2022-11-21 paid $115.00 to Harbor…"
+     }
+    },
+    {
+     "path": "checks[1].date",
+     "value": "2022-11-21",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 3480,
+      "end": 3490,
+      "text": "…March freight invoice. Check 1107 dated 2022-11-21 paid $115.00 to Harbor Freight Lines fo…"
+     }
+    },
+    {
+     "path": "checks[1].amount",
+     "value": "115",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 1859,
+      "end": 1862,
+      "text": "…21 for the March freight invoice. Check 1154 dated 2022-11-23 paid $97.00 to Vendor…"
+     }
+    },
+    {
+     "path": "checks[2].number",
+     "value": "1112",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 1359,
+      "end": 1363,
+      "text": "…15 for the March freight invoice. Check 1112 dated 2022-05-17 paid $76.00 to Vendor…"
+     }
+    },
+    {
+     "path": "checks[2].date",
+     "value": "2022-12-02",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 3576,
+      "end": 3586,
+      "text": "…March freight invoice. Check 1112 dated 2022-12-02 paid $98.50 to Blue Ridge Paper for cop…"
+     }
+    },
+    {
+     "path": "checks[2].amount",
+     "value": "98.5",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 3593,
+      "end": 3597,
+      "text": "…oice. Check 1112 dated 2022-12-02 paid $98.50 to Blue Ridge Paper for copier paper."
+     }
+    },
+    {
+     "path": "summary",
+     "value": "240",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 3404,
+      "end": 3407,
+      "text": "…oice. Check 1091 dated 2022-10-06 paid $240.00 to Northwind Traders for the March f…"
+     }
+    },
+    {
+     "path": "summary",
+     "value": "115",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 1859,
+      "end": 1862,
+      "text": "…21 for the March freight invoice. Check 1154 dated 2022-11-23 paid $97.00 to Vendor…"
+     }
+    },
+    {
+     "path": "summary",
+     "value": "355",
+     "kind": "number",
+     "status": "sourced",
+     "source": "answer"
+    },
+    {
+     "path": "memo",
+     "value": "Northwind Traders shipped the bolts by air",
+     "kind": "sentence",
+     "status": "unsourced",
+     "explanation": "no source holds \"air\"; the closest, in source2: \"Northwind Traders shipped the bolts by sea.\""
+    }
+   ],
+   "annotated": "checks[0].number: 1091 [source1]\nchecks[0].date: 2022-10-06 [source1]\nchecks[0].amount: 240 [source1]\nchecks[0].payee: Northwind Traders\nchecks[1].number: 1107 [source1]\nchecks[1].date: 2022-11-21 [source1]\nchecks[1].amount: 115 [source1]\nchecks[1].payee: Harbor Freight Lines\nchecks[2].number: 1112 [source1]\nchecks[2].date: 2022-12-02 [source1]\nchecks[2].amount: 98.5 [source1]\nchecks[2].payee: Blue Ridge Paper\nsummary: Freight paid: 240 + 115 = 355 [source1] [source1] [answer]\nnote: Harbor Freight Lines billed the March freight invoice\nmemo: Northwind Traders shipped the bolts by air [not in sources]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 22,
+     "text": "checks[0].number: 1091",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks",
+      "number"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 1103,
+      "end": 1186,
+      "text": "Check 1091 dated 2022-02-14 paid $65.50 to Vendor 13 for the April freight invoice."
+     }
+    },
+    {
+     "start": 23,
+     "end": 49,
+     "text": "checks[0].date: 2022-10-06",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks",
+      "date"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 28,
+      "text": "Check register, fiscal 2022."
+     }
+    },
+    {
+     "start": 50,
+     "end": 71,
+     "text": "checks[0].amount: 240",
+     "unsupported_share": 1.0,
+     "missing": [
+      "checks",
+      "amount",
+      "240"
+     ]
+    },
+    {
+     "start": 72,
+     "end": 106,
+     "text": "checks[0].payee: Northwind Traders",
+     "unsupported_share": 0.5,
+     "missing": [
+      "checks",
+      "payee"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 3370,
+      "end": 3462,
+      "text": "Check 1091 dated 2022-10-06 paid $240.00 to Northwind Traders for the March freight invoice."
+     }
+    },
+    {
+     "start": 107,
+     "end": 129,
+     "text": "checks[1].number: 1107",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks",
+      "number"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 3463,
+      "end": 3558,
+      "text": "Check 1107 dated 2022-11-21 paid $115.00 to Harbor Freight Lines for the March freight invoice."
+     }
+    },
+    {
+     "start": 130,
+     "end": 156,
+     "text": "checks[1].date: 2022-11-21",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks",
+      "date"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 28,
+      "text": "Check register, fiscal 2022."
+     }
+    },
+    {
+     "start": 157,
+     "end": 178,
+     "text": "checks[1].amount: 115",
+     "unsupported_share": 1.0,
+     "missing": [
+      "checks",
+      "amount",
+      "115"
+     ]
+    },
+    {
+     "start": 179,
+     "end": 216,
+     "text": "checks[1].payee: Harbor Freight Lines",
+     "unsupported_share": 0.4,
+     "missing": [
+      "checks",
+      "payee"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 3463,
+      "end": 3558,
+      "text": "Check 1107 dated 2022-11-21 paid $115.00 to Harbor Freight Lines for the March freight invoice."
+     }
+    },
+    {
+     "start": 217,
+     "end": 239,
+     "text": "checks[2].number: 1112",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks",
+      "number"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 1353,
+      "end": 1436,
+      "text": "Check 1112 dated 2022-05-17 paid $76.00 to Vendor 16 for the April freight invoice."
+     }
+    },
+    {
+     "start": 240,
+     "end": 266,
+     "text": "checks[2].date: 2022-12-02",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "checks",
+      "date"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 28,
+      "text": "Check register, fiscal 2022."
+     }
+    },
+    {
+     "start": 267,
+     "end": 289,
+     "text": "checks[2].amount: 98.5",
+     "unsupported_share": 1.0,
+     "missing": [
+      "checks",
+      "amount",
+      "98.5"
+     ]
+    },
+    {
+     "start": 290,
+     "end": 323,
+     "text": "checks[2].payee: Blue Ridge Paper",
+     "unsupported_share": 0.4,
+     "missing": [
+      "checks",
+      "payee"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 3559,
+      "end": 3636,
+      "text": "Check 1112 dated 2022-12-02 paid $98.50 to Blue Ridge Paper for copier paper."
+     }
+    },
+    {
+     "start": 324,
+     "end": 362,
+     "text": "summary: Freight paid: 240 + 115 = 355",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "summary",
+      "240",
+      "115",
+      "355"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 29,
+      "end": 111,
+      "text": "Check 1000 dated 2022-01-01 paid $20.00 to Vendor 0 for the March freight invoice."
+     }
+    },
+    {
+     "start": 363,
+     "end": 422,
+     "text": "note: Harbor Freight Lines billed the March freight invoice",
+     "unsupported_share": 0.125,
+     "missing": [
+      "note"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 44,
+      "end": 98,
+      "text": "Harbor Freight Lines billed the March freight invoice."
+     }
+    },
+    {
+     "start": 423,
+     "end": 471,
+     "text": "memo: Northwind Traders shipped the bolts by air",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "memo",
+      "air"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 43,
+      "text": "Northwind Traders shipped the bolts by sea."
+     }
+    }
+   ],
+   "score": 1.0
+  }
+ },
+ {
   "id": "json-invoice",
   "answer": {
    "invoice": {

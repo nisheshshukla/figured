@@ -16,6 +16,7 @@ in 4242".
 
 from __future__ import annotations
 
+import contextvars
 import datetime as dt
 import functools
 import json
@@ -30,7 +31,7 @@ from figured.evidence import build_evidence
 from figured.extract import scan_values, value_unit
 from figured.policy import DERIVATIONS, Policy
 
-from .values import DateKey, date_periods, fold, number_words, parse_dates, source_times
+from .values import DateKey, date_periods, dates_in_order, fold, number_words, parse_dates, source_times
 
 _WS = re.compile(r"\s+")
 _NUM_WORDS = {
@@ -286,7 +287,7 @@ class SourceStore:
         head = text[: self.max_index_chars]
         src.squeezed = _squeeze(src.low[: self.max_index_chars])
         if src.numbers is None:
-            src.numbers, lengths, src.money = _numbers_in(head) if head else ([], [], [])
+            src.numbers, lengths, src.money = _read_numbers(head) if head else ([], [], [])
             if kind in ("user", "tool"):
                 counts |= {n for n in lengths if 2 <= n <= MAX_COUNT}
             if kind == "user":
@@ -344,7 +345,7 @@ class SourceStore:
                 self._buckets.setdefault(math.floor(math.log(a) / _BUCKET), []).append(entry)
         self._total = naive_sum(src.numbers, self._total)  # each value onto the total, as TypeScript adds
         self._count += len(src.numbers)
-        src.dates = parse_dates(head, self.as_of, intl=kind in ("user", "system")) if head else set()
+        src.dates = _read_dates(head, self.as_of, kind in ("user", "system")) if head else set()
         if echo:
             src.dates -= {k for e in echo for k in parse_dates(e, self.as_of)}
         for y, m, d in src.dates:
@@ -1319,6 +1320,34 @@ def _decimal_part(haystack: str, i: int, n: int) -> bool:
     after_dot = i + n + 1 < len(haystack) and haystack[i + n] == "." and haystack[i + n + 1].isdigit()
     before_dot = i >= 2 and haystack[i - 1] == "." and haystack[i - 2].isdigit()
     return after_dot or before_dot
+
+
+# Set to a dict while `ground` checks a structured answer, which rebuilds its monitor from the same sources:
+# a long source's numbers and dates are then read once, not once per rebuild. Copies are handed out, since
+# `add` edits them.
+READ_ONCE: contextvars.ContextVar[dict[Any, Any] | None] = contextvars.ContextVar("READ_ONCE", default=None)
+
+
+def _read_numbers(text: str) -> tuple[list[float], list[int], list[list[float]]]:
+    memo = READ_ONCE.get()
+    if memo is None or len(text) <= 2000:
+        return _numbers_in(text)
+    key = ("numbers", text)
+    got = memo.get(key)
+    if got is None:
+        got = memo[key] = _numbers_in(text)
+    return list(got[0]), list(got[1]), [list(g) for g in got[2]]
+
+
+def _read_dates(text: str, as_of: dt.date | None, intl: bool) -> set[DateKey]:
+    memo = READ_ONCE.get()
+    if memo is None or len(text) <= 2000:
+        return parse_dates(text, as_of, intl=intl)
+    key = ("dates", text, as_of, intl)
+    got = memo.get(key)
+    if got is None:
+        got = memo[key] = dates_in_order(text, as_of, intl=intl)
+    return set(got)  # as parse_dates builds it, so the set iterates in the same order
 
 
 def _numbers_in(text: str) -> tuple[list[float], list[int], list[list[float]]]:

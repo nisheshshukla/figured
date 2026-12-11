@@ -274,6 +274,7 @@ GROUPS = (
     "halubench_dev",
     "multihiertt_dev",
     "extractbench_dev",
+    "extractbench_long_dev",
     "invariants",
     "speed",
 )
@@ -720,6 +721,42 @@ def extractbench_dev() -> dict[str, float]:
     }
 
 
+def extractbench_long_dev() -> dict[str, float]:
+    """ExtractBench (round 19), medium and long documents with a text layer, dev half: each extraction checked
+    whole, as written and with corrupted values (benchmarks/extractbench_long_suite.py)."""
+    import extractbench_long_suite as el
+
+    if not (el.DATA / "text" / "long_text.json").exists():
+        return {}
+    r = el.score("dev", jobs=8)
+    return {
+        "gold_flagged": r["all"]["gold_flagged"],
+        "corrupt_caught": r["all"]["corrupt_caught"],
+        "number_corrupt_caught": r["number"]["corrupt_caught"],
+        "macro_gold_flagged": r["macro_gold_flagged"],
+    }
+
+
+def _extraction_long_largest_s() -> float:
+    """Seconds for the three largest ExtractBench medium and long dev extractions, one pass each, every
+    per-source cache emptied before each."""
+    import extractbench_long_suite as el
+
+    from figured import binding, grounding, support
+
+    recs = sorted(el.records("dev"), key=lambda r: len(json.dumps(r["expected"])))[-3:]
+    total = 0.0
+    for r in recs:
+        for cache in ("_source_index", "_flat_long", "_rows_long"):
+            for mod in (support, grounding, binding):
+                if hasattr(mod, cache):
+                    getattr(mod, cache).cache_clear()
+        t0 = time.perf_counter()
+        ground(r["expected"], [r["text"]])
+        total += time.perf_counter() - t0
+    return round(total, 1)
+
+
 def _ground_p50(answers: list[tuple[str, list[Any], str]]) -> float:
     """Median microseconds per `ground` call over a fixed list, best of three passes."""
     meds = []
@@ -802,6 +839,10 @@ def speed() -> dict[str, float]:
                 for u in mhs.units("dev")[:1000]
             ]
         )
+    import extractbench_long_suite as el
+
+    if (el.DATA / "text" / "long_text.json").exists():
+        out["extraction_long_largest_s"] = _extraction_long_largest_s()
     return out
 
 
