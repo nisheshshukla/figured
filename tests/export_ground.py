@@ -312,6 +312,39 @@ CASES: list[dict[str, Any]] = [
         "sources": ["The tower opened in 1889."],
         "extractive": True,
     },
+    {
+        "id": "tables-markdown",
+        "answer": (
+            "Freight revenue was $412 million in 2022 and $389 million in 2023. "
+            "Fuel costs for 2023 and 2022 were $97 and $88 million, respectively."
+        ),
+        "sources": [
+            "Segment results (in millions)\n\n"
+            "| | 2023 | 2022 |\n"
+            "|:---|---:|---:|\n"
+            "| Freight revenue | $412 | $389 |\n"
+            "|  Fuel costs  | 97 | 88 |\n\n"
+            "Freight grew on longer hauls."
+        ],
+    },
+    {
+        "id": "tables-html",
+        "answer": "Net sales in 2021 were $1,540; R&D was 212 in 2022, and the margin 31.5% in 2022.",
+        "sources": [
+            "<p>Results</p><TABLE class='t'><tr><th>(in thousands)</th><th>2022</th><th>2021</th></tr>"
+            "<tr><td><b>Net&nbsp;sales</b></td><td>$1,540</td><td>$1,385</td></tr>"
+            "<tr><td>R&amp;D</td><td> 212 </td><td>198</td></tr>"
+            "<tr>\n<td>Gross&#160;margin</td><td>31.5%</td><td>&#x33;0.2%</td></tr></TABLE>"
+        ],
+    },
+    {
+        "id": "tables-not-a-table",
+        "answer": "Revenue was $412 in 2022 and $389 in 2023.",
+        "sources": [
+            "Revenue | 2023 | 2022 | $412 | $389 (one line, not a table)\n"
+            "| Revenue 2023 2022 |\n<tr><td>Revenue</td><td>2023</td><td>2022</td></tr>"
+        ],
+    },
 ]
 
 

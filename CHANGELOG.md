@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Answers: tables as document parsers write them
+
+- The wrong-year check reads tables written as markdown (runs of two `| a | b |` rows or more, the `|---|` rule skipped) and as HTML (`<table>`, its `<tr>` rows of `<td>` and `<th>` cells, tags dropped, entities read), as well as JSON rows. Year columns, labels and every later step are the same as for JSON; a lone pipe row or a `<tr>` outside a `<table>` is no table.
+- MultiHiertt (a company's own report prose and its year tables; train and dev files, `benchmarks/multihiertt_suite.py`): a figure moved to another year's cell is caught 53.05% of the time with the tables as markdown or HTML, against 0.00% before (and 53.05% as JSON, as before); prose marked `contradicted` 0.55% in all three formats. Every report on RAGTruth, RAGBench, the ten domains and HaluBench is byte-identical. `ground` takes 8% longer on MultiHiertt's markdown sources, where it now reads the tables, and is unchanged within 1% elsewhere.
+
 ### Answers: the scale the question asks for
 
 - When the question asks for a scale ("Answer in USD billions", "(in USD millions)", "state answer in thousands") and a source states its own ("in millions"), an unsourced figure the answer writes is compared with that source's figures converted to the question's scale, at the precision written; ".00" after a whole figure is formatting. "$55.60" is 55,596 in millions when billions are asked for; "$3982.00" is 3,982.3 in millions. The check is `scaled` and quotes the cell, as a source's own scale is.

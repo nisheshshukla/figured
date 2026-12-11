@@ -158,7 +158,65 @@ function isPlain(r: unknown): r is Record<string, unknown> {
   return typeof r === "object" && r !== null && !Array.isArray(r);
 }
 
-/** The tables in a source's text, each a list of rows. */
+// tables as document parsers write them: runs of markdown pipe rows, and HTML <table> markup. ASCII classes and
+// an entity table of their own, so that both languages read a cell alike
+const MD_START = re(String.raw`(?:^|\n)[ \t]*\|`);
+const MD_ROW = re(String.raw`[ \t]*\|([^\n]*)\|[ \t]*`);
+const MD_RULE = re(String.raw`:?-{3,}:?`);
+const HTML_TABLE = re(String.raw`<table\b.*?</table>`, "si");
+const HTML_ROW = re(String.raw`<tr\b[^>]*>(.*?)</tr>`, "si");
+const HTML_CELL = re(String.raw`<t[dh]\b[^>]*>(.*?)</t[dh]>`, "si");
+const TAG = /<[^>]+>/g;
+const ENTITY = /&(?:#([0-9]{1,7})|#[xX]([0-9A-Fa-f]{1,6})|(amp|lt|gt|quot|apos|nbsp));/g;
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };
+const RUNS = /[ \t\n\r\f\v\u00a0]+/g;
+
+function entity(m: string, dec: string | undefined, hex: string | undefined, name: string | undefined): string {
+  if (name) return ENTITIES[name]!;
+  const cp = dec ? parseInt(dec, 10) : parseInt(hex!, 16);
+  return cp > 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff) ? String.fromCodePoint(cp) : m;
+}
+
+/** Runs of two rows or more of `| a | b |` lines; rows of dashes (the header rule) are skipped. */
+function markdown(raw: string): unknown[][][] {
+  const out: unknown[][][] = [];
+  let rows: unknown[][] = [];
+  for (const line of [...raw.split("\n"), ""]) {
+    const m = fullmatch(MD_ROW, line);
+    if (m) {
+      const cells = m[1]!.split("|").map((c) => strip(c, SP));
+      if (!cells.every((c) => !c || fullmatch(MD_RULE, c))) rows.push(cells);
+      continue;
+    }
+    if (rows.length >= 2) out.push(rows);
+    rows = [];
+  }
+  return out;
+}
+
+function trimSpaces(s: string): string {
+  let a = 0;
+  let b = s.length;
+  while (a < b && s[a] === " ") a++;
+  while (b > a && s[b - 1] === " ") b--;
+  return s.slice(a, b);
+}
+
+/** Each `<table>`'s `<tr>` rows of `<td>` and `<th>` cells, tags dropped, entities read, space collapsed. */
+function html(raw: string): unknown[][][] {
+  const out: unknown[][][] = [];
+  for (const t of finditer(HTML_TABLE, raw)) {
+    const rows: unknown[][] = [];
+    for (const tr of finditer(HTML_ROW, t[0])) {
+      const cells = [...finditer(HTML_CELL, tr[1]!)].map((c) => trimSpaces(c[1]!.replace(TAG, " ").replace(ENTITY, entity).replace(RUNS, " ")));
+      if (cells.some((c) => c)) rows.push(cells);
+    }
+    if (rows.length >= 2) out.push(rows);
+  }
+  return out;
+}
+
+/** The tables in a source's text, each a list of rows: JSON rows or records, markdown, HTML. */
 function rowsOf(raw: string): unknown[][][] {
   const out: unknown[][][] = [];
   if (raw.includes("[[")) {
@@ -193,6 +251,8 @@ function rowsOf(raw: string): unknown[][][] {
       out.push([keys.map(unmark), ...t.map((r) => keys.map((k) => (Object.hasOwn(r, k) ? r[k] : null)))]);
     }
   }
+  if (raw.includes("|") && search(MD_START, raw)) out.push(...markdown(raw));
+  if (raw.includes("<")) out.push(...html(raw));
   return out;
 }
 

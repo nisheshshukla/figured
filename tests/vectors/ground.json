@@ -5591,5 +5591,462 @@
    ],
    "score": 1.0
   }
+ },
+ {
+  "id": "tables-markdown",
+  "answer": "Freight revenue was $412 million in 2022 and $389 million in 2023. Fuel costs for 2023 and 2022 were $97 and $88 million, respectively.",
+  "sources": [
+   "Segment results (in millions)\n\n| | 2023 | 2022 |\n|:---|---:|---:|\n| Freight revenue | $412 | $389 |\n|  Fuel costs  | 97 | 88 |\n\nFreight grew on longer hauls."
+  ],
+  "report": {
+   "ok": false,
+   "checked": 8,
+   "unsourced": [
+    "$412 million",
+    "$389 million"
+   ],
+   "values": [
+    {
+     "value": "$412 million",
+     "kind": "number",
+     "status": "contradicted"
+    },
+    {
+     "value": "$389 million",
+     "kind": "number",
+     "status": "contradicted"
+    },
+    {
+     "value": "$97",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$88 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2023",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2023",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$412 million",
+     "kind": "number",
+     "status": "contradicted",
+     "start": 20,
+     "end": 32,
+     "explanation": "under 2023 in its table, not 2022 (2022: 389)",
+     "source": "source1",
+     "quote": {
+      "start": 86,
+      "end": 90,
+      "text": "…| |:---|---:|---:| | Freight revenue | $412 | $389 | | Fuel costs | 97 | 88 | Fr…"
+     }
+    },
+    {
+     "value": "$389 million",
+     "kind": "number",
+     "status": "contradicted",
+     "start": 45,
+     "end": 57,
+     "explanation": "under 2022 in its table, not 2023 (2023: 412)",
+     "source": "source1",
+     "quote": {
+      "start": 93,
+      "end": 97,
+      "text": "…-|---:|---:| | Freight revenue | $412 | $389 | | Fuel costs | 97 | 88 | Freight g…"
+     }
+    },
+    {
+     "value": "$97",
+     "kind": "number",
+     "status": "sourced",
+     "start": 101,
+     "end": 104,
+     "source": "source1",
+     "quote": {
+      "start": 117,
+      "end": 119,
+      "text": "…evenue | $412 | $389 | | Fuel costs | 97 | 88 | Freight grew on longer hauls."
+     }
+    },
+    {
+     "value": "$88 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 109,
+     "end": 120,
+     "source": "source1",
+     "quote": {
+      "start": 122,
+      "end": 124,
+      "text": "…e | $412 | $389 | | Fuel costs | 97 | 88 | Freight grew on longer hauls."
+     }
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "start": 36,
+     "end": 40,
+     "source": "source1",
+     "quote": {
+      "start": 42,
+      "end": 46,
+      "text": "…gment results (in millions) | | 2023 | 2022 | |:---|---:|---:| | Freight revenue |…"
+     }
+    },
+    {
+     "value": "2023",
+     "kind": "year",
+     "status": "sourced",
+     "start": 61,
+     "end": 65,
+     "source": "source1",
+     "quote": {
+      "start": 35,
+      "end": 39,
+      "text": "Segment results (in millions) | | 2023 | 2022 | |:---|---:|---:| | Freight rev…"
+     }
+    },
+    {
+     "value": "2023",
+     "kind": "year",
+     "status": "sourced",
+     "start": 82,
+     "end": 86,
+     "source": "source1",
+     "quote": {
+      "start": 35,
+      "end": 39,
+      "text": "Segment results (in millions) | | 2023 | 2022 | |:---|---:|---:| | Freight rev…"
+     }
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "start": 91,
+     "end": 95,
+     "source": "source1",
+     "quote": {
+      "start": 42,
+      "end": 46,
+      "text": "…gment results (in millions) | | 2023 | 2022 | |:---|---:|---:| | Freight revenue |…"
+     }
+    }
+   ],
+   "annotated": "Freight revenue was $412 million [contradicted] in 2022 [source1] and $389 million [contradicted] in 2023 [source1]. Fuel costs for 2023 [source1] and 2022 [source1] were $97 [source1] and $88 million [source1], respectively."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 66,
+     "text": "Freight revenue was $412 million in 2022 and $389 million in 2023.",
+     "unsupported_share": 0.5,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 66,
+      "end": 99,
+      "text": "| Freight revenue | $412 | $389 |"
+     }
+    },
+    {
+     "start": 67,
+     "end": 135,
+     "text": "Fuel costs for 2023 and 2022 were $97 and $88 million, respectively.",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "respectively"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 31,
+      "end": 48,
+      "text": "| | 2023 | 2022 |"
+     }
+    }
+   ],
+   "score": 0.6666666666666667
+  }
+ },
+ {
+  "id": "tables-html",
+  "answer": "Net sales in 2021 were $1,540; R&D was 212 in 2022, and the margin 31.5% in 2022.",
+  "sources": [
+   "<p>Results</p><TABLE class='t'><tr><th>(in thousands)</th><th>2022</th><th>2021</th></tr><tr><td><b>Net&nbsp;sales</b></td><td>$1,540</td><td>$1,385</td></tr><tr><td>R&amp;D</td><td> 212 </td><td>198</td></tr><tr>\n<td>Gross&#160;margin</td><td>31.5%</td><td>&#x33;0.2%</td></tr></TABLE>"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 5,
+   "unsourced": [
+    "$1,540"
+   ],
+   "values": [
+    {
+     "value": "$1,540",
+     "kind": "number",
+     "status": "contradicted"
+    },
+    {
+     "value": "212",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2021",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$1,540",
+     "kind": "number",
+     "status": "contradicted",
+     "start": 23,
+     "end": 29,
+     "explanation": "under 2022 in its table, not 2021 (2021: 1,385)",
+     "source": "source1",
+     "quote": {
+      "start": 127,
+      "end": 133,
+      "text": "…r><tr><td><b>Net&nbsp;sales</b></td><td>$1,540</td><td>$1,385</td></tr><tr><td>R&amp;D…"
+     }
+    },
+    {
+     "value": "212",
+     "kind": "number",
+     "status": "sourced",
+     "start": 39,
+     "end": 42,
+     "source": "source1",
+     "quote": {
+      "start": 183,
+      "end": 186,
+      "text": "…1,385</td></tr><tr><td>R&amp;D</td><td> 212 </td><td>198</td></tr><tr> <td>Gross&#1…"
+     }
+    },
+    {
+     "value": "2021",
+     "kind": "year",
+     "status": "sourced",
+     "start": 13,
+     "end": 17,
+     "source": "source1",
+     "quote": {
+      "start": 75,
+      "end": 79,
+      "text": "…<th>(in thousands)</th><th>2022</th><th>2021</th></tr><tr><td><b>Net&nbsp;sales</b><…"
+     }
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "start": 46,
+     "end": 50,
+     "source": "source1",
+     "quote": {
+      "start": 62,
+      "end": 66,
+      "text": "…lass='t'><tr><th>(in thousands)</th><th>2022</th><th>2021</th></tr><tr><td><b>Net&nb…"
+     }
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "start": 76,
+     "end": 80,
+     "source": "source1",
+     "quote": {
+      "start": 62,
+      "end": 66,
+      "text": "…lass='t'><tr><th>(in thousands)</th><th>2022</th><th>2021</th></tr><tr><td><b>Net&nb…"
+     }
+    }
+   ],
+   "annotated": "Net sales in 2021 [source1] were $1,540 [contradicted]; R&D was 212 [source1] in 2022 [source1], and the margin 31.5% in 2022 [source1]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 81,
+     "text": "Net sales in 2021 were $1,540; R&D was 212 in 2022, and the margin 31.5% in 2022.",
+     "unsupported_share": 0.2222222222222222,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 213,
+      "text": "<p>Results</p><TABLE class='t'><tr><th>(in thousands)</th><th>2022</th><th>2021</th></tr><tr><td><b>Net&nbsp;sales</b></td><td>$1,540</td><td>$1,385</td></tr><tr><td>R&amp;D</td><td> 212 </td><td>198</td></tr><tr>"
+     }
+    }
+   ],
+   "score": 0.2222222222222222
+  }
+ },
+ {
+  "id": "tables-not-a-table",
+  "answer": "Revenue was $412 in 2022 and $389 in 2023.",
+  "sources": [
+   "Revenue | 2023 | 2022 | $412 | $389 (one line, not a table)\n| Revenue 2023 2022 |\n<tr><td>Revenue</td><td>2023</td><td>2022</td></tr>"
+  ],
+  "report": {
+   "ok": true,
+   "checked": 4,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "$412",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$389",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "2023",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$412",
+     "kind": "number",
+     "status": "sourced",
+     "start": 12,
+     "end": 16,
+     "source": "source1",
+     "quote": {
+      "start": 24,
+      "end": 28,
+      "text": "Revenue | 2023 | 2022 | $412 | $389 (one line, not a table) | Revenu…"
+     }
+    },
+    {
+     "value": "$389",
+     "kind": "number",
+     "status": "sourced",
+     "start": 29,
+     "end": 33,
+     "source": "source1",
+     "quote": {
+      "start": 31,
+      "end": 35,
+      "text": "Revenue | 2023 | 2022 | $412 | $389 (one line, not a table) | Revenue 2023…"
+     }
+    },
+    {
+     "value": "2022",
+     "kind": "year",
+     "status": "sourced",
+     "start": 20,
+     "end": 24,
+     "source": "source1",
+     "quote": {
+      "start": 17,
+      "end": 21,
+      "text": "Revenue | 2023 | 2022 | $412 | $389 (one line, not a table) |…"
+     }
+    },
+    {
+     "value": "2023",
+     "kind": "year",
+     "status": "sourced",
+     "start": 37,
+     "end": 41,
+     "source": "source1",
+     "quote": {
+      "start": 10,
+      "end": 14,
+      "text": "Revenue | 2023 | 2022 | $412 | $389 (one line, not a t…"
+     }
+    }
+   ],
+   "annotated": "Revenue was $412 [source1] in 2022 [source1] and $389 [source1] in 2023 [source1]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 42,
+     "text": "Revenue was $412 in 2022 and $389 in 2023.",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 59,
+      "text": "Revenue | 2023 | 2022 | $412 | $389 (one line, not a table)"
+     }
+    }
+   ],
+   "score": 0.0
+  }
  }
 ]

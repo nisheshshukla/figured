@@ -165,8 +165,63 @@ def year_of(cell: Any) -> int | None:
     return None
 
 
+# tables as document parsers write them: runs of markdown pipe rows, and HTML <table> markup. ASCII classes
+# and an entity table of their own, so that both languages read a cell alike
+_MD_START = re.compile(r"(?:^|\n)[ \t]*\|")
+_MD_ROW = re.compile(r"[ \t]*\|([^\n]*)\|[ \t]*")
+_MD_RULE = re.compile(r":?-{3,}:?")
+_HTML_TABLE = re.compile(r"<table\b.*?</table>", re.S | re.I)
+_HTML_ROW = re.compile(r"<tr\b[^>]*>(.*?)</tr>", re.S | re.I)
+_HTML_CELL = re.compile(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", re.S | re.I)
+_TAG = re.compile(r"<[^>]+>")
+_ENTITY = re.compile(r"&(?:#([0-9]{1,7})|#[xX]([0-9A-Fa-f]{1,6})|(amp|lt|gt|quot|apos|nbsp));")
+_ENTITIES = {"amp": "&", "lt": "<", "gt": ">", "quot": '"', "apos": "'", "nbsp": "\xa0"}
+_RUNS = re.compile(r"[ \t\n\r\f\v\xa0]+")
+
+
+def _entity(m: re.Match[str]) -> str:
+    if m.group(3):
+        return _ENTITIES[m.group(3)]
+    cp = int(m.group(1)) if m.group(1) else int(m.group(2), 16)
+    return chr(cp) if 0 < cp <= 0x10FFFF and not 0xD800 <= cp <= 0xDFFF else m.group(0)
+
+
+def _markdown(raw: str) -> list[list[list[Any]]]:
+    """Runs of two rows or more of `| a | b |` lines; rows of dashes (the header rule) are skipped."""
+    out: list[list[list[Any]]] = []
+    rows: list[list[Any]] = []
+    for line in [*raw.split("\n"), ""]:
+        m = _MD_ROW.fullmatch(line)
+        if m:
+            cells = [c.strip(_SP) for c in m.group(1).split("|")]
+            if not all(not c or _MD_RULE.fullmatch(c) for c in cells):
+                rows.append(cells)
+            continue
+        if len(rows) >= 2:
+            out.append(rows)
+        rows = []
+    return out
+
+
+def _html(raw: str) -> list[list[list[Any]]]:
+    """Each `<table>`'s rows of `<td>` and `<th>` cells: tags dropped, entities read, space collapsed."""
+    out: list[list[list[Any]]] = []
+    for t in _HTML_TABLE.finditer(raw):
+        rows = []
+        for tr in _HTML_ROW.finditer(t.group(0)):
+            cells = [
+                _RUNS.sub(" ", _ENTITY.sub(_entity, _TAG.sub(" ", c))).strip(" ")
+                for c in _HTML_CELL.findall(tr.group(1))
+            ]
+            if any(cells):
+                rows.append(cells)
+        if len(rows) >= 2:
+            out.append(rows)
+    return out
+
+
 def _rows(raw: str) -> list[list[list[Any]]]:
-    """The tables in a source's text, each a list of rows."""
+    """The tables in a source's text, each a list of rows: JSON rows or records, markdown, HTML."""
     out: list[list[list[Any]]] = []
     if "[[" in raw:
         for m in _JSON_TABLE.finditer(raw):
@@ -184,6 +239,10 @@ def _rows(raw: str) -> list[list[list[Any]]]:
         if isinstance(t, list) and t and all(isinstance(r, dict) for r in t):
             keys = list(dict.fromkeys(k for r in t for k in r))
             out.append([keys] + [[r.get(k) for k in keys] for r in t])
+    if "|" in raw and _MD_START.search(raw):
+        out.extend(_markdown(raw))
+    if "<" in raw:
+        out.extend(_html(raw))
     return out
 
 

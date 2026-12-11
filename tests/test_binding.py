@@ -101,3 +101,29 @@ def test_cited_where_the_value_is() -> None:
     assert "104" in c["quote"]["text"]
     assert "[contradicted]" in r.annotated()
     assert "under 2019 in its table, not 2018" in r.explain()
+
+
+def test_markdown_and_html_tables() -> None:
+    md = "(in millions)\n| | 2019 | 2018 |\n|---|---|---|\n| Total deferred tax liabilities | 104 | 89 |\n"
+    html = (
+        "<table><tr><th>(in millions)</th><th>2019</th><th>2018</th></tr>"
+        "<tr><td>Total deferred tax <i>liabilities</i></td><td>$104</td><td>$89</td></tr></table>"
+    )
+    answer = "Total deferred tax liabilities were $104 million in 2018."
+    for source in (md, html):
+        want = {"$104 million": "under 2019 in its table, not 2018 (2018: 89)"}
+        assert _contradicted(answer, [source]) == want
+        assert _contradicted("Total deferred tax liabilities were $104 million in 2019.", [source]) == {}
+
+
+def test_table_reader() -> None:
+    from figured.binding import _rows
+
+    md = "| a | b |\n| :--- | ---: |\n|  c  | d |\n\nprose | with | pipes\n| e | f |"
+    assert _rows(md) == [[["a", "b"], ["c", "d"]]]  # the rule row is skipped; a lone row is no table
+    html = (
+        "<TABLE><tr><td>R&amp;D&nbsp;costs</td><td>&#50;&#x30;19</td></tr><tr><td></td><td></td></tr>"
+        "<tr><td>&#0; &#xD800; &bogus;</td><td><b>x</b>\n y</td></tr></TABLE>"
+    )
+    assert _rows(html) == [[["R&D costs", "2019"], ["&#0; &#xD800; &bogus;", "x y"]]]
+    assert _rows("<table><tr><td>one row</td></tr></table>") == []
