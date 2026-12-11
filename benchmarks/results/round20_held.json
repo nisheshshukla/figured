@@ -1,0 +1,484 @@
+{
+ "split": "CORD v2 held: id = '{split}/{index}' over train, validation and test, first byte of sha256(id) odd",
+ "read": "once, after round 20's last phase (5aa5b2f); the default also at aa2195e, for the bars' base",
+ "documents": 488,
+ "fields": 6614,
+ "settings": {
+  "aa2195e_default": {
+   "split": "held",
+   "documents": 488,
+   "all": {
+    "leaves": 6614,
+    "gold_flagged": 0.79,
+    "corrupt": 6520,
+    "corrupt_caught": 75.54,
+    "substring_gold_flagged": 1.12,
+    "substring_corrupt_caught": 81.38,
+    "shifts": 588,
+    "shift_caught": 0.0
+   },
+   "number": {
+    "leaves": 3743,
+    "gold_flagged": 0.0,
+    "corrupt": 3743,
+    "corrupt_caught": 84.74,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 67.57,
+    "shifts": 588,
+    "shift_caught": 0.0
+   },
+   "string": {
+    "leaves": 2871,
+    "gold_flagged": 1.81,
+    "corrupt": 2777,
+    "corrupt_caught": 63.13,
+    "substring_gold_flagged": 2.58,
+    "substring_corrupt_caught": 100.0
+   },
+   "verbatim": {
+    "leaves": 6614,
+    "gold_flagged": 0.79,
+    "corrupt": 6520,
+    "corrupt_caught": 75.54,
+    "substring_gold_flagged": 1.12,
+    "substring_corrupt_caught": 81.38
+   },
+   "computed_or_inferred": {
+    "leaves": 0,
+    "gold_flagged": 0.0,
+    "corrupt": 0,
+    "corrupt_caught": 0.0,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 0.0
+   },
+   "macro_gold_flagged": 0.38,
+   "macro_corrupt_caught": 76.16,
+   "worst": [
+    {
+     "id": "train/297",
+     "leaves": 42,
+     "gold_flagged": 7,
+     "substring_gold_flagged": 7
+    },
+    {
+     "id": "train/103",
+     "leaves": 43,
+     "gold_flagged": 6,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "train/277",
+     "leaves": 40,
+     "gold_flagged": 6,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "train/711",
+     "leaves": 43,
+     "gold_flagged": 6,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "test/17",
+     "leaves": 22,
+     "gold_flagged": 4,
+     "substring_gold_flagged": 4
+    },
+    {
+     "id": "validation/40",
+     "leaves": 14,
+     "gold_flagged": 3,
+     "substring_gold_flagged": 3
+    }
+   ]
+  },
+  "default": {
+   "split": "held",
+   "documents": 488,
+   "all": {
+    "leaves": 6614,
+    "gold_flagged": 0.79,
+    "corrupt": 6520,
+    "corrupt_caught": 75.54,
+    "substring_gold_flagged": 1.12,
+    "substring_corrupt_caught": 81.38,
+    "shifts": 588,
+    "shift_caught": 0.0
+   },
+   "number": {
+    "leaves": 3743,
+    "gold_flagged": 0.0,
+    "corrupt": 3743,
+    "corrupt_caught": 84.74,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 67.57,
+    "shifts": 588,
+    "shift_caught": 0.0
+   },
+   "string": {
+    "leaves": 2871,
+    "gold_flagged": 1.81,
+    "corrupt": 2777,
+    "corrupt_caught": 63.13,
+    "substring_gold_flagged": 2.58,
+    "substring_corrupt_caught": 100.0
+   },
+   "verbatim": {
+    "leaves": 6614,
+    "gold_flagged": 0.79,
+    "corrupt": 6520,
+    "corrupt_caught": 75.54,
+    "substring_gold_flagged": 1.12,
+    "substring_corrupt_caught": 81.38
+   },
+   "computed_or_inferred": {
+    "leaves": 0,
+    "gold_flagged": 0.0,
+    "corrupt": 0,
+    "corrupt_caught": 0.0,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 0.0
+   },
+   "macro_gold_flagged": 0.38,
+   "macro_corrupt_caught": 76.16,
+   "worst": [
+    {
+     "id": "train/297",
+     "leaves": 42,
+     "gold_flagged": 7,
+     "substring_gold_flagged": 7
+    },
+    {
+     "id": "train/103",
+     "leaves": 43,
+     "gold_flagged": 6,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "train/277",
+     "leaves": 40,
+     "gold_flagged": 6,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "train/711",
+     "leaves": 43,
+     "gold_flagged": 6,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "test/17",
+     "leaves": 22,
+     "gold_flagged": 4,
+     "substring_gold_flagged": 4
+    },
+    {
+     "id": "validation/40",
+     "leaves": 14,
+     "gold_flagged": 3,
+     "substring_gold_flagged": 3
+    }
+   ]
+  },
+  "near": {
+   "split": "held",
+   "documents": 488,
+   "all": {
+    "leaves": 6614,
+    "gold_flagged": 0.79,
+    "corrupt": 6520,
+    "corrupt_caught": 78.08,
+    "substring_gold_flagged": 1.12,
+    "substring_corrupt_caught": 81.38,
+    "shifts": 588,
+    "shift_caught": 0.0
+   },
+   "number": {
+    "leaves": 3743,
+    "gold_flagged": 0.0,
+    "corrupt": 3743,
+    "corrupt_caught": 84.74,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 67.57,
+    "shifts": 588,
+    "shift_caught": 0.0
+   },
+   "string": {
+    "leaves": 2871,
+    "gold_flagged": 1.81,
+    "corrupt": 2777,
+    "corrupt_caught": 69.1,
+    "substring_gold_flagged": 2.58,
+    "substring_corrupt_caught": 100.0
+   },
+   "verbatim": {
+    "leaves": 6614,
+    "gold_flagged": 0.79,
+    "corrupt": 6520,
+    "corrupt_caught": 78.08,
+    "substring_gold_flagged": 1.12,
+    "substring_corrupt_caught": 81.38
+   },
+   "computed_or_inferred": {
+    "leaves": 0,
+    "gold_flagged": 0.0,
+    "corrupt": 0,
+    "corrupt_caught": 0.0,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 0.0
+   },
+   "macro_gold_flagged": 0.38,
+   "macro_corrupt_caught": 78.81,
+   "worst": [
+    {
+     "id": "train/297",
+     "leaves": 42,
+     "gold_flagged": 7,
+     "substring_gold_flagged": 7
+    },
+    {
+     "id": "train/103",
+     "leaves": 43,
+     "gold_flagged": 6,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "train/277",
+     "leaves": 40,
+     "gold_flagged": 6,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "train/711",
+     "leaves": 43,
+     "gold_flagged": 6,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "test/17",
+     "leaves": 22,
+     "gold_flagged": 4,
+     "substring_gold_flagged": 4
+    },
+    {
+     "id": "validation/40",
+     "leaves": 14,
+     "gold_flagged": 3,
+     "substring_gold_flagged": 3
+    }
+   ]
+  },
+  "rows": {
+   "split": "held",
+   "documents": 488,
+   "all": {
+    "leaves": 6614,
+    "gold_flagged": 0.79,
+    "corrupt": 6520,
+    "corrupt_caught": 75.54,
+    "substring_gold_flagged": 1.12,
+    "substring_corrupt_caught": 81.38,
+    "shifts": 588,
+    "shift_caught": 1.19
+   },
+   "number": {
+    "leaves": 3743,
+    "gold_flagged": 0.0,
+    "corrupt": 3743,
+    "corrupt_caught": 84.74,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 67.57,
+    "shifts": 588,
+    "shift_caught": 1.19
+   },
+   "string": {
+    "leaves": 2871,
+    "gold_flagged": 1.81,
+    "corrupt": 2777,
+    "corrupt_caught": 63.13,
+    "substring_gold_flagged": 2.58,
+    "substring_corrupt_caught": 100.0
+   },
+   "verbatim": {
+    "leaves": 6614,
+    "gold_flagged": 0.79,
+    "corrupt": 6520,
+    "corrupt_caught": 75.54,
+    "substring_gold_flagged": 1.12,
+    "substring_corrupt_caught": 81.38
+   },
+   "computed_or_inferred": {
+    "leaves": 0,
+    "gold_flagged": 0.0,
+    "corrupt": 0,
+    "corrupt_caught": 0.0,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 0.0
+   },
+   "macro_gold_flagged": 0.38,
+   "macro_corrupt_caught": 76.16,
+   "worst": [
+    {
+     "id": "train/297",
+     "leaves": 42,
+     "gold_flagged": 7,
+     "substring_gold_flagged": 7
+    },
+    {
+     "id": "train/103",
+     "leaves": 43,
+     "gold_flagged": 6,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "train/277",
+     "leaves": 40,
+     "gold_flagged": 6,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "train/711",
+     "leaves": 43,
+     "gold_flagged": 6,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "test/17",
+     "leaves": 22,
+     "gold_flagged": 4,
+     "substring_gold_flagged": 4
+    },
+    {
+     "id": "validation/40",
+     "leaves": 14,
+     "gold_flagged": 3,
+     "substring_gold_flagged": 3
+    }
+   ]
+  },
+  "near_rows": {
+   "split": "held",
+   "documents": 488,
+   "all": {
+    "leaves": 6614,
+    "gold_flagged": 0.79,
+    "corrupt": 6520,
+    "corrupt_caught": 78.08,
+    "substring_gold_flagged": 1.12,
+    "substring_corrupt_caught": 81.38,
+    "shifts": 588,
+    "shift_caught": 1.19
+   },
+   "number": {
+    "leaves": 3743,
+    "gold_flagged": 0.0,
+    "corrupt": 3743,
+    "corrupt_caught": 84.74,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 67.57,
+    "shifts": 588,
+    "shift_caught": 1.19
+   },
+   "string": {
+    "leaves": 2871,
+    "gold_flagged": 1.81,
+    "corrupt": 2777,
+    "corrupt_caught": 69.1,
+    "substring_gold_flagged": 2.58,
+    "substring_corrupt_caught": 100.0
+   },
+   "verbatim": {
+    "leaves": 6614,
+    "gold_flagged": 0.79,
+    "corrupt": 6520,
+    "corrupt_caught": 78.08,
+    "substring_gold_flagged": 1.12,
+    "substring_corrupt_caught": 81.38
+   },
+   "computed_or_inferred": {
+    "leaves": 0,
+    "gold_flagged": 0.0,
+    "corrupt": 0,
+    "corrupt_caught": 0.0,
+    "substring_gold_flagged": 0.0,
+    "substring_corrupt_caught": 0.0
+   },
+   "macro_gold_flagged": 0.38,
+   "macro_corrupt_caught": 78.81,
+   "worst": [
+    {
+     "id": "train/297",
+     "leaves": 42,
+     "gold_flagged": 7,
+     "substring_gold_flagged": 7
+    },
+    {
+     "id": "train/103",
+     "leaves": 43,
+     "gold_flagged": 6,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "train/277",
+     "leaves": 40,
+     "gold_flagged": 6,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "train/711",
+     "leaves": 43,
+     "gold_flagged": 6,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "test/17",
+     "leaves": 22,
+     "gold_flagged": 4,
+     "substring_gold_flagged": 4
+    },
+    {
+     "id": "validation/40",
+     "leaves": 14,
+     "gold_flagged": 3,
+     "substring_gold_flagged": 3
+    }
+   ]
+  }
+ },
+ "bars": {
+  "H1": {
+   "measure": "correct fields flagged, default",
+   "value": 0.79,
+   "bar": "<= substring 1.12 and <= aa2195e 0.79 + 0.1",
+   "pass": true
+  },
+  "H2": {
+   "measure": "strings from another receipt caught, near",
+   "value": 69.1,
+   "bar": ">= aa2195e 63.13 + 3.0",
+   "pass": true
+  },
+  "H3": {
+   "measure": "correct fields flagged, near",
+   "value": 0.79,
+   "bar": "<= aa2195e 0.79 + 0.3",
+   "pass": true
+  },
+  "H4": {
+   "measure": "correct numbers flagged, rows",
+   "value": 0.0,
+   "bar": "<= default 0.0 + 0.5",
+   "pass": true,
+   "reported": {
+    "row_misreads_caught": 1.19,
+    "shifts": 588
+   }
+  },
+  "H5": {
+   "measure": "correct fields flagged, near and rows",
+   "value": 0.79,
+   "bar": "<= H3 0.79",
+   "pass": true
+  }
+ }
+}
