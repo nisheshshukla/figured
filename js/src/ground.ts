@@ -24,7 +24,7 @@ import * as binding from "./binding.ts";
 import { fmt } from "./derive.ts";
 import { extractNumbers, type Figure } from "./extract.ts";
 import * as pct from "./percentages.ts";
-import { finditer, ljust, re, str } from "./py.ts";
+import { finditer, ljust, re, str, strip } from "./py.ts";
 import { score as supportScore, support as supportRows, type SupportSentence } from "./support.ts";
 
 /**
@@ -34,6 +34,8 @@ import { score as supportScore, support as supportRows, type SupportSentence } f
 export type GroundStatus = "sourced" | "unsourced" | "miscomputed" | "contradicted";
 
 export interface GroundValueDict {
+  /** for a structured answer, the path of the value's field ("lines[0].amount") */
+  path?: string;
   value: string;
   kind: string;
   status: GroundStatus;
@@ -47,6 +49,8 @@ export interface Quote {
 }
 
 export interface Citation {
+  /** for a structured answer, the path of the value's field ("lines[0].amount"), in place of a position */
+  path?: string;
   value: string;
   kind: string;
   status: GroundStatus;
@@ -75,6 +79,10 @@ export class GroundReport {
   readonly sources: ReadonlyMap<string, string>;
   /** the sources, then the question, as [reference, text]: what `support()` reads */
   readonly given: readonly (readonly [string, string])[];
+  /** for a structured answer, the path of the field each check is from ("invoice.lines[0].amount") */
+  readonly paths: readonly string[];
+  /** for a structured answer, the path of each field `answer` lists, one per line */
+  readonly fields: readonly string[];
   private supportRows: SupportSentence[] | null = null;
   constructor(
     answer: string,
@@ -82,12 +90,16 @@ export class GroundReport {
     findings: readonly Finding[] = [],
     sources: ReadonlyMap<string, string> = new Map(),
     given: readonly (readonly [string, string])[] = [],
+    paths: readonly string[] = [],
+    fields: readonly string[] = [],
   ) {
     this.answer = answer;
     this.checks = checks;
     this.findings = findings;
     this.sources = sources;
     this.given = given;
+    this.paths = paths;
+    this.fields = fields;
   }
 
   /**
@@ -134,22 +146,25 @@ export class GroundReport {
    * Each checked value with where it stands in the answer (`start`, `end`), and for one found in a
    * source, that source and, when the value appears there as written, the words around it (`quote`:
    * `start`, `end` and `text`). What a reader needs to see an answer's evidence, or a UI to link it.
-   * Positions count characters (code points), in Python and TypeScript alike.
+   * Positions count characters (code points), in Python and TypeScript alike. For a structured answer, each
+   * value carries the `path` of its field instead of a place.
    */
   citations(): Citation[] {
     const used = new Map<string, number>();
     const out: Citation[] = [];
     const figures = new Map<string, Figure[]>(); // each source's numbers, read once, to quote a number by value
-    for (const c of this.checks) {
+    for (const [k, c] of this.checks.entries()) {
       const lit = shown(c);
-      const n = used.get(lit) ?? 0;
-      used.set(lit, n + 1);
       let at = -1;
-      for (let i = 0; i <= n; i++) {
-        at = lit ? this.answer.indexOf(lit, at + 1) : -1;
-        if (at < 0) break;
+      if (!this.paths.length) {
+        const n = used.get(lit) ?? 0;
+        used.set(lit, n + 1);
+        for (let i = 0; i <= n; i++) {
+          at = lit ? this.answer.indexOf(lit, at + 1) : -1;
+          if (at < 0) break;
+        }
       }
-      const item: Citation = { value: lit, kind: c.kind, status: statusOf(c) };
+      const item: Citation = this.paths.length ? { path: this.paths[k]!, value: lit, kind: c.kind, status: statusOf(c) } : { value: lit, kind: c.kind, status: statusOf(c) };
       if (at >= 0) {
         item.start = codePoints(this.answer.slice(0, at));
         item.end = item.start + codePoints(lit);
@@ -170,9 +185,18 @@ export class GroundReport {
 
   /**
    * The answer with each checked value marked after it: "[source1]" for one found in a source, "[not in
-   * sources]" for one that was not.
+   * sources]" for one that was not. For a structured answer, each field on its line ("path: value") with the
+   * marks of its values after it.
    */
   annotated(): string {
+    if (this.fields.length) {
+      const after = new Map<string, string>();
+      for (const c of this.citations()) after.set(c.path!, (after.get(c.path!) ?? "") + (MARKS[c.status] ?? ` [${c.source}]`));
+      return this.answer
+        .split("\n")
+        .map((line, i) => line + (after.get(this.fields[i]!) ?? ""))
+        .join("\n");
+    }
     const marks: [number, string][] = [];
     for (const c of this.citations()) if (c.end !== undefined) marks.push([c.end, MARKS[c.status] ?? ` [${c.source}]`]);
     marks.sort((a, b) => b[0] - a[0]); // stable, as Python's sort, so equal ends keep their reversed order
@@ -184,10 +208,11 @@ export class GroundReport {
   explain(): string {
     const bad = this.unsourced.length;
     const lines = [`${this.ok ? "OK" : "UNSOURCED"} · ${this.checks.length} checked · ${bad} unsourced`];
-    for (const c of this.checks) {
-      if (c.status === "sourced") lines.push(`  ✓ ${ljust(shown(c), 20)} ${ljust(c.kind, 11)} ${this.sourceOf(c) || "derived"}`);
-      else if (c.how === "misbound" || c.how === "direction" || c.how === "extractive") lines.push(`  ✗ ${ljust(shown(c), 20)} ${ljust(c.kind, 11)} ${c.explanation}`);
-      else lines.push(`  ✗ ${ljust(shown(c), 20)} ${ljust(c.kind, 11)} not in any source`);
+    for (const [k, c] of this.checks.entries()) {
+      const s = this.paths.length ? `${this.paths[k]}: ${shown(c)}` : shown(c);
+      if (c.status === "sourced") lines.push(`  ✓ ${ljust(s, 20)} ${ljust(c.kind, 11)} ${this.sourceOf(c) || "derived"}`);
+      else if (c.how === "misbound" || c.how === "direction" || c.how === "extractive") lines.push(`  ✗ ${ljust(s, 20)} ${ljust(c.kind, 11)} ${c.explanation}`);
+      else lines.push(`  ✗ ${ljust(s, 20)} ${ljust(c.kind, 11)} not in any source`);
     }
     for (const f of this.findings) lines.push(`  ! ${f.message}`);
     return lines.join("\n");
@@ -209,9 +234,9 @@ export class GroundReport {
       ok: this.ok,
       checked: this.checks.length,
       unsourced: this.unsourced,
-      values: this.checks.map((c) => {
+      values: this.checks.map((c, k) => {
         const sourced = c.status === "sourced";
-        const d: GroundValueDict = { value: shown(c), kind: c.kind, status: statusOf(c) };
+        const d: GroundValueDict = this.paths.length ? { path: this.paths[k]!, value: shown(c), kind: c.kind, status: statusOf(c) } : { value: shown(c), kind: c.kind, status: statusOf(c) };
         if (sourced && c.source) d.source = this.sourceOf(c);
         return d;
       }),
@@ -282,19 +307,42 @@ export interface GroundOptions {
 const ANSWERS = new AgentPolicy({ kinds: [...(new AgentPolicy().kinds as ReadonlySet<Kinds>), "time"], textScale: true });
 
 export function ground(answer: unknown, sources?: unknown, opts: GroundOptions = {}): GroundReport {
-  const m = new RunMonitor(opts.policy ?? ANSWERS, { system: opts.system ?? null });
-  const q = opts.question;
-  if (q !== undefined && q !== null) for (const turn of typeof q === "string" ? [q] : q) m.user(turn);
   let pairs = labelled(sources);
   if (opts.labels !== undefined && opts.labels !== null) {
     const names = opts.labels;
     if (names.length !== pairs.length) throw new RangeError(`${names.length} labels for ${pairs.length} sources`);
     pairs = pairs.map(([, source], i) => [names[i]!, source]);
   }
-  for (const [label, source] of pairs) m.toolResult(label, source);
-  for (const turn of opts.history ?? []) m.assistant(turn);
-  const before = m.report().findings.length;
+  const monitor = (): RunMonitor => {
+    const m = new RunMonitor(opts.policy ?? ANSWERS, { system: opts.system ?? null });
+    const q = opts.question;
+    if (q !== undefined && q !== null) for (const turn of typeof q === "string" ? [q] : q) m.user(turn);
+    for (const [label, source] of pairs) m.toolResult(label, source);
+    for (const turn of opts.history ?? []) m.assistant(turn);
+    return m;
+  };
+  if (Array.isArray(answer) || isPlain(answer)) return extraction(answer, monitor, opts);
+  const m = monitor();
   const text = typeof answer === "string" ? answer : str(answer);
+  const [checks, findings] = checkText(m, text, opts, opts.extractive ?? false);
+  return new GroundReport(text, checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])), givenOf(m));
+}
+
+/** The sources, then the question: what `support()` reads. */
+function givenOf(m: RunMonitor): [string, string][] {
+  const tools = m.store.sources.filter((s) => s.kind === "tool").map((s): [string, string] => [s.ref(), s.raw]);
+  return [...tools, ...m.store.sources.filter((s) => s.kind === "user").map((s): [string, string] => [s.ref(), s.raw])];
+}
+
+function isPlain(x: unknown): x is Record<string, unknown> {
+  if (typeof x !== "object" || x === null) return false;
+  const proto = Object.getPrototypeOf(x) as unknown;
+  return proto === Object.prototype || proto === null;
+}
+
+/** The checks of one text against the sources `m` holds, and its findings. */
+function checkText(m: RunMonitor, text: string, opts: GroundOptions, ext: boolean, flats: string[] | null = null): [ValueCheck[], Finding[]] {
+  const before = m.report().findings.length;
   const checks = m.assistant(text);
   const findings = m.report().findings.slice(before).filter((f) => f.type === "unchecked");
   const mode = opts.arithmetic ?? "lenient";
@@ -311,9 +359,99 @@ export function ground(answer: unknown, sources?: unknown, opts: GroundOptions =
   const tools: [string, string][] = m.store.sources.filter((s) => s.kind === "tool").map((s): [string, string] => [s.ref(), s.raw]);
   const asks = m.store.sources.filter((s) => s.kind === "user").map((s) => s.raw);
   if (asks.length && tools.length) questionScale(checks, tools, asks);
-  if (opts.extractive) extractive(text, checks, findings, tools, m.step);
-  const given: [string, string][] = [...tools, ...m.store.sources.filter((s) => s.kind === "user").map((s): [string, string] => [s.ref(), s.raw])];
-  return new GroundReport(text, checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])), given);
+  if (ext) extractive(text, checks, findings, tools, m.step, flats);
+  return [checks, findings];
+}
+
+// ------------------------------------------------------------------------------------- structured answers
+
+const BREAKS = /[\r\n]+/g;
+const WS = " \t\n\r\f\v";
+const LETTER = /[A-Za-z]/;
+
+/**
+ * The scalars of a JSON value with their paths ("a.b[0].c"), in order; nulls, booleans and blank strings are
+ * left out (a blank, a checkbox: no value to find).
+ */
+function leaves(x: unknown, path = ""): [string, string | number][] {
+  if (Array.isArray(x)) return x.flatMap((v, i) => leaves(v, `${path}[${i}]`));
+  if (isPlain(x)) return Object.entries(x).flatMap(([k, v]) => leaves(v, path ? `${path}.${k}` : k));
+  if (x === null || x === undefined || typeof x === "boolean") return [];
+  const v = typeof x === "number" || typeof x === "string" ? x : str(x);
+  return typeof v !== "string" || strip(v, WS) ? [[path, v]] : [];
+}
+
+const WRITTEN = /[0-9][0-9,]*(?:\.[0-9]+)?/;
+
+/** A figure's value, and for one with a scale word its digits as written ("412" of "$412 million"). */
+function asWritten(f: Figure): number[] {
+  const out = [Math.abs(f.value)];
+  if (f.hasScale) {
+    const m = WRITTEN.exec(f.literal);
+    if (m) out.push(Number(m[0].replaceAll(",", "")));
+  }
+  return out;
+}
+
+/**
+ * A structured answer, field by field. A number must be a number a source writes, sign aside, to 1e-9
+ * relative ("22,027", "$22,027.00" and "(22,027)" all hold 22027); counts are not exempt, since a field's
+ * value is never prose. A string is checked as a text answer is, extractively: a span of a source, or every
+ * word in one source sentence, with each value it states sourced.
+ */
+function extraction(answer: unknown, monitor: () => RunMonitor, opts: GroundOptions): GroundReport {
+  let m = monitor();
+  const known = m.store.sources.length;
+  let numbers: [number, number, string][] | null = null; // [value, place, reference]: read on first need
+  let flats: string[] | null = null;
+  const lines: string[] = [];
+  const fields: string[] = [];
+  const checks: ValueCheck[] = [];
+  const paths: string[] = [];
+  const findings: Finding[] = [];
+  for (const [path, v] of leaves(answer)) {
+    fields.push(path);
+    if (typeof v === "string") {
+      lines.push(`${path}: ${v.replace(BREAKS, " ")}`);
+      flats ??= m.store.sources.filter((s) => s.kind === "tool").map((s) => flat(s.raw));
+      const [got, found] = checkText(m, v, opts, false);
+      let rest = v;
+      for (const c of got) rest = rest.replace(shown(c), " ");
+      if (LETTER.test(rest)) {
+        // words beyond its checked values ("March 14, 2024" has none)
+        const tools = m.store.sources.filter((s) => s.kind === "tool").map((s): [string, string] => [s.ref(), s.raw]);
+        extractive(v, got, found, tools, m.step, flats);
+      }
+      if (m.store.sources.length !== known) m = monitor(); // a total it worked out is no source for the next field
+      checks.push(...got);
+      for (let i = 0; i < got.length; i++) paths.push(path);
+      findings.push(...found);
+      continue;
+    }
+    const lit = String(v);
+    lines.push(`${path}: ${lit}`);
+    if (numbers === null) {
+      const all: [number, number, string][] = [];
+      m.store.sources.forEach((s, k) => {
+        if (s.kind === "tool" || s.kind === "user" || s.kind === "system") for (const f of extractNumbers(s.raw)) for (const x of asWritten(f)) all.push([x, k, s.ref()]);
+      });
+      numbers = all.sort((a, b) => a[0] - b[0] || a[1] - b[1] || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
+    }
+    const want = Math.abs(v);
+    const tol = 1e-9 * Math.max(1, want);
+    let lo = 0;
+    let hi = numbers.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (numbers[mid]![0] < want - tol) lo = mid + 1;
+      else hi = mid;
+    }
+    let hit: [number, number, string] | null = null; // the first source writing it, of those within the tolerance
+    for (let i = lo; i < numbers.length && numbers[i]![0] - want <= tol; i++) if (hit === null || numbers[i]![1] < hit[1]) hit = numbers[i]!;
+    checks.push(hit ? new ValueCheck(m.step, "text", lit, "number", "sourced", hit[2], "exact") : new ValueCheck(m.step, "text", lit, "number", "unsourced"));
+    paths.push(path);
+  }
+  return new GroundReport(lines.join("\n"), checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])), givenOf(m), paths, fields);
 }
 
 function labelled(sources: unknown): [string, unknown][] {
@@ -394,10 +532,11 @@ function flat(s: string): string {
  * A one-sentence answer that is not a span of a source and whose words no one source sentence holds: a
  * `sentence` check and an `unsupported_words` finding.
  */
-function extractive(text: string, checks: ValueCheck[], findings: Finding[], given: [string, string][], step: number): void {
+function extractive(text: string, checks: ValueCheck[], findings: Finding[], given: [string, string][], step: number, flats: string[] | null = null): void {
+  const f = flat(text);
+  if (f && flats !== null && flats.some((g) => g.includes(f))) return; // a span: the same as below, sooner
   const rows = supportRows(text, given, { minWords: 1, letters: true, drop: YES });
   if (rows.length !== 1 || rows[0]!.unsupported_share === 0) return;
-  const f = flat(text);
   if (f && given.some(([, raw]) => flat(raw).includes(f))) return;
   const r = rows[0]!;
   let why = r.missing.length ? "no source holds " + r.missing.map((w) => `"${w}"`).join(", ") : "no one source sentence holds all its words";

@@ -272,6 +272,16 @@ For the sentences that state no value, `r.support()` gives each sentence of the 
 
 For answers taken from the sources, such as extraction or extractive QA, `extractive=True` (`{ extractive: true }` in TypeScript) makes `ground` check the words too. An answer of one sentence must be a span of a source, or else every word of it must stand in one source sentence; the question does not vouch for a word. One that is neither is an unsourced `sentence` check and an `unsupported_words` finding. The finding names the words no source holds and quotes the closest source sentence. On HaluBench's HaluEval answers (dev half) this takes balanced accuracy from 53.2 to 92.8, flagging none of the correct answers; on CovidQA, from 52.8 to 76.4. Those subsets' correct answers are nearly always copied from the passage, which is why a word check does well there: flagging any answer that is not a span scores 97.3 and 96.4 on them. It flags paraphrase (42% of PubMedQA's correct answers), so leave it off for answers a model writes in its own words. It adds about 18% to `ground`'s time.
 
+`ground` also takes a structured extraction, a dict or list as JSON gives it (an object or array in TypeScript), and checks each field against the document:
+
+```python
+r = ground({"invoice": "INV-2041", "total": 22027, "lines": [{"item": "Copper wire", "qty": 7}]}, [document])
+r.citations()  # [{"path": "invoice", ...}, {"path": "total", "status": "sourced", "quote": {... "$22,027.00" ...}}, ...]
+print(r.annotated())  # one line per field: "lines[0].item: Copper wire [not in sources]"
+```
+
+A number must be one the document writes, sign aside, to one part in a billion ("$22,027.00" and "(22,027)" hold 22027; "$412 million" holds 412 too). Counts are not exempt, since a field's value is never prose. A string is checked as an extractive answer is: a span of the document, or every word in one of its sentences, with every date, ID, email or amount in it sourced. Nulls, booleans and blank strings are skipped. Each value's citation carries its field's `path` in place of a position. On ExtractBench's short documents with a text layer (dev half, `benchmarks/extractbench_suite.py`), with each field's value corrupted once (a number one digit off, a string taken from another document of the same schema), it catches 65.4% of the corruptions (numbers 58.0%), flagging 3.9% of correct fields; checking "field: value" as text caught 31.8%. A substring check catches 53.8% of the number corruptions, at 3.7% of correct numbers flagged. Most of what it misses is a digit change that lands on another number the document writes. One call for a whole extraction takes 7 ms at the median (78 fields, 2,800 characters), against 95 ms for the same fields checked one call each.
+
 Each value comes back with its evidence, for a UI to link or a reviewer to read:
 
 ```python
@@ -300,6 +310,7 @@ On the replies of 8 models in successful tau2-bench conversations (development d
 - A correct number attached to the wrong claim passes `trace` by default. `bind="rows"` (opt-in) catches it when the answer names another row or the figure's own word names another column ("530 wins" from the Runs column, a vote count written as a percentage): 43.5% of such numbers on FeTaQA's dev split, for 2.8 points more answers flagged. The optional `judge` extra sends a sample to a model for the rest.
 - Names, enum words and small counts are not checked unless a source rule covers the argument.
 - Tolerance matching on large tables accepts many wrong figures; `coincidence()` tells you how many.
+- A structured extraction is checked against the document's text: a scanned or handwritten document needs OCR first, and a field is not tied to its label in the document, so a right number under the wrong field passes.
 - On answers written by people about Wikipedia tables, `trace` flags 7.2% of the answers it checks, about 2.9% wrongly. Answers from a model were not measured.
 
 The full list, and a comparison with other tools: [docs/limits.md](docs/limits.md).

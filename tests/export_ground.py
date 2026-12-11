@@ -326,6 +326,34 @@ CASES: list[dict[str, Any]] = [
         ],
     },
     {
+        "id": "json-invoice",
+        "answer": {
+            "invoice": {
+                "number": "INV-2041",
+                "date": "March 14, 2024",
+                "total": 22027.0,
+                "credit": -1250,
+                "lines": [
+                    {"item": "Steel bolts", "qty": 12, "unit_price": 3.5},
+                    {"item": "Copper wire", "qty": 7, "taxable": True, "note": None},
+                ],
+            },
+            "vendor": {"name": "Acme Supply Co", "email": "billing@acme.example", "fax": "  "},
+            "tolerance": 1.5e-07,
+            "units": 1e21,
+        },
+        "sources": [
+            "Invoice INV-2041 from Acme Supply Co. (billing@acme.example), dated 2024-03-14.\n"
+            "Steel bolts x 12 at $3.50. Credit applied: ($1,250).\nTotal due: $22,027.00",
+            {"tolerance": "0.00000015"},
+        ],
+    },
+    {
+        "id": "json-list",
+        "answer": [{"name": "Freight revenue", "fy2023": 412}, "Fuel costs rose", 2.5],
+        "sources": ["Freight revenue was $412 million in 2023; fuel costs fell by 2.5%."],
+    },
+    {
         "id": "tables-markdown",
         "answer": (
             "Freight revenue was $412 million in 2022 and $389 million in 2023. "

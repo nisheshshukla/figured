@@ -146,7 +146,7 @@ def default_check() -> Any:
     carry a `path`), else "field: value" as text."""
     from figured import ground
 
-    takes_json = "path" in (ground({"x": "1"}, ["1"]).citations() or [{}])[0]
+    takes_json = "path" in (ground({"x": 1.5}, ["1.5"]).citations() or [{}])[0]
     return functools.partial(api_leaf if takes_json else head_leaf, ground=ground)
 
 

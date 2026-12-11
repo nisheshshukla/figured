@@ -89,3 +89,30 @@ def test_question_scale() -> None:
     r = ground("Net revenues were $38.66, costs $15.40.", src, question=q)
     assert [(c.status, c.how) for c in r.checks] == [("sourced", "scaled"), ("unsourced", "")]
     assert r.checks[0].explanation == "38,655 in millions, in billions as the question asks"
+
+
+def test_structured_answer() -> None:
+    doc = "Invoice INV-2041, dated 2024-03-14. Steel bolts x 12. Credit ($1,250). Revenue $412 million."
+    r = ground(
+        {
+            "id": "INV-2041",
+            "date": "March 14, 2024",
+            "lines": [{"item": "Steel bolts", "qty": 12}],
+            "x": None,
+        },
+        [doc],
+    )
+    assert r.ok
+    assert [c["path"] for c in r.citations()] == ["id", "date", "lines[0].qty"]
+    assert "start" not in r.citations()[0]
+    # a number must be one the document writes: counts included, sign aside, a scaled figure as written
+    assert ground({"credit": -1250, "revenue": 412, "revenue_usd": 412e6}, [doc]).ok
+    bad = ground({"qty": 13, "item": "Copper wire", "flag": True}, [doc])
+    assert bad.unsourced == ["13", "Copper wire"]
+    assert [v["path"] for v in bad.to_dict()["values"]] == ["qty", "item"]
+    assert bad.annotated() == "qty: 13 [not in sources]\nitem: Copper wire [not in sources]"
+    # a field is checked as the same text would be on its own
+    assert ground({"a": "$5 and $7, $12 in all", "b": "$13"}, ["$5 and $7"]).unsourced == ["$13"]
+    assert ground({"b": "$12"}, ["$5 and $7"]).ok == ground("$12", ["$5 and $7"]).ok
+    # the text path is unchanged: a string is still an answer
+    assert ground("Invoice INV-2041.", [doc]).citations()[0]["start"] == 8

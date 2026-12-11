@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Answers: structured extractions
+
+- `ground` takes a structured answer, a dict or list as JSON gives it (an object or array in TypeScript), and checks each field against the sources. A number must be one a source writes, sign aside, to 1e-9 relative ("$22,027.00" and "(22,027)" hold 22027; a figure with a scale word also holds its digits as written, 412 for "$412 million"); counts are not exempt. A string is checked as an answer is, with the extractive rule on when it has words beyond the values it states ("March 14, 2024" is one date, checked as a date). Nulls, booleans and blank strings are skipped. Citations, `to_dict()` values and `explain()` carry each field's `path` ("lines[0].amount") in place of a position; `annotated()` gives one line per field with its marks. A text answer's report is unchanged.
+- ExtractBench (short documents with a text layer; revision 1a4a8f34, Apache-2.0; dev half): corruptions caught 31.80% to 65.37% (round 18's target 60.0), against 31.80% checking "field: value" as text; numbers 29.18% to 58.01% (a substring check: 53.81%); correct fields flagged 3.61% to 3.94%. One call per extraction: 7.0 ms at the median, 13.6 times faster than a call per field. Every default text report byte-identical; `ground` on text within 1.3% of before in Python, unchanged in TypeScript.
+- `extractive=True` tests whether the answer is a span of a source before scoring its words, when the sources' flattened text is at hand; the result is the same.
+
 ### Answers: sentences that compare
 
 - In a sentence that compares ("compared", "from", "than", "versus", "vs", "prior", "previous", "preceding", "over"), a year standing across the comparing word from a number is the other side's year, not the number's: "$340 in the fourth quarter, up from $315 in 2022" no longer marks $340 as 2022's. A cue still ties them: a colon before the number, the year in parentheses or after "in" just after it, or "respectively". "from" counts only when a figure or, within 25 characters, a year follows it ("from the year ended 2016"), not in "income from operations". A word that opens an amount ("less than $400") is closed by a comma, so "less than $400, specifically $315" still reads $315 as the sentence's year.

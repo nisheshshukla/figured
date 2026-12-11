@@ -5882,6 +5882,576 @@
   }
  },
  {
+  "id": "json-invoice",
+  "answer": {
+   "invoice": {
+    "number": "INV-2041",
+    "date": "March 14, 2024",
+    "total": 22027.0,
+    "credit": -1250,
+    "lines": [
+     {
+      "item": "Steel bolts",
+      "qty": 12,
+      "unit_price": 3.5
+     },
+     {
+      "item": "Copper wire",
+      "qty": 7,
+      "taxable": true,
+      "note": null
+     }
+    ]
+   },
+   "vendor": {
+    "name": "Acme Supply Co",
+    "email": "billing@acme.example",
+    "fax": "  "
+   },
+   "tolerance": 1.5e-07,
+   "units": 1e+21
+  },
+  "sources": [
+   "Invoice INV-2041 from Acme Supply Co. (billing@acme.example), dated 2024-03-14.\nSteel bolts x 12 at $3.50. Credit applied: ($1,250).\nTotal due: $22,027.00",
+   {
+    "tolerance": "0.00000015"
+   }
+  ],
+  "report": {
+   "ok": false,
+   "checked": 11,
+   "unsourced": [
+    "Copper wire",
+    "7",
+    "1e+21"
+   ],
+   "values": [
+    {
+     "path": "invoice.number",
+     "value": "INV-2041",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "invoice.date",
+     "value": "March 14, 2024",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "invoice.total",
+     "value": "22027",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "invoice.credit",
+     "value": "-1250",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "invoice.lines[0].qty",
+     "value": "12",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "invoice.lines[0].unit_price",
+     "value": "3.5",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "invoice.lines[1].item",
+     "value": "Copper wire",
+     "kind": "sentence",
+     "status": "unsourced"
+    },
+    {
+     "path": "invoice.lines[1].qty",
+     "value": "7",
+     "kind": "number",
+     "status": "unsourced"
+    },
+    {
+     "path": "vendor.email",
+     "value": "billing@acme.example",
+     "kind": "email",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "tolerance",
+     "value": "1.5e-7",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "path": "units",
+     "value": "1e+21",
+     "kind": "number",
+     "status": "unsourced"
+    }
+   ],
+   "findings": [
+    {
+     "type": "unsupported_words",
+     "severity": "warn",
+     "step": 6,
+     "where": "text",
+     "message": "\"Copper wire\": no source holds \"Copper\", \"wire\""
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "invoice.number",
+     "value": "INV-2041",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 8,
+      "end": 16,
+      "text": "Invoice INV-2041 from Acme Supply Co. (billing@acme.exam…"
+     }
+    },
+    {
+     "path": "invoice.date",
+     "value": "March 14, 2024",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 68,
+      "end": 78,
+      "text": "…upply Co. (billing@acme.example), dated 2024-03-14. Steel bolts x 12 at $3.50. Credit appl…"
+     }
+    },
+    {
+     "path": "invoice.total",
+     "value": "22027",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 144,
+      "end": 154,
+      "text": "…0. Credit applied: ($1,250). Total due: $22,027.00"
+     }
+    },
+    {
+     "path": "invoice.credit",
+     "value": "-1250",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 124,
+      "end": 130,
+      "text": "…l bolts x 12 at $3.50. Credit applied: ($1,250). Total due: $22,027.00"
+     }
+    },
+    {
+     "path": "invoice.lines[0].qty",
+     "value": "12",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 94,
+      "end": 96,
+      "text": "…ample), dated 2024-03-14. Steel bolts x 12 at $3.50. Credit applied: ($1,250). Tot…"
+     }
+    },
+    {
+     "path": "invoice.lines[0].unit_price",
+     "value": "3.5",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 101,
+      "end": 104,
+      "text": "…dated 2024-03-14. Steel bolts x 12 at $3.50. Credit applied: ($1,250). Total due:…"
+     }
+    },
+    {
+     "path": "invoice.lines[1].item",
+     "value": "Copper wire",
+     "kind": "sentence",
+     "status": "unsourced",
+     "explanation": "no source holds \"Copper\", \"wire\""
+    },
+    {
+     "path": "invoice.lines[1].qty",
+     "value": "7",
+     "kind": "number",
+     "status": "unsourced"
+    },
+    {
+     "path": "vendor.email",
+     "value": "billing@acme.example",
+     "kind": "email",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 39,
+      "end": 59,
+      "text": "Invoice INV-2041 from Acme Supply Co. (billing@acme.example), dated 2024-03-14. Steel bolts x 12 at…"
+     }
+    },
+    {
+     "path": "tolerance",
+     "value": "1.5e-7",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2",
+     "quote": {
+      "start": 15,
+      "end": 25,
+      "text": "{\"tolerance\": \"0.00000015\"}"
+     }
+    },
+    {
+     "path": "units",
+     "value": "1e+21",
+     "kind": "number",
+     "status": "unsourced"
+    }
+   ],
+   "annotated": "invoice.number: INV-2041 [source1]\ninvoice.date: March 14, 2024 [source1]\ninvoice.total: 22027 [source1]\ninvoice.credit: -1250 [source1]\ninvoice.lines[0].item: Steel bolts\ninvoice.lines[0].qty: 12 [source1]\ninvoice.lines[0].unit_price: 3.5 [source1]\ninvoice.lines[1].item: Copper wire [not in sources]\ninvoice.lines[1].qty: 7 [not in sources]\nvendor.name: Acme Supply Co\nvendor.email: billing@acme.example [source1]\ntolerance: 1.5e-7 [source2]\nunits: 1e+21 [not in sources]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 24,
+     "text": "invoice.number: INV-2041",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "number"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 37,
+      "text": "Invoice INV-2041 from Acme Supply Co."
+     }
+    },
+    {
+     "start": 25,
+     "end": 53,
+     "text": "invoice.date: March 14, 2024",
+     "unsupported_share": 0.6,
+     "missing": [
+      "date",
+      "March"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 38,
+      "end": 79,
+      "text": "(billing@acme.example), dated 2024-03-14."
+     }
+    },
+    {
+     "start": 54,
+     "end": 74,
+     "text": "invoice.total: 22027",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "22027"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 37,
+      "text": "Invoice INV-2041 from Acme Supply Co."
+     }
+    },
+    {
+     "start": 75,
+     "end": 96,
+     "text": "invoice.credit: -1250",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 107,
+      "end": 132,
+      "text": "Credit applied: ($1,250)."
+     }
+    },
+    {
+     "start": 97,
+     "end": 131,
+     "text": "invoice.lines[0].item: Steel bolts",
+     "unsupported_share": 0.6,
+     "missing": [
+      "lines",
+      "item"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 80,
+      "end": 106,
+      "text": "Steel bolts x 12 at $3.50."
+     }
+    },
+    {
+     "start": 132,
+     "end": 156,
+     "text": "invoice.lines[0].qty: 12",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "lines",
+      "qty"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 37,
+      "text": "Invoice INV-2041 from Acme Supply Co."
+     }
+    },
+    {
+     "start": 157,
+     "end": 189,
+     "text": "invoice.lines[0].unit_price: 3.5",
+     "unsupported_share": 0.8,
+     "missing": [
+      "lines",
+      "unit",
+      "price",
+      "3.5"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 37,
+      "text": "Invoice INV-2041 from Acme Supply Co."
+     }
+    },
+    {
+     "start": 190,
+     "end": 224,
+     "text": "invoice.lines[1].item: Copper wire",
+     "unsupported_share": 0.8,
+     "missing": [
+      "lines",
+      "item",
+      "Copper",
+      "wire"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 37,
+      "text": "Invoice INV-2041 from Acme Supply Co."
+     }
+    },
+    {
+     "start": 225,
+     "end": 248,
+     "text": "invoice.lines[1].qty: 7",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "lines",
+      "qty"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 37,
+      "text": "Invoice INV-2041 from Acme Supply Co."
+     }
+    },
+    {
+     "start": 249,
+     "end": 276,
+     "text": "vendor.name: Acme Supply Co",
+     "unsupported_share": 0.5,
+     "missing": [
+      "vendor",
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 37,
+      "text": "Invoice INV-2041 from Acme Supply Co."
+     }
+    },
+    {
+     "start": 277,
+     "end": 311,
+     "text": "vendor.email: billing@acme.example",
+     "unsupported_share": 0.4,
+     "missing": [
+      "vendor",
+      "email"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 38,
+      "end": 79,
+      "text": "(billing@acme.example), dated 2024-03-14."
+     }
+    },
+    {
+     "start": 312,
+     "end": 329,
+     "text": "tolerance: 1.5e-7",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "1.5",
+      "e-7"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 27,
+      "text": "{\"tolerance\": \"0.00000015\"}"
+     }
+    }
+   ],
+   "score": 0.8
+  }
+ },
+ {
+  "id": "json-list",
+  "answer": [
+   {
+    "name": "Freight revenue",
+    "fy2023": 412
+   },
+   "Fuel costs rose",
+   2.5
+  ],
+  "sources": [
+   "Freight revenue was $412 million in 2023; fuel costs fell by 2.5%."
+  ],
+  "report": {
+   "ok": false,
+   "checked": 3,
+   "unsourced": [
+    "Fuel costs rose"
+   ],
+   "values": [
+    {
+     "path": "[0].fy2023",
+     "value": "412",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "[1]",
+     "value": "Fuel costs rose",
+     "kind": "sentence",
+     "status": "unsourced"
+    },
+    {
+     "path": "[2]",
+     "value": "2.5",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": [
+    {
+     "type": "unsupported_words",
+     "severity": "warn",
+     "step": 3,
+     "where": "text",
+     "message": "\"Fuel costs rose\": no source holds \"rose\"; the closest, in source1: \"Freight revenue was $412 million in 2023; fuel costs fell by 2.5%.\""
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "[0].fy2023",
+     "value": "412",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 21,
+      "end": 24,
+      "text": "Freight revenue was $412 million in 2023; fuel costs fell by 2.5…"
+     }
+    },
+    {
+     "path": "[1]",
+     "value": "Fuel costs rose",
+     "kind": "sentence",
+     "status": "unsourced",
+     "explanation": "no source holds \"rose\"; the closest, in source1: \"Freight revenue was $412 million in 2023; fuel costs fell by 2.5%.\""
+    },
+    {
+     "path": "[2]",
+     "value": "2.5",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 61,
+      "end": 64,
+      "text": "…412 million in 2023; fuel costs fell by 2.5%."
+     }
+    }
+   ],
+   "annotated": "[0].name: Freight revenue\n[0].fy2023: 412 [source1]\n[1]: Fuel costs rose [not in sources]\n[2]: 2.5 [source1]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 25,
+     "text": "[0].name: Freight revenue",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "name"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 66,
+      "text": "Freight revenue was $412 million in 2023; fuel costs fell by 2.5%."
+     }
+    },
+    {
+     "start": 42,
+     "end": 62,
+     "text": "[1]: Fuel costs rose",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "rose"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 66,
+      "text": "Freight revenue was $412 million in 2023; fuel costs fell by 2.5%."
+     }
+    }
+   ],
+   "score": 0.33333333333333337
+  }
+ },
+ {
   "id": "tables-markdown",
   "answer": "Freight revenue was $412 million in 2022 and $389 million in 2023. Fuel costs for 2023 and 2022 were $97 and $88 million, respectively.",
   "sources": [

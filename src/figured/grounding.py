@@ -19,8 +19,9 @@ from __future__ import annotations
 import re
 import string
 from bisect import bisect_left
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
+from decimal import Decimal
 from typing import Any
 
 from figured import arithmetic as arith
@@ -47,6 +48,10 @@ class GroundReport:
     sources: dict[str, str] = field(default_factory=dict, repr=False, compare=False)
     # the sources, then the question, as (reference, text): what `support()` reads
     given: list[tuple[str, str]] = field(default_factory=list, repr=False, compare=False)
+    # for a structured answer, the path of the field each check is from ("invoice.lines[0].amount"), and the
+    # path of each field `answer` lists, one per line
+    paths: list[str] = field(default_factory=list)
+    fields: list[str] = field(default_factory=list)
     _support: list[dict[str, Any]] | None = field(default=None, init=False, repr=False, compare=False)
 
     @property
@@ -84,13 +89,14 @@ class GroundReport:
     def explain(self) -> str:
         n, bad = len(self.checks), len(self.unsourced)
         lines = [f"{'OK' if self.ok else 'UNSOURCED'} · {n} checked · {bad} unsourced"]
-        for c in self.checks:
+        for i, c in enumerate(self.checks):
+            shown = f"{self.paths[i]}: {_shown(c)}" if self.paths else _shown(c)
             if c.status == "sourced":
-                lines.append(f"  ✓ {_shown(c):<20} {c.kind:<11} {self.source_of(c) or 'derived'}")
+                lines.append(f"  ✓ {shown:<20} {c.kind:<11} {self.source_of(c) or 'derived'}")
             elif c.how in ("misbound", "direction", "extractive"):
-                lines.append(f"  ✗ {_shown(c):<20} {c.kind:<11} {c.explanation}")
+                lines.append(f"  ✗ {shown:<20} {c.kind:<11} {c.explanation}")
             else:
-                lines.append(f"  ✗ {_shown(c):<20} {c.kind:<11} not in any source")
+                lines.append(f"  ✗ {shown:<20} {c.kind:<11} not in any source")
         lines += [f"  ! {f.message}" for f in self.findings]
         return "\n".join(lines)
 
@@ -98,24 +104,23 @@ class GroundReport:
         """Each checked value with where it stands in the answer (`start`, `end`), and for one found in a
         source, that source and, when the value appears there as written, the words around it (`quote`:
         `start`, `end` and `text`). What a reader needs to see an answer's evidence, or a UI to link it.
-        Positions count characters (code points), in Python and TypeScript alike."""
+        Positions count characters (code points), in Python and TypeScript alike. For a structured answer,
+        each value carries the `path` of its field instead of a place."""
         used: dict[str, int] = {}
         out: list[dict[str, Any]] = []
         figures: dict[str, list[Figure]] = {}  # each source's numbers, read once, to quote a number by value
-        for c in self.checks:
+        for i, c in enumerate(self.checks):
             lit = _shown(c)
-            n = used.get(lit, 0)
-            used[lit] = n + 1
             at = -1
-            for _ in range(n + 1):
-                at = self.answer.find(lit, at + 1) if lit else -1
-                if at < 0:
-                    break
-            item: dict[str, Any] = {
-                "value": lit,
-                "kind": c.kind,
-                "status": _status(c),
-            }
+            if not self.paths:
+                n = used.get(lit, 0)
+                used[lit] = n + 1
+                for _ in range(n + 1):
+                    at = self.answer.find(lit, at + 1) if lit else -1
+                    if at < 0:
+                        break
+            item: dict[str, Any] = {"path": self.paths[i]} if self.paths else {}
+            item.update({"value": lit, "kind": c.kind, "status": _status(c)})
             if at >= 0:
                 item["start"], item["end"] = at, at + len(lit)
             if c.how in ("misbound", "direction", "extractive"):
@@ -135,7 +140,14 @@ class GroundReport:
 
     def annotated(self) -> str:
         """The answer with each checked value marked after it: "[source1]" for one found in a source,
-        "[not in sources]" for one that was not."""
+        "[not in sources]" for one that was not. For a structured answer, each field on its line ("path:
+        value") with the marks of its values after it."""
+        if self.fields:
+            after: dict[str, str] = {}
+            for c in self.citations():
+                after[c["path"]] = after.get(c["path"], "") + _MARKS.get(c["status"], f" [{c.get('source')}]")
+            lines = self.answer.split("\n")
+            return "\n".join(line + after.get(p, "") for line, p in zip(lines, self.fields, strict=True))
         marks = sorted(
             (
                 (c["end"], _MARKS.get(c["status"], f" [{c.get('source')}]"))
@@ -172,19 +184,20 @@ class GroundReport:
             "unsourced": self.unsourced,
             "values": [
                 {
+                    **({"path": self.paths[i]} if self.paths else {}),
                     "value": _shown(c),
                     "kind": c.kind,
                     "status": _status(c),
                     **({"source": self.source_of(c)} if c.status == "sourced" and c.source else {}),
                 }
-                for c in self.checks
+                for i, c in enumerate(self.checks)
             ],
             "findings": [f.to_dict() for f in self.findings],
         }
 
 
 def ground(
-    answer: str,
+    answer: str | Mapping[str, Any] | list[Any],
     sources: Any = None,
     *,
     question: str | Iterable[str] | None = None,
@@ -227,23 +240,56 @@ def ground(
     question does not count). One that is neither is a `sentence` check, unsourced, and an `unsupported_words`
     finding naming the words no source holds and the closest source sentence. It flags paraphrase: leave it
     off for answers a model writes in its own words.
+
+    `answer` may be a structured extraction, a dict or list as JSON gives it: each field is checked against
+    the sources on its own. A number must be one a source writes (sign aside; "22,027" holds 22027), counts
+    included. A string is checked as an answer is, with `extractive` on. Each value carries the `path` of its
+    field in `citations()` ("lines[0].amount"); nulls, booleans and blank strings are not checked.
     """
-    m = RunMonitor(policy if policy is not None else _ANSWERS, system=system)
-    if question is not None:
-        for q in [question] if isinstance(question, str) else question:
-            m.user(q)
     pairs = _labelled(sources)
     if labels is not None:
         names = list(labels)
         if len(names) != len(pairs):
             raise ValueError(f"{len(names)} labels for {len(pairs)} sources")
         pairs = [(name, source) for name, (_, source) in zip(names, pairs, strict=True)]
-    for label, source in pairs:
-        m.tool_result(label, source)
-    for turn in history:
-        m.assistant(turn)
-    before = len(m.report().findings)
+    turns = list(history)
+
+    def monitor() -> RunMonitor:
+        m = RunMonitor(policy if policy is not None else _ANSWERS, system=system)
+        if question is not None:
+            for q in [question] if isinstance(question, str) else question:
+                m.user(q)
+        for label, source in pairs:
+            m.tool_result(label, source)
+        for turn in turns:
+            m.assistant(turn)
+        return m
+
+    opts = (arithmetic, percentages, years, contradictions)
+    if isinstance(answer, Mapping | list | tuple):
+        return _extraction(answer, monitor, opts)
+    m = monitor()
     text = answer if isinstance(answer, str) else str(answer)
+    checks, findings = _check_text(m, text, opts, extractive)
+    return GroundReport(answer, checks, findings, {s.ref(): s.raw for s in m.store.sources}, _given(m))
+
+
+def _given(m: RunMonitor) -> list[tuple[str, str]]:
+    """The sources, then the question: what `support()` reads."""
+    tools = [(s.ref(), s.raw) for s in m.store.sources if s.kind == "tool"]
+    return tools + [(s.ref(), s.raw) for s in m.store.sources if s.kind == "user"]
+
+
+def _check_text(
+    m: RunMonitor,
+    text: str,
+    opts: tuple[Mode, bool, bool, bool],
+    extractive: bool,
+    flats: list[str] | None = None,
+) -> tuple[list[ValueCheck], list[Finding]]:
+    """The checks of one text against the sources `m` holds, and its findings."""
+    arithmetic, percentages, years, contradictions = opts
+    before = len(m.report().findings)
     checks = m.assistant(text)
     findings = [f for f in m.report().findings[before:] if f.type == "unchecked"]
     good = _arithmetic(text, checks, findings, arithmetic, m.step) if arithmetic != "off" else []
@@ -262,9 +308,133 @@ def ground(
     if asks and given:
         _question_scale(checks, given, asks)
     if extractive:
-        _extractive(text, checks, findings, given, m.step)
-    given += [(s.ref(), s.raw) for s in m.store.sources if s.kind == "user"]
-    return GroundReport(answer, checks, findings, {s.ref(): s.raw for s in m.store.sources}, given)
+        _extractive(text, checks, findings, given, m.step, flats)
+    return checks, findings
+
+
+# --------------------------------------------------------------------------------------- structured answers
+
+_BREAKS = re.compile(r"[\r\n]+")
+
+
+def _leaves(x: Any, path: str = "") -> list[tuple[str, Any]]:
+    """The scalars of a JSON value with their paths ("a.b[0].c"), in order; nulls, booleans and blank strings
+    are left out (a blank, a checkbox: no value to find)."""
+    if isinstance(x, Mapping):
+        return [y for k, v in x.items() for y in _leaves(v, f"{path}.{k}" if path else str(k))]
+    if isinstance(x, list | tuple):
+        return [y for i, v in enumerate(x) for y in _leaves(v, f"{path}[{i}]")]
+    if x is None or isinstance(x, bool):
+        return []
+    if not isinstance(x, int | float | str):
+        x = str(x)
+    return [(path, x)] if not isinstance(x, str) or x.strip(_WS) else []
+
+
+_WS = " \t\n\r\f\v"
+_LETTER = re.compile(r"[A-Za-z]")
+
+
+def _number_text(v: float) -> str:
+    """A JSON number as JavaScript writes it (`String(v)`), so that both languages show a field alike."""
+    if isinstance(v, int) and abs(v) < 2**53:
+        return str(v)
+    v = float(v)
+    if v != v:
+        return "NaN"
+    if v in (float("inf"), float("-inf")):
+        return "Infinity" if v > 0 else "-Infinity"
+    if v == 0:
+        return "0"
+    sign, digits, exp = Decimal(repr(v)).as_tuple()
+    ds = "".join(map(str, digits)).rstrip("0")
+    k = len(ds)
+    n = len(digits) + int(exp)  # the value is 0.ds × 10^n
+    lead = "-" if sign else ""
+    if k <= n <= 21:
+        return lead + ds + "0" * (n - k)
+    if 0 < n <= 21:
+        return lead + ds[:n] + "." + ds[n:]
+    if -6 < n <= 0:
+        return lead + "0." + "0" * -n + ds
+    e = n - 1
+    mant = ds if k == 1 else ds[0] + "." + ds[1:]
+    return f"{lead}{mant}e{'+' if e >= 0 else '-'}{abs(e)}"
+
+
+_WRITTEN = re.compile(r"[0-9][0-9,]*(?:\.[0-9]+)?")
+
+
+def _as_written(f: Figure) -> list[float]:
+    """A figure's value, and for one with a scale word its digits as written ("412" of "$412 million")."""
+    out = [abs(f.value)]
+    if f.has_scale:
+        m = _WRITTEN.search(f.literal)
+        if m:
+            out.append(float(m.group(0).replace(",", "")))
+    return out
+
+
+def _extraction(
+    answer: Any, monitor: Callable[[], RunMonitor], opts: tuple[Mode, bool, bool, bool]
+) -> GroundReport:
+    """A structured answer, field by field. A number must be a number a source writes, sign aside, to 1e-9
+    relative ("22,027", "$22,027.00" and "(22,027)" all hold 22027); counts are not exempt, since a field's
+    value is never prose. A string is checked as a text answer is, extractively: a span of a source, or every
+    word in one source sentence, with each value it states sourced."""
+    m = monitor()
+    known = len(m.store.sources)
+    numbers: list[tuple[float, int, str]] | None = None  # (value, place, reference): read on first need
+    flats: list[str] | None = None
+    lines: list[str] = []
+    fields: list[str] = []
+    checks: list[ValueCheck] = []
+    paths: list[str] = []
+    findings: list[Finding] = []
+    for path, v in _leaves(answer):
+        fields.append(path)
+        if isinstance(v, str):
+            lines.append(f"{path}: {_BREAKS.sub(' ', v)}")
+            if flats is None:
+                flats = [_flat(s.raw) for s in m.store.sources if s.kind == "tool"]
+            got, found = _check_text(m, v, opts, False)
+            rest = v
+            for c in got:
+                rest = rest.replace(_shown(c), " ", 1)
+            if _LETTER.search(rest):  # words beyond its checked values ("March 14, 2024" has none)
+                tools = [(s.ref(), s.raw) for s in m.store.sources if s.kind == "tool"]
+                _extractive(v, got, found, tools, m.step, flats)
+            if len(m.store.sources) != known:  # a total it worked out is no source for the next field
+                m = monitor()
+            checks += got
+            paths += [path] * len(got)
+            findings += found
+            continue
+        shown = _number_text(v)
+        lines.append(f"{path}: {shown}")
+        if numbers is None:
+            numbers = sorted(
+                (x, k, s.ref())
+                for k, s in enumerate(m.store.sources)
+                if s.kind in ("tool", "user", "system")
+                for f in extract_numbers(s.raw)
+                for x in _as_written(f)
+            )
+        want = abs(float(v))
+        tol = 1e-9 * max(1.0, want)
+        i = bisect_left(numbers, (want - tol, -1, ""))
+        hit = None  # the first source writing it, of those within the tolerance
+        while i < len(numbers) and numbers[i][0] - want <= tol:
+            if hit is None or numbers[i][1] < hit[1]:
+                hit = numbers[i]
+            i += 1
+        if hit is not None:
+            checks.append(ValueCheck(m.step, "text", shown, "number", "sourced", hit[2], "exact"))
+        else:
+            checks.append(ValueCheck(m.step, "text", shown, "number", "unsourced"))
+        paths.append(path)
+    raw = {s.ref(): s.raw for s in m.store.sources}
+    return GroundReport("\n".join(lines), checks, findings, raw, _given(m), paths, fields)
 
 
 def _number(c: ValueCheck) -> tuple[float, float] | None:
@@ -625,14 +795,21 @@ def _flat(s: str) -> str:
 
 
 def _extractive(
-    text: str, checks: list[ValueCheck], findings: list[Finding], given: list[tuple[str, str]], step: int
+    text: str,
+    checks: list[ValueCheck],
+    findings: list[Finding],
+    given: list[tuple[str, str]],
+    step: int,
+    flats: list[str] | None = None,
 ) -> None:
     """A one-sentence answer that is not a span of a source and whose words no one source sentence holds:
-    a `sentence` check and an `unsupported_words` finding."""
+    a `sentence` check and an `unsupported_words` finding. `flats` are the sources flattened, when known."""
+    flat = _flat(text)
+    if flat and flats is not None and any(flat in f for f in flats):
+        return  # a span: the same as below, sooner
     rows = support_rows(text, given, min_words=1, letters=True, drop=_YES)
     if len(rows) != 1 or rows[0]["unsupported_share"] == 0:
         return
-    flat = _flat(text)
     if flat and any(flat in _flat(raw) for _, raw in given):
         return
     r = rows[0]
