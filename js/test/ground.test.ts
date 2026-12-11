@@ -18,6 +18,7 @@ interface Vector {
   percentages?: boolean;
   report: unknown;
   cited: unknown;
+  support: unknown;
 }
 
 const VECTORS = JSON.parse(readFileSync(new URL("../../tests/vectors/ground.json", import.meta.url), "utf8")) as Vector[];
@@ -28,6 +29,7 @@ for (const v of VECTORS) {
     assert.deepEqual(r.toDict(), v.report);
     assert.deepEqual(JSON.parse(JSON.stringify(r)), v.report);
     assert.deepEqual(JSON.parse(JSON.stringify({ citations: r.citations(), annotated: r.annotated() })), v.cited);
+    assert.deepEqual(JSON.parse(JSON.stringify({ sentences: r.support(), score: r.supportScore() })), v.support);
   });
 }
 

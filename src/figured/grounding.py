@@ -32,6 +32,8 @@ from figured.agents.values import date_position, extract_times, is_example, pars
 from figured.arithmetic import Mode
 from figured.derive import fmt as fmt_value
 from figured.extract import Figure, extract_numbers
+from figured.support import score as support_score
+from figured.support import support as support_rows
 
 
 @dataclass
@@ -43,6 +45,9 @@ class GroundReport:
     findings: list[Finding] = field(default_factory=list)
     # each source's text by its reference ("source1@2"), for citations
     sources: dict[str, str] = field(default_factory=dict, repr=False, compare=False)
+    # the sources, then the question, as (reference, text): what `support()` reads
+    given: list[tuple[str, str]] = field(default_factory=list, repr=False, compare=False)
+    _support: list[dict[str, Any]] | None = field(default=None, init=False, repr=False, compare=False)
 
     @property
     def ok(self) -> bool:
@@ -60,6 +65,21 @@ class GroundReport:
             s = s[5:]
         s = s.rsplit("@", 1)[0] if "@" in s else s
         return {"text": "answer", "user": "question"}.get(s, s)
+
+    def support(self) -> list[dict[str, Any]]:
+        """Each sentence of the answer with three content words or more, and the one source sentence that
+        holds most of them (`figured.support`): `start`, `end`, `text`; `unsupported_share`, the share of its
+        words that sentence lacks; `missing`, the words no source sentence holds; and, when one holds any,
+        `source` and `quote`. A ranking signal with a citation, not a verdict: it counts words, so a
+        paraphrase scores badly and a negation well. Computed on request, never part of `ok`."""
+        if self._support is None:
+            self._support = support_rows(self.answer, self.given)
+        return self._support
+
+    def support_score(self) -> float:
+        """The worst sentence's `unsupported_share` (`support()`): 0 when every scored sentence's words are in
+        one source sentence, 1 when none is; 0 when no sentence is scored."""
+        return support_score(self.support())
 
     def explain(self) -> str:
         n, bad = len(self.checks), len(self.unsourced)
@@ -230,7 +250,9 @@ def ground(
         if contradictions:
             given = [(s.ref(), s.raw) for s in m.store.sources if s.kind in ("tool", "user")]
             _contradictions(text, checks, given, m.step, placer)
-    return GroundReport(answer, checks, findings, {s.ref(): s.raw for s in m.store.sources})
+    given = [(s.ref(), s.raw) for s in m.store.sources if s.kind == "tool"]
+    given += [(s.ref(), s.raw) for s in m.store.sources if s.kind == "user"]
+    return GroundReport(answer, checks, findings, {s.ref(): s.raw for s in m.store.sources}, given)
 
 
 def _number(c: ValueCheck) -> tuple[float, float] | None:

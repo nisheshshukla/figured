@@ -79,6 +79,27 @@
     }
    ],
    "annotated": "Order ORD-88213 [source1] arrives March 14 [source1]; total $49.99 [source1]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 47,
+     "text": "Order ORD-88213 arrives March 14; total $49.99.",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "arrives",
+      "March"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 90,
+      "text": "{\"order_id\": \"ORD-88213\", \"eta\": \"2025-03-14\", \"total\": 49.99, \"email\": \"ann@example.com\"}"
+     }
+    }
+   ],
+   "score": 0.33333333333333337
   }
  },
  {
@@ -118,6 +139,27 @@
     }
    ],
    "annotated": "Order ORD-88231 [not in sources] is on its way."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 30,
+     "text": "Order ORD-88231 is on its way.",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "ORD-88231",
+      "way"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 90,
+      "text": "{\"order_id\": \"ORD-88213\", \"eta\": \"2025-03-14\", \"total\": 49.99, \"email\": \"ann@example.com\"}"
+     }
+    }
+   ],
+   "score": 0.6666666666666667
   }
  },
  {
@@ -157,6 +199,28 @@
     }
    ],
    "annotated": "Your order arrives March 15 [not in sources]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 28,
+     "text": "Your order arrives March 15.",
+     "unsupported_share": 0.75,
+     "missing": [
+      "arrives",
+      "March",
+      "15"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 90,
+      "text": "{\"order_id\": \"ORD-88213\", \"eta\": \"2025-03-14\", \"total\": 49.99, \"email\": \"ann@example.com\"}"
+     }
+    }
+   ],
+   "score": 0.75
   }
  },
  {
@@ -196,6 +260,10 @@
     }
    ],
    "annotated": "You were charged $53.49 [not in sources]."
+  },
+  "support": {
+   "sentences": [],
+   "score": 0.0
   }
  },
  {
@@ -254,6 +322,27 @@
     }
    ],
    "annotated": "We wrote to ann@example.com [source1], not to anne@example.com [not in sources]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 53,
+     "text": "We wrote to ann@example.com, not to anne@example.com.",
+     "unsupported_share": 0.2857142857142857,
+     "missing": [
+      "wrote",
+      "anne"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 90,
+      "text": "{\"order_id\": \"ORD-88213\", \"eta\": \"2025-03-14\", \"total\": 49.99, \"email\": \"ann@example.com\"}"
+     }
+    }
+   ],
+   "score": 0.2857142857142857
   }
  },
  {
@@ -299,6 +388,27 @@
     }
    ],
    "annotated": "I found order ORD-77100 [question] for you."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 32,
+     "text": "I found order ORD-77100 for you.",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "found",
+      "order"
+     ],
+     "source": "question",
+     "quote": {
+      "start": 0,
+      "end": 19,
+      "text": "Where is ORD-77100?"
+     }
+    }
+   ],
+   "score": 0.6666666666666667
   }
  },
  {
@@ -315,6 +425,24 @@
   "cited": {
    "citations": [],
    "annotated": "Could you send the order ID (for example, “#W0001234”) or an email such as a@b.co?"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 82,
+     "text": "Could you send the order ID (for example, “#W0001234”) or an email such as a@b.co?",
+     "unsupported_share": 1.0,
+     "missing": [
+      "send",
+      "order",
+      "example",
+      "W0001234",
+      "email"
+     ]
+    }
+   ],
+   "score": 1.0
   }
  },
  {
@@ -464,6 +592,43 @@
     }
    ],
    "annotated": "HAT190 [source1]: $126 [source1] × 3 passengers = $378 [answer]. HAT047 [source1]: $139 [source1] × 3 passengers = $417 [answer]. Total: $795 [answer]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 35,
+     "text": "HAT190: $126 × 3 passengers = $378.",
+     "unsupported_share": 0.5,
+     "missing": [
+      "passengers",
+      "378"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 85,
+      "text": "{\"flights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
+    },
+    {
+     "start": 36,
+     "end": 71,
+     "text": "HAT047: $139 × 3 passengers = $417.",
+     "unsupported_share": 0.5,
+     "missing": [
+      "passengers",
+      "417"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 85,
+      "text": "{\"flights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
+    }
+   ],
+   "score": 0.5
   }
  },
  {
@@ -547,6 +712,27 @@
     }
    ],
    "annotated": "Total: $265 [answer] ($126 [source1] + $139 [source1])."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 26,
+     "text": "Total: $265 ($126 + $139).",
+     "unsupported_share": 0.5,
+     "missing": [
+      "Total",
+      "265"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 85,
+      "text": "{\"flights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
+    }
+   ],
+   "score": 0.5
   }
  },
  {
@@ -638,6 +824,26 @@
     }
    ],
    "annotated": "HAT190 [source1]: $126 [source1] × 3 = $380 [miscomputed]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 24,
+     "text": "HAT190: $126 × 3 = $380.",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "380"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 85,
+      "text": "{\"flights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
+    }
+   ],
+   "score": 0.33333333333333337
   }
  },
  {
@@ -799,6 +1005,29 @@
     }
    ],
    "annotated": "HAT190 [source1] departs 14:00 [not in sources] and arrives 16:30 [not in sources], $126 [source1]; HAT047 [source1] departs 18:00 [not in sources], $139 [source1]. Total $265 [answer]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 73,
+     "text": "HAT190 departs 14:00 and arrives 16:30, $126; HAT047 departs 18:00, $139.",
+     "unsupported_share": 0.5555555555555556,
+     "missing": [
+      "departs",
+      "arrives",
+      "30",
+      "00"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 85,
+      "text": "{\"flights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
+    }
+   ],
+   "score": 0.5555555555555556
   }
  },
  {
@@ -856,6 +1085,29 @@
     }
    ],
    "annotated": "Refunded to your gift card ending in 1863 [source1], not the card ending in 4410 [not in sources]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 71,
+     "text": "Refunded to your gift card ending in 1863, not the card ending in 4410.",
+     "unsupported_share": 0.625,
+     "missing": [
+      "Refunded",
+      "ending",
+      "1863",
+      "4410"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 42,
+      "text": "{\"payment_methods\": [\"gift_card_7991863\"]}"
+     }
+    }
+   ],
+   "score": 0.625
   }
  },
  {
@@ -921,6 +1173,27 @@
     }
    ],
    "annotated": "For 2 passengers at $126 [source1] pp, the fare is $252 [answer]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 46,
+     "text": "For 2 passengers at $126 pp, the fare is $252.",
+     "unsupported_share": 0.75,
+     "missing": [
+      "fare",
+      "252"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 85,
+      "text": "{\"flights\": [{\"flight\": \"HAT190\", \"price\": 126}, {\"flight\": \"HAT047\", \"price\": 139}]}"
+     }
+    }
+   ],
+   "score": 0.75
   }
  },
  {
@@ -962,6 +1235,10 @@
     }
    ],
    "annotated": "The laptop is $2 459.74 [source1]."
+  },
+  "support": {
+   "sentences": [],
+   "score": 0.0
   }
  },
  {
@@ -1042,6 +1319,28 @@
     }
    ],
    "annotated": "Switch to item 6700049080 [source1] at $466.75 [source1] (saves $14.75 [source2])."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 52,
+     "text": "Switch to item 6700049080 at $466.75 (saves $14.75).",
+     "unsupported_share": 0.5,
+     "missing": [
+      "Switch",
+      "saves",
+      "14.75"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 42,
+      "text": "{\"item_id\": \"6700049080\", \"price\": 466.75}"
+     }
+    }
+   ],
+   "score": 0.5
   }
  },
  {
@@ -1090,6 +1389,22 @@
     }
    ],
    "annotated": "As I said, the difference is $13 [derived]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 33,
+     "text": "As I said, the difference is $13.",
+     "unsupported_share": 1.0,
+     "missing": [
+      "said",
+      "difference",
+      "13"
+     ]
+    }
+   ],
+   "score": 1.0
   }
  },
  {
@@ -1138,6 +1453,22 @@
     }
    ],
    "annotated": "As I said, the fee is $35 [not in sources]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 26,
+     "text": "As I said, the fee is $35.",
+     "unsupported_share": 1.0,
+     "missing": [
+      "said",
+      "fee",
+      "35"
+     ]
+    }
+   ],
+   "score": 1.0
   }
  },
  {
@@ -1255,6 +1586,24 @@
     }
    ],
    "annotated": "ORD-88213 [get_order] is $49.99 [get_order]; HAT190 [search_flights] is $126 [search_flights]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 36,
+     "text": "ORD-88213 is $49.99; HAT190 is $126.",
+     "unsupported_share": 0.5,
+     "missing": [],
+     "source": "get_order",
+     "quote": {
+      "start": 0,
+      "end": 90,
+      "text": "{\"order_id\": \"ORD-88213\", \"eta\": \"2025-03-14\", \"total\": 49.99, \"email\": \"ann@example.com\"}"
+     }
+    }
+   ],
+   "score": 0.5
   }
  },
  {
@@ -1318,6 +1667,28 @@
     }
    ],
    "annotated": "Business costs $1859 [source1] and economy $140 [source1]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 38,
+     "text": "Business costs $1859 and economy $140.",
+     "unsupported_share": 0.6,
+     "missing": [
+      "Business",
+      "costs",
+      "economy"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 22,
+      "text": "{\"fares\": [1859, 140]}"
+     }
+    }
+   ],
+   "score": 0.6
   }
  },
  {
@@ -1351,6 +1722,10 @@
     }
    ],
    "annotated": "Order #W0000000 [not in sources] is not yours."
+  },
+  "support": {
+   "sentences": [],
+   "score": 0.0
   }
  },
  {
@@ -1452,6 +1827,27 @@
     }
    ],
    "annotated": "Open 4:30 PM [source1] to 9 p.m. [source1] on Tuesdays, from noon [source1] on Sundays, closing at 11 PM [source1]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 23,
+     "end": 75,
+     "text": "on Tuesdays, from noon on Sundays, closing at 11 PM.",
+     "unsupported_share": 0.5,
+     "missing": [
+      "noon",
+      "closing"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 59,
+      "text": "{\"hours\": {\"Tuesday\": \"16:30-21:0\", \"Sunday\": \"12:0-23:0\"}}"
+     }
+    }
+   ],
+   "score": 0.5
   }
  },
  {
@@ -1586,6 +1982,30 @@
     }
    ],
    "annotated": "Café 😀 order ORD-88213 [source1] ships March 14 [source1] at 4:30 PM [source1]; ORD-88213 [source1] costs $49.99 [source1], not $53 [source1]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 82,
+     "text": "Café 😀 order ORD-88213 ships March 14 at 4:30 PM; ORD-88213 costs $49.99, not $53.",
+     "unsupported_share": 0.5555555555555556,
+     "missing": [
+      "Caf",
+      "ships",
+      "March",
+      "costs",
+      "53"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 79,
+      "text": "{\"order_id\": \"ORD-88213\", \"eta\": \"2025-03-14\", \"slot\": \"16:30\", \"total\": 49.99}"
+     }
+    }
+   ],
+   "score": 0.5555555555555556
   }
  },
  {
@@ -1657,6 +2077,10 @@
     }
    ],
    "annotated": "It opens at 4:30 AM [not in sources] and closes at 10pm [not in sources]. The 9:30 [source2] show sells out."
+  },
+  "support": {
+   "sentences": [],
+   "score": 0.0
   }
  },
  {
@@ -1716,6 +2140,27 @@
     }
    ],
    "annotated": "A medic was called at 9:24 a.m. [source1] and the forecast for midnight [source2] is 21 degrees."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 32,
+     "end": 76,
+     "text": "and the forecast for midnight is 21 degrees.",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "forecast",
+      "midnight"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 37,
+      "text": "passage 2:12am:The low is 21 degrees."
+     }
+    }
+   ],
+   "score": 0.6666666666666667
   }
  },
  {
@@ -1820,6 +2265,34 @@
     }
    ],
    "annotated": "The 25-year-old [source1] and a 31-year-old [not in sources] praised its COVID-19 rules&#160;in room AB-12 [not in sources], not AB-14 [source2], with code DISCOUNT20 [not in sources]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 113,
+     "text": "The 25-year-old and a 31-year-old praised its COVID-19 rules&#160;in room AB-12, not AB-14, with code DISCOUNT20.",
+     "unsupported_share": 0.9090909090909091,
+     "missing": [
+      "year-old",
+      "praised",
+      "COVID-19",
+      "rules",
+      "160",
+      "room",
+      "AB-12",
+      "code",
+      "DISCOUNT20"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 29,
+      "text": "{\"rooms\": [\"AB-14\", \"AB-15\"]}"
+     }
+    }
+   ],
+   "score": 0.9090909090909091
   }
  },
  {
@@ -1993,6 +2466,48 @@
     }
    ],
    "annotated": "Revenue was $36,197 million [source1] in 2019 [source1] against $35,410 million [source1], and costs were $1,250,000 [source2]. China brought RMB14,805 million [source1] and Hong Kong HK$2,430 million [source1]; liabilities were US$92,364,000 [source2], and the fee was $5,000 [source2]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 87,
+     "text": "Revenue was $36,197 million in 2019 against $35,410 million, and costs were $1,250,000.",
+     "unsupported_share": 0.375,
+     "missing": [
+      "Revenue",
+      "1,250,000"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 95,
+      "text": "Consolidated results (in millions) | 2019 | 36197 | 2018 | 35,410 | China | 14,805 | HK | 2,430"
+     }
+    },
+    {
+     "start": 88,
+     "end": 207,
+     "text": "China brought RMB14,805 million and Hong Kong HK$2,430 million; liabilities were US$92,364,000, and the fee was $5,000.",
+     "unsupported_share": 0.6923076923076923,
+     "missing": [
+      "brought",
+      "RMB14",
+      "805",
+      "Hong",
+      "Kong",
+      "92,364,000",
+      "5,000"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 95,
+      "text": "Consolidated results (in millions) | 2019 | 36197 | 2018 | 35,410 | China | 14,805 | HK | 2,430"
+     }
+    }
+   ],
+   "score": 0.6923076923076923
   }
  },
  {
@@ -2046,6 +2561,30 @@
     }
    ],
    "annotated": "Revenue was $36,197 million [not in sources], and GBP1,500 [source1] went to fees."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 55,
+     "text": "Revenue was $36,197 million, and GBP1,500 went to fees.",
+     "unsupported_share": 0.7142857142857143,
+     "missing": [
+      "Revenue",
+      "million",
+      "GBP1",
+      "500",
+      "went"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 37,
+      "text": "Results | 2019 | 36197 | fees | 1,500"
+     }
+    }
+   ],
+   "score": 0.7142857142857143
   }
  },
  {
@@ -2231,6 +2770,59 @@
     }
    ],
    "annotated": "🙂 The average is $16,420.33 million [miscomputed].\n\n(14,920 [source1] + 15,570 [source1] + 17,769 [source1]) / 3 = $16,420.33 million [miscomputed]\n\nThree tickets: $148 [source2] × 3 = $444 [answer], and the upgrade $126 [source2] × 3 = $380 [miscomputed]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 36,
+     "text": "🙂 The average is $16,420.33 million.",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "average",
+      "16,420.33"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 50,
+      "text": "Net sales (in millions) | 14,920 | 15,570 | 17,769"
+     }
+    },
+    {
+     "start": 38,
+     "end": 89,
+     "text": "(14,920 + 15,570 + 17,769) / 3 = $16,420.33 million",
+     "unsupported_share": 0.19999999999999996,
+     "missing": [
+      "16,420.33"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 50,
+      "text": "Net sales (in millions) | 14,920 | 15,570 | 17,769"
+     }
+    },
+    {
+     "start": 91,
+     "end": 155,
+     "text": "Three tickets: $148 × 3 = $444, and the upgrade $126 × 3 = $380.",
+     "unsupported_share": 0.5,
+     "missing": [
+      "tickets",
+      "444",
+      "380"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 23,
+      "text": "Fare $148, upgrade $126"
+     }
+    }
+   ],
+   "score": 0.6666666666666667
   }
  },
  {
@@ -2403,6 +2995,94 @@
     }
    ],
    "annotated": "The total of $1,234 [source1] and $2,461 [source1] is $3,695 [answer]. Spending rose by $4.7 million [derived]:\nChange = $136.4 million [source2] - $131.7 million [answer]\nChange = $4.7 million [derived]\nThe share was 0.117 x 100 = 11.7%, since [($374 million [source2]) / $3173 million [source2]] x 100 = 0.117 x 100."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 41,
+     "text": "The total of $1,234 and $2,461 is $3,695.",
+     "unsupported_share": 0.5,
+     "missing": [
+      "total",
+      "3,695"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 18,
+      "text": "Q1 1,234; Q2 2,461"
+     }
+    },
+    {
+     "start": 42,
+     "end": 72,
+     "text": "Spending rose by $4.7 million:",
+     "unsupported_share": 0.75,
+     "missing": [
+      "Spending",
+      "rose",
+      "4.7"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 64,
+      "text": "Revenue: $136.4 million (2019), $131.7 million (2018); 374; 3173"
+     }
+    },
+    {
+     "start": 73,
+     "end": 113,
+     "text": "Change = $136.4 million - $131.7 million",
+     "unsupported_share": 0.19999999999999996,
+     "missing": [
+      "Change"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 64,
+      "text": "Revenue: $136.4 million (2019), $131.7 million (2018); 374; 3173"
+     }
+    },
+    {
+     "start": 114,
+     "end": 135,
+     "text": "Change = $4.7 million",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "Change",
+      "4.7"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 64,
+      "text": "Revenue: $136.4 million (2019), $131.7 million (2018); 374; 3173"
+     }
+    },
+    {
+     "start": 136,
+     "end": 230,
+     "text": "The share was 0.117 x 100 = 11.7%, since [($374 million) / $3173 million] x 100 = 0.117 x 100.",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "share",
+      "0.117",
+      "100",
+      "11.7",
+      "since"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 64,
+      "text": "Revenue: $136.4 million (2019), $131.7 million (2018); 374; 3173"
+     }
+    }
+   ],
+   "score": 0.75
   }
  },
  {
@@ -2542,6 +3222,29 @@
     }
    ],
    "annotated": "The ratio is 208.1 [source1] / 193.5 [source1] = 1.07 [miscomputed], and (240 [source1] / 52708 [source1]) * 100 = 0.45% [miscomputed]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 67,
+     "text": "The ratio is 208.1 / 193.5 = 1.07, and (240 / 52708) * 100 = 0.45%.",
+     "unsupported_share": 0.5,
+     "missing": [
+      "ratio",
+      "1.07",
+      "100",
+      "0.45"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 49,
+      "text": "S&P 208.1, Citi 193.5; charges 240; revenue 52708"
+     }
+    }
+   ],
+   "score": 0.5
   }
  },
  {
@@ -2596,6 +3299,27 @@
     }
    ],
    "annotated": "Three tickets: $126 [source1] × 3 = $380 [not in sources]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 31,
+     "text": "Three tickets: $126 × 3 = $380.",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "tickets",
+      "380"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 12,
+      "text": "Upgrade $126"
+     }
+    }
+   ],
+   "score": 0.6666666666666667
   }
  },
  {
@@ -2938,6 +3662,138 @@
     }
    ],
    "annotated": "Sales were:\n- $3,287.0 million [source1] + $2,753.0 million [source1] = $6,040.0 million [answer]\n28% of $21 billion [source1] = 0.28 x $21 billion [source1] = $5.88 billion [answer].\nNet sales fell by $115,040 [source1] - $115,651 [source1] = $611,000 [answer] (in thousands).\nEPS rose $2.29 [source1] - $(-3.27) = $5.56 [derived]. Highest (11.4%) - Average (8.87%) = 2.53 points.\nReturn = $19 [source1],51 / $109 [source1],54 = 0,1782 [not in sources]. Binary 1010 [derived] is 10 + 2^2 + 2^3 = 10 + 4 + 8 = 12 [miscomputed].\nNext year $19686 [source1] (2012 [not in sources]) * 1.05 = $20,670.30 [answer]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 12,
+     "end": 68,
+     "text": "- $3,287.0 million + $2,753.0 million = $6,040.0 million",
+     "unsupported_share": 0.16666666666666663,
+     "missing": [
+      "6,040.0"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 193,
+      "text": "Net sales ($ in millions): Grocery 3,287.0; Refrigerated 2,753.0; backlog $21 billion, 28%; Q3 115,651, Q4 115,040 ($ in thousands); EPS 2.29, (3.27); margins 11.4%, 8.87%; 19,51; 109,54; 19686"
+     }
+    },
+    {
+     "start": 69,
+     "end": 125,
+     "text": "28% of $21 billion = 0.28 x $21 billion = $5.88 billion.",
+     "unsupported_share": 0.4,
+     "missing": [
+      "0.28",
+      "5.88"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 193,
+      "text": "Net sales ($ in millions): Grocery 3,287.0; Refrigerated 2,753.0; backlog $21 billion, 28%; Q3 115,651, Q4 115,040 ($ in thousands); EPS 2.29, (3.27); margins 11.4%, 8.87%; 19,51; 109,54; 19686"
+     }
+    },
+    {
+     "start": 126,
+     "end": 190,
+     "text": "Net sales fell by $115,040 - $115,651 = $611,000 (in thousands).",
+     "unsupported_share": 0.2857142857142857,
+     "missing": [
+      "fell",
+      "611,000"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 193,
+      "text": "Net sales ($ in millions): Grocery 3,287.0; Refrigerated 2,753.0; backlog $21 billion, 28%; Q3 115,651, Q4 115,040 ($ in thousands); EPS 2.29, (3.27); margins 11.4%, 8.87%; 19,51; 109,54; 19686"
+     }
+    },
+    {
+     "start": 191,
+     "end": 225,
+     "text": "EPS rose $2.29 - $(-3.27) = $5.56.",
+     "unsupported_share": 0.4,
+     "missing": [
+      "rose",
+      "5.56"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 193,
+      "text": "Net sales ($ in millions): Grocery 3,287.0; Refrigerated 2,753.0; backlog $21 billion, 28%; Q3 115,651, Q4 115,040 ($ in thousands); EPS 2.29, (3.27); margins 11.4%, 8.87%; 19,51; 109,54; 19686"
+     }
+    },
+    {
+     "start": 226,
+     "end": 274,
+     "text": "Highest (11.4%) - Average (8.87%) = 2.53 points.",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "Highest",
+      "Average",
+      "2.53",
+      "points"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 193,
+      "text": "Net sales ($ in millions): Grocery 3,287.0; Refrigerated 2,753.0; backlog $21 billion, 28%; Q3 115,651, Q4 115,040 ($ in thousands); EPS 2.29, (3.27); margins 11.4%, 8.87%; 19,51; 109,54; 19686"
+     }
+    },
+    {
+     "start": 275,
+     "end": 310,
+     "text": "Return = $19,51 / $109,54 = 0,1782.",
+     "unsupported_share": 0.5,
+     "missing": [
+      "Return",
+      "0,1782"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 193,
+      "text": "Net sales ($ in millions): Grocery 3,287.0; Refrigerated 2,753.0; backlog $21 billion, 28%; Q3 115,651, Q4 115,040 ($ in thousands); EPS 2.29, (3.27); margins 11.4%, 8.87%; 19,51; 109,54; 19686"
+     }
+    },
+    {
+     "start": 311,
+     "end": 359,
+     "text": "Binary 1010 is 10 + 2^2 + 2^3 = 10 + 4 + 8 = 12.",
+     "unsupported_share": 1.0,
+     "missing": [
+      "Binary",
+      "1010",
+      "12"
+     ]
+    },
+    {
+     "start": 360,
+     "end": 404,
+     "text": "Next year $19686 (2012) * 1.05 = $20,670.30.",
+     "unsupported_share": 0.8333333333333334,
+     "missing": [
+      "Next",
+      "year",
+      "2012",
+      "1.05",
+      "20,670.30"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 193,
+      "text": "Net sales ($ in millions): Grocery 3,287.0; Refrigerated 2,753.0; backlog $21 billion, 28%; Q3 115,651, Q4 115,040 ($ in thousands); EPS 2.29, (3.27); margins 11.4%, 8.87%; 19,51; 109,54; 19686"
+     }
+    }
+   ],
+   "score": 1.0
   }
  },
  {
@@ -3203,6 +4059,71 @@
     }
    ],
    "annotated": "Refrigerated sales rose 1.9% [source1] (2% [source1]), International fell 5.9% [source1], and the margin was up 3.5 points to 44.7% [source1]; rain is 35% [source2] likely. Share: $672 [source2] / $8,109 [source2] = 0.0829 or 8.29% [answer], so 8.29% [answer] of the cost.\nCosts rose 12% [not in sources], and the average was (41.2% [source1] + 44.7% [source1]) / 2 = 43.95% [miscomputed]; 🙂 Pinnacle grew 100 percent [source1]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 122,
+     "text": "Refrigerated sales rose 1.9% (2%), International fell 5.9%, and the margin was up 3.5 points to 44.7%; rain is 35% likely.",
+     "unsupported_share": 0.8461538461538461,
+     "missing": [
+      "sales",
+      "rose",
+      "1.9",
+      "fell",
+      "5.9",
+      "3.5",
+      "points",
+      "likely"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 211,
+      "text": "Fiscal 2019 [[\"($ in millions)\", \"\"], [\"Segment\", \"2019\", \"2018\", \"% Inc\"], [\"Refrigerated\", \"2,804.0\", \"2,753.0\", \"2%\"], [\"International\", \"793.4\", \"843.5\", \"(6)%\"], [\"Pinnacle Foods\", \"1,727.6\", \"—\", \"100%\"]]."
+     }
+    },
+    {
+     "start": 123,
+     "end": 184,
+     "text": "Share: $672 / $8,109 = 0.0829 or 8.29%, so 8.29% of the cost.",
+     "unsupported_share": 0.7142857142857143,
+     "missing": [
+      "Share",
+      "0.0829",
+      "8.29",
+      "cost"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 50,
+      "text": "{\"chance_of_rain\": 35, \"land\": 672, \"gross\": 8109}"
+     }
+    },
+    {
+     "start": 185,
+     "end": 279,
+     "text": "Costs rose 12%, and the average was (41.2% + 44.7%) / 2 = 43.95%; 🙂 Pinnacle grew 100 percent.",
+     "unsupported_share": 0.8,
+     "missing": [
+      "Costs",
+      "rose",
+      "average",
+      "43.95",
+      "grew",
+      "percent"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 211,
+      "text": "Fiscal 2019 [[\"($ in millions)\", \"\"], [\"Segment\", \"2019\", \"2018\", \"% Inc\"], [\"Refrigerated\", \"2,804.0\", \"2,753.0\", \"2%\"], [\"International\", \"793.4\", \"843.5\", \"(6)%\"], [\"Pinnacle Foods\", \"1,727.6\", \"—\", \"100%\"]]."
+     }
+    }
+   ],
+   "score": 0.8461538461538461
   }
  },
  {
@@ -3582,6 +4503,71 @@
     }
    ],
    "annotated": "Total deferred tax liabilities were $104 [source1] million [contradicted] in 2018 [source1] and $89 [source1] million [contradicted] in 2019 [source1]. Deferred revenue for 2019 [source1], 2018 [source1] and 2017 [source1] was $5 [source1], $4 [source1] and $3 [source1], respectively. Accounts payable decreased from $9.166 million [source1] in 2018 [source1] to $18.668 million [contradicted] in 2019 [source1]. The change was ($104 - $89 [source1]) / $89, and 2018 [source1] was less than $104 million [source1]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 81,
+     "text": "Total deferred tax liabilities were $104 million in 2018 and $89 million in 2019.",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 182,
+      "text": "(in millions) [[\"\", \"2019\", \"2018\", \"2017\"], [\"Total deferred tax liabilities\", \"104\", \"89\", \"70\"], [\"Deferred revenue\", \"5\", \"4\", \"3\"], [\"Accounts payable\", \"18.668\", \"9.166\", \"8\"]]"
+     }
+    },
+    {
+     "start": 82,
+     "end": 155,
+     "text": "Deferred revenue for 2019, 2018 and 2017 was $5, $4 and $3, respectively.",
+     "unsupported_share": 0.16666666666666663,
+     "missing": [
+      "respectively"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 182,
+      "text": "(in millions) [[\"\", \"2019\", \"2018\", \"2017\"], [\"Total deferred tax liabilities\", \"104\", \"89\", \"70\"], [\"Deferred revenue\", \"5\", \"4\", \"3\"], [\"Accounts payable\", \"18.668\", \"9.166\", \"8\"]]"
+     }
+    },
+    {
+     "start": 156,
+     "end": 238,
+     "text": "Accounts payable decreased from $9.166 million in 2018 to $18.668 million in 2019.",
+     "unsupported_share": 0.11111111111111116,
+     "missing": [
+      "decreased"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 182,
+      "text": "(in millions) [[\"\", \"2019\", \"2018\", \"2017\"], [\"Total deferred tax liabilities\", \"104\", \"89\", \"70\"], [\"Deferred revenue\", \"5\", \"4\", \"3\"], [\"Accounts payable\", \"18.668\", \"9.166\", \"8\"]]"
+     }
+    },
+    {
+     "start": 239,
+     "end": 310,
+     "text": "The change was ($104 - $89) / $89, and 2018 was less than $104 million.",
+     "unsupported_share": 0.4285714285714286,
+     "missing": [
+      "change",
+      "89",
+      "less"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 182,
+      "text": "(in millions) [[\"\", \"2019\", \"2018\", \"2017\"], [\"Total deferred tax liabilities\", \"104\", \"89\", \"70\"], [\"Deferred revenue\", \"5\", \"4\", \"3\"], [\"Accounts payable\", \"18.668\", \"9.166\", \"8\"]]"
+     }
+    }
+   ],
+   "score": 0.4285714285714286
   }
  },
  {
@@ -3743,6 +4729,215 @@
     }
    ],
    "annotated": "Revenue rose in 2019 [source1] from 2018 [source1], and in fiscal 2021 [source1] too; the 2017 [source2] Reserve sold out; on March 3, 2016 [source1] a deal closed. 🙂 In 2014 [not in sources] there was none, and $2015 is an amount. A year looks like 1999. Results for 2020 [source1] and 2022 [source2] (FY22)."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 114,
+     "text": "Revenue rose in 2019 from 2018, and in fiscal 2021 too; the 2017 Reserve sold out; on March 3, 2016 a deal closed.",
+     "unsupported_share": 0.5384615384615384,
+     "missing": [
+      "rose",
+      "2019",
+      "2021",
+      "2017",
+      "sold",
+      "closed"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 66,
+      "text": "Revenue table 2 0 1 9 and 2018; March 3, 2016 deal; fiscal 2020-21"
+     }
+    },
+    {
+     "start": 115,
+     "end": 164,
+     "text": "🙂 In 2014 there was none, and $2015 is an amount.",
+     "unsupported_share": 1.0,
+     "missing": [
+      "2014",
+      "none",
+      "2015",
+      "amount"
+     ]
+    },
+    {
+     "start": 165,
+     "end": 188,
+     "text": "A year looks like 1999.",
+     "unsupported_share": 1.0,
+     "missing": [
+      "year",
+      "looks",
+      "1999"
+     ]
+    },
+    {
+     "start": 189,
+     "end": 222,
+     "text": "Results for 2020 and 2022 (FY22).",
+     "unsupported_share": 0.75,
+     "missing": [
+      "Results",
+      "2022",
+      "FY22"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 66,
+      "text": "Revenue table 2 0 1 9 and 2018; March 3, 2016 deal; fiscal 2020-21"
+     }
+    }
+   ],
+   "score": 1.0
+  }
+ },
+ {
+  "id": "support",
+  "answer": "The Eiffel Tower stands in Paris, France. Gustave Eiffel's company built it for the 1889 fair!\nIts iron lattice was painted bronze-green in 1968, a paint chosen by Parisians. Yes.\n\nThe tower welcomes 7 million visitors a year?",
+  "sources": [
+   "🗼 The Eiffel Tower stands in Paris, France.  Gustave Eiffel's company built it for the 1889 World's Fair.\nIt is repainted every seven years.",
+   {
+    "visitors": "about 7 million visitors a year",
+    "paint": "Eiffel Tower Brown"
+   }
+  ],
+  "question": "Tell me about the Eiffel Tower in Paris.",
+  "report": {
+   "ok": false,
+   "checked": 3,
+   "unsourced": [
+    "1968"
+   ],
+   "values": [
+    {
+     "value": "1889",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "7 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "value": "1968",
+     "kind": "year",
+     "status": "unsourced"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "1889",
+     "kind": "number",
+     "status": "sourced",
+     "start": 84,
+     "end": 88,
+     "source": "source1",
+     "quote": {
+      "start": 87,
+      "end": 91,
+      "text": "…stave Eiffel's company built it for the 1889 World's Fair. It is repainted every sev…"
+     }
+    },
+    {
+     "value": "7 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 200,
+     "end": 209,
+     "source": "source2",
+     "quote": {
+      "start": 20,
+      "end": 29,
+      "text": "{\"visitors\": \"about 7 million visitors a year\", \"paint\": \"Eiffel Towe…"
+     }
+    },
+    {
+     "value": "1968",
+     "kind": "year",
+     "status": "unsourced",
+     "start": 140,
+     "end": 144
+    }
+   ],
+   "annotated": "The Eiffel Tower stands in Paris, France. Gustave Eiffel's company built it for the 1889 [source1] fair!\nIts iron lattice was painted bronze-green in 1968 [not in sources], a paint chosen by Parisians. Yes.\n\nThe tower welcomes 7 million [source2] visitors a year?"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 41,
+     "text": "The Eiffel Tower stands in Paris, France.",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 43,
+      "text": "🗼 The Eiffel Tower stands in Paris, France."
+     }
+    },
+    {
+     "start": 42,
+     "end": 94,
+     "text": "Gustave Eiffel's company built it for the 1889 fair!",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 45,
+      "end": 105,
+      "text": "Gustave Eiffel's company built it for the 1889 World's Fair."
+     }
+    },
+    {
+     "start": 95,
+     "end": 174,
+     "text": "Its iron lattice was painted bronze-green in 1968, a paint chosen by Parisians.",
+     "unsupported_share": 0.875,
+     "missing": [
+      "iron",
+      "lattice",
+      "painted",
+      "bronze-green",
+      "1968",
+      "chosen",
+      "Parisians"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 78,
+      "text": "{\"visitors\": \"about 7 million visitors a year\", \"paint\": \"Eiffel Tower Brown\"}"
+     }
+    },
+    {
+     "start": 181,
+     "end": 226,
+     "text": "The tower welcomes 7 million visitors a year?",
+     "unsupported_share": 0.19999999999999996,
+     "missing": [
+      "welcomes"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 78,
+      "text": "{\"visitors\": \"about 7 million visitors a year\", \"paint\": \"Eiffel Tower Brown\"}"
+     }
+    }
+   ],
+   "score": 0.875
   }
  },
  {
@@ -3793,6 +4988,33 @@
     }
    ],
    "annotated": "Sales rose 1.86% [not in sources], and later 1.9% [source1]; the margin was 3.5 points higher."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 67,
+     "text": "Sales rose 1.86%, and later 1.9%; the margin was 3.5 points higher.",
+     "unsupported_share": 0.8888888888888888,
+     "missing": [
+      "Sales",
+      "rose",
+      "1.86",
+      "later",
+      "1.9",
+      "3.5",
+      "points",
+      "higher"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 38,
+      "end": 62,
+      "text": "Margin 41.2% then 44.7%."
+     }
+    }
+   ],
+   "score": 0.8888888888888888
   }
  }
 ]

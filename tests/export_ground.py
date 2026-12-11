@@ -226,6 +226,20 @@ CASES: list[dict[str, Any]] = [
         ],
     },
     {
+        "id": "support",
+        "answer": (
+            "The Eiffel Tower stands in Paris, France. Gustave Eiffel's company built it for the 1889 fair!\n"
+            "Its iron lattice was painted bronze-green in 1968, a paint chosen by Parisians. Yes.\n\n"
+            "The tower welcomes 7 million visitors a year?"
+        ),
+        "sources": [
+            "🗼 The Eiffel Tower stands in Paris, France.  Gustave Eiffel's company built it for the 1889 "
+            "World's Fair.\nIt is repainted every seven years.",
+            {"visitors": "about 7 million visitors a year", "paint": "Eiffel Tower Brown"},
+        ],
+        "question": "Tell me about the Eiffel Tower in Paris.",
+    },
+    {
         "id": "percentages-exact",
         "answer": "Sales rose 1.86%, and later 1.9%; the margin was 3.5 points higher.",
         "sources": ["Refrigerated 2,804.0 against 2,753.0. Margin 41.2% then 44.7%."],
@@ -253,8 +267,13 @@ def cited(case: dict[str, Any]) -> dict[str, Any]:
     return {"citations": r.citations(), "annotated": r.annotated()}
 
 
+def support(case: dict[str, Any]) -> dict[str, Any]:
+    r = _ground(case)
+    return {"sentences": r.support(), "score": r.support_score()}
+
+
 def main() -> None:
-    out = [{**case, "report": report(case), "cited": cited(case)} for case in CASES]
+    out = [{**case, "report": report(case), "cited": cited(case), "support": support(case)} for case in CASES]
     (VECTORS / "ground.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
     print(f"wrote {len(out)} ground vectors")
 

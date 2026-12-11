@@ -25,6 +25,7 @@ import { fmt } from "./derive.ts";
 import { extractNumbers, type Figure } from "./extract.ts";
 import * as pct from "./percentages.ts";
 import { finditer, ljust, re, str } from "./py.ts";
+import { score as supportScore, support as supportRows, type SupportSentence } from "./support.ts";
 
 /**
  * "miscomputed": a result the arithmetic written beside it does not give; "contradicted": a number a source
@@ -72,11 +73,41 @@ export class GroundReport {
   readonly findings: readonly Finding[];
   /** each source's text by its reference ("source1@2"), for citations */
   readonly sources: ReadonlyMap<string, string>;
-  constructor(answer: string, checks: readonly ValueCheck[] = [], findings: readonly Finding[] = [], sources: ReadonlyMap<string, string> = new Map()) {
+  /** the sources, then the question, as [reference, text]: what `support()` reads */
+  readonly given: readonly (readonly [string, string])[];
+  private supportRows: SupportSentence[] | null = null;
+  constructor(
+    answer: string,
+    checks: readonly ValueCheck[] = [],
+    findings: readonly Finding[] = [],
+    sources: ReadonlyMap<string, string> = new Map(),
+    given: readonly (readonly [string, string])[] = [],
+  ) {
     this.answer = answer;
     this.checks = checks;
     this.findings = findings;
     this.sources = sources;
+    this.given = given;
+  }
+
+  /**
+   * Each sentence of the answer with three content words or more, and the one source sentence that holds
+   * most of them (`support.ts`): `start`, `end`, `text`; `unsupported_share`, the share of its words that
+   * sentence lacks; `missing`, the words no source sentence holds; and, when one holds any, `source` and
+   * `quote`. A ranking signal with a citation, not a verdict: it counts words, so a paraphrase scores badly
+   * and a negation well. Computed on request, never part of `ok`.
+   */
+  support(): SupportSentence[] {
+    this.supportRows ??= supportRows(this.answer, this.given);
+    return this.supportRows;
+  }
+
+  /**
+   * The worst sentence's `unsupported_share` (`support()`): 0 when every scored sentence's words are in one
+   * source sentence, 1 when none is; 0 when no sentence is scored.
+   */
+  supportScore(): number {
+    return supportScore(this.support());
   }
 
   get ok(): boolean {
@@ -269,7 +300,11 @@ export function ground(answer: unknown, sources?: unknown, opts: GroundOptions =
     const given: [string, string][] = m.store.sources.filter((s) => s.kind === "tool" || s.kind === "user").map((s) => [s.ref(), s.raw]);
     contradictions(text, checks, given, m.step);
   }
-  return new GroundReport(text, checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])));
+  const given: [string, string][] = [
+    ...m.store.sources.filter((s) => s.kind === "tool").map((s): [string, string] => [s.ref(), s.raw]),
+    ...m.store.sources.filter((s) => s.kind === "user").map((s): [string, string] => [s.ref(), s.raw]),
+  ];
+  return new GroundReport(text, checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])), given);
 }
 
 function labelled(sources: unknown): [string, unknown][] {

@@ -1,0 +1,166 @@
+"""How much of each answer sentence a single source sentence holds: a ranking signal with a citation.
+
+`GroundReport.support()` reads each sentence of the answer, finds the one source sentence that holds most of
+its content words, and gives the share of those words it lacks (`unsupported_share`), the words no source
+sentence holds at all, and the best sentence as a quote. `GroundReport.support_score()` is the worst
+sentence's share.
+
+It is not a verdict, and never part of `ok`. It counts words: a paraphrase scores badly, and a negation or a
+swapped subject scores well. On RAGBench's ten general domains it ranks unsupported answers above supported
+ones about as well as the judge baselines RAGBench publishes, at no model cost.
+
+Content words are ASCII-lowercased words of three letters or more that are not stopwords, cut to six letters
+(a crude stem); numbers are kept as written, without commas. A sentence with fewer than three is not scored.
+Patterns use ASCII classes only and positions count code points, so Python and TypeScript read alike.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+from typing import Any
+
+_SP = " \t\n\r\f\v"
+# a sentence ends at ".", "!" or "?" before white space, or at a line break; the separator is the white
+# space (`_bounds` starts it after the mark)
+_SEPARATOR = re.compile(r"[.!?][ \t\n\r\f\v]+|\n+")
+# both cases spelled out, so that text need not be lowered: lowering a long source costs more than reading it
+_WORD = re.compile(r"[A-Za-z][A-Za-z0-9'\-]*|[0-9][0-9.,]*")
+_LETTERS = re.compile(r"[a-z]+")
+_STOP = frozenset(
+    [
+        "about", "above", "according", "after", "again", "against", "all", "also", "and", "answer", "any",
+        "are", "based", "because", "been", "before", "being", "below", "between", "both", "but", "can",
+        "context", "could", "did", "does", "doing", "document", "documents", "down", "during", "each", "few",
+        "for", "from", "further", "given", "had", "has", "have", "having", "her", "here", "hers", "herself",
+        "him", "himself", "his", "how", "however", "include", "includes", "including", "information", "into",
+        "its", "itself", "just", "like", "may", "mentioned", "might", "more", "most", "must", "myself", "nor",
+        "not", "now", "off", "once", "one", "only", "other", "our", "ours", "ourselves", "out", "over", "own",
+        "passage", "passages", "provided", "question", "same", "shall", "she", "should", "some", "stated",
+        "such", "text", "than", "that", "the", "their", "theirs", "them", "themselves", "then", "there",
+        "therefore", "these", "they", "this", "those", "three", "through", "thus", "too", "two", "under",
+        "until", "use", "used", "using", "very", "was", "well", "were", "what", "when", "where", "which",
+        "while", "who", "whom", "why", "will", "with", "would", "you", "your", "yours", "yourself",
+        "yourselves",
+    ]
+)  # fmt: skip
+MIN_WORDS = 3  # a sentence with fewer content words is not scored
+# each word's stem, kept across calls (`_stem` depends on the word alone); cleared past `_STEMS_MAX` words
+_STEMS: dict[str, str] = {}
+_STEMS_MAX = 50_000
+
+
+def _bounds(text: str) -> list[tuple[int, int]]:
+    """Where each sentence of `text` stands, white space untrimmed."""
+    out: list[tuple[int, int]] = []
+    pos = 0
+    for m in _SEPARATOR.finditer(text):
+        out.append((pos, m.start() + 1 if text[m.start()] in ".!?" else m.start()))
+        pos = m.end()
+    out.append((pos, len(text)))
+    return out
+
+
+def _trim(text: str, s: int, e: int) -> tuple[int, int]:
+    while s < e and text[s] in _SP:
+        s += 1
+    while e > s and text[e - 1] in _SP:
+        e -= 1
+    return s, e
+
+
+def _stem(w: str) -> str:
+    """A word's content stem; "" for a stopword or a word under three characters."""
+    w = w.lower()  # an ASCII word: `_WORD` matches no other
+    if len(w) <= 2 or w in _STOP:
+        return ""
+    w = w.strip("'-.,")
+    return w[:6] if _LETTERS.fullmatch(w) else w.replace(",", "")
+
+
+def _label(ref: str) -> str:
+    s = ref[5:] if ref.startswith("tool:") else ref
+    s = s.rsplit("@", 1)[0] if "@" in s else s
+    return {"user": "question"}.get(s, s)
+
+
+def support(answer: str, given: Iterable[tuple[str, str]]) -> list[dict[str, Any]]:
+    """Each scored sentence of `answer`, against the sentences of `given` (`(reference, text)` pairs, in
+    order; a tie goes to the earlier sentence):
+
+    - `start`, `end`, `text`: the sentence in the answer;
+    - `unsupported_share`: the share of its content words the best source sentence lacks, 0 to 1;
+    - `missing`: its words that no source sentence holds, as written but for punctuation around them;
+    - `source` and `quote` (`start`, `end`, `text`): the best source sentence, when one holds any word."""
+    stems = _STEMS
+    if len(stems) > _STEMS_MAX:
+        stems.clear()
+    scored: list[tuple[int, int, list[tuple[str, str]]]] = []
+    for s, e in _bounds(answer):
+        words = []  # (stem, the word as written)
+        for w in _WORD.findall(answer, s, e):
+            st = stems.get(w)
+            if st is None:
+                st = stems[w] = _stem(w)
+            if st:
+                words.append((st, w))
+        if len(words) >= MIN_WORDS:
+            scored.append((*_trim(answer, s, e), words))
+    if not scored:
+        return []
+    wanted = {w for _, _, words in scored for w, _ in words}
+    # the source sentences holding a word the answer's sentences use, in order, and which hold each word
+    units: list[tuple[str, str, int, int]] = []  # (reference, text, start, end)
+    index: dict[str, list[int]] = {}
+    for ref, raw in given:
+        for s, e in _bounds(raw):
+            seen = set()
+            for w in _WORD.findall(raw, s, e):
+                st = stems.get(w)
+                if st is None:
+                    st = stems[w] = _stem(w)
+                if st in wanted:
+                    seen.add(st)
+            if seen:
+                u = len(units)
+                units.append((ref, raw, s, e))
+                for st in seen:
+                    index.setdefault(st, []).append(u)
+    out: list[dict[str, Any]] = []
+    for s, e, words in scored:
+        counts: dict[str, int] = {}
+        for w, _ in words:
+            counts[w] = counts.get(w, 0) + 1
+        score: dict[int, int] = {}
+        for w, k in counts.items():
+            for u in index.get(w, ()):
+                score[u] = score.get(u, 0) + k
+        best, at = 0, -1
+        for u, k in score.items():
+            if k > best or (k == best and u < at):
+                best, at = k, u
+        missing: list[str] = []
+        gone: set[str] = set()
+        for w, written in words:
+            if w not in index and w not in gone:
+                gone.add(w)
+                missing.append(written.strip("'-.,"))
+        item: dict[str, Any] = {
+            "start": s,
+            "end": e,
+            "text": answer[s:e],
+            "unsupported_share": 1 - best / len(words),
+            "missing": missing,
+        }
+        if at >= 0:
+            ref, raw, qs, qe = units[at]
+            qs, qe = _trim(raw, qs, qe)
+            item["source"] = _label(ref)
+            item["quote"] = {"start": qs, "end": qe, "text": raw[qs:qe]}
+        out.append(item)
+    return out
+
+
+def score(rows: list[dict[str, Any]]) -> float:
+    """The worst sentence's share, 0 when no sentence is scored."""
+    return max((r["unsupported_share"] for r in rows), default=0.0)

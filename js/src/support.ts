@@ -1,0 +1,245 @@
+/**
+ * How much of each answer sentence a single source sentence holds: a ranking signal with a citation. The
+ * mirror of figured/support.py.
+ *
+ * `GroundReport.support()` reads each sentence of the answer, finds the one source sentence that holds most
+ * of its content words, and gives the share of those words it lacks (`unsupported_share`), the words no
+ * source sentence holds at all, and the best sentence as a quote. `GroundReport.supportScore()` is the worst
+ * sentence's share. It is not a verdict, and never part of `ok`: it counts words, so a paraphrase scores
+ * badly, and a negation or a swapped subject scores well.
+ *
+ * Positions are UTF-16 offsets inside and code points in what it returns, as in Python.
+ */
+
+const SP = " \t\n\r\f\v";
+// a sentence ends at ".", "!" or "?" before white space, or at a line break; the separator is the white space
+// (`bounds` starts it after the mark)
+// both patterns are ASCII, so they are written without the u flag `re()` adds, which makes them slower
+const SEPARATOR = /[.!?][ \t\n\r\f\v]+|\n+/g;
+// both cases spelled out, so that text need not be lowered: lowering a long source costs more than reading it
+const WORD = /[A-Za-z][A-Za-z0-9'-]*|[0-9][0-9.,]*/g;
+const LETTERS = /^[a-z]+$/;
+const STOP = new Set([
+  "about", "above", "according", "after", "again", "against", "all", "also", "and", "answer", "any",
+  "are", "based", "because", "been", "before", "being", "below", "between", "both", "but", "can",
+  "context", "could", "did", "does", "doing", "document", "documents", "down", "during", "each", "few",
+  "for", "from", "further", "given", "had", "has", "have", "having", "her", "here", "hers", "herself",
+  "him", "himself", "his", "how", "however", "include", "includes", "including", "information", "into",
+  "its", "itself", "just", "like", "may", "mentioned", "might", "more", "most", "must", "myself", "nor",
+  "not", "now", "off", "once", "one", "only", "other", "our", "ours", "ourselves", "out", "over", "own",
+  "passage", "passages", "provided", "question", "same", "shall", "she", "should", "some", "stated",
+  "such", "text", "than", "that", "the", "their", "theirs", "them", "themselves", "then", "there",
+  "therefore", "these", "they", "this", "those", "three", "through", "thus", "too", "two", "under",
+  "until", "use", "used", "using", "very", "was", "well", "were", "what", "when", "where", "which",
+  "while", "who", "whom", "why", "will", "with", "would", "you", "your", "yours", "yourself",
+  "yourselves",
+]); // prettier-ignore
+/** a sentence with fewer content words is not scored */
+export const MIN_WORDS = 3;
+// each word's stem, kept across calls (`stem` depends on the word alone); cleared past STEMS_MAX words
+const STEMS = new Map<string, string>();
+const STEMS_MAX = 50_000;
+
+export interface SupportQuote {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface SupportSentence {
+  start: number;
+  end: number;
+  text: string;
+  /** the share of its content words the best source sentence lacks, 0 to 1 */
+  unsupported_share: number;
+  /** its words that no source sentence holds, as written but for punctuation around them */
+  missing: string[];
+  /** the best source sentence's label, when one holds any word */
+  source?: string;
+  quote?: SupportQuote;
+}
+
+/** Where each sentence of `text` stands, white space untrimmed. */
+function bounds(text: string): [number, number][] {
+  const out: [number, number][] = [];
+  let pos = 0;
+  SEPARATOR.lastIndex = 0;
+  for (let m = SEPARATOR.exec(text); m !== null; m = SEPARATOR.exec(text)) {
+    out.push([pos, ".!?".includes(text[m.index]!) ? m.index + 1 : m.index]);
+    pos = m.index + m[0].length;
+  }
+  out.push([pos, text.length]);
+  return out;
+}
+
+function trim(text: string, s: number, e: number): [number, number] {
+  while (s < e && SP.includes(text[s]!)) s++;
+  while (e > s && SP.includes(text[e - 1]!)) e--;
+  return [s, e];
+}
+
+const STRIP = "'-.,";
+
+function strip(w: string): string {
+  let s = 0;
+  let e = w.length;
+  while (s < e && STRIP.includes(w[s]!)) s++;
+  while (e > s && STRIP.includes(w[e - 1]!)) e--;
+  return w.slice(s, e);
+}
+
+/** A word's content stem; "" for a stopword or a word under three characters. */
+function stem(word: string): string {
+  let w = word.toLowerCase(); // an ASCII word: WORD matches no other
+  if (w.length <= 2 || STOP.has(w)) return "";
+  w = strip(w);
+  return LETTERS.test(w) ? w.slice(0, 6) : w.replaceAll(",", "");
+}
+
+function stemOf(w: string): string {
+  const st = STEMS.get(w);
+  if (st !== undefined) return st;
+  const made = stem(w);
+  STEMS.set(w, made);
+  return made;
+}
+
+// the first two characters of the stems the answer uses, as `prefix` gives them; set and cleared by each call
+const PREFIX = new Uint8Array(128 * 128);
+
+/**
+ * A word's first two characters, lowered, when they are its stem's first two: it starts with a letter and
+ * goes on with a letter or a digit (stripping and stemming then keep both). -1 otherwise.
+ */
+function prefix(w: string): number {
+  const a = w.charCodeAt(0) | 32;
+  if (a < 97 || a > 122) return -1;
+  const c = w.charCodeAt(1);
+  const b = c >= 65 && c <= 90 ? c | 32 : c;
+  if (!((b >= 97 && b <= 122) || (b >= 48 && b <= 57))) return -1;
+  return (a << 7) | b;
+}
+
+function label(ref: string): string {
+  let s = ref.startsWith("tool:") ? ref.slice(5) : ref;
+  const at = s.lastIndexOf("@");
+  if (at >= 0) s = s.slice(0, at);
+  return s === "user" ? "question" : s;
+}
+
+const SURROGATE = /[\uD800-\uDBFF][\uDC00-\uDFFF]/g;
+const ANY_SURROGATE = /[\uD800-\uDFFF]/;
+
+/** The code point offset of the UTF-16 offset `i` in `text`; `plain`: whether `text` has no surrogate. */
+function cp(text: string, i: number, plain: Map<string, boolean>): number {
+  let p = plain.get(text);
+  if (p === undefined) {
+    p = !ANY_SURROGATE.test(text);
+    plain.set(text, p);
+  }
+  if (p) return i;
+  const pairs = text.slice(0, i).match(SURROGATE);
+  return pairs ? i - pairs.length : i;
+}
+
+/**
+ * Each scored sentence of `answer`, against the sentences of `given` (`[reference, text]` pairs, in order;
+ * a tie goes to the earlier sentence).
+ */
+export function support(answer: string, given: Iterable<readonly [string, string]>): SupportSentence[] {
+  if (STEMS.size > STEMS_MAX) STEMS.clear();
+  const scored: [number, number, [string, string][]][] = [];
+  for (const [s, e] of bounds(answer)) {
+    const words: [string, string][] = []; // [stem, the word as written]
+    for (const w of answer.slice(s, e).match(WORD) ?? []) {
+      const st = stemOf(w);
+      if (st) words.push([st, w]);
+    }
+    if (words.length >= MIN_WORDS) scored.push([...trim(answer, s, e), words]);
+  }
+  if (scored.length === 0) return [];
+  const wanted = new Set<string>();
+  for (const [, , words] of scored) for (const [w] of words) wanted.add(w);
+  const keys: number[] = [];
+  for (const w of wanted) {
+    if (w.length >= 2) {
+      const k = (w.charCodeAt(0) << 7) | w.charCodeAt(1);
+      if (!PREFIX[k]) {
+        PREFIX[k] = 1;
+        keys.push(k);
+      }
+    }
+  }
+  // the source sentences holding a word the answer's sentences use, in order, and which hold each word
+  const units: [string, string, number, number][] = []; // [reference, text, start, end]
+  const index = new Map<string, number[]>();
+  for (const [ref, raw] of given) {
+    for (const [s, e] of bounds(raw)) {
+      const ws = raw.slice(s, e).match(WORD);
+      if (ws === null) continue;
+      let seen: Set<string> | null = null;
+      for (const w of ws) {
+        if (w.length <= 2) continue; // never a content word
+        const k = prefix(w);
+        if (k >= 0 && !PREFIX[k]) continue; // its stem starts as no stem the answer uses does
+        const st = stemOf(w);
+        if (wanted.has(st)) (seen ??= new Set<string>()).add(st);
+      }
+      if (seen === null) continue;
+      const u = units.length;
+      units.push([ref, raw, s, e]);
+      for (const st of seen) {
+        const list = index.get(st);
+        if (list) list.push(u);
+        else index.set(st, [u]);
+      }
+    }
+  }
+  for (const k of keys) PREFIX[k] = 0;
+  const out: SupportSentence[] = [];
+  const plain = new Map<string, boolean>();
+  for (const [s, e, words] of scored) {
+    const counts = new Map<string, number>();
+    for (const [w] of words) counts.set(w, (counts.get(w) ?? 0) + 1);
+    const score = new Map<number, number>();
+    for (const [w, k] of counts) for (const u of index.get(w) ?? []) score.set(u, (score.get(u) ?? 0) + k);
+    let best = 0;
+    let at = -1;
+    for (const [u, k] of score) {
+      if (k > best || (k === best && u < at)) {
+        best = k;
+        at = u;
+      }
+    }
+    const missing: string[] = [];
+    const gone = new Set<string>();
+    for (const [w, written] of words) {
+      if (!index.has(w) && !gone.has(w)) {
+        gone.add(w);
+        missing.push(strip(written));
+      }
+    }
+    const item: SupportSentence = {
+      start: cp(answer, s, plain),
+      end: cp(answer, e, plain),
+      text: answer.slice(s, e),
+      unsupported_share: 1 - best / words.length,
+      missing,
+    };
+    if (at >= 0) {
+      const [ref, raw, us, ue] = units[at]!;
+      const [qs, qe] = trim(raw, us, ue);
+      item.source = label(ref);
+      item.quote = { start: cp(raw, qs, plain), end: cp(raw, qe, plain), text: raw.slice(qs, qe) };
+    }
+    out.push(item);
+  }
+  return out;
+}
+
+/** The worst sentence's share, 0 when no sentence is scored. */
+export function score(rows: readonly SupportSentence[]): number {
+  let worst = 0;
+  for (const r of rows) if (r.unsupported_share > worst) worst = r.unsupported_share;
+  return worst;
+}
