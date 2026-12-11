@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import functools
+import inspect
 import io
 import json
 import os
@@ -213,6 +214,16 @@ METRICS: dict[str, tuple[bool, float]] = {
     "speed.ground_ragtruth_p50_us": (False, 10.0),  # round 15
     "speed.ground_ragbench_p50_us": (False, 40.0),  # round 15: arithmetic is read here
     "speed.ground_ragbench_x_p50_us": (False, 10.0),  # round 16
+    # round 17, HaluBench dev half (benchmarks/halubench_suite.py), default policy unless named
+    "halubench_dev.faithful_flagged": (False, 0.3),  # 1.33 pooled at 62015ce
+    "halubench_dev.hallucinated_flagged": (True, 1.0),  # 6.96
+    "halubench_dev.balanced_accuracy": (True, 1.0),  # 52.81 pooled
+    "halubench_dev.precision": (True, 2.0),  # 83.57
+    "halubench_dev.financebench_faithful_flagged": (False, 1.0),  # 13.49 (252 answers: wide tolerance)
+    "halubench_dev.financebench_hallucinated_flagged": (True, 2.0),  # 20.90
+    "halubench_dev.halueval_extractive_bacc": (True, 1.0),  # 53.17: the default verdict until the mode exists
+    "halubench_dev.covidqa_extractive_bacc": (True, 2.0),  # 52.82
+    "speed.ground_halubench_p50_us": (False, 10.0),  # about 357 µs
 }
 
 
@@ -240,6 +251,7 @@ GROUPS = (
     "ragtruth_dev",
     "ragbench_dev",
     "ragbench_x_dev",
+    "halubench_dev",
     "invariants",
     "speed",
 )
@@ -624,6 +636,30 @@ def ragbench_x_dev() -> dict[str, float]:
     }
 
 
+def halubench_dev() -> dict[str, float]:
+    """HaluBench (round 17), dev half: `ground` on short QA answers over one passage, at the default; HaluEval and
+    CovidQA also with `extractive=True` once `ground` has it (before, their default verdicts)."""
+    import halubench_suite as hb
+
+    if not hb.DATA.exists():
+        return {}
+    recs = hb.records("dev")
+    d = hb.score("dev", recs=recs)
+    opts = {"extractive": True} if "extractive" in inspect.signature(ground).parameters else {}
+    x = hb.score("dev", recs=[r for r in recs if r["subset"] in ("halueval", "covidQA")], opts=opts)
+    p, fb = d["pooled"], d["FinanceBench"]
+    return {
+        "faithful_flagged": p["faithful_flagged"],
+        "hallucinated_flagged": p["hallucinated_flagged"],
+        "balanced_accuracy": p["balanced_accuracy"],
+        "precision": p["precision"],
+        "financebench_faithful_flagged": fb["faithful_flagged"],
+        "financebench_hallucinated_flagged": fb["hallucinated_flagged"],
+        "halueval_extractive_bacc": x["halueval"]["balanced_accuracy"],
+        "covidqa_extractive_bacc": x["covidQA"]["balanced_accuracy"],
+    }
+
+
 def _ground_p50(answers: list[tuple[str, list[Any], str]]) -> float:
     """Median microseconds per `ground` call over a fixed list, best of three passes."""
     meds = []
@@ -688,6 +724,14 @@ def speed() -> dict[str, float]:
         rx = rx[:: max(1, len(rx) // 1000)][:1000]  # every domain, about 1,000 answers
         out["ground_ragbench_x_p50_us"] = _ground_p50(
             [(r["response"], r["sources"], r["question"]) for r in rx]
+        )
+    import halubench_suite as hbs
+
+    if hbs.DATA.exists():
+        hb = hbs.records("dev")
+        hb = hb[:: max(1, len(hb) // 1000)][:1000]  # every subset, about 1,000 answers
+        out["ground_halubench_p50_us"] = _ground_p50(
+            [(r["answer"], [r["passage"]], r["question"]) for r in hb]
         )
     return out
 
@@ -834,6 +878,14 @@ LATER_TARGETS: list[tuple[str, int, float, float]] = [
     ("ragtruth_dev.halluc_flagged", 16, 8.30, 9.3),  # phase 1: years
     ("ragbench_dev.bind_caught", 16, 13.21, 60.0),  # phase 2: binding to year columns
     ("ragbench_x_dev.support_auroc", 16, 51.21, 62.0),  # phase 3: sentence support
+    # round 17, committed before any change (docs/loop/round-17-review.md, section 8). Limits: agent groups
+    # identical; before_call p50 within +3% of 62015ce; ground p50 at the default within +3% on RAGTruth, RAGBench
+    # finance, the ten domains and HaluBench, interleaved. Phase 1: default reports byte-identical; HaluEval faithful
+    # flagged with the mode <= 1.0; CovidQA with the mode >= 72.0; mode p50 <= +35% of default ground. Phase 2:
+    # FinanceBench hallucinated flagged >= 18.5; RAGBench finance clean not higher; frozen corruption sets within
+    # 0.5. The review's own rule: stop the loop after round 17; stop at once if phase 1 misses.
+    ("halubench_dev.halueval_extractive_bacc", 17, 53.17, 90.0),  # phase 1: extractive answers
+    ("halubench_dev.financebench_faithful_flagged", 17, 13.49, 11.6),  # phase 2 (a ceiling)
 ]
 STRICT_FROM = 3
 

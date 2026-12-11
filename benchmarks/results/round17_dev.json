@@ -1,0 +1,1281 @@
+{
+ "round": 17,
+ "head": "62015ce",
+ "split": "dev (HaluBench rows whose sha256(id) first byte is even; RAGTruth subset left out)",
+ "note": "No model was called. Every number below is from the dev half; held halves were not read.",
+ "halubench_head": {
+  "split": "dev",
+  "pooled": {
+   "answers": 6962,
+   "faithful": 3526,
+   "faithful_flagged": 1.33,
+   "hallucinated_flagged": 6.96,
+   "balanced_accuracy": 52.81,
+   "precision": 83.57,
+   "support_auroc": 0.7921
+  },
+  "halueval": {
+   "answers": 4954,
+   "faithful": 2509,
+   "faithful_flagged": 0.0,
+   "hallucinated_flagged": 6.34,
+   "balanced_accuracy": 53.17,
+   "precision": 100.0,
+   "support_auroc": 0.8973
+  },
+  "covidQA": {
+   "answers": 507,
+   "faithful": 259,
+   "faithful_flagged": 0.0,
+   "hallucinated_flagged": 5.65,
+   "balanced_accuracy": 52.82,
+   "precision": 100.0,
+   "support_auroc": 0.7831
+  },
+  "pubmedQA": {
+   "answers": 489,
+   "faithful": 246,
+   "faithful_flagged": 1.63,
+   "hallucinated_flagged": 1.23,
+   "balanced_accuracy": 49.8,
+   "precision": 42.86,
+   "support_auroc": 0.5328
+  },
+  "DROP": {
+   "answers": 492,
+   "faithful": 260,
+   "faithful_flagged": 3.46,
+   "hallucinated_flagged": 4.74,
+   "balanced_accuracy": 50.64,
+   "precision": 55.0,
+   "support_auroc": 0.5213
+  },
+  "FinanceBench": {
+   "answers": 520,
+   "faithful": 252,
+   "faithful_flagged": 13.49,
+   "hallucinated_flagged": 20.9,
+   "balanced_accuracy": 53.7,
+   "precision": 62.22,
+   "support_auroc": 0.5486
+  },
+  "macro": {
+   "faithful_flagged": 3.72,
+   "hallucinated_flagged": 7.77,
+   "balanced_accuracy": 52.03
+  }
+ },
+ "published_accuracy_all_rows_lynx_card_self_reported": {
+  "GPT-4o": {
+   "halueval": 87.9,
+   "covidQA": 95.0,
+   "pubmedQA": 82.1,
+   "DROP": 84.3,
+   "FinanceBench": 85.3
+  },
+  "GPT-4-Turbo": {
+   "halueval": 86.0,
+   "covidQA": 90.6,
+   "pubmedQA": 83.5,
+   "DROP": 84.8,
+   "FinanceBench": 82.2
+  },
+  "Claude-3-Sonnet": {
+   "halueval": 84.5,
+   "covidQA": 95.0,
+   "pubmedQA": 82.9,
+   "DROP": 84.3,
+   "FinanceBench": 69.7
+  },
+  "RAGAS Faithfulness": {
+   "halueval": 70.6,
+   "covidQA": 75.0,
+   "pubmedQA": 67.7,
+   "DROP": 59.6,
+   "FinanceBench": 59.5
+  },
+  "Llama-3-Instruct-70B": {
+   "halueval": 87.0,
+   "covidQA": 85.0,
+   "pubmedQA": 82.6,
+   "DROP": 69.4,
+   "FinanceBench": 72.7
+  },
+  "Lynx-70B": {
+   "halueval": 88.4,
+   "covidQA": 97.5,
+   "pubmedQA": 90.4,
+   "DROP": 86.4,
+   "FinanceBench": 81.4
+  }
+ },
+ "words": {
+  "definition": "flag on top of ground when the answer is one sentence and the best single source sentence (or the question) lacks one of its content words; '_l' reads words only (numbers left to ground); '<= 15' adds a limit of 15 words",
+  "HEAD": {
+   "halubench/DROP": {
+    "faithful_flagged": 3.46,
+    "hallucinated_flagged": 4.74,
+    "balanced_accuracy": 50.64,
+    "short_share": 64.43
+   },
+   "halubench/FinanceBench": {
+    "faithful_flagged": 13.49,
+    "hallucinated_flagged": 20.9,
+    "balanced_accuracy": 53.7,
+    "short_share": 90.77
+   },
+   "halubench/covidQA": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 5.65,
+    "balanced_accuracy": 52.82,
+    "short_share": 65.88
+   },
+   "halubench/halueval": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 6.34,
+    "balanced_accuracy": 53.17,
+    "short_share": 84.4
+   },
+   "halubench/pubmedQA": {
+    "faithful_flagged": 1.63,
+    "hallucinated_flagged": 1.23,
+    "balanced_accuracy": 49.8,
+    "short_share": 3.07
+   },
+   "ragbench/finqa": {
+    "faithful_flagged": 10.1,
+    "hallucinated_flagged": 32.52,
+    "balanced_accuracy": 61.21,
+    "short_share": 5.55
+   },
+   "ragbench/tatqa": {
+    "faithful_flagged": 4.8,
+    "hallucinated_flagged": 20.47,
+    "balanced_accuracy": 57.84,
+    "short_share": 16.97
+   },
+   "ragbench_x/covidqa": {
+    "faithful_flagged": 0.43,
+    "hallucinated_flagged": 0.0,
+    "balanced_accuracy": 49.78,
+    "short_share": 21.35
+   },
+   "ragbench_x/cuad": {
+    "faithful_flagged": 1.08,
+    "hallucinated_flagged": 2.08,
+    "balanced_accuracy": 50.5,
+    "short_share": 1.18
+   },
+   "ragbench_x/delucionqa": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 0.0,
+    "balanced_accuracy": 50.0,
+    "short_share": 4.4
+   },
+   "ragbench_x/emanual": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 0.0,
+    "balanced_accuracy": 50.0,
+    "short_share": 4.55
+   },
+   "ragbench_x/expertqa": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 1.89,
+    "balanced_accuracy": 50.94,
+    "short_share": 0.49
+   },
+   "ragbench_x/hagrid": {
+    "faithful_flagged": 1.09,
+    "hallucinated_flagged": 20.83,
+    "balanced_accuracy": 59.87,
+    "short_share": 36.34
+   },
+   "ragbench_x/hotpotqa": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 3.45,
+    "balanced_accuracy": 51.72,
+    "short_share": 32.55
+   },
+   "ragbench_x/msmarco": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 6.0,
+    "balanced_accuracy": 53.0,
+    "short_share": 12.85
+   },
+   "ragbench_x/pubmedqa": {
+    "faithful_flagged": 1.11,
+    "hallucinated_flagged": 1.36,
+    "balanced_accuracy": 50.13,
+    "short_share": 0.24
+   },
+   "ragbench_x/techqa": {
+    "faithful_flagged": 2.38,
+    "hallucinated_flagged": 4.41,
+    "balanced_accuracy": 51.02,
+    "short_share": 0.33
+   },
+   "ragtruth/Data2txt": {
+    "faithful_flagged": 0.49,
+    "hallucinated_flagged": 8.73,
+    "balanced_accuracy": 54.12,
+    "short_share": 0.0
+   },
+   "ragtruth/QA": {
+    "faithful_flagged": 0.98,
+    "hallucinated_flagged": 7.54,
+    "balanced_accuracy": 53.28,
+    "short_share": 4.63
+   },
+   "ragtruth/Summary": {
+    "faithful_flagged": 3.02,
+    "hallucinated_flagged": 13.43,
+    "balanced_accuracy": 55.2,
+    "short_share": 0.08
+   }
+  },
+  "variants": {
+   "best <= 15": {
+    "halubench/DROP": {
+     "faithful_flagged": 36.54,
+     "hallucinated_flagged": 32.33,
+     "balanced_accuracy": 47.89
+    },
+    "halubench/FinanceBench": {
+     "faithful_flagged": 90.08,
+     "hallucinated_flagged": 88.06,
+     "balanced_accuracy": 48.99
+    },
+    "halubench/covidQA": {
+     "faithful_flagged": 0.0,
+     "hallucinated_flagged": 45.56,
+     "balanced_accuracy": 72.78
+    },
+    "halubench/halueval": {
+     "faithful_flagged": 0.48,
+     "hallucinated_flagged": 63.84,
+     "balanced_accuracy": 81.68
+    },
+    "halubench/pubmedQA": {
+     "faithful_flagged": 3.25,
+     "hallucinated_flagged": 4.53,
+     "balanced_accuracy": 50.64
+    },
+    "ragbench/finqa": {
+     "faithful_flagged": 14.06,
+     "hallucinated_flagged": 39.84,
+     "balanced_accuracy": 62.89
+    },
+    "ragbench/tatqa": {
+     "faithful_flagged": 13.68,
+     "hallucinated_flagged": 33.07,
+     "balanced_accuracy": 59.7
+    },
+    "ragbench_x/covidqa": {
+     "faithful_flagged": 16.02,
+     "hallucinated_flagged": 13.89,
+     "balanced_accuracy": 48.94
+    },
+    "ragbench_x/cuad": {
+     "faithful_flagged": 1.73,
+     "hallucinated_flagged": 2.08,
+     "balanced_accuracy": 50.18
+    },
+    "ragbench_x/delucionqa": {
+     "faithful_flagged": 3.57,
+     "hallucinated_flagged": 7.14,
+     "balanced_accuracy": 51.79
+    },
+    "ragbench_x/emanual": {
+     "faithful_flagged": 2.61,
+     "hallucinated_flagged": 5.88,
+     "balanced_accuracy": 51.64
+    },
+    "ragbench_x/expertqa": {
+     "faithful_flagged": 1.03,
+     "hallucinated_flagged": 1.89,
+     "balanced_accuracy": 50.43
+    },
+    "ragbench_x/hagrid": {
+     "faithful_flagged": 28.47,
+     "hallucinated_flagged": 29.17,
+     "balanced_accuracy": 50.35
+    },
+    "ragbench_x/hotpotqa": {
+     "faithful_flagged": 22.78,
+     "hallucinated_flagged": 13.79,
+     "balanced_accuracy": 45.5
+    },
+    "ragbench_x/msmarco": {
+     "faithful_flagged": 8.07,
+     "hallucinated_flagged": 14.0,
+     "balanced_accuracy": 52.97
+    },
+    "ragbench_x/pubmedqa": {
+     "faithful_flagged": 1.28,
+     "hallucinated_flagged": 1.5,
+     "balanced_accuracy": 50.11
+    },
+    "ragbench_x/techqa": {
+     "faithful_flagged": 2.98,
+     "hallucinated_flagged": 4.41,
+     "balanced_accuracy": 50.72
+    },
+    "ragtruth/Data2txt": {
+     "faithful_flagged": 0.49,
+     "hallucinated_flagged": 8.73,
+     "balanced_accuracy": 54.12
+    },
+    "ragtruth/QA": {
+     "faithful_flagged": 1.38,
+     "hallucinated_flagged": 7.67,
+     "balanced_accuracy": 53.14
+    },
+    "ragtruth/Summary": {
+     "faithful_flagged": 3.11,
+     "hallucinated_flagged": 13.43,
+     "balanced_accuracy": 55.16
+    }
+   },
+   "best_l <= 15": {
+    "halubench/DROP": {
+     "faithful_flagged": 4.62,
+     "hallucinated_flagged": 12.07,
+     "balanced_accuracy": 53.73
+    },
+    "halubench/FinanceBench": {
+     "faithful_flagged": 19.05,
+     "hallucinated_flagged": 26.49,
+     "balanced_accuracy": 53.72
+    },
+    "halubench/covidQA": {
+     "faithful_flagged": 0.0,
+     "hallucinated_flagged": 38.31,
+     "balanced_accuracy": 69.15
+    },
+    "halubench/halueval": {
+     "faithful_flagged": 0.48,
+     "hallucinated_flagged": 62.94,
+     "balanced_accuracy": 81.23
+    },
+    "halubench/pubmedQA": {
+     "faithful_flagged": 3.25,
+     "hallucinated_flagged": 4.53,
+     "balanced_accuracy": 50.64
+    },
+    "ragbench/finqa": {
+     "faithful_flagged": 12.11,
+     "hallucinated_flagged": 34.96,
+     "balanced_accuracy": 61.42
+    },
+    "ragbench/tatqa": {
+     "faithful_flagged": 9.78,
+     "hallucinated_flagged": 26.77,
+     "balanced_accuracy": 58.49
+    },
+    "ragbench_x/covidqa": {
+     "faithful_flagged": 15.58,
+     "hallucinated_flagged": 13.89,
+     "balanced_accuracy": 49.15
+    },
+    "ragbench_x/cuad": {
+     "faithful_flagged": 1.73,
+     "hallucinated_flagged": 2.08,
+     "balanced_accuracy": 50.18
+    },
+    "ragbench_x/delucionqa": {
+     "faithful_flagged": 3.57,
+     "hallucinated_flagged": 7.14,
+     "balanced_accuracy": 51.79
+    },
+    "ragbench_x/emanual": {
+     "faithful_flagged": 2.61,
+     "hallucinated_flagged": 5.88,
+     "balanced_accuracy": 51.64
+    },
+    "ragbench_x/expertqa": {
+     "faithful_flagged": 1.03,
+     "hallucinated_flagged": 1.89,
+     "balanced_accuracy": 50.43
+    },
+    "ragbench_x/hagrid": {
+     "faithful_flagged": 25.55,
+     "hallucinated_flagged": 29.17,
+     "balanced_accuracy": 51.81
+    },
+    "ragbench_x/hotpotqa": {
+     "faithful_flagged": 21.52,
+     "hallucinated_flagged": 10.34,
+     "balanced_accuracy": 44.41
+    },
+    "ragbench_x/msmarco": {
+     "faithful_flagged": 7.78,
+     "hallucinated_flagged": 12.0,
+     "balanced_accuracy": 52.11
+    },
+    "ragbench_x/pubmedqa": {
+     "faithful_flagged": 1.28,
+     "hallucinated_flagged": 1.5,
+     "balanced_accuracy": 50.11
+    },
+    "ragbench_x/techqa": {
+     "faithful_flagged": 2.98,
+     "hallucinated_flagged": 4.41,
+     "balanced_accuracy": 50.72
+    },
+    "ragtruth/Data2txt": {
+     "faithful_flagged": 0.49,
+     "hallucinated_flagged": 8.73,
+     "balanced_accuracy": 54.12
+    },
+    "ragtruth/QA": {
+     "faithful_flagged": 1.38,
+     "hallucinated_flagged": 7.67,
+     "balanced_accuracy": 53.14
+    },
+    "ragtruth/Summary": {
+     "faithful_flagged": 3.11,
+     "hallucinated_flagged": 13.43,
+     "balanced_accuracy": 55.16
+    }
+   },
+   "best one sentence": {
+    "halubench/DROP": {
+     "faithful_flagged": 36.92,
+     "hallucinated_flagged": 33.19,
+     "balanced_accuracy": 48.13
+    },
+    "halubench/FinanceBench": {
+     "faithful_flagged": 92.86,
+     "hallucinated_flagged": 91.79,
+     "balanced_accuracy": 49.47
+    },
+    "halubench/covidQA": {
+     "faithful_flagged": 0.39,
+     "hallucinated_flagged": 62.1,
+     "balanced_accuracy": 80.86
+    },
+    "halubench/halueval": {
+     "faithful_flagged": 0.48,
+     "hallucinated_flagged": 79.71,
+     "balanced_accuracy": 89.62
+    },
+    "halubench/pubmedQA": {
+     "faithful_flagged": 41.87,
+     "hallucinated_flagged": 43.62,
+     "balanced_accuracy": 50.88
+    },
+    "ragbench/finqa": {
+     "faithful_flagged": 24.04,
+     "hallucinated_flagged": 47.97,
+     "balanced_accuracy": 61.96
+    },
+    "ragbench/tatqa": {
+     "faithful_flagged": 30.45,
+     "hallucinated_flagged": 49.61,
+     "balanced_accuracy": 59.58
+    },
+    "ragbench_x/covidqa": {
+     "faithful_flagged": 52.81,
+     "hallucinated_flagged": 58.33,
+     "balanced_accuracy": 52.76
+    },
+    "ragbench_x/cuad": {
+     "faithful_flagged": 4.55,
+     "hallucinated_flagged": 2.08,
+     "balanced_accuracy": 48.77
+    },
+    "ragbench_x/delucionqa": {
+     "faithful_flagged": 13.1,
+     "hallucinated_flagged": 14.29,
+     "balanced_accuracy": 50.6
+    },
+    "ragbench_x/emanual": {
+     "faithful_flagged": 7.83,
+     "hallucinated_flagged": 5.88,
+     "balanced_accuracy": 49.03
+    },
+    "ragbench_x/expertqa": {
+     "faithful_flagged": 2.06,
+     "hallucinated_flagged": 2.83,
+     "balanced_accuracy": 50.38
+    },
+    "ragbench_x/hagrid": {
+     "faithful_flagged": 52.19,
+     "hallucinated_flagged": 52.08,
+     "balanced_accuracy": 49.95
+    },
+    "ragbench_x/hotpotqa": {
+     "faithful_flagged": 72.66,
+     "hallucinated_flagged": 58.62,
+     "balanced_accuracy": 42.98
+    },
+    "ragbench_x/msmarco": {
+     "faithful_flagged": 20.46,
+     "hallucinated_flagged": 28.0,
+     "balanced_accuracy": 53.77
+    },
+    "ragbench_x/pubmedqa": {
+     "faithful_flagged": 4.08,
+     "hallucinated_flagged": 2.31,
+     "balanced_accuracy": 49.11
+    },
+    "ragbench_x/techqa": {
+     "faithful_flagged": 4.76,
+     "hallucinated_flagged": 6.62,
+     "balanced_accuracy": 50.93
+    },
+    "ragtruth/Data2txt": {
+     "faithful_flagged": 0.49,
+     "hallucinated_flagged": 8.73,
+     "balanced_accuracy": 54.12
+    },
+    "ragtruth/QA": {
+     "faithful_flagged": 4.87,
+     "hallucinated_flagged": 8.5,
+     "balanced_accuracy": 51.82
+    },
+    "ragtruth/Summary": {
+     "faithful_flagged": 3.97,
+     "hallucinated_flagged": 14.04,
+     "balanced_accuracy": 55.03
+    }
+   },
+   "best_l one sentence": {
+    "halubench/DROP": {
+     "faithful_flagged": 4.62,
+     "hallucinated_flagged": 12.93,
+     "balanced_accuracy": 54.16
+    },
+    "halubench/FinanceBench": {
+     "faithful_flagged": 21.83,
+     "hallucinated_flagged": 30.22,
+     "balanced_accuracy": 54.2
+    },
+    "halubench/covidQA": {
+     "faithful_flagged": 0.39,
+     "hallucinated_flagged": 53.23,
+     "balanced_accuracy": 76.42
+    },
+    "halubench/halueval": {
+     "faithful_flagged": 0.48,
+     "hallucinated_flagged": 78.45,
+     "balanced_accuracy": 88.98
+    },
+    "halubench/pubmedQA": {
+     "faithful_flagged": 41.87,
+     "hallucinated_flagged": 43.62,
+     "balanced_accuracy": 50.88
+    },
+    "ragbench/finqa": {
+     "faithful_flagged": 19.66,
+     "hallucinated_flagged": 41.46,
+     "balanced_accuracy": 60.9
+    },
+    "ragbench/tatqa": {
+     "faithful_flagged": 24.34,
+     "hallucinated_flagged": 40.16,
+     "balanced_accuracy": 57.91
+    },
+    "ragbench_x/covidqa": {
+     "faithful_flagged": 51.95,
+     "hallucinated_flagged": 58.33,
+     "balanced_accuracy": 53.19
+    },
+    "ragbench_x/cuad": {
+     "faithful_flagged": 4.55,
+     "hallucinated_flagged": 2.08,
+     "balanced_accuracy": 48.77
+    },
+    "ragbench_x/delucionqa": {
+     "faithful_flagged": 13.1,
+     "hallucinated_flagged": 14.29,
+     "balanced_accuracy": 50.6
+    },
+    "ragbench_x/emanual": {
+     "faithful_flagged": 7.83,
+     "hallucinated_flagged": 5.88,
+     "balanced_accuracy": 49.03
+    },
+    "ragbench_x/expertqa": {
+     "faithful_flagged": 2.06,
+     "hallucinated_flagged": 2.83,
+     "balanced_accuracy": 50.38
+    },
+    "ragbench_x/hagrid": {
+     "faithful_flagged": 48.54,
+     "hallucinated_flagged": 52.08,
+     "balanced_accuracy": 51.77
+    },
+    "ragbench_x/hotpotqa": {
+     "faithful_flagged": 70.38,
+     "hallucinated_flagged": 55.17,
+     "balanced_accuracy": 42.4
+    },
+    "ragbench_x/msmarco": {
+     "faithful_flagged": 20.17,
+     "hallucinated_flagged": 26.0,
+     "balanced_accuracy": 52.91
+    },
+    "ragbench_x/pubmedqa": {
+     "faithful_flagged": 4.08,
+     "hallucinated_flagged": 2.31,
+     "balanced_accuracy": 49.11
+    },
+    "ragbench_x/techqa": {
+     "faithful_flagged": 4.76,
+     "hallucinated_flagged": 6.62,
+     "balanced_accuracy": 50.93
+    },
+    "ragtruth/Data2txt": {
+     "faithful_flagged": 0.49,
+     "hallucinated_flagged": 8.73,
+     "balanced_accuracy": 54.12
+    },
+    "ragtruth/QA": {
+     "faithful_flagged": 4.87,
+     "hallucinated_flagged": 8.5,
+     "balanced_accuracy": 51.82
+    },
+    "ragtruth/Summary": {
+     "faithful_flagged": 3.97,
+     "hallucinated_flagged": 14.04,
+     "balanced_accuracy": 55.03
+    }
+   },
+   "any <= 15": {
+    "halubench/DROP": {
+     "faithful_flagged": 34.62,
+     "hallucinated_flagged": 28.88,
+     "balanced_accuracy": 47.13
+    },
+    "halubench/FinanceBench": {
+     "faithful_flagged": 88.49,
+     "hallucinated_flagged": 86.19,
+     "balanced_accuracy": 48.85
+    },
+    "halubench/covidQA": {
+     "faithful_flagged": 0.0,
+     "hallucinated_flagged": 31.85,
+     "balanced_accuracy": 65.93
+    },
+    "halubench/halueval": {
+     "faithful_flagged": 0.4,
+     "hallucinated_flagged": 54.31,
+     "balanced_accuracy": 76.96
+    },
+    "halubench/pubmedQA": {
+     "faithful_flagged": 2.85,
+     "hallucinated_flagged": 4.12,
+     "balanced_accuracy": 50.63
+    },
+    "ragbench/finqa": {
+     "faithful_flagged": 11.99,
+     "hallucinated_flagged": 37.4,
+     "balanced_accuracy": 62.7
+    },
+    "ragbench/tatqa": {
+     "faithful_flagged": 8.01,
+     "hallucinated_flagged": 23.62,
+     "balanced_accuracy": 57.81
+    },
+    "ragbench_x/covidqa": {
+     "faithful_flagged": 4.76,
+     "hallucinated_flagged": 0.0,
+     "balanced_accuracy": 47.62
+    },
+    "ragbench_x/cuad": {
+     "faithful_flagged": 1.08,
+     "hallucinated_flagged": 2.08,
+     "balanced_accuracy": 50.5
+    },
+    "ragbench_x/delucionqa": {
+     "faithful_flagged": 2.38,
+     "hallucinated_flagged": 0.0,
+     "balanced_accuracy": 48.81
+    },
+    "ragbench_x/emanual": {
+     "faithful_flagged": 0.87,
+     "hallucinated_flagged": 0.0,
+     "balanced_accuracy": 49.57
+    },
+    "ragbench_x/expertqa": {
+     "faithful_flagged": 1.03,
+     "hallucinated_flagged": 1.89,
+     "balanced_accuracy": 50.43
+    },
+    "ragbench_x/hagrid": {
+     "faithful_flagged": 13.5,
+     "hallucinated_flagged": 27.08,
+     "balanced_accuracy": 56.79
+    },
+    "ragbench_x/hotpotqa": {
+     "faithful_flagged": 2.53,
+     "hallucinated_flagged": 3.45,
+     "balanced_accuracy": 50.46
+    },
+    "ragbench_x/msmarco": {
+     "faithful_flagged": 2.02,
+     "hallucinated_flagged": 8.0,
+     "balanced_accuracy": 52.99
+    },
+    "ragbench_x/pubmedqa": {
+     "faithful_flagged": 1.17,
+     "hallucinated_flagged": 1.36,
+     "balanced_accuracy": 50.1
+    },
+    "ragbench_x/techqa": {
+     "faithful_flagged": 2.98,
+     "hallucinated_flagged": 4.41,
+     "balanced_accuracy": 50.72
+    },
+    "ragtruth/Data2txt": {
+     "faithful_flagged": 0.49,
+     "hallucinated_flagged": 8.73,
+     "balanced_accuracy": 54.12
+    },
+    "ragtruth/QA": {
+     "faithful_flagged": 1.18,
+     "hallucinated_flagged": 7.67,
+     "balanced_accuracy": 53.25
+    },
+    "ragtruth/Summary": {
+     "faithful_flagged": 3.11,
+     "hallucinated_flagged": 13.43,
+     "balanced_accuracy": 55.16
+    }
+   },
+   "any_l <= 15": {
+    "halubench/DROP": {
+     "faithful_flagged": 3.85,
+     "hallucinated_flagged": 8.62,
+     "balanced_accuracy": 52.39
+    },
+    "halubench/FinanceBench": {
+     "faithful_flagged": 18.25,
+     "hallucinated_flagged": 24.25,
+     "balanced_accuracy": 53.0
+    },
+    "halubench/covidQA": {
+     "faithful_flagged": 0.0,
+     "hallucinated_flagged": 25.4,
+     "balanced_accuracy": 62.7
+    },
+    "halubench/halueval": {
+     "faithful_flagged": 0.4,
+     "hallucinated_flagged": 53.46,
+     "balanced_accuracy": 76.53
+    },
+    "halubench/pubmedQA": {
+     "faithful_flagged": 2.85,
+     "hallucinated_flagged": 4.12,
+     "balanced_accuracy": 50.63
+    },
+    "ragbench/finqa": {
+     "faithful_flagged": 11.08,
+     "hallucinated_flagged": 32.52,
+     "balanced_accuracy": 60.72
+    },
+    "ragbench/tatqa": {
+     "faithful_flagged": 6.45,
+     "hallucinated_flagged": 22.05,
+     "balanced_accuracy": 57.8
+    },
+    "ragbench_x/covidqa": {
+     "faithful_flagged": 4.76,
+     "hallucinated_flagged": 0.0,
+     "balanced_accuracy": 47.62
+    },
+    "ragbench_x/cuad": {
+     "faithful_flagged": 1.08,
+     "hallucinated_flagged": 2.08,
+     "balanced_accuracy": 50.5
+    },
+    "ragbench_x/delucionqa": {
+     "faithful_flagged": 2.38,
+     "hallucinated_flagged": 0.0,
+     "balanced_accuracy": 48.81
+    },
+    "ragbench_x/emanual": {
+     "faithful_flagged": 0.87,
+     "hallucinated_flagged": 0.0,
+     "balanced_accuracy": 49.57
+    },
+    "ragbench_x/expertqa": {
+     "faithful_flagged": 1.03,
+     "hallucinated_flagged": 1.89,
+     "balanced_accuracy": 50.43
+    },
+    "ragbench_x/hagrid": {
+     "faithful_flagged": 12.77,
+     "hallucinated_flagged": 27.08,
+     "balanced_accuracy": 57.15
+    },
+    "ragbench_x/hotpotqa": {
+     "faithful_flagged": 2.28,
+     "hallucinated_flagged": 3.45,
+     "balanced_accuracy": 50.58
+    },
+    "ragbench_x/msmarco": {
+     "faithful_flagged": 2.02,
+     "hallucinated_flagged": 8.0,
+     "balanced_accuracy": 52.99
+    },
+    "ragbench_x/pubmedqa": {
+     "faithful_flagged": 1.17,
+     "hallucinated_flagged": 1.36,
+     "balanced_accuracy": 50.1
+    },
+    "ragbench_x/techqa": {
+     "faithful_flagged": 2.98,
+     "hallucinated_flagged": 4.41,
+     "balanced_accuracy": 50.72
+    },
+    "ragtruth/Data2txt": {
+     "faithful_flagged": 0.49,
+     "hallucinated_flagged": 8.73,
+     "balanced_accuracy": 54.12
+    },
+    "ragtruth/QA": {
+     "faithful_flagged": 1.18,
+     "hallucinated_flagged": 7.67,
+     "balanced_accuracy": 53.25
+    },
+    "ragtruth/Summary": {
+     "faithful_flagged": 3.11,
+     "hallucinated_flagged": 13.43,
+     "balanced_accuracy": 55.16
+    }
+   },
+   "any one sentence": {
+    "halubench/DROP": {
+     "faithful_flagged": 35.0,
+     "hallucinated_flagged": 29.31,
+     "balanced_accuracy": 47.16
+    },
+    "halubench/FinanceBench": {
+     "faithful_flagged": 90.87,
+     "hallucinated_flagged": 89.93,
+     "balanced_accuracy": 49.53
+    },
+    "halubench/covidQA": {
+     "faithful_flagged": 0.0,
+     "hallucinated_flagged": 40.32,
+     "balanced_accuracy": 70.16
+    },
+    "halubench/halueval": {
+     "faithful_flagged": 0.4,
+     "hallucinated_flagged": 67.77,
+     "balanced_accuracy": 83.69
+    },
+    "halubench/pubmedQA": {
+     "faithful_flagged": 40.65,
+     "hallucinated_flagged": 42.8,
+     "balanced_accuracy": 51.07
+    },
+    "ragbench/finqa": {
+     "faithful_flagged": 19.6,
+     "hallucinated_flagged": 43.9,
+     "balanced_accuracy": 62.15
+    },
+    "ragbench/tatqa": {
+     "faithful_flagged": 16.36,
+     "hallucinated_flagged": 30.71,
+     "balanced_accuracy": 57.17
+    },
+    "ragbench_x/covidqa": {
+     "faithful_flagged": 21.21,
+     "hallucinated_flagged": 22.22,
+     "balanced_accuracy": 50.51
+    },
+    "ragbench_x/cuad": {
+     "faithful_flagged": 1.3,
+     "hallucinated_flagged": 2.08,
+     "balanced_accuracy": 50.39
+    },
+    "ragbench_x/delucionqa": {
+     "faithful_flagged": 5.36,
+     "hallucinated_flagged": 0.0,
+     "balanced_accuracy": 47.32
+    },
+    "ragbench_x/emanual": {
+     "faithful_flagged": 5.22,
+     "hallucinated_flagged": 0.0,
+     "balanced_accuracy": 47.39
+    },
+    "ragbench_x/expertqa": {
+     "faithful_flagged": 1.03,
+     "hallucinated_flagged": 2.83,
+     "balanced_accuracy": 50.9
+    },
+    "ragbench_x/hagrid": {
+     "faithful_flagged": 28.83,
+     "hallucinated_flagged": 43.75,
+     "balanced_accuracy": 57.46
+    },
+    "ragbench_x/hotpotqa": {
+     "faithful_flagged": 9.11,
+     "hallucinated_flagged": 6.9,
+     "balanced_accuracy": 48.89
+    },
+    "ragbench_x/msmarco": {
+     "faithful_flagged": 7.2,
+     "hallucinated_flagged": 18.0,
+     "balanced_accuracy": 55.4
+    },
+    "ragbench_x/pubmedqa": {
+     "faithful_flagged": 3.21,
+     "hallucinated_flagged": 2.18,
+     "balanced_accuracy": 49.48
+    },
+    "ragbench_x/techqa": {
+     "faithful_flagged": 2.98,
+     "hallucinated_flagged": 5.88,
+     "balanced_accuracy": 51.45
+    },
+    "ragtruth/Data2txt": {
+     "faithful_flagged": 0.49,
+     "hallucinated_flagged": 8.73,
+     "balanced_accuracy": 54.12
+    },
+    "ragtruth/QA": {
+     "faithful_flagged": 3.54,
+     "hallucinated_flagged": 8.44,
+     "balanced_accuracy": 52.45
+    },
+    "ragtruth/Summary": {
+     "faithful_flagged": 3.94,
+     "hallucinated_flagged": 14.04,
+     "balanced_accuracy": 55.05
+    }
+   },
+   "any_l one sentence": {
+    "halubench/DROP": {
+     "faithful_flagged": 3.85,
+     "hallucinated_flagged": 9.05,
+     "balanced_accuracy": 52.6
+    },
+    "halubench/FinanceBench": {
+     "faithful_flagged": 20.63,
+     "hallucinated_flagged": 27.61,
+     "balanced_accuracy": 53.49
+    },
+    "halubench/covidQA": {
+     "faithful_flagged": 0.0,
+     "hallucinated_flagged": 32.66,
+     "balanced_accuracy": 66.33
+    },
+    "halubench/halueval": {
+     "faithful_flagged": 0.4,
+     "hallucinated_flagged": 66.71,
+     "balanced_accuracy": 83.15
+    },
+    "halubench/pubmedQA": {
+     "faithful_flagged": 40.65,
+     "hallucinated_flagged": 42.8,
+     "balanced_accuracy": 51.07
+    },
+    "ragbench/finqa": {
+     "faithful_flagged": 14.36,
+     "hallucinated_flagged": 34.96,
+     "balanced_accuracy": 60.3
+    },
+    "ragbench/tatqa": {
+     "faithful_flagged": 13.12,
+     "hallucinated_flagged": 27.56,
+     "balanced_accuracy": 57.22
+    },
+    "ragbench_x/covidqa": {
+     "faithful_flagged": 21.21,
+     "hallucinated_flagged": 22.22,
+     "balanced_accuracy": 50.51
+    },
+    "ragbench_x/cuad": {
+     "faithful_flagged": 1.3,
+     "hallucinated_flagged": 2.08,
+     "balanced_accuracy": 50.39
+    },
+    "ragbench_x/delucionqa": {
+     "faithful_flagged": 5.36,
+     "hallucinated_flagged": 0.0,
+     "balanced_accuracy": 47.32
+    },
+    "ragbench_x/emanual": {
+     "faithful_flagged": 5.22,
+     "hallucinated_flagged": 0.0,
+     "balanced_accuracy": 47.39
+    },
+    "ragbench_x/expertqa": {
+     "faithful_flagged": 1.03,
+     "hallucinated_flagged": 2.83,
+     "balanced_accuracy": 50.9
+    },
+    "ragbench_x/hagrid": {
+     "faithful_flagged": 27.37,
+     "hallucinated_flagged": 41.67,
+     "balanced_accuracy": 57.15
+    },
+    "ragbench_x/hotpotqa": {
+     "faithful_flagged": 7.59,
+     "hallucinated_flagged": 6.9,
+     "balanced_accuracy": 49.65
+    },
+    "ragbench_x/msmarco": {
+     "faithful_flagged": 7.2,
+     "hallucinated_flagged": 18.0,
+     "balanced_accuracy": 55.4
+    },
+    "ragbench_x/pubmedqa": {
+     "faithful_flagged": 3.21,
+     "hallucinated_flagged": 2.18,
+     "balanced_accuracy": 49.48
+    },
+    "ragbench_x/techqa": {
+     "faithful_flagged": 2.98,
+     "hallucinated_flagged": 5.88,
+     "balanced_accuracy": 51.45
+    },
+    "ragtruth/Data2txt": {
+     "faithful_flagged": 0.49,
+     "hallucinated_flagged": 8.73,
+     "balanced_accuracy": 54.12
+    },
+    "ragtruth/QA": {
+     "faithful_flagged": 3.54,
+     "hallucinated_flagged": 8.44,
+     "balanced_accuracy": 52.45
+    },
+    "ragtruth/Summary": {
+     "faithful_flagged": 3.94,
+     "hallucinated_flagged": 14.04,
+     "balanced_accuracy": 55.05
+    }
+   }
+  }
+ },
+ "derive": {
+  "DROP": {
+   "head": {
+    "faithful_flagged": 3.46,
+    "hallucinated_flagged": 4.74,
+    "balanced_accuracy": 50.64
+   },
+   "cand": {
+    "faithful_flagged": 8.08,
+    "hallucinated_flagged": 17.24,
+    "balanced_accuracy": 54.58
+   }
+  },
+  "FinanceBench": {
+   "head": {
+    "faithful_flagged": 13.49,
+    "hallucinated_flagged": 20.9,
+    "balanced_accuracy": 53.7
+   },
+   "cand": {
+    "faithful_flagged": 16.67,
+    "hallucinated_flagged": 30.6,
+    "balanced_accuracy": 56.97
+   }
+  },
+  "covidQA": {
+   "head": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 5.65,
+    "balanced_accuracy": 52.82
+   },
+   "cand": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 4.44,
+    "balanced_accuracy": 52.22
+   }
+  },
+  "pubmedQA": {
+   "head": {
+    "faithful_flagged": 1.63,
+    "hallucinated_flagged": 1.23,
+    "balanced_accuracy": 49.8
+   },
+   "cand": {
+    "faithful_flagged": 1.63,
+    "hallucinated_flagged": 2.06,
+    "balanced_accuracy": 50.22
+   }
+  }
+ },
+ "terms": {
+  "DROP": {
+   "head": {
+    "faithful_flagged": 3.46,
+    "hallucinated_flagged": 4.74,
+    "balanced_accuracy": 50.64
+   },
+   "cand": {
+    "faithful_flagged": 3.46,
+    "hallucinated_flagged": 4.74,
+    "balanced_accuracy": 50.64
+   }
+  },
+  "FinanceBench": {
+   "head": {
+    "faithful_flagged": 13.49,
+    "hallucinated_flagged": 20.9,
+    "balanced_accuracy": 53.7
+   },
+   "cand": {
+    "faithful_flagged": 11.11,
+    "hallucinated_flagged": 19.03,
+    "balanced_accuracy": 53.96
+   }
+  },
+  "covidQA": {
+   "head": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 5.65,
+    "balanced_accuracy": 52.82
+   },
+   "cand": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 5.65,
+    "balanced_accuracy": 52.82
+   }
+  },
+  "pubmedQA": {
+   "head": {
+    "faithful_flagged": 1.63,
+    "hallucinated_flagged": 1.23,
+    "balanced_accuracy": 49.8
+   },
+   "cand": {
+    "faithful_flagged": 1.63,
+    "hallucinated_flagged": 1.23,
+    "balanced_accuracy": 49.8
+   }
+  }
+ },
+ "speed_interleaved_halubench_dev_2000": {
+  "answers": 2000,
+  "ground_p50_us": 357.2,
+  "ground_plus_words_p50_us": 464.4
+ },
+ "binding_findings_on_halubench_dev_drop_financebench": 0,
+ "extractive": {
+  "span (flag when not a span)": {
+   "halueval": {
+    "faithful_flagged": 4.78,
+    "hallucinated_flagged": 99.3,
+    "balanced_accuracy": 97.26
+   },
+   "covidQA": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 92.74,
+    "balanced_accuracy": 96.37
+   },
+   "pubmedQA": {
+    "faithful_flagged": 100.0,
+    "hallucinated_flagged": 100.0,
+    "balanced_accuracy": 50.0
+   },
+   "DROP": {
+    "faithful_flagged": 83.08,
+    "hallucinated_flagged": 71.12,
+    "balanced_accuracy": 44.02
+   },
+   "FinanceBench": {
+    "faithful_flagged": 98.02,
+    "hallucinated_flagged": 98.13,
+    "balanced_accuracy": 50.06
+   }
+  },
+  "words, question counts": {
+   "halueval": {
+    "faithful_flagged": 0.48,
+    "hallucinated_flagged": 78.45,
+    "balanced_accuracy": 88.98
+   },
+   "covidQA": {
+    "faithful_flagged": 0.39,
+    "hallucinated_flagged": 53.23,
+    "balanced_accuracy": 76.42
+   },
+   "pubmedQA": {
+    "faithful_flagged": 41.87,
+    "hallucinated_flagged": 43.62,
+    "balanced_accuracy": 50.88
+   },
+   "DROP": {
+    "faithful_flagged": 4.62,
+    "hallucinated_flagged": 12.93,
+    "balanced_accuracy": 54.16
+   },
+   "FinanceBench": {
+    "faithful_flagged": 21.83,
+    "hallucinated_flagged": 30.22,
+    "balanced_accuracy": 54.2
+   }
+  },
+  "words, passage only": {
+   "halueval": {
+    "faithful_flagged": 0.48,
+    "hallucinated_flagged": 85.93,
+    "balanced_accuracy": 92.73
+   },
+   "covidQA": {
+    "faithful_flagged": 0.39,
+    "hallucinated_flagged": 53.23,
+    "balanced_accuracy": 76.42
+   },
+   "pubmedQA": {
+    "faithful_flagged": 41.87,
+    "hallucinated_flagged": 44.44,
+    "balanced_accuracy": 51.29
+   },
+   "DROP": {
+    "faithful_flagged": 5.38,
+    "hallucinated_flagged": 15.09,
+    "balanced_accuracy": 54.85
+   },
+   "FinanceBench": {
+    "faithful_flagged": 22.62,
+    "hallucinated_flagged": 30.97,
+    "balanced_accuracy": 54.18
+   }
+  },
+  "span or words, passage only (proposed)": {
+   "halueval": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 85.93,
+    "balanced_accuracy": 92.97
+   },
+   "covidQA": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 53.23,
+    "balanced_accuracy": 76.61
+   },
+   "pubmedQA": {
+    "faithful_flagged": 41.87,
+    "hallucinated_flagged": 44.44,
+    "balanced_accuracy": 51.29
+   },
+   "DROP": {
+    "faithful_flagged": 5.38,
+    "hallucinated_flagged": 15.09,
+    "balanced_accuracy": 54.85
+   },
+   "FinanceBench": {
+    "faithful_flagged": 22.62,
+    "hallucinated_flagged": 30.97,
+    "balanced_accuracy": 54.18
+   }
+  }
+ },
+ "verbatim_span_share": {
+  "halueval": {
+   "PASS": 95.2,
+   "FAIL": 0.7
+  },
+  "covidQA": {
+   "PASS": 100.0,
+   "FAIL": 7.3
+  }
+ }
+}
