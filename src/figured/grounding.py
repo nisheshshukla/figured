@@ -258,6 +258,9 @@ def ground(
             given = [(s.ref(), s.raw) for s in m.store.sources if s.kind in ("tool", "user")]
             _contradictions(text, checks, given, m.step, placer)
     given = [(s.ref(), s.raw) for s in m.store.sources if s.kind == "tool"]
+    asks = [s.raw for s in m.store.sources if s.kind == "user"]
+    if asks and given:
+        _question_scale(checks, given, asks)
     if extractive:
         _extractive(text, checks, findings, given, m.step)
     given += [(s.ref(), s.raw) for s in m.store.sources if s.kind == "user"]
@@ -557,6 +560,56 @@ def _labelled(sources: Any) -> list[tuple[str, Any]]:
 
 _ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 _SPACE = re.compile(r"[ \t\n\r\f\v]+")
+
+
+# the scale a question asks an answer in ("Answer in USD millions", "in billions") and one a source states its
+# figures in ("(in thousands)")
+_ASKED_SCALE = re.compile(
+    r"\b(?:in|answer in|in units of|state answer in)[ \t\n\r\f\v]+(?:usd|us\$|\$|dollars)?[ \t\n\r\f\v]*"
+    r"(thousands|millions|billions)\b",
+    re.I,
+)
+_STATED_SCALE = re.compile(r"\bin[ \t\n\r\f\v]+(thousands|millions|billions)\b", re.I)
+_SCALE = {"thousands": 1e3, "millions": 1e6, "billions": 1e9}
+_DECIMALS = re.compile(r"\.([0-9]+)")
+
+
+def _question_scale(checks: list[ValueCheck], given: list[tuple[str, str]], asks: list[str]) -> None:
+    """An unsourced number that is a source's figure in the scale the question asks for, at the precision
+    the answer writes it ("$55.60" for 55,596 "in millions" when the question says "Answer in USD billions";
+    ".00" after a whole figure is formatting): sourced, `scaled`."""
+    todo = [i for i, c in enumerate(checks) if c.kind == "number" and c.status != "sourced" and not c.how]
+    if not todo:
+        return
+    want = None
+    for q in asks:
+        hit = _ASKED_SCALE.search(q)
+        if hit:
+            want = hit.group(1).lower()
+            break
+    if want is None:
+        return
+    stating = []  # (reference, scale word, its numbers)
+    for ref, raw in given:
+        hit = _STATED_SCALE.search(raw)
+        if hit:
+            stating.append((ref, hit.group(1).lower(), extract_numbers(raw)))
+    for i in todo:
+        c = checks[i]
+        figs = extract_numbers(str(c.value), 1)
+        if not figs:
+            continue
+        v = abs(figs[0].value)
+        d = _DECIMALS.search(figs[0].literal)
+        places = 0 if d is None or set(d.group(1)) == {"0"} else len(d.group(1))
+        slack = 10.0**-places / 2 + 1e-9
+        for ref, word, nums in stating:
+            k = _SCALE[word] / _SCALE[want]
+            cell = next((f for f in nums if abs(abs(f.value) * k - v) <= slack), None)
+            if cell is not None:
+                why = f"{fmt_value(abs(cell.value))} in {word}, in {want} as the question asks"
+                checks[i] = replace(c, status="sourced", source=ref, how="scaled", explanation=why)
+                break
 
 
 # `extractive`: an answer is a span of a source when it is one after both are flattened: each character but

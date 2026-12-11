@@ -80,3 +80,12 @@ def test_extractive_question_does_not_vouch() -> None:
     assert [f.type for f in r.findings] == ["unsupported_words"]
     assert 'no source holds "designed", "Lyon"' in r.findings[0].message
     assert ground("built by Gustave Eiffel's company", src, extractive=True).ok
+
+
+def test_question_scale() -> None:
+    src = ["Statement of income (in millions): Net revenues 38,655; Cost of goods sold 15,357"]
+    q = "What were net revenues? Answer in USD billions."
+    assert not ground("Net revenues were $38.66.", src).ok  # no scale asked
+    r = ground("Net revenues were $38.66, costs $15.40.", src, question=q)
+    assert [(c.status, c.how) for c in r.checks] == [("sourced", "scaled"), ("unsourced", "")]
+    assert r.checks[0].explanation == "38,655 in millions, in billions as the question asks"

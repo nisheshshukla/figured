@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Answers: the scale the question asks for
+
+- When the question asks for a scale ("Answer in USD billions", "(in USD millions)", "state answer in thousands") and a source states its own ("in millions"), an unsourced figure the answer writes is compared with that source's figures converted to the question's scale, at the precision written; ".00" after a whole figure is formatting. "$55.60" is 55,596 in millions when billions are asked for; "$3982.00" is 3,982.3 in millions. The check is `scaled` and quotes the cell, as a source's own scale is.
+- HaluBench, FinanceBench dev: correct answers flagged 13.49% to 11.11% (round 17's target 11.6), perturbed answers flagged 20.90% to 19.03%. The five perturbed answers no longer flagged state the passage's own figure, rounded as asked. RAGTruth, RAGBench (with its frozen corruption sets), the ten domains, tau2 and every agent decision unchanged; `ground`'s time unchanged within 0.6%.
+
 ### Answers: extractive answers, on request
 
 - `ground(..., extractive=True)` (`{ extractive: true }` in TypeScript) checks a one-sentence answer's words. The answer must be a span of a source, compared with case, punctuation and white space flattened, or else every word of it must stand in one source sentence. Words are read as `support()` reads them, from one content word up, with "yes" left out and numbers left to the value checks; an apostrophe ends a word. The question does not count. A violation is a check of the new kind `sentence`, unsourced, with an `explanation`, and an `unsupported_words` finding naming the words no source holds and quoting the closest source sentence. Off by default; every default report is unchanged.

@@ -5018,6 +5018,182 @@
   }
  },
  {
+  "id": "question-scale",
+  "answer": "Net operating revenues were $38.66, cost of goods sold $15.36 and other costs $2.10.",
+  "sources": [
+   "Consolidated statement of income (in millions): Net operating revenues 38,655; Cost of goods sold 15,357; Other operating charges 2,051"
+  ],
+  "question": "What were FY2021 net operating revenues? Answer in USD billions.",
+  "report": {
+   "ok": false,
+   "checked": 3,
+   "unsourced": [
+    "$2.10"
+   ],
+   "values": [
+    {
+     "value": "$38.66",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$15.36",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$2.10",
+     "kind": "number",
+     "status": "unsourced"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$38.66",
+     "kind": "number",
+     "status": "sourced",
+     "start": 28,
+     "end": 34,
+     "source": "source1",
+     "quote": {
+      "start": 71,
+      "end": 77,
+      "text": "…e (in millions): Net operating revenues 38,655; Cost of goods sold 15,357; Other opera…"
+     }
+    },
+    {
+     "value": "$15.36",
+     "kind": "number",
+     "status": "sourced",
+     "start": 55,
+     "end": 61,
+     "source": "source1",
+     "quote": {
+      "start": 98,
+      "end": 104,
+      "text": "…ing revenues 38,655; Cost of goods sold 15,357; Other operating charges 2,051"
+     }
+    },
+    {
+     "value": "$2.10",
+     "kind": "number",
+     "status": "unsourced",
+     "start": 78,
+     "end": 83
+    }
+   ],
+   "annotated": "Net operating revenues were $38.66 [source1], cost of goods sold $15.36 [source1] and other costs $2.10 [not in sources]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 84,
+     "text": "Net operating revenues were $38.66, cost of goods sold $15.36 and other costs $2.10.",
+     "unsupported_share": 0.4,
+     "missing": [
+      "38.66",
+      "15.36",
+      "costs",
+      "2.10"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 135,
+      "text": "Consolidated statement of income (in millions): Net operating revenues 38,655; Cost of goods sold 15,357; Other operating charges 2,051"
+     }
+    }
+   ],
+   "score": 0.4
+  }
+ },
+ {
+  "id": "question-scale-whole",
+  "answer": "Total assets were $3982.00, and cash was $1,250.",
+  "sources": [
+   "{\"title\": \"Balance sheet (in thousands)\", \"total_assets\": \"3,982,310\", \"cash\": \"1,249,600\"}"
+  ],
+  "question": "What were total assets (in USD millions)?",
+  "report": {
+   "ok": true,
+   "checked": 2,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "$3982.00",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$1,250",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "$3982.00",
+     "kind": "number",
+     "status": "sourced",
+     "start": 18,
+     "end": 26,
+     "source": "source1",
+     "quote": {
+      "start": 59,
+      "end": 68,
+      "text": "…sheet (in thousands)\", \"total_assets\": \"3,982,310\", \"cash\": \"1,249,600\"}"
+     }
+    },
+    {
+     "value": "$1,250",
+     "kind": "number",
+     "status": "sourced",
+     "start": 41,
+     "end": 47,
+     "source": "source1",
+     "quote": {
+      "start": 80,
+      "end": 89,
+      "text": "…, \"total_assets\": \"3,982,310\", \"cash\": \"1,249,600\"}"
+     }
+    }
+   ],
+   "annotated": "Total assets were $3982.00 [source1], and cash was $1,250 [source1]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 48,
+     "text": "Total assets were $3982.00, and cash was $1,250.",
+     "unsupported_share": 0.4,
+     "missing": [
+      "3982.00",
+      "1,250"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 91,
+      "text": "{\"title\": \"Balance sheet (in thousands)\", \"total_assets\": \"3,982,310\", \"cash\": \"1,249,600\"}"
+     }
+    }
+   ],
+   "score": 0.4
+  }
+ },
+ {
   "id": "extractive-span",
   "answer": "Gustave Eiffel’s  company.",
   "sources": [

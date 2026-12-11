@@ -247,6 +247,23 @@ CASES: list[dict[str, Any]] = [
         "arithmetic": "exact",
     },
     {
+        "id": "question-scale",
+        "answer": "Net operating revenues were $38.66, cost of goods sold $15.36 and other costs $2.10.",
+        "sources": [
+            "Consolidated statement of income (in millions): Net operating revenues 38,655; "
+            "Cost of goods sold 15,357; Other operating charges 2,051",
+        ],
+        "question": "What were FY2021 net operating revenues? Answer in USD billions.",
+    },
+    {
+        "id": "question-scale-whole",
+        "answer": "Total assets were $3982.00, and cash was $1,250.",
+        "sources": [
+            '{"title": "Balance sheet (in thousands)", "total_assets": "3,982,310", "cash": "1,249,600"}'
+        ],
+        "question": "What were total assets (in USD millions)?",
+    },
+    {
         "id": "extractive-span",
         "answer": "Gustave Eiffel\u2019s  company.",
         "sources": ["The tower was built by Gustave Eiffel's company for the 1889 World's Fair."],

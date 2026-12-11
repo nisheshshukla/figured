@@ -309,6 +309,8 @@ export function ground(answer: unknown, sources?: unknown, opts: GroundOptions =
     contradictions(text, checks, given, m.step);
   }
   const tools: [string, string][] = m.store.sources.filter((s) => s.kind === "tool").map((s): [string, string] => [s.ref(), s.raw]);
+  const asks = m.store.sources.filter((s) => s.kind === "user").map((s) => s.raw);
+  if (asks.length && tools.length) questionScale(checks, tools, asks);
   if (opts.extractive) extractive(text, checks, findings, tools, m.step);
   const given: [string, string][] = [...tools, ...m.store.sources.filter((s) => s.kind === "user").map((s): [string, string] => [s.ref(), s.raw])];
   return new GroundReport(text, checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])), given);
@@ -319,6 +321,55 @@ function labelled(sources: unknown): [string, unknown][] {
   if (sources instanceof Map) return [...sources].map(([k, v]) => [String(k), v]);
   if (!Array.isArray(sources)) return [["source1", sources]];
   return sources.map((s, i) => [`source${i + 1}`, s]);
+}
+
+// the scale a question asks an answer in ("Answer in USD millions", "in billions") and one a source states its
+// figures in ("(in thousands)")
+const ASKED_SCALE = re(String.raw`\b(?:in|answer in|in units of|state answer in)[ \t\n\r\f\v]+(?:usd|us\$|\$|dollars)?[ \t\n\r\f\v]*(thousands|millions|billions)\b`, "i");
+const STATED_SCALE = re(String.raw`\bin[ \t\n\r\f\v]+(thousands|millions|billions)\b`, "i");
+const SCALE: Record<string, number> = { thousands: 1e3, millions: 1e6, billions: 1e9 };
+const DECIMALS = /\.([0-9]+)/;
+
+/**
+ * An unsourced number that is a source's figure in the scale the question asks for, at the precision the
+ * answer writes it ("$55.60" for 55,596 "in millions" when the question says "Answer in USD billions"; ".00"
+ * after a whole figure is formatting): sourced, `scaled`.
+ */
+function questionScale(checks: ValueCheck[], given: [string, string][], asks: string[]): void {
+  const todo = checks.flatMap((c, i) => (c.kind === "number" && c.status !== "sourced" && !c.how ? [i] : []));
+  if (!todo.length) return;
+  let want: string | null = null;
+  for (const q of asks) {
+    const hit = ASKED_SCALE.exec(q);
+    if (hit) {
+      want = hit[1]!.toLowerCase();
+      break;
+    }
+  }
+  if (want === null) return;
+  const stating: [string, string, Figure[]][] = []; // [reference, scale word, its numbers]
+  for (const [ref, raw] of given) {
+    const hit = STATED_SCALE.exec(raw);
+    if (hit) stating.push([ref, hit[1]!.toLowerCase(), extractNumbers(raw)]);
+  }
+  for (const i of todo) {
+    const c = checks[i]!;
+    const figs = extractNumbers(str(c.value), 1);
+    if (!figs.length) continue;
+    const v = Math.abs(figs[0]!.value);
+    const d = DECIMALS.exec(figs[0]!.literal);
+    const places = d === null || /^0+$/.test(d[1]!) ? 0 : d[1]!.length;
+    const slack = 10 ** -places / 2 + 1e-9;
+    for (const [ref, word, nums] of stating) {
+      const k = SCALE[word]! / SCALE[want]!;
+      const cell = nums.find((f) => Math.abs(Math.abs(f.value) * k - v) <= slack);
+      if (cell !== undefined) {
+        const why = `${fmt(Math.abs(cell.value))} in ${word}, in ${want} as the question asks`;
+        checks[i] = new ValueCheck(c.step, c.where, c.value, c.kind, "sourced", ref, "scaled", why);
+        break;
+      }
+    }
+  }
 }
 
 // `extractive`: an answer is a span of a source when it is one after both are flattened: each character but an
