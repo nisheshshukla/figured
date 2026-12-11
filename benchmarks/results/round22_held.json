@@ -1,0 +1,1370 @@
+{
+ "split": "CUAD v1 held: id = the contract's title, first byte of sha256(id) odd",
+ "read": "once, after round 22's last phase (073833f); also at 0affdb7, the bars' base, default and near",
+ "documents": 246,
+ "fields": 6954,
+ "settings": {
+  "0affdb7_default": {
+   "split": "held",
+   "documents": 246,
+   "all": {
+    "leaves": 6954,
+    "gold_flagged": 0.0,
+    "corrupt": 6836,
+    "corrupt_caught": 93.02,
+    "substring_gold_flagged": 17.75,
+    "substring_corrupt_caught": 100.0,
+    "shifts": 0,
+    "shift_caught": 0.0
+   },
+   "string": {
+    "leaves": 6954,
+    "gold_flagged": 0.0,
+    "corrupt": 6836,
+    "corrupt_caught": 93.02,
+    "substring_gold_flagged": 17.75,
+    "substring_corrupt_caught": 100.0
+   },
+   "macro_gold_flagged": 0.0,
+   "macro_corrupt_caught": 93.99,
+   "worst": [
+    {
+     "id": "LIMEENERGYCO_09_09_1999-EX-10-DISTRIBUTOR AGREEMENT",
+     "leaves": 46,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 38
+    },
+    {
+     "id": "WHITESMOKE,INC_11_08_2011-EX-10.26-PROMOTION AND DISTRIBUTION AGREEMENT",
+     "leaves": 27,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 20
+    },
+    {
+     "id": "CENTRACKINTERNATIONALINC_10_29_1999-EX-10.3-WEB SITE HOSTING AGREEMENT",
+     "leaves": 17,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 0
+    },
+    {
+     "id": "ADAMSGOLFINC_03_21_2005-EX-10.17-ENDORSEMENT AGREEMENT",
+     "leaves": 23,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "KIROMICBIOPHARMA,INC_05_11_2020-EX-10.23-CONSULTING AGREEMENT",
+     "leaves": 24,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 0
+    },
+    {
+     "id": "DovaPharmaceuticalsInc_20181108_10-Q_EX-10.2_11414857_EX-10.2_Promotion Agreement",
+     "leaves": 51,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 1
+    }
+   ],
+   "by_group": {
+    "names_dates": {
+     "documents": 246,
+     "leaves": 1985,
+     "gold_flagged": 0.0,
+     "corrupt": 1937,
+     "corrupt_caught": 93.7,
+     "substring_gold_flagged": 2.57,
+     "substring_corrupt_caught": 100.0,
+     "shifts": 0,
+     "shift_caught": 0.0
+    },
+    "clauses": {
+     "documents": 232,
+     "leaves": 4969,
+     "gold_flagged": 0.0,
+     "corrupt": 4899,
+     "corrupt_caught": 92.75,
+     "substring_gold_flagged": 23.81,
+     "substring_corrupt_caught": 100.0,
+     "shifts": 0,
+     "shift_caught": 0.0
+    }
+   },
+   "by_field": {
+    "affiliate_license_licensee": {
+     "leaves": 53,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 7.55,
+     "corrupt_caught": 98.0
+    },
+    "affiliate_license_licensor": {
+     "leaves": 24,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 8.33,
+     "corrupt_caught": 82.61
+    },
+    "agreement_date": {
+     "leaves": 229,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 5.24,
+     "corrupt_caught": 93.86
+    },
+    "anti_assignment": {
+     "leaves": 343,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 17.2,
+     "corrupt_caught": 94.1
+    },
+    "audit_rights": {
+     "leaves": 329,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.49,
+     "corrupt_caught": 92.86
+    },
+    "cap_on_liability": {
+     "leaves": 317,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 29.02,
+     "corrupt_caught": 93.38
+    },
+    "change_of_control": {
+     "leaves": 143,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 30.77,
+     "corrupt_caught": 93.71
+    },
+    "competitive_restriction_exception": {
+     "leaves": 73,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 38.36,
+     "corrupt_caught": 82.86
+    },
+    "covenant_not_to_sue": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 21.51,
+     "corrupt_caught": 100.0
+    },
+    "document_name": {
+     "leaves": 246,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 2.03,
+     "corrupt_caught": 88.52
+    },
+    "effective_date": {
+     "leaves": 224,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 8.48,
+     "corrupt_caught": 96.83
+    },
+    "exclusivity": {
+     "leaves": 228,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 24.12,
+     "corrupt_caught": 92.0
+    },
+    "expiration_date": {
+     "leaves": 222,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.97,
+     "corrupt_caught": 98.2
+    },
+    "governing_law": {
+     "leaves": 229,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 18.34,
+     "corrupt_caught": 97.37
+    },
+    "insurance": {
+     "leaves": 295,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 19.32,
+     "corrupt_caught": 82.47
+    },
+    "ip_ownership_assignment": {
+     "leaves": 172,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 14.53,
+     "corrupt_caught": 94.61
+    },
+    "irrevocable_or_perpetual_license": {
+     "leaves": 67,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 8.96,
+     "corrupt_caught": 96.92
+    },
+    "joint_ip_ownership": {
+     "leaves": 56,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 23.21,
+     "corrupt_caught": 94.44
+    },
+    "license_grant": {
+     "leaves": 333,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.22,
+     "corrupt_caught": 94.85
+    },
+    "liquidated_damages": {
+     "leaves": 59,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 25.42,
+     "corrupt_caught": 94.83
+    },
+    "minimum_commitment": {
+     "leaves": 203,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 31.03,
+     "corrupt_caught": 93.56
+    },
+    "most_favored_nation": {
+     "leaves": 22,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 27.27,
+     "corrupt_caught": 66.67
+    },
+    "no_solicit_of_customers": {
+     "leaves": 33,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 39.39,
+     "corrupt_caught": 90.32
+    },
+    "no_solicit_of_employees": {
+     "leaves": 65,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 20.0,
+     "corrupt_caught": 96.83
+    },
+    "non_compete": {
+     "leaves": 145,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 31.72,
+     "corrupt_caught": 92.41
+    },
+    "non_disparagement": {
+     "leaves": 32,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 28.12,
+     "corrupt_caught": 90.62
+    },
+    "non_transferable_license": {
+     "leaves": 135,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 23.7,
+     "corrupt_caught": 96.95
+    },
+    "notice_period_to_terminate_renewal": {
+     "leaves": 59,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 18.64,
+     "corrupt_caught": 96.61
+    },
+    "parties": {
+     "leaves": 1286,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 1.17,
+     "corrupt_caught": 94.13
+    },
+    "post_termination_services": {
+     "leaves": 247,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 24.29,
+     "corrupt_caught": 94.26
+    },
+    "price_restrictions": {
+     "leaves": 9,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 44.44,
+     "corrupt_caught": 88.89
+    },
+    "renewal_term": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 24.73,
+     "corrupt_caught": 94.57
+    },
+    "revenue_profit_sharing": {
+     "leaves": 198,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 31.31,
+     "corrupt_caught": 88.27
+    },
+    "rofr_rofo_rofn": {
+     "leaves": 240,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.08,
+     "corrupt_caught": 88.09
+    },
+    "source_code_escrow": {
+     "leaves": 23,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 30.43,
+     "corrupt_caught": 90.48
+    },
+    "termination_for_convenience": {
+     "leaves": 122,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 18.85,
+     "corrupt_caught": 91.8
+    },
+    "third_party_beneficiary": {
+     "leaves": 27,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 7.41,
+     "corrupt_caught": 100.0
+    },
+    "uncapped_liability": {
+     "leaves": 81,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 30.86,
+     "corrupt_caught": 94.94
+    },
+    "unlimited_all_you_can_eat_license": {
+     "leaves": 13,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 15.38,
+     "corrupt_caught": 100.0
+    },
+    "volume_restriction": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 47.31,
+     "corrupt_caught": 92.39
+    },
+    "warranty_duration": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 25.81,
+     "corrupt_caught": 86.02
+    }
+   }
+  },
+  "0affdb7_near": {
+   "split": "held",
+   "documents": 246,
+   "all": {
+    "leaves": 6954,
+    "gold_flagged": 0.0,
+    "corrupt": 6836,
+    "corrupt_caught": 98.32,
+    "substring_gold_flagged": 17.75,
+    "substring_corrupt_caught": 100.0,
+    "shifts": 0,
+    "shift_caught": 0.0
+   },
+   "string": {
+    "leaves": 6954,
+    "gold_flagged": 0.0,
+    "corrupt": 6836,
+    "corrupt_caught": 98.32,
+    "substring_gold_flagged": 17.75,
+    "substring_corrupt_caught": 100.0
+   },
+   "macro_gold_flagged": 0.0,
+   "macro_corrupt_caught": 98.3,
+   "worst": [
+    {
+     "id": "LIMEENERGYCO_09_09_1999-EX-10-DISTRIBUTOR AGREEMENT",
+     "leaves": 46,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 38
+    },
+    {
+     "id": "WHITESMOKE,INC_11_08_2011-EX-10.26-PROMOTION AND DISTRIBUTION AGREEMENT",
+     "leaves": 27,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 20
+    },
+    {
+     "id": "CENTRACKINTERNATIONALINC_10_29_1999-EX-10.3-WEB SITE HOSTING AGREEMENT",
+     "leaves": 17,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 0
+    },
+    {
+     "id": "ADAMSGOLFINC_03_21_2005-EX-10.17-ENDORSEMENT AGREEMENT",
+     "leaves": 23,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "KIROMICBIOPHARMA,INC_05_11_2020-EX-10.23-CONSULTING AGREEMENT",
+     "leaves": 24,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 0
+    },
+    {
+     "id": "DovaPharmaceuticalsInc_20181108_10-Q_EX-10.2_11414857_EX-10.2_Promotion Agreement",
+     "leaves": 51,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 1
+    }
+   ],
+   "by_group": {
+    "names_dates": {
+     "documents": 246,
+     "leaves": 1985,
+     "gold_flagged": 0.0,
+     "corrupt": 1937,
+     "corrupt_caught": 95.82,
+     "substring_gold_flagged": 2.57,
+     "substring_corrupt_caught": 100.0,
+     "shifts": 0,
+     "shift_caught": 0.0
+    },
+    "clauses": {
+     "documents": 232,
+     "leaves": 4969,
+     "gold_flagged": 0.0,
+     "corrupt": 4899,
+     "corrupt_caught": 99.31,
+     "substring_gold_flagged": 23.81,
+     "substring_corrupt_caught": 100.0,
+     "shifts": 0,
+     "shift_caught": 0.0
+    }
+   },
+   "by_field": {
+    "affiliate_license_licensee": {
+     "leaves": 53,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 7.55,
+     "corrupt_caught": 100.0
+    },
+    "affiliate_license_licensor": {
+     "leaves": 24,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 8.33,
+     "corrupt_caught": 100.0
+    },
+    "agreement_date": {
+     "leaves": 229,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 5.24,
+     "corrupt_caught": 95.61
+    },
+    "anti_assignment": {
+     "leaves": 343,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 17.2,
+     "corrupt_caught": 100.0
+    },
+    "audit_rights": {
+     "leaves": 329,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.49,
+     "corrupt_caught": 99.38
+    },
+    "cap_on_liability": {
+     "leaves": 317,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 29.02,
+     "corrupt_caught": 99.37
+    },
+    "change_of_control": {
+     "leaves": 143,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 30.77,
+     "corrupt_caught": 100.0
+    },
+    "competitive_restriction_exception": {
+     "leaves": 73,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 38.36,
+     "corrupt_caught": 97.14
+    },
+    "covenant_not_to_sue": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 21.51,
+     "corrupt_caught": 100.0
+    },
+    "document_name": {
+     "leaves": 246,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 2.03,
+     "corrupt_caught": 95.08
+    },
+    "effective_date": {
+     "leaves": 224,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 8.48,
+     "corrupt_caught": 97.74
+    },
+    "exclusivity": {
+     "leaves": 228,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 24.12,
+     "corrupt_caught": 100.0
+    },
+    "expiration_date": {
+     "leaves": 222,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.97,
+     "corrupt_caught": 99.55
+    },
+    "governing_law": {
+     "leaves": 229,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 18.34,
+     "corrupt_caught": 99.56
+    },
+    "insurance": {
+     "leaves": 295,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 19.32,
+     "corrupt_caught": 99.31
+    },
+    "ip_ownership_assignment": {
+     "leaves": 172,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 14.53,
+     "corrupt_caught": 99.4
+    },
+    "irrevocable_or_perpetual_license": {
+     "leaves": 67,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 8.96,
+     "corrupt_caught": 100.0
+    },
+    "joint_ip_ownership": {
+     "leaves": 56,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 23.21,
+     "corrupt_caught": 100.0
+    },
+    "license_grant": {
+     "leaves": 333,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.22,
+     "corrupt_caught": 100.0
+    },
+    "liquidated_damages": {
+     "leaves": 59,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 25.42,
+     "corrupt_caught": 98.28
+    },
+    "minimum_commitment": {
+     "leaves": 203,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 31.03,
+     "corrupt_caught": 99.5
+    },
+    "most_favored_nation": {
+     "leaves": 22,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 27.27,
+     "corrupt_caught": 100.0
+    },
+    "no_solicit_of_customers": {
+     "leaves": 33,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 39.39,
+     "corrupt_caught": 100.0
+    },
+    "no_solicit_of_employees": {
+     "leaves": 65,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 20.0,
+     "corrupt_caught": 100.0
+    },
+    "non_compete": {
+     "leaves": 145,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 31.72,
+     "corrupt_caught": 98.62
+    },
+    "non_disparagement": {
+     "leaves": 32,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 28.12,
+     "corrupt_caught": 90.62
+    },
+    "non_transferable_license": {
+     "leaves": 135,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 23.7,
+     "corrupt_caught": 98.47
+    },
+    "notice_period_to_terminate_renewal": {
+     "leaves": 59,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 18.64,
+     "corrupt_caught": 100.0
+    },
+    "parties": {
+     "leaves": 1286,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 1.17,
+     "corrupt_caught": 95.66
+    },
+    "post_termination_services": {
+     "leaves": 247,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 24.29,
+     "corrupt_caught": 99.59
+    },
+    "price_restrictions": {
+     "leaves": 9,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 44.44,
+     "corrupt_caught": 88.89
+    },
+    "renewal_term": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 24.73,
+     "corrupt_caught": 100.0
+    },
+    "revenue_profit_sharing": {
+     "leaves": 198,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 31.31,
+     "corrupt_caught": 98.98
+    },
+    "rofr_rofo_rofn": {
+     "leaves": 240,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.08,
+     "corrupt_caught": 100.0
+    },
+    "source_code_escrow": {
+     "leaves": 23,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 30.43,
+     "corrupt_caught": 90.48
+    },
+    "termination_for_convenience": {
+     "leaves": 122,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 18.85,
+     "corrupt_caught": 99.18
+    },
+    "third_party_beneficiary": {
+     "leaves": 27,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 7.41,
+     "corrupt_caught": 100.0
+    },
+    "uncapped_liability": {
+     "leaves": 81,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 30.86,
+     "corrupt_caught": 100.0
+    },
+    "unlimited_all_you_can_eat_license": {
+     "leaves": 13,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 15.38,
+     "corrupt_caught": 100.0
+    },
+    "volume_restriction": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 47.31,
+     "corrupt_caught": 95.65
+    },
+    "warranty_duration": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 25.81,
+     "corrupt_caught": 96.77
+    }
+   }
+  },
+  "default": {
+   "split": "held",
+   "documents": 246,
+   "all": {
+    "leaves": 6954,
+    "gold_flagged": 0.0,
+    "corrupt": 6836,
+    "corrupt_caught": 97.82,
+    "substring_gold_flagged": 17.75,
+    "substring_corrupt_caught": 100.0,
+    "shifts": 0,
+    "shift_caught": 0.0
+   },
+   "string": {
+    "leaves": 6954,
+    "gold_flagged": 0.0,
+    "corrupt": 6836,
+    "corrupt_caught": 97.82,
+    "substring_gold_flagged": 17.75,
+    "substring_corrupt_caught": 100.0
+   },
+   "macro_gold_flagged": 0.0,
+   "macro_corrupt_caught": 97.97,
+   "worst": [
+    {
+     "id": "LIMEENERGYCO_09_09_1999-EX-10-DISTRIBUTOR AGREEMENT",
+     "leaves": 46,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 38
+    },
+    {
+     "id": "WHITESMOKE,INC_11_08_2011-EX-10.26-PROMOTION AND DISTRIBUTION AGREEMENT",
+     "leaves": 27,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 20
+    },
+    {
+     "id": "CENTRACKINTERNATIONALINC_10_29_1999-EX-10.3-WEB SITE HOSTING AGREEMENT",
+     "leaves": 17,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 0
+    },
+    {
+     "id": "ADAMSGOLFINC_03_21_2005-EX-10.17-ENDORSEMENT AGREEMENT",
+     "leaves": 23,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "KIROMICBIOPHARMA,INC_05_11_2020-EX-10.23-CONSULTING AGREEMENT",
+     "leaves": 24,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 0
+    },
+    {
+     "id": "DovaPharmaceuticalsInc_20181108_10-Q_EX-10.2_11414857_EX-10.2_Promotion Agreement",
+     "leaves": 51,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 1
+    }
+   ],
+   "by_group": {
+    "names_dates": {
+     "documents": 246,
+     "leaves": 1985,
+     "gold_flagged": 0.0,
+     "corrupt": 1937,
+     "corrupt_caught": 95.15,
+     "substring_gold_flagged": 2.57,
+     "substring_corrupt_caught": 100.0,
+     "shifts": 0,
+     "shift_caught": 0.0
+    },
+    "clauses": {
+     "documents": 232,
+     "leaves": 4969,
+     "gold_flagged": 0.0,
+     "corrupt": 4899,
+     "corrupt_caught": 98.88,
+     "substring_gold_flagged": 23.81,
+     "substring_corrupt_caught": 100.0,
+     "shifts": 0,
+     "shift_caught": 0.0
+    }
+   },
+   "by_field": {
+    "affiliate_license_licensee": {
+     "leaves": 53,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 7.55,
+     "corrupt_caught": 100.0
+    },
+    "affiliate_license_licensor": {
+     "leaves": 24,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 8.33,
+     "corrupt_caught": 100.0
+    },
+    "agreement_date": {
+     "leaves": 229,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 5.24,
+     "corrupt_caught": 93.86
+    },
+    "anti_assignment": {
+     "leaves": 343,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 17.2,
+     "corrupt_caught": 98.53
+    },
+    "audit_rights": {
+     "leaves": 329,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.49,
+     "corrupt_caught": 99.07
+    },
+    "cap_on_liability": {
+     "leaves": 317,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 29.02,
+     "corrupt_caught": 98.74
+    },
+    "change_of_control": {
+     "leaves": 143,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 30.77,
+     "corrupt_caught": 99.3
+    },
+    "competitive_restriction_exception": {
+     "leaves": 73,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 38.36,
+     "corrupt_caught": 97.14
+    },
+    "covenant_not_to_sue": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 21.51,
+     "corrupt_caught": 100.0
+    },
+    "document_name": {
+     "leaves": 246,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 2.03,
+     "corrupt_caught": 89.75
+    },
+    "effective_date": {
+     "leaves": 224,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 8.48,
+     "corrupt_caught": 96.83
+    },
+    "exclusivity": {
+     "leaves": 228,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 24.12,
+     "corrupt_caught": 100.0
+    },
+    "expiration_date": {
+     "leaves": 222,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.97,
+     "corrupt_caught": 98.65
+    },
+    "governing_law": {
+     "leaves": 229,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 18.34,
+     "corrupt_caught": 98.68
+    },
+    "insurance": {
+     "leaves": 295,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 19.32,
+     "corrupt_caught": 99.31
+    },
+    "ip_ownership_assignment": {
+     "leaves": 172,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 14.53,
+     "corrupt_caught": 98.8
+    },
+    "irrevocable_or_perpetual_license": {
+     "leaves": 67,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 8.96,
+     "corrupt_caught": 100.0
+    },
+    "joint_ip_ownership": {
+     "leaves": 56,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 23.21,
+     "corrupt_caught": 98.15
+    },
+    "license_grant": {
+     "leaves": 333,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.22,
+     "corrupt_caught": 100.0
+    },
+    "liquidated_damages": {
+     "leaves": 59,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 25.42,
+     "corrupt_caught": 98.28
+    },
+    "minimum_commitment": {
+     "leaves": 203,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 31.03,
+     "corrupt_caught": 99.5
+    },
+    "most_favored_nation": {
+     "leaves": 22,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 27.27,
+     "corrupt_caught": 100.0
+    },
+    "no_solicit_of_customers": {
+     "leaves": 33,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 39.39,
+     "corrupt_caught": 100.0
+    },
+    "no_solicit_of_employees": {
+     "leaves": 65,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 20.0,
+     "corrupt_caught": 100.0
+    },
+    "non_compete": {
+     "leaves": 145,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 31.72,
+     "corrupt_caught": 97.93
+    },
+    "non_disparagement": {
+     "leaves": 32,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 28.12,
+     "corrupt_caught": 90.62
+    },
+    "non_transferable_license": {
+     "leaves": 135,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 23.7,
+     "corrupt_caught": 98.47
+    },
+    "notice_period_to_terminate_renewal": {
+     "leaves": 59,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 18.64,
+     "corrupt_caught": 100.0
+    },
+    "parties": {
+     "leaves": 1286,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 1.17,
+     "corrupt_caught": 96.14
+    },
+    "post_termination_services": {
+     "leaves": 247,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 24.29,
+     "corrupt_caught": 99.59
+    },
+    "price_restrictions": {
+     "leaves": 9,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 44.44,
+     "corrupt_caught": 88.89
+    },
+    "renewal_term": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 24.73,
+     "corrupt_caught": 100.0
+    },
+    "revenue_profit_sharing": {
+     "leaves": 198,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 31.31,
+     "corrupt_caught": 98.98
+    },
+    "rofr_rofo_rofn": {
+     "leaves": 240,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.08,
+     "corrupt_caught": 100.0
+    },
+    "source_code_escrow": {
+     "leaves": 23,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 30.43,
+     "corrupt_caught": 90.48
+    },
+    "termination_for_convenience": {
+     "leaves": 122,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 18.85,
+     "corrupt_caught": 95.9
+    },
+    "third_party_beneficiary": {
+     "leaves": 27,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 7.41,
+     "corrupt_caught": 100.0
+    },
+    "uncapped_liability": {
+     "leaves": 81,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 30.86,
+     "corrupt_caught": 100.0
+    },
+    "unlimited_all_you_can_eat_license": {
+     "leaves": 13,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 15.38,
+     "corrupt_caught": 100.0
+    },
+    "volume_restriction": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 47.31,
+     "corrupt_caught": 95.65
+    },
+    "warranty_duration": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 25.81,
+     "corrupt_caught": 95.7
+    }
+   }
+  },
+  "near": {
+   "split": "held",
+   "documents": 246,
+   "all": {
+    "leaves": 6954,
+    "gold_flagged": 0.0,
+    "corrupt": 6836,
+    "corrupt_caught": 98.48,
+    "substring_gold_flagged": 17.75,
+    "substring_corrupt_caught": 100.0,
+    "shifts": 0,
+    "shift_caught": 0.0
+   },
+   "string": {
+    "leaves": 6954,
+    "gold_flagged": 0.0,
+    "corrupt": 6836,
+    "corrupt_caught": 98.48,
+    "substring_gold_flagged": 17.75,
+    "substring_corrupt_caught": 100.0
+   },
+   "macro_gold_flagged": 0.0,
+   "macro_corrupt_caught": 98.53,
+   "worst": [
+    {
+     "id": "LIMEENERGYCO_09_09_1999-EX-10-DISTRIBUTOR AGREEMENT",
+     "leaves": 46,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 38
+    },
+    {
+     "id": "WHITESMOKE,INC_11_08_2011-EX-10.26-PROMOTION AND DISTRIBUTION AGREEMENT",
+     "leaves": 27,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 20
+    },
+    {
+     "id": "CENTRACKINTERNATIONALINC_10_29_1999-EX-10.3-WEB SITE HOSTING AGREEMENT",
+     "leaves": 17,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 0
+    },
+    {
+     "id": "ADAMSGOLFINC_03_21_2005-EX-10.17-ENDORSEMENT AGREEMENT",
+     "leaves": 23,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 6
+    },
+    {
+     "id": "KIROMICBIOPHARMA,INC_05_11_2020-EX-10.23-CONSULTING AGREEMENT",
+     "leaves": 24,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 0
+    },
+    {
+     "id": "DovaPharmaceuticalsInc_20181108_10-Q_EX-10.2_11414857_EX-10.2_Promotion Agreement",
+     "leaves": 51,
+     "gold_flagged": 0,
+     "substring_gold_flagged": 1
+    }
+   ],
+   "by_group": {
+    "names_dates": {
+     "documents": 246,
+     "leaves": 1985,
+     "gold_flagged": 0.0,
+     "corrupt": 1937,
+     "corrupt_caught": 96.39,
+     "substring_gold_flagged": 2.57,
+     "substring_corrupt_caught": 100.0,
+     "shifts": 0,
+     "shift_caught": 0.0
+    },
+    "clauses": {
+     "documents": 232,
+     "leaves": 4969,
+     "gold_flagged": 0.0,
+     "corrupt": 4899,
+     "corrupt_caught": 99.31,
+     "substring_gold_flagged": 23.81,
+     "substring_corrupt_caught": 100.0,
+     "shifts": 0,
+     "shift_caught": 0.0
+    }
+   },
+   "by_field": {
+    "affiliate_license_licensee": {
+     "leaves": 53,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 7.55,
+     "corrupt_caught": 100.0
+    },
+    "affiliate_license_licensor": {
+     "leaves": 24,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 8.33,
+     "corrupt_caught": 100.0
+    },
+    "agreement_date": {
+     "leaves": 229,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 5.24,
+     "corrupt_caught": 95.61
+    },
+    "anti_assignment": {
+     "leaves": 343,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 17.2,
+     "corrupt_caught": 100.0
+    },
+    "audit_rights": {
+     "leaves": 329,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.49,
+     "corrupt_caught": 99.38
+    },
+    "cap_on_liability": {
+     "leaves": 317,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 29.02,
+     "corrupt_caught": 99.37
+    },
+    "change_of_control": {
+     "leaves": 143,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 30.77,
+     "corrupt_caught": 100.0
+    },
+    "competitive_restriction_exception": {
+     "leaves": 73,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 38.36,
+     "corrupt_caught": 97.14
+    },
+    "covenant_not_to_sue": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 21.51,
+     "corrupt_caught": 100.0
+    },
+    "document_name": {
+     "leaves": 246,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 2.03,
+     "corrupt_caught": 95.08
+    },
+    "effective_date": {
+     "leaves": 224,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 8.48,
+     "corrupt_caught": 97.74
+    },
+    "exclusivity": {
+     "leaves": 228,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 24.12,
+     "corrupt_caught": 100.0
+    },
+    "expiration_date": {
+     "leaves": 222,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.97,
+     "corrupt_caught": 99.55
+    },
+    "governing_law": {
+     "leaves": 229,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 18.34,
+     "corrupt_caught": 99.56
+    },
+    "insurance": {
+     "leaves": 295,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 19.32,
+     "corrupt_caught": 99.31
+    },
+    "ip_ownership_assignment": {
+     "leaves": 172,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 14.53,
+     "corrupt_caught": 99.4
+    },
+    "irrevocable_or_perpetual_license": {
+     "leaves": 67,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 8.96,
+     "corrupt_caught": 100.0
+    },
+    "joint_ip_ownership": {
+     "leaves": 56,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 23.21,
+     "corrupt_caught": 100.0
+    },
+    "license_grant": {
+     "leaves": 333,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.22,
+     "corrupt_caught": 100.0
+    },
+    "liquidated_damages": {
+     "leaves": 59,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 25.42,
+     "corrupt_caught": 98.28
+    },
+    "minimum_commitment": {
+     "leaves": 203,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 31.03,
+     "corrupt_caught": 99.5
+    },
+    "most_favored_nation": {
+     "leaves": 22,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 27.27,
+     "corrupt_caught": 100.0
+    },
+    "no_solicit_of_customers": {
+     "leaves": 33,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 39.39,
+     "corrupt_caught": 100.0
+    },
+    "no_solicit_of_employees": {
+     "leaves": 65,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 20.0,
+     "corrupt_caught": 100.0
+    },
+    "non_compete": {
+     "leaves": 145,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 31.72,
+     "corrupt_caught": 98.62
+    },
+    "non_disparagement": {
+     "leaves": 32,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 28.12,
+     "corrupt_caught": 90.62
+    },
+    "non_transferable_license": {
+     "leaves": 135,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 23.7,
+     "corrupt_caught": 98.47
+    },
+    "notice_period_to_terminate_renewal": {
+     "leaves": 59,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 18.64,
+     "corrupt_caught": 100.0
+    },
+    "parties": {
+     "leaves": 1286,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 1.17,
+     "corrupt_caught": 96.54
+    },
+    "post_termination_services": {
+     "leaves": 247,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 24.29,
+     "corrupt_caught": 99.59
+    },
+    "price_restrictions": {
+     "leaves": 9,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 44.44,
+     "corrupt_caught": 88.89
+    },
+    "renewal_term": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 24.73,
+     "corrupt_caught": 100.0
+    },
+    "revenue_profit_sharing": {
+     "leaves": 198,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 31.31,
+     "corrupt_caught": 98.98
+    },
+    "rofr_rofo_rofn": {
+     "leaves": 240,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 22.08,
+     "corrupt_caught": 100.0
+    },
+    "source_code_escrow": {
+     "leaves": 23,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 30.43,
+     "corrupt_caught": 90.48
+    },
+    "termination_for_convenience": {
+     "leaves": 122,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 18.85,
+     "corrupt_caught": 99.18
+    },
+    "third_party_beneficiary": {
+     "leaves": 27,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 7.41,
+     "corrupt_caught": 100.0
+    },
+    "uncapped_liability": {
+     "leaves": 81,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 30.86,
+     "corrupt_caught": 100.0
+    },
+    "unlimited_all_you_can_eat_license": {
+     "leaves": 13,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 15.38,
+     "corrupt_caught": 100.0
+    },
+    "volume_restriction": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 47.31,
+     "corrupt_caught": 95.65
+    },
+    "warranty_duration": {
+     "leaves": 93,
+     "gold_flagged": 0.0,
+     "substring_gold_flagged": 25.81,
+     "corrupt_caught": 96.77
+    }
+   }
+  }
+ },
+ "bars": {
+  "H1": {
+   "measure": "correct fields flagged, default",
+   "value": 0.0,
+   "bar": "<= base 0.0 + 0.05",
+   "pass": true
+  },
+  "H2": {
+   "measure": "corruptions caught, default",
+   "value": 97.82,
+   "bar": ">= base 93.02 + 3.0",
+   "pass": true
+  },
+  "H3": {
+   "measure": "corruptions caught, near",
+   "value": 98.48,
+   "bar": ">= base near 98.32 - 0.2",
+   "pass": true
+  },
+  "H4": {
+   "measure": "correct fields flagged, near",
+   "value": 0.0,
+   "bar": "<= base near 0.0 + 0.05",
+   "pass": true
+  }
+ }
+}
