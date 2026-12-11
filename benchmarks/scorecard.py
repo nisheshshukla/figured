@@ -259,6 +259,12 @@ METRICS: dict[str, tuple[bool, float]] = {
     "vrdu_dev.corrupt_caught": (True, 1.0),  # 87.14 (substring 98.30)
     "vrdu_dev.string_corrupt_caught": (True, 1.0),  # 85.72 (substring 100)
     "vrdu_dev.number_corrupt_caught": (True, 1.0),  # 95.83 (substring 87.88)
+    # round 22: CUAD v1 contracts (510 SEC filings, 41 clause categories), dev half (first byte of sha256 even)
+    "cuad_dev.gold_flagged": (False, 0.05),  # 0.07 at 0affdb7 (substring 21.03)
+    "cuad_dev.corrupt_caught": (True, 1.0),  # 92.60 (substring 100)
+    "cuad_dev.names_dates_corrupt_caught": (True, 1.0),  # 94.08
+    "cuad_dev.clauses_corrupt_caught": (True, 1.0),  # 92.00
+    "cuad_dev.near_corrupt_caught": (True, 1.0),  # 98.59
 }
 
 
@@ -292,6 +298,7 @@ GROUPS = (
     "extractbench_long_dev",
     "cord_dev",
     "vrdu_dev",
+    "cuad_dev",
     "invariants",
     "speed",
 )
@@ -827,6 +834,25 @@ def vrdu_dev() -> dict[str, float]:
     }
 
 
+def cuad_dev() -> dict[str, float]:
+    """CUAD v1 contracts (round 22), dev half: each annotated clause, party and date, as written and corrupted,
+    checked against the contract's text (benchmarks/cuad_suite.py); the default and near=True."""
+    import cuad_suite as cu
+
+    if not cu.DATA.exists():
+        return {}
+    r = cu.score("dev", jobs=4)
+    out = {
+        "gold_flagged": r["all"]["gold_flagged"],
+        "corrupt_caught": r["all"]["corrupt_caught"],
+        "names_dates_corrupt_caught": r["by_group"]["names_dates"]["corrupt_caught"],
+        "clauses_corrupt_caught": r["by_group"]["clauses"]["corrupt_caught"],
+    }
+    if _takes("near"):
+        out["near_corrupt_caught"] = cu.score("dev", jobs=4, near=True)["all"]["corrupt_caught"]
+    return out
+
+
 def _extraction_long_largest_s() -> float:
     """Seconds for the three largest ExtractBench medium and long dev extractions, one pass each, every
     per-source cache emptied before each."""
@@ -1115,6 +1141,24 @@ LATER_TARGETS: list[tuple[str, int, float, float]] = [
     ("cord_dev.string_corrupt_caught", 21, 66.37, 90.0),  # phase 1: number-like strings checked as written
     ("vrdu_dev.corrupt_caught", 21, 87.14, 93.0),  # phase 1
     ("cord_dev.rows_shift_caught", 21, 0.74, 40.0),  # phase 2: a record's name anchors its row (opt-in)
+    # round 22, committed before any change (docs/loop/round-22-review.md, sections 4 to 6). Limits: agent groups
+    # identical; before_call p50 within +3% of 0affdb7; default reports byte-identical on every text suite;
+    # gold_flagged at most: cuad_dev 0.10, vrdu_dev 1.45, cord_dev 0.55, extractbench_dev 3.60,
+    # extractbench_long_dev 0.20; HaluBench extractive faithful flagged at most HEAD's + 0.1.
+    (
+        "cuad_dev.corrupt_caught",
+        22,
+        92.60,
+        97.0,
+    ),  # phase 1: a field of several sentences, sentence by sentence
+    ("vrdu_dev.corrupt_caught", 22, 94.93, 95.9),  # phase 1
+    (
+        "halubench_dev.halueval_extractive_bacc",
+        22,
+        92.84,
+        93.8,
+    ),  # phase 1: abbreviations do not split an answer
+    ("cord_dev.string_corrupt_caught", 22, 95.15, 97.0),  # phase 2: a value with no content word, a span
 ]
 STRICT_FROM = 3
 
@@ -1185,7 +1229,7 @@ PART_FNS = {
 }
 # the slowest groups first (seconds measured on 12 cores in round 20), so the pool's tail is short
 SLOW_FIRST = ("extractbench_long_dev", "agentdyn", "tau2", "agentdyn_dev", "ground_tau2", "exam7_dev",
-              "ragtruth_dev", "ragbench_dev", "agentdojo", "interop", "multihiertt_dev", "vrdu_dev", "extractbench_dev")  # fmt: skip
+              "ragtruth_dev", "ragbench_dev", "agentdojo", "interop", "multihiertt_dev", "vrdu_dev", "cuad_dev", "extractbench_dev")  # fmt: skip
 
 
 def _takes(option: str) -> bool:
