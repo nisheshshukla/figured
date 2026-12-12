@@ -12215,5 +12215,957 @@
    ],
    "score": 0.6666666666666667
   }
+ },
+ {
+  "id": "consistency-receipt",
+  "consistency": true,
+  "answer": {
+   "menu": [
+    {
+     "nm": "Iced Americano",
+     "cnt": "3",
+     "unitprice": "18,500",
+     "price": "37,000"
+    },
+    {
+     "nm": "Chicken Sandwich",
+     "cnt": "1",
+     "price": "18,000"
+    },
+    {
+     "nm": "Lemon Tea",
+     "cnt": "1",
+     "price": "18,000"
+    }
+   ],
+   "sub_total": {
+    "subtotal_price": "97,500",
+    "tax_price": "9,750",
+    "service_price": 4875,
+    "discount_price": "5,000)"
+   },
+   "total": {
+    "total_price": "107,125"
+   }
+  },
+  "sources": [
+   "CAFE NORTHWIND\nIced Americano      2 x 18,500   37,000\nChicken Sandwich    1            42,500\nLemon Tea           1            18,000\nSUBTOTAL                         97,500\nPB1 10%                           9,750\nService 5%                        4,875\nPROMO MEMBER                     (5,000)\nTOTAL                           107,125\n"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 11,
+   "unsourced": [
+    "18,000",
+    "3"
+   ],
+   "values": [
+    {
+     "path": "menu[0].unitprice",
+     "value": "18,500",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[0].price",
+     "value": "37,000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[1].price",
+     "value": "18,000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[2].price",
+     "value": "18,000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "sub_total.subtotal_price",
+     "value": "97,500",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "sub_total.tax_price",
+     "value": "9,750",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "sub_total.service_price",
+     "value": "4875",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "sub_total.discount_price",
+     "value": "5,000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "total.total_price",
+     "value": "107,125",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[1].price",
+     "value": "18,000",
+     "kind": "relation",
+     "status": "inconsistent"
+    },
+    {
+     "path": "menu[0].cnt",
+     "value": "3",
+     "kind": "relation",
+     "status": "inconsistent"
+    }
+   ],
+   "findings": [
+    {
+     "type": "inconsistent",
+     "severity": "warn",
+     "step": 8,
+     "where": "text",
+     "message": "menu[1].price is 18,000, but the document prints 42,500 for it, and with 42,500 the 3 price values of menu sum to subtotal_price"
+    },
+    {
+     "type": "inconsistent",
+     "severity": "warn",
+     "step": 0,
+     "where": "text",
+     "message": "menu[0].cnt is 3, but the document prints 2 for it, and with 2 cnt × unitprice = price"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "menu[0].unitprice",
+     "value": "18,500",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 39,
+      "end": 45,
+      "text": "CAFE NORTHWIND Iced Americano 2 x 18,500 37,000 Chicken Sandwich 1…"
+     }
+    },
+    {
+     "path": "menu[0].price",
+     "value": "37,000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 48,
+      "end": 54,
+      "text": "…THWIND Iced Americano 2 x 18,500 37,000 Chicken Sandwich 1 42,500…"
+     }
+    },
+    {
+     "path": "menu[1].price",
+     "value": "18,000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 128,
+      "end": 134,
+      "text": "…42,500 Lemon Tea 1 18,000 SUBTOTAL 97,500…"
+     }
+    },
+    {
+     "path": "menu[2].price",
+     "value": "18,000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 128,
+      "end": 134,
+      "text": "…42,500 Lemon Tea 1 18,000 SUBTOTAL 97,500…"
+     }
+    },
+    {
+     "path": "sub_total.subtotal_price",
+     "value": "97,500",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 168,
+      "end": 174,
+      "text": "…18,000 SUBTOTAL 97,500 PB1 10% 9,750…"
+     }
+    },
+    {
+     "path": "sub_total.tax_price",
+     "value": "9,750",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 209,
+      "end": 214,
+      "text": "…7,500 PB1 10% 9,750 Service 5% 4,875…"
+     }
+    },
+    {
+     "path": "sub_total.service_price",
+     "value": "4875",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 249,
+      "end": 254,
+      "text": "…9,750 Service 5% 4,875 PROMO MEMBER (5,000…"
+     }
+    },
+    {
+     "path": "sub_total.discount_price",
+     "value": "5,000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 289,
+      "end": 294,
+      "text": "…4,875 PROMO MEMBER (5,000) TOTAL 107,12…"
+     }
+    },
+    {
+     "path": "total.total_price",
+     "value": "107,125",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 328,
+      "end": 335,
+      "text": "…(5,000) TOTAL 107,125"
+     }
+    },
+    {
+     "path": "menu[1].price",
+     "value": "18,000",
+     "kind": "relation",
+     "status": "inconsistent",
+     "explanation": "menu[1].price is 18,000, but the document prints 42,500 for it, and with 42,500 the 3 price values of menu sum to subtotal_price"
+    },
+    {
+     "path": "menu[0].cnt",
+     "value": "3",
+     "kind": "relation",
+     "status": "inconsistent",
+     "explanation": "menu[0].cnt is 3, but the document prints 2 for it, and with 2 cnt × unitprice = price"
+    }
+   ],
+   "annotated": "menu[0].nm: Iced Americano\nmenu[0].cnt: 3 [inconsistent]\nmenu[0].unitprice: 18,500 [source1]\nmenu[0].price: 37,000 [source1]\nmenu[1].nm: Chicken Sandwich\nmenu[1].cnt: 1\nmenu[1].price: 18,000 [source1] [inconsistent]\nmenu[2].nm: Lemon Tea\nmenu[2].cnt: 1\nmenu[2].price: 18,000 [source1]\nsub_total.subtotal_price: 97,500 [source1]\nsub_total.tax_price: 9,750 [source1]\nsub_total.service_price: 4875 [source1]\nsub_total.discount_price: 5,000) [source1]\ntotal.total_price: 107,125 [source1]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 26,
+     "text": "menu[0].nm: Iced Americano",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "menu"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 15,
+      "end": 54,
+      "text": "Iced Americano      2 x 18,500   37,000"
+     }
+    },
+    {
+     "start": 42,
+     "end": 67,
+     "text": "menu[0].unitprice: 18,500",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "menu",
+      "unitprice"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 15,
+      "end": 54,
+      "text": "Iced Americano      2 x 18,500   37,000"
+     }
+    },
+    {
+     "start": 68,
+     "end": 89,
+     "text": "menu[0].price: 37,000",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "menu",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 15,
+      "end": 54,
+      "text": "Iced Americano      2 x 18,500   37,000"
+     }
+    },
+    {
+     "start": 90,
+     "end": 118,
+     "text": "menu[1].nm: Chicken Sandwich",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "menu"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 55,
+      "end": 94,
+      "text": "Chicken Sandwich    1            42,500"
+     }
+    },
+    {
+     "start": 134,
+     "end": 155,
+     "text": "menu[1].price: 18,000",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "menu",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 95,
+      "end": 134,
+      "text": "Lemon Tea           1            18,000"
+     }
+    },
+    {
+     "start": 156,
+     "end": 177,
+     "text": "menu[2].nm: Lemon Tea",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "menu"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 95,
+      "end": 134,
+      "text": "Lemon Tea           1            18,000"
+     }
+    },
+    {
+     "start": 193,
+     "end": 214,
+     "text": "menu[2].price: 18,000",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "menu",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 95,
+      "end": 134,
+      "text": "Lemon Tea           1            18,000"
+     }
+    },
+    {
+     "start": 215,
+     "end": 247,
+     "text": "sub_total.subtotal_price: 97,500",
+     "unsupported_share": 0.6,
+     "missing": [
+      "sub",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 135,
+      "end": 174,
+      "text": "SUBTOTAL                         97,500"
+     }
+    },
+    {
+     "start": 248,
+     "end": 274,
+     "text": "sub_total.tax_price: 9,750",
+     "unsupported_share": 0.8,
+     "missing": [
+      "sub",
+      "tax",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 175,
+      "end": 214,
+      "text": "PB1 10%                           9,750"
+     }
+    },
+    {
+     "start": 275,
+     "end": 304,
+     "text": "sub_total.service_price: 4875",
+     "unsupported_share": 0.6,
+     "missing": [
+      "sub",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 215,
+      "end": 254,
+      "text": "Service 5%                        4,875"
+     }
+    },
+    {
+     "start": 305,
+     "end": 337,
+     "text": "sub_total.discount_price: 5,000)",
+     "unsupported_share": 0.8,
+     "missing": [
+      "sub",
+      "discount",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 255,
+      "end": 295,
+      "text": "PROMO MEMBER                     (5,000)"
+     }
+    },
+    {
+     "start": 338,
+     "end": 364,
+     "text": "total.total_price: 107,125",
+     "unsupported_share": 0.25,
+     "missing": [
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 296,
+      "end": 335,
+      "text": "TOTAL                           107,125"
+     }
+    }
+   ],
+   "score": 0.8
+  }
+ },
+ {
+  "id": "consistency-total-label",
+  "consistency": true,
+  "answer": {
+   "invoice_number": "INV-4471",
+   "sub_total": 921.57,
+   "tax": 15.94,
+   "total": 921.57
+  },
+  "sources": [
+   "COMMERCIAL INVOICE\nINVOICE ID INV-4471\nSUB_TOTAL : 921.57 $\nTax : 15.94 $\n\nTOTAL :\n937.51 $\n"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 5,
+   "unsourced": [
+    "921.57",
+    "921.57"
+   ],
+   "values": [
+    {
+     "path": "invoice_number",
+     "value": "INV-4471",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "sub_total",
+     "value": "921.57",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "tax",
+     "value": "15.94",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "total",
+     "value": "921.57",
+     "kind": "number",
+     "status": "contradicted"
+    },
+    {
+     "path": "total",
+     "value": "921.57",
+     "kind": "relation",
+     "status": "inconsistent"
+    }
+   ],
+   "findings": [
+    {
+     "type": "inconsistent",
+     "severity": "warn",
+     "step": 2,
+     "where": "text",
+     "message": "total is 921.57, but the document prints 937.51 for it, and with 937.51 sub_total + tax = total"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "invoice_number",
+     "value": "INV-4471",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 30,
+      "end": 38,
+      "text": "COMMERCIAL INVOICE INVOICE ID INV-4471 SUB_TOTAL : 921.57 $ Tax : 15.94 $ TOT…"
+     }
+    },
+    {
+     "path": "sub_total",
+     "value": "921.57",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 51,
+      "end": 57,
+      "text": "…INVOICE INVOICE ID INV-4471 SUB_TOTAL : 921.57 $ Tax : 15.94 $ TOTAL : 937.51 $"
+     }
+    },
+    {
+     "path": "tax",
+     "value": "15.94",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 66,
+      "end": 71,
+      "text": "…ID INV-4471 SUB_TOTAL : 921.57 $ Tax : 15.94 $ TOTAL : 937.51 $"
+     }
+    },
+    {
+     "path": "total",
+     "value": "921.57",
+     "kind": "number",
+     "status": "contradicted",
+     "explanation": "the document writes 921.57 after \"SUB_TOTAL\", not after \"TOTAL\"",
+     "source": "source1",
+     "quote": {
+      "start": 51,
+      "end": 57,
+      "text": "…INVOICE INVOICE ID INV-4471 SUB_TOTAL : 921.57 $ Tax : 15.94 $ TOTAL : 937.51 $"
+     }
+    },
+    {
+     "path": "total",
+     "value": "921.57",
+     "kind": "relation",
+     "status": "inconsistent",
+     "explanation": "total is 921.57, but the document prints 937.51 for it, and with 937.51 sub_total + tax = total"
+    }
+   ],
+   "annotated": "invoice_number: INV-4471 [source1]\nsub_total: 921.57 [source1]\ntax: 15.94 [source1]\ntotal: 921.57 [contradicted] [inconsistent]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 24,
+     "text": "invoice_number: INV-4471",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "number"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 19,
+      "end": 38,
+      "text": "INVOICE ID INV-4471"
+     }
+    },
+    {
+     "start": 25,
+     "end": 42,
+     "text": "sub_total: 921.57",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 39,
+      "end": 59,
+      "text": "SUB_TOTAL : 921.57 $"
+     }
+    }
+   ],
+   "score": 0.33333333333333337
+  }
+ },
+ {
+  "id": "consistency-notes",
+  "consistency": true,
+  "answer": {
+   "sub_total": 434.42,
+   "tax": 20.0,
+   "total": 452.38,
+   "period_start": "2024-03-31",
+   "period_end": "2024-03-01"
+  },
+  "sources": [
+   "INVOICE\nSUB_TOTAL : 434.42 $\nTax : 20.00 $\nTOTAL : 452.38 $\nPeriod 2024-03-31 to 2024-03-01\n"
+  ],
+  "report": {
+   "ok": true,
+   "checked": 5,
+   "unsourced": [],
+   "values": [
+    {
+     "path": "sub_total",
+     "value": "434.42",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "tax",
+     "value": "20",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "total",
+     "value": "452.38",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "period_start",
+     "value": "2024-03-31",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "period_end",
+     "value": "2024-03-01",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": [
+    {
+     "type": "relation_note",
+     "severity": "info",
+     "step": 0,
+     "where": "text",
+     "message": "sub_total + tax is not total, and the document does not show which field is wrong"
+    },
+    {
+     "type": "relation_note",
+     "severity": "info",
+     "step": 0,
+     "where": "text",
+     "message": "period_start 2024-03-31 is after period_end 2024-03-01"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "sub_total",
+     "value": "434.42",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 20,
+      "end": 26,
+      "text": "INVOICE SUB_TOTAL : 434.42 $ Tax : 20.00 $ TOTAL : 452.38 $ Period…"
+     }
+    },
+    {
+     "path": "tax",
+     "value": "20",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 35,
+      "end": 37,
+      "text": "INVOICE SUB_TOTAL : 434.42 $ Tax : 20.00 $ TOTAL : 452.38 $ Period 2024-03-31…"
+     }
+    },
+    {
+     "path": "total",
+     "value": "452.38",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 51,
+      "end": 57,
+      "text": "…_TOTAL : 434.42 $ Tax : 20.00 $ TOTAL : 452.38 $ Period 2024-03-31 to 2024-03-01"
+     }
+    },
+    {
+     "path": "period_start",
+     "value": "2024-03-31",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 67,
+      "end": 77,
+      "text": "…$ Tax : 20.00 $ TOTAL : 452.38 $ Period 2024-03-31 to 2024-03-01"
+     }
+    },
+    {
+     "path": "period_end",
+     "value": "2024-03-01",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 81,
+      "end": 91,
+      "text": "…$ TOTAL : 452.38 $ Period 2024-03-31 to 2024-03-01"
+     }
+    }
+   ],
+   "annotated": "sub_total: 434.42 [source1]\ntax: 20 [source1]\ntotal: 452.38 [source1]\nperiod_start: 2024-03-31 [source1]\nperiod_end: 2024-03-01 [source1]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 17,
+     "text": "sub_total: 434.42",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 8,
+      "end": 28,
+      "text": "SUB_TOTAL : 434.42 $"
+     }
+    },
+    {
+     "start": 40,
+     "end": 64,
+     "text": "period_start: 2024-03-31",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "start"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 60,
+      "end": 91,
+      "text": "Period 2024-03-31 to 2024-03-01"
+     }
+    },
+    {
+     "start": 65,
+     "end": 87,
+     "text": "period_end: 2024-03-01",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "end"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 60,
+      "end": 91,
+      "text": "Period 2024-03-31 to 2024-03-01"
+     }
+    }
+   ],
+   "score": 0.33333333333333337
+  }
+ },
+ {
+  "id": "consistency-separator",
+  "consistency": true,
+  "answer": {
+   "menu": [
+    {
+     "nm": "Nasi goreng",
+     "price": 6
+    },
+    {
+     "nm": "Es teh manis",
+     "price": 12000
+    }
+   ],
+   "total": 18000
+  },
+  "sources": [
+   "Nasi goreng   6.000\nEs teh manis 12,000\nTOTAL 18,000\n"
+  ],
+  "report": {
+   "ok": true,
+   "checked": 3,
+   "unsourced": [],
+   "values": [
+    {
+     "path": "menu[0].price",
+     "value": "6",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[1].price",
+     "value": "12000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "total",
+     "value": "18000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": [
+    {
+     "type": "relation_note",
+     "severity": "info",
+     "step": 0,
+     "where": "text",
+     "message": "the 2 price values of menu do not sum to total, and the document does not show which field is wrong"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "menu[0].price",
+     "value": "6",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 14,
+      "end": 15,
+      "text": "Nasi goreng 6.000 Es teh manis 12,000 TOTAL 18,000"
+     }
+    },
+    {
+     "path": "menu[1].price",
+     "value": "12000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 33,
+      "end": 39,
+      "text": "Nasi goreng 6.000 Es teh manis 12,000 TOTAL 18,000"
+     }
+    },
+    {
+     "path": "total",
+     "value": "18000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 46,
+      "end": 52,
+      "text": "…oreng 6.000 Es teh manis 12,000 TOTAL 18,000"
+     }
+    }
+   ],
+   "annotated": "menu[0].nm: Nasi goreng\nmenu[0].price: 6 [source1]\nmenu[1].nm: Es teh manis\nmenu[1].price: 12000 [source1]\ntotal: 18000 [source1]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 23,
+     "text": "menu[0].nm: Nasi goreng",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "menu"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 19,
+      "text": "Nasi goreng   6.000"
+     }
+    },
+    {
+     "start": 41,
+     "end": 65,
+     "text": "menu[1].nm: Es teh manis",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "menu"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 20,
+      "end": 39,
+      "text": "Es teh manis 12,000"
+     }
+    },
+    {
+     "start": 66,
+     "end": 86,
+     "text": "menu[1].price: 12000",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "menu",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 20,
+      "end": 39,
+      "text": "Es teh manis 12,000"
+     }
+    }
+   ],
+   "score": 0.6666666666666667
+  }
  }
 ]

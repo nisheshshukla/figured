@@ -371,3 +371,93 @@ def test_a_value_printed_after_another_fields_label_is_misbound() -> None:
     assert ground({"amount": 434.42, "total": 452.38}, [invoice]).ok
     # a list's records are not read for labels
     assert ground({"rows": [{"sub_total": 452.38, "total": 434.42}]}, [invoice]).ok
+
+
+_RECEIPT = (
+    "CAFE NORTHWIND\n"
+    "Iced Americano      2 x 18,500   37,000\n"
+    "Chicken Sandwich    1            42,500\n"
+    "Lemon Tea           1            18,000\n"
+    "SUBTOTAL                         97,500\n"
+    "PB1 10%                           9,750\n"
+    "TOTAL                           107,250\n"
+)
+
+
+def _receipt() -> dict[str, Any]:
+    return {
+        "menu": [
+            {"nm": "Iced Americano", "cnt": "2", "unitprice": "18,500", "price": "37,000"},
+            {"nm": "Chicken Sandwich", "cnt": "1", "price": "42,500"},
+            {"nm": "Lemon Tea", "cnt": "1", "price": "18,000"},
+        ],
+        "sub_total": {"subtotal_price": "97,500", "tax_price": "9,750"},
+        "total": {"total_price": "107,250"},
+    }
+
+
+def test_consistency_flags_a_price_taken_from_another_line() -> None:
+    good = _receipt()
+    assert ground(good, [_RECEIPT], consistency=True).to_dict() == ground(good, [_RECEIPT]).to_dict()
+    # the sandwich given the tea's price: every value is written in the receipt, so only its sums see it
+    bad = _receipt()
+    bad["menu"][1]["price"] = "18,000"
+    assert ground(bad, [_RECEIPT]).ok
+    r = ground(bad, [_RECEIPT], consistency=True)
+    assert not r.ok
+    flags = [c for c in r.citations() if c["status"] != "sourced"]
+    assert [(c["path"], c["kind"], c["status"]) for c in flags] == [
+        ("menu[1].price", "relation", "inconsistent")
+    ]
+    assert flags[0]["explanation"] == (
+        "menu[1].price is 18,000, but the document prints 42,500 for it, and with 42,500 the 3 price values "
+        "of menu sum to subtotal_price"
+    )
+    assert [f.type for f in r.findings] == ["inconsistent"]
+    assert "menu[1].price: 18,000 [source1] [inconsistent]" in r.annotated()
+    assert "✗ menu[1].price: 18,000 relation    menu[1].price is 18,000" in r.explain()
+    # the total given the subtotal: the document's TOTAL line repairs it
+    bad = _receipt()
+    bad["total"]["total_price"] = "97,500"
+    r = ground(bad, [_RECEIPT], consistency=True)
+    assert [(c["path"], c["explanation"]) for c in r.citations() if c["status"] == "inconsistent"] == [
+        (
+            "total.total_price",
+            "total.total_price is 97,500, but the document prints 107,250 for it, and with 107,250 "
+            "subtotal_price + tax_price = total_price",
+        )
+    ]
+    # a line's count: 3 x 18,500 is not 37,000, and its row prints 2
+    bad = _receipt()
+    bad["menu"][0]["cnt"] = "3"
+    r = ground(bad, [_RECEIPT], consistency=True)
+    assert [c["path"] for c in r.citations() if c["status"] == "inconsistent"] == ["menu[0].cnt"]
+    assert "cnt × unitprice = price" in r.findings[0].message
+    # off by default, and text answers are not affected
+    assert ground(bad, [_RECEIPT]).ok
+    text = "The total is 97,500."
+    assert ground(text, [_RECEIPT], consistency=True).to_dict() == ground(text, [_RECEIPT]).to_dict()
+
+
+def test_consistency_notes_what_the_document_does_not_vouch_for() -> None:
+    # an invoice whose printed totals do not add up: the extraction is right, so a note only
+    doc = "INVOICE\nInvoice Date: 26-Jan-2000\nSUB_TOTAL : 434.42 $\nTax : 20.00 $\nTOTAL : 452.38 $\n"
+    answer = {"date": "26-Jan-2000", "sub_total": 434.42, "tax": 20.0, "total": 452.38}
+    r = ground(answer, [doc], consistency=True)
+    assert r.ok
+    assert [(f.type, f.severity) for f in r.findings] == [("relation_note", "info")]
+    assert r.findings[0].message.startswith("sub_total + tax is not total")
+    # "6.000" read as 6 is the same figure as the 6000 a receipt means: no repair
+    doc = "Nasi goreng   6.000\nEs teh manis 12,000\nTOTAL 18,000\n"
+    answer = {
+        "menu": [{"nm": "Nasi goreng", "price": 6}, {"nm": "Es teh manis", "price": 12000}],
+        "total": 18000,
+    }
+    r = ground(answer, [doc], consistency=True)
+    assert r.ok
+    assert [f.type for f in r.findings] == ["relation_note"]
+    # a start after its end is a note
+    dates = {"flight_from": "03/02/2020", "flight_to": "02/01/2020"}
+    r = ground(dates, ["Flight 03/02/2020 to 02/01/2020"], consistency=True)
+    assert r.ok
+    assert [f.message for f in r.findings] == ["flight_from 03/02/2020 is after flight_to 02/01/2020"]

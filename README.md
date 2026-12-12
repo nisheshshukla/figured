@@ -319,6 +319,17 @@ ground({"sub_total": 452.38, "total": 434.42}, ["SUB_TOTAL : 434.42 EUR\nTAX : 1
 
 It catches 68.44% of FATURA's sub_total/total and date/due_date swaps (dev half), against 1.33% before, and 51.40% of CORD's subtotal/total swaps, against none, without flagging a correct field on any extraction set.
 
+A number can be one the document writes and still be the wrong one: a receipt line's price taken from the next line, a subtotal copied into the total. `consistency=True` (`{ consistency: true }`) reads the arithmetic the field names imply: line amounts that sum to the subtotal or the total, subtotal + tax + service - discount = total, quantity × unit price = line amount, percentages that sum to 100. A relation that fails is flagged only when the document keeps it: one field, changed to the number the document prints after that field's label or on its record's row, makes it hold. That field gets a `relation` check, `inconsistent`, naming the document's number:
+
+```python
+ground({"menu": [..., {"nm": "Chicken Sandwich", "price": "18,000"}, ...], ...}, [receipt], consistency=True)
+# annotated():  menu[1].price: 18,000 [source1] [inconsistent]
+# explanation:  "menu[1].price is 18,000, but the document prints 42,500 for it, and with 42,500 the 3 price
+#                values of menu sum to subtotal_price"
+```
+
+An invoice whose printed totals do not add up is no error of the extraction's, so a relation the document does not keep, and a start date after its end, are only `relation_note` findings (severity "info"), which leave `ok` alone. On CORD's dev receipts, with each number replaced by another number the same receipt writes (so every value check passes it), it takes corruptions caught from 15.59% to 36.35%, and flags no correct receipt. FATURA's invoices print totals that do not add up on one in seven; it flags none of 4,200 correct ones. VRDU, ExtractBench short and ExtractBench medium and long: no correct document flagged.
+
 Each value comes back with its evidence, for a UI to link or a reviewer to read:
 
 ```python

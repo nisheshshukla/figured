@@ -449,7 +449,7 @@ class ValueCheck:
     where: str
     value: Any
     kind: Kind
-    status: Literal["sourced", "unsourced", "violation", "omitted"]
+    status: Literal["sourced", "unsourced", "violation", "omitted", "inconsistent"]
     source: str | None = None
     how: str = ""
     explanation: str = ""
@@ -498,8 +498,10 @@ class Finding:
         "arithmetic",
         "unsupported_words",
         "omitted",
+        "inconsistent",
+        "relation_note",
     ]
-    severity: Severity
+    severity: Severity | Literal["info"]
     step: int
     message: str
     where: str = ""

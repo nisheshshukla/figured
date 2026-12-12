@@ -52,7 +52,9 @@ export type FindingType =
   | "denied_again"
   | "arithmetic"
   | "unsupported_words"
-  | "omitted";
+  | "omitted"
+  | "inconsistent"
+  | "relation_note";
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
 const AS_OF = re(
@@ -558,7 +560,7 @@ export class ValueCheck {
   readonly where: string;
   readonly value: unknown;
   readonly kind: Kind;
-  readonly status: "sourced" | "unsourced" | "violation" | "omitted";
+  readonly status: "sourced" | "unsourced" | "violation" | "omitted" | "inconsistent";
   readonly source: string | null;
   readonly how: string;
   readonly explanation: string;
@@ -587,7 +589,7 @@ export class ValueCheck {
 
 export interface FindingDict {
   type: FindingType;
-  severity: Severity;
+  severity: Severity | "info";
   step: number;
   where: string;
   message: string;
@@ -595,11 +597,11 @@ export interface FindingDict {
 
 export class Finding {
   readonly type: FindingType;
-  readonly severity: Severity;
+  readonly severity: Severity | "info";
   readonly step: number;
   readonly message: string;
   readonly where: string;
-  constructor(type: FindingType, severity: Severity, step: number, message: string, where = "") {
+  constructor(type: FindingType, severity: Severity | "info", step: number, message: string, where = "") {
     this.type = type;
     this.severity = severity;
     this.step = step;

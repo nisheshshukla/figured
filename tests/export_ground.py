@@ -752,6 +752,77 @@ CASES: list[dict[str, Any]] = [
         },
         "sources": ["COFFEE 31,500\nSUBTOTAL 28,350\nDISCOUNT 3,150\nTOTAL 31,500\nCASH 50,000"],
     },
+    {
+        # consistency=True (round 24): menu[1].price is the tea's 18,000, written in the receipt, so sourced;
+        # the sandwich's row prints 42,500, and with it the prices sum to the subtotal. menu[0]'s count is 3,
+        # not the 2 its row prints (3 x 18,500 is not 37,000). The total, tax, service and discount add up
+        # (the discount in parentheses, its first one lost, is negative).
+        "id": "consistency-receipt",
+        "consistency": True,
+        "answer": {
+            "menu": [
+                {"nm": "Iced Americano", "cnt": "3", "unitprice": "18,500", "price": "37,000"},
+                {"nm": "Chicken Sandwich", "cnt": "1", "price": "18,000"},
+                {"nm": "Lemon Tea", "cnt": "1", "price": "18,000"},
+            ],
+            "sub_total": {
+                "subtotal_price": "97,500",
+                "tax_price": "9,750",
+                "service_price": 4875,
+                "discount_price": "5,000)",
+            },
+            "total": {"total_price": "107,125"},
+        },
+        "sources": [
+            "CAFE NORTHWIND\n"
+            "Iced Americano      2 x 18,500   37,000\n"
+            "Chicken Sandwich    1            42,500\n"
+            "Lemon Tea           1            18,000\n"
+            "SUBTOTAL                         97,500\n"
+            "PB1 10%                           9,750\n"
+            "Service 5%                        4,875\n"
+            "PROMO MEMBER                     (5,000)\n"
+            "TOTAL                           107,125\n"
+        ],
+    },
+    {
+        # consistency=True: total copied from the subtotal; the TOTAL label's line prints the one that adds up
+        "id": "consistency-total-label",
+        "consistency": True,
+        "answer": {"invoice_number": "INV-4471", "sub_total": 921.57, "tax": 15.94, "total": 921.57},
+        "sources": [
+            "COMMERCIAL INVOICE\nINVOICE ID INV-4471\nSUB_TOTAL : 921.57 $\nTax : 15.94 $\n\n"
+            "TOTAL :\n937.51 $\n"
+        ],
+    },
+    {
+        # consistency=True: an invoice whose printed totals do not add up (a FATURA template) is right as
+        # extracted: a note, not a check; so is a start after its end
+        "id": "consistency-notes",
+        "consistency": True,
+        "answer": {
+            "sub_total": 434.42,
+            "tax": 20.0,
+            "total": 452.38,
+            "period_start": "2024-03-31",
+            "period_end": "2024-03-01",
+        },
+        "sources": [
+            "INVOICE\nSUB_TOTAL : 434.42 $\nTax : 20.00 $\nTOTAL : 452.38 $\n"
+            "Period 2024-03-31 to 2024-03-01\n"
+        ],
+    },
+    {
+        # consistency=True: "6.000" read as 6 is the 6000 the receipt means, a thousands dot, not a repair;
+        # the prices do not sum to the total, and the note says so
+        "id": "consistency-separator",
+        "consistency": True,
+        "answer": {
+            "menu": [{"nm": "Nasi goreng", "price": 6}, {"nm": "Es teh manis", "price": 12000}],
+            "total": 18000,
+        },
+        "sources": ["Nasi goreng   6.000\nEs teh manis 12,000\nTOTAL 18,000\n"],
+    },
 ]
 
 
@@ -769,6 +840,7 @@ def _ground(case: dict[str, Any]) -> Any:
             "rows",
             "near",
             "omissions",
+            "consistency",
         )
         if k in case
     }

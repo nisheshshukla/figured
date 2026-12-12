@@ -26,14 +26,16 @@ import * as lab from "./labels.ts";
 import { extractNumbers, type Figure } from "./extract.ts";
 import * as pct from "./percentages.ts";
 import { finditer, ljust, re, str, strip } from "./py.ts";
+import { check as relationsCheck } from "./relations.ts";
 import { score as supportScore, support as supportRows, type SupportSentence } from "./support.ts";
 
 /**
  * "miscomputed": a result the arithmetic written beside it does not give; "contradicted": a number a source
  * holds that the answer gives the wrong year or direction; "omitted": a field left empty whose label the
- * document prints with a value (`omissions`)
+ * document prints with a value (`omissions`); "inconsistent": a field whose number breaks a relation the
+ * document's own numbers keep (`consistency`)
  */
-export type GroundStatus = "sourced" | "unsourced" | "miscomputed" | "contradicted" | "omitted";
+export type GroundStatus = "sourced" | "unsourced" | "miscomputed" | "contradicted" | "omitted" | "inconsistent";
 
 export interface GroundValueDict {
   /** for a structured answer, the path of the value's field ("lines[0].amount") */
@@ -176,7 +178,7 @@ export class GroundReport {
         item.start = codePoints(this.answer.slice(0, at));
         item.end = item.start + codePoints(lit);
       }
-      if (c.how === "misbound" || c.how === "direction" || c.how === "extractive" || c.status === "omitted") item.explanation = c.explanation;
+      if (c.how === "misbound" || c.how === "direction" || c.how === "extractive" || (c.status === "omitted" || c.status === "inconsistent")) item.explanation = c.explanation;
       if (c.status === "omitted") {
         item.source = this.sourceOf(c);
         const q = this.omitted.get(this.paths[k]!);
@@ -226,7 +228,7 @@ export class GroundReport {
     for (const [k, c] of this.checks.entries()) {
       const s = this.paths.length ? `${this.paths[k]}: ${shown(c)}` : shown(c);
       if (c.status === "sourced") lines.push(`  ✓ ${ljust(s, 20)} ${ljust(c.kind, 11)} ${this.sourceOf(c) || "derived"}`);
-      else if (c.how === "misbound" || c.how === "direction" || c.how === "extractive" || c.status === "omitted") lines.push(`  ✗ ${ljust(s, 20)} ${ljust(c.kind, 11)} ${c.explanation}`);
+      else if (c.how === "misbound" || c.how === "direction" || c.how === "extractive" || (c.status === "omitted" || c.status === "inconsistent")) lines.push(`  ✗ ${ljust(s, 20)} ${ljust(c.kind, 11)} ${c.explanation}`);
       else lines.push(`  ✗ ${ljust(s, 20)} ${ljust(c.kind, 11)} not in any source`);
     }
     for (const f of this.findings) lines.push(`  ! ${f.message}`);
@@ -347,6 +349,16 @@ export interface GroundOptions {
    * names both labels ("the document writes 434.42 after "SUB_TOTAL", not after "TOTAL"").
    */
   omissions?: boolean;
+  /**
+   * Check the relations a structured answer's field names imply (off by default; relations.ts): line amounts that
+   * sum to the subtotal or the total, subtotal + tax + service - discount = total, quantity × unit price = line
+   * amount, percentages that sum to 100. A failed relation is flagged only when the document keeps it: one field,
+   * changed to the number the document prints after that field's label or on its record's row, makes it hold. That
+   * field gets a `relation` check, `inconsistent`, whose explanation names the document's number, and an
+   * `inconsistent` finding. A failed relation the document does not keep, and a start date after its end, are
+   * `relation_note` findings at severity "info", which leave `ok` alone. Text answers are not affected.
+   */
+  consistency?: boolean;
 }
 
 /**
@@ -478,6 +490,7 @@ function extraction(answer: unknown, monitor: () => RunMonitor, opts: GroundOpti
       tools,
     );
   }
+  if (opts.consistency === true) relationsCheck(answer, rep);
   return rep;
 }
 
@@ -1246,16 +1259,17 @@ function composed(answer: unknown, rep: GroundReport): void {
 /**
  * A value's status: "sourced", "unsourced", "miscomputed" for a result its own arithmetic does not give,
  * "contradicted" for a number a source holds that the answer gives the wrong year or direction (or a field's
- * value the document writes after another field's label), or "omitted" for a field left empty whose label the
- * document prints with a value.
+ * value the document writes after another field's label), "omitted" for a field left empty whose label the
+ * document prints with a value, or "inconsistent" for a field whose number breaks a relation the document's own
+ * numbers keep.
  */
 function statusOf(c: ValueCheck): GroundStatus {
-  if (c.status === "sourced" || c.status === "omitted") return c.status;
+  if (c.status === "sourced" || c.status === "omitted" || c.status === "inconsistent") return c.status;
   if (c.how === "misbound" || c.how === "direction") return "contradicted";
   return c.how === "arithmetic" ? "miscomputed" : "unsourced";
 }
 
-const MARKS: Partial<Record<GroundStatus, string>> = { unsourced: " [not in sources]", miscomputed: " [miscomputed]", contradicted: " [contradicted]", omitted: " [omitted]" };
+const MARKS: Partial<Record<GroundStatus, string>> = { unsourced: " [not in sources]", miscomputed: " [miscomputed]", contradicted: " [contradicted]", omitted: " [omitted]", inconsistent: " [inconsistent]" };
 
 const DIGITS = /[0-9][0-9,]*(?:\.[0-9]+)?/;
 const NOT_DIGIT = /[^0-9.]/g;

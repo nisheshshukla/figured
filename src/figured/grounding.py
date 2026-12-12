@@ -27,7 +27,7 @@ from decimal import Decimal
 from typing import Any
 
 from figured import arithmetic as arith
-from figured import binding
+from figured import binding, relations
 from figured import labels as lab
 from figured import percentages as pct
 from figured.agents.monitor import AgentPolicy, Finding, RunMonitor, ValueCheck
@@ -98,7 +98,7 @@ class GroundReport:
             shown = f"{self.paths[i]}: {_shown(c)}" if self.paths else _shown(c)
             if c.status == "sourced":
                 lines.append(f"  ✓ {shown:<20} {c.kind:<11} {self.source_of(c) or 'derived'}")
-            elif c.how in ("misbound", "direction", "extractive") or c.status == "omitted":
+            elif c.how in ("misbound", "direction", "extractive") or c.status in ("omitted", "inconsistent"):
                 lines.append(f"  ✗ {shown:<20} {c.kind:<11} {c.explanation}")
             else:
                 lines.append(f"  ✗ {shown:<20} {c.kind:<11} not in any source")
@@ -129,7 +129,7 @@ class GroundReport:
             item.update({"value": lit, "kind": c.kind, "status": _status(c)})
             if at >= 0:
                 item["start"], item["end"] = at, at + len(lit)
-            if c.how in ("misbound", "direction", "extractive") or c.status == "omitted":
+            if c.how in ("misbound", "direction", "extractive") or c.status in ("omitted", "inconsistent"):
                 item["explanation"] = c.explanation
             if c.status == "omitted":
                 item["source"] = self.source_of(c)
@@ -228,6 +228,7 @@ def ground(
     rows: bool = False,
     near: bool = False,
     omissions: bool = False,
+    consistency: bool = False,
 ) -> GroundReport:
     """Check that every value `answer` states appears in `sources` or `question`.
 
@@ -302,6 +303,16 @@ def ground(
     (`total` holding the number printed after "SUB_TOTAL :"), its checks are `contradicted` (how "misbound"),
     and the explanation names both labels ("the document writes 434.42 after "SUB_TOTAL", not after
     "TOTAL"").
+
+    `consistency` (off by default) checks the relations a structured answer's field names imply
+    (`figured.relations`): line amounts that sum to the subtotal or the total, subtotal + tax + service -
+    discount = total, quantity × unit price = line amount, percentages that sum to 100. A failed relation is
+    flagged only when the document keeps it: one field, changed to the number the document prints after that
+    field's label or on its record's row, makes it hold. That field gets a `relation` check, `inconsistent`,
+    whose explanation names the document's number ("menu[1].price is 18,000, but the document prints 42,500
+    for it, and with 42,500 the 3 price values of menu sum to subtotal_price"), and an `inconsistent` finding.
+    A failed relation the document does not keep, and a start date after its end, are `relation_note` findings
+    at severity "info", which leave `ok` alone. Text answers are not affected.
     """
     pairs = _labelled(sources)
     if labels is not None:
@@ -324,7 +335,7 @@ def ground(
 
     opts = (arithmetic, percentages, years, contradictions)
     if isinstance(answer, Mapping | list | tuple):
-        return _extraction(answer, monitor, opts, rows, near, omissions)
+        return _extraction(answer, monitor, opts, rows, near, omissions, consistency)
     m = monitor()
     text = answer if isinstance(answer, str) else str(answer)
     checks, findings = _check_text(m, text, opts, extractive)
@@ -439,6 +450,7 @@ def _extraction(
     rows: bool = False,
     near: bool = False,
     omissions: bool = False,
+    consistency: bool = False,
 ) -> GroundReport:
     """A structured answer, field by field. A number must be a number a source writes, sign aside, to 1e-9
     relative ("22,027", "$22,027.00" and "(22,027)" all hold 22027); counts are not exempt, since a field's
@@ -457,6 +469,8 @@ def _extraction(
         _misbound(answer, rep, [raw for _, raw in tools])
     if omissions and tools:
         _omitted(answer, rep, [lab.doc(raw) for _, raw in tools], tools)
+    if consistency:
+        relations.check(answer, rep)
     return rep
 
 
@@ -1503,9 +1517,10 @@ def _composed(answer: Any, rep: GroundReport) -> None:
 def _status(c: ValueCheck) -> str:
     """A value's status: "sourced", "unsourced", "miscomputed" for a result its own arithmetic does not
     give, "contradicted" for a number a source holds that the answer gives the wrong year or direction (or
-    a field's value the document writes after another field's label), or "omitted" for a field left empty
-    whose label the document prints with a value."""
-    if c.status in ("sourced", "omitted"):
+    a field's value the document writes after another field's label), "omitted" for a field left empty
+    whose label the document prints with a value, or "inconsistent" for a field whose number breaks a relation
+    the document's own numbers keep."""
+    if c.status in ("sourced", "omitted", "inconsistent"):
         return c.status
     if c.how in ("misbound", "direction"):
         return "contradicted"
@@ -1517,6 +1532,7 @@ _MARKS = {
     "miscomputed": " [miscomputed]",
     "contradicted": " [contradicted]",
     "omitted": " [omitted]",
+    "inconsistent": " [inconsistent]",
 }
 
 
