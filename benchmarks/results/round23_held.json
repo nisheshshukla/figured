@@ -1,0 +1,290 @@
+{
+ "split": "SummEdits held: a document is held when the first byte of sha256(document text) is odd; its summaries go with it",
+ "read": "once, after round 23's phase (a7ed2a5), and at fe969cf, the bars' base",
+ "documents": 103,
+ "summaries": 2961,
+ "settings": {
+  "fe969cf_default": {
+   "split": "held",
+   "opts": {},
+   "pooled": {
+    "answers": 2961,
+    "faithful": 1092,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 6.63,
+    "balanced_accuracy": 53.32,
+    "precision": 100.0,
+    "support_auroc": 0.5034
+   },
+   "news": {
+    "answers": 435,
+    "faithful": 166,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 2.97,
+    "balanced_accuracy": 51.49,
+    "precision": 100.0,
+    "support_auroc": 0.506
+   },
+   "podcast": {
+    "answers": 263,
+    "faithful": 94,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 2.37,
+    "balanced_accuracy": 51.18,
+    "precision": 100.0,
+    "support_auroc": 0.4923
+   },
+   "billsum": {
+    "answers": 407,
+    "faithful": 179,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 5.7,
+    "balanced_accuracy": 52.85,
+    "precision": 100.0,
+    "support_auroc": 0.528
+   },
+   "scitldr": {
+    "answers": 267,
+    "faithful": 75,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 0.0,
+    "balanced_accuracy": 50.0,
+    "precision": null,
+    "support_auroc": 0.4189
+   },
+   "qmsumm": {
+    "answers": 110,
+    "faithful": 44,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 0.0,
+    "balanced_accuracy": 50.0,
+    "precision": null,
+    "support_auroc": 0.4144
+   },
+   "ectsum": {
+    "answers": 277,
+    "faithful": 103,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 22.41,
+    "balanced_accuracy": 61.21,
+    "precision": 100.0,
+    "support_auroc": 0.5666
+   },
+   "samsum": {
+    "answers": 214,
+    "faithful": 71,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 9.09,
+    "balanced_accuracy": 54.55,
+    "precision": 100.0,
+    "support_auroc": 0.6535
+   },
+   "sales_call": {
+    "answers": 272,
+    "faithful": 86,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 5.91,
+    "balanced_accuracy": 52.96,
+    "precision": 100.0,
+    "support_auroc": 0.4814
+   },
+   "sales_email": {
+    "answers": 318,
+    "faithful": 92,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 15.93,
+    "balanced_accuracy": 57.96,
+    "precision": 100.0,
+    "support_auroc": 0.4934
+   },
+   "shakespeare": {
+    "answers": 398,
+    "faithful": 182,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 0.0,
+    "balanced_accuracy": 50.0,
+    "precision": null,
+    "support_auroc": 0.5003
+   },
+   "macro": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 6.44,
+    "balanced_accuracy": 53.22
+   },
+   "hallucinated_flagged_by_edit_type": {
+    "antonym_swap": {
+     "n": 938,
+     "flagged": 2.99
+    },
+    "entity_modification": {
+     "n": 1484,
+     "flagged": 8.15
+    },
+    "hallucinated_fact_insertion": {
+     "n": 418,
+     "flagged": 8.37
+    },
+    "negation_insertion_removal": {
+     "n": 345,
+     "flagged": 1.45
+    }
+   },
+   "seed_summaries_flagged": {
+    "n": 103,
+    "flagged": 0.0
+   }
+  },
+  "default": {
+   "split": "held",
+   "opts": {},
+   "pooled": {
+    "answers": 2961,
+    "faithful": 1092,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 6.63,
+    "balanced_accuracy": 53.32,
+    "precision": 100.0,
+    "support_auroc": 0.5034
+   },
+   "news": {
+    "answers": 435,
+    "faithful": 166,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 2.97,
+    "balanced_accuracy": 51.49,
+    "precision": 100.0,
+    "support_auroc": 0.506
+   },
+   "podcast": {
+    "answers": 263,
+    "faithful": 94,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 2.37,
+    "balanced_accuracy": 51.18,
+    "precision": 100.0,
+    "support_auroc": 0.4923
+   },
+   "billsum": {
+    "answers": 407,
+    "faithful": 179,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 5.7,
+    "balanced_accuracy": 52.85,
+    "precision": 100.0,
+    "support_auroc": 0.528
+   },
+   "scitldr": {
+    "answers": 267,
+    "faithful": 75,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 0.0,
+    "balanced_accuracy": 50.0,
+    "precision": null,
+    "support_auroc": 0.4189
+   },
+   "qmsumm": {
+    "answers": 110,
+    "faithful": 44,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 0.0,
+    "balanced_accuracy": 50.0,
+    "precision": null,
+    "support_auroc": 0.4144
+   },
+   "ectsum": {
+    "answers": 277,
+    "faithful": 103,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 22.41,
+    "balanced_accuracy": 61.21,
+    "precision": 100.0,
+    "support_auroc": 0.5666
+   },
+   "samsum": {
+    "answers": 214,
+    "faithful": 71,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 9.09,
+    "balanced_accuracy": 54.55,
+    "precision": 100.0,
+    "support_auroc": 0.6535
+   },
+   "sales_call": {
+    "answers": 272,
+    "faithful": 86,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 5.91,
+    "balanced_accuracy": 52.96,
+    "precision": 100.0,
+    "support_auroc": 0.4814
+   },
+   "sales_email": {
+    "answers": 318,
+    "faithful": 92,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 15.93,
+    "balanced_accuracy": 57.96,
+    "precision": 100.0,
+    "support_auroc": 0.4934
+   },
+   "shakespeare": {
+    "answers": 398,
+    "faithful": 182,
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 0.0,
+    "balanced_accuracy": 50.0,
+    "precision": null,
+    "support_auroc": 0.5003
+   },
+   "macro": {
+    "faithful_flagged": 0.0,
+    "hallucinated_flagged": 6.44,
+    "balanced_accuracy": 53.22
+   },
+   "hallucinated_flagged_by_edit_type": {
+    "antonym_swap": {
+     "n": 938,
+     "flagged": 2.99
+    },
+    "entity_modification": {
+     "n": 1484,
+     "flagged": 8.15
+    },
+    "hallucinated_fact_insertion": {
+     "n": 418,
+     "flagged": 8.37
+    },
+    "negation_insertion_removal": {
+     "n": 345,
+     "flagged": 1.45
+    }
+   },
+   "seed_summaries_flagged": {
+    "n": 103,
+    "flagged": 0.0
+   }
+  }
+ },
+ "reports_changed": 0,
+ "summaries_writing_mln_or_bln": 0,
+ "bars": {
+  "H1": {
+   "measure": "faithful flagged",
+   "value": 0.0,
+   "bar": "<= base 0.0",
+   "pass": true
+  },
+  "H2": {
+   "measure": "balanced accuracy",
+   "value": 53.32,
+   "bar": ">= base 53.32 - 0.3",
+   "pass": true
+  },
+  "H3": {
+   "measure": "reports changed outside summaries writing mln or bln",
+   "value": 0,
+   "bar": "0",
+   "pass": true
+  }
+ }
+}
