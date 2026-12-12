@@ -63,7 +63,7 @@ export interface SupportSentence {
 }
 
 /** Where each sentence of `text` stands, white space untrimmed. */
-function bounds(text: string): [number, number][] {
+export function bounds(text: string): [number, number][] {
   const out: [number, number][] = [];
   let pos = 0;
   SEPARATOR.lastIndex = 0;
@@ -75,7 +75,7 @@ function bounds(text: string): [number, number][] {
   return out;
 }
 
-function trim(text: string, s: number, e: number): [number, number] {
+export function trim(text: string, s: number, e: number): [number, number] {
   while (s < e && SP.includes(text[s]!)) s++;
   while (e > s && SP.includes(text[e - 1]!)) e--;
   return [s, e];
@@ -107,6 +107,17 @@ function stemOf(w: string): string {
   return made;
 }
 
+/** The content stems of `text.slice(s, e)`, in order, repeats kept (`blame.ts` reads words with it). */
+export function contentStems(text: string, s = 0, e = text.length): string[] {
+  if (STEMS.size > STEMS_MAX) STEMS.clear();
+  const out: string[] = [];
+  for (const w of text.slice(s, e).match(WORD) ?? []) {
+    const st = stemOf(w);
+    if (st) out.push(st);
+  }
+  return out;
+}
+
 // the first two characters of the stems the answer uses, as `prefix` gives them; set and cleared by each call
 const PREFIX = new Uint8Array(128 * 128);
 
@@ -123,7 +134,7 @@ function prefix(w: string): number {
   return (a << 7) | b;
 }
 
-function label(ref: string): string {
+export function label(ref: string): string {
   let s = ref.startsWith("tool:") ? ref.slice(5) : ref;
   const at = s.lastIndexOf("@");
   if (at >= 0) s = s.slice(0, at);
@@ -134,7 +145,7 @@ const SURROGATE = /[\uD800-\uDBFF][\uDC00-\uDFFF]/g;
 const ANY_SURROGATE = /[\uD800-\uDFFF]/;
 
 /** The code point offset of the UTF-16 offset `i` in `text`; `plain`: whether `text` has no surrogate. */
-function cp(text: string, i: number, plain: Map<string, boolean>): number {
+export function cp(text: string, i: number, plain: Map<string, boolean>): number {
   let p = plain.get(text);
   if (p === undefined) {
     p = !ANY_SURROGATE.test(text);

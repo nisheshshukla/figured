@@ -105,6 +105,14 @@ class GroundReport:
         "uncited". Empty without `cited=True`."""
         return self._attribution
 
+    def utilization(self) -> list[dict[str, Any]]:
+        """Each source (the question aside), with the answer values it holds alone, the largest share of one
+        answer sentence's content words it holds, and its sentences ranked by the same (`figured.blame`).
+        Which chunks the answer used: a report, computed on request, never part of `ok`."""
+        from figured.blame import utilization
+
+        return utilization(self)
+
     def explain(self) -> str:
         n, bad = len(self.checks), len(self.unsourced)
         lines = [f"{'OK' if self.ok else 'UNSOURCED'} · {n} checked · {bad} unsourced"]

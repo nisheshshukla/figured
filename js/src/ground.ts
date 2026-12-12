@@ -21,6 +21,7 @@ import { READ_ONCE, type SourceStore } from "./agents/store.ts";
 import { datePosition, extractTimes, isExample, parseDates, timePosition } from "./agents/values.ts";
 import * as arith from "./arithmetic.ts";
 import * as binding from "./binding.ts";
+import { utilization as utilizationOf, type Utilization } from "./blame.ts";
 import { fmt } from "./derive.ts";
 import * as lab from "./labels.ts";
 import { extractNumbers, type Figure } from "./extract.ts";
@@ -144,6 +145,15 @@ export class GroundReport {
    */
   attribution(): citing.Attribution[] {
     return this.attributionRows;
+  }
+
+  /**
+   * Each source (the question aside), with the answer values it holds alone, the largest share of one answer
+   * sentence's content words it holds, and its sentences ranked by the same (`blame.ts`). Which chunks the
+   * answer used: a report, computed on request, never part of `ok`.
+   */
+  utilization(): Utilization[] {
+    return utilizationOf(this);
   }
 
   get ok(): boolean {

@@ -1,0 +1,579 @@
+{
+ "utilization": [
+  {
+   "id": "util-two-chunks",
+   "answer": "Revenue was $1.5 million in 2024, up from $1.2 million. The company shipped 22,027 units.",
+   "sources": [
+    "Annual report. Revenue was $1,500,000 in 2024. Costs fell.",
+    "Prior revenue was 1.2 million. Units shipped in 2024: 22027 across all regions."
+   ],
+   "question": "What was revenue in 2024?",
+   "utilization": [
+    {
+     "source": "source1",
+     "values": [
+      {
+       "value": "$1.5 million",
+       "kind": "number",
+       "start": 12,
+       "end": 24,
+       "quote": {
+        "start": 27,
+        "end": 37,
+        "text": "Annual report. Revenue was $1,500,000 in 2024. Costs fell."
+       }
+      },
+      {
+       "value": "2024",
+       "kind": "year",
+       "start": 28,
+       "end": 32,
+       "quote": {
+        "start": 41,
+        "end": 45,
+        "text": "…nnual report. Revenue was $1,500,000 in 2024. Costs fell."
+       }
+      }
+     ],
+     "words": 0.3333333333333333,
+     "sentences": [
+      {
+       "start": 15,
+       "end": 46,
+       "text": "Revenue was $1,500,000 in 2024.",
+       "values": [
+        "$1.5 million",
+        "2024"
+       ],
+       "words": 0.3333333333333333
+      }
+     ]
+    },
+    {
+     "source": "source2",
+     "values": [
+      {
+       "value": "$1.2 million",
+       "kind": "number",
+       "start": 42,
+       "end": 54,
+       "quote": {
+        "start": 18,
+        "end": 29,
+        "text": "Prior revenue was 1.2 million. Units shipped in 2024: 22027 across al…"
+       }
+      },
+      {
+       "value": "22,027",
+       "kind": "number",
+       "start": 76,
+       "end": 82,
+       "quote": {
+        "start": 54,
+        "end": 59,
+        "text": "…was 1.2 million. Units shipped in 2024: 22027 across all regions."
+       }
+      },
+      {
+       "value": "2024",
+       "kind": "year",
+       "start": 28,
+       "end": 32,
+       "quote": {
+        "start": 48,
+        "end": 52,
+        "text": "…venue was 1.2 million. Units shipped in 2024: 22027 across all regions."
+       }
+      }
+     ],
+     "words": 0.8333333333333334,
+     "sentences": [
+      {
+       "start": 31,
+       "end": 79,
+       "text": "Units shipped in 2024: 22027 across all regions.",
+       "values": [
+        "22,027",
+        "2024"
+       ],
+       "words": 0.75
+      },
+      {
+       "start": 0,
+       "end": 30,
+       "text": "Prior revenue was 1.2 million.",
+       "values": [
+        "$1.2 million"
+       ],
+       "words": 0.6666666666666666
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "util-shared-and-question",
+   "answer": "Order ORD-88213 was refunded $49.99 on ticket T-4410.",
+   "sources": [
+    {
+     "order_id": "ORD-88213",
+     "total": 49.99
+    },
+    "Refund log: ORD-88213 refunded in full."
+   ],
+   "question": "Why was ORD-88213 refunded under T-4410?",
+   "utilization": [
+    {
+     "source": "source1",
+     "values": [
+      {
+       "value": "ORD-88213",
+       "kind": "identifier",
+       "start": 6,
+       "end": 15,
+       "quote": {
+        "start": 14,
+        "end": 23,
+        "text": "{\"order_id\": \"ORD-88213\", \"total\": 49.99}"
+       }
+      },
+      {
+       "value": "$49.99",
+       "kind": "number",
+       "start": 29,
+       "end": 35,
+       "quote": {
+        "start": 35,
+        "end": 40,
+        "text": "{\"order_id\": \"ORD-88213\", \"total\": 49.99}"
+       }
+      }
+     ],
+     "words": 0.5,
+     "sentences": [
+      {
+       "start": 0,
+       "end": 41,
+       "text": "{\"order_id\": \"ORD-88213\", \"total\": 49.99}",
+       "values": [
+        "ORD-88213",
+        "$49.99"
+       ],
+       "words": 0.5
+      }
+     ]
+    },
+    {
+     "source": "source2",
+     "values": [
+      {
+       "value": "ORD-88213",
+       "kind": "identifier",
+       "start": 6,
+       "end": 15,
+       "quote": {
+        "start": 12,
+        "end": 21,
+        "text": "Refund log: ORD-88213 refunded in full."
+       }
+      }
+     ],
+     "words": 0.3333333333333333,
+     "sentences": [
+      {
+       "start": 0,
+       "end": 39,
+       "text": "Refund log: ORD-88213 refunded in full.",
+       "values": [
+        "ORD-88213"
+       ],
+       "words": 0.3333333333333333
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "util-astral",
+   "answer": "🚀 Order ORD-88213 left the dock on March 14 by truck.",
+   "sources": [
+    "🚀🚀 Shipping log. Nothing else today. Order ORD-88213 left the dock on 2025-03-14 by truck."
+   ],
+   "utilization": [
+    {
+     "source": "source1",
+     "values": [
+      {
+       "value": "ORD-88213",
+       "kind": "identifier",
+       "start": 8,
+       "end": 17,
+       "quote": {
+        "start": 43,
+        "end": 52,
+        "text": "…Shipping log. Nothing else today. Order ORD-88213 left the dock on 2025-03-14 by truck."
+       }
+      },
+      {
+       "value": "March 14",
+       "kind": "date",
+       "start": 35,
+       "end": 43,
+       "quote": {
+        "start": 70,
+        "end": 80,
+        "text": "…today. Order ORD-88213 left the dock on 2025-03-14 by truck."
+       }
+      }
+     ],
+     "words": 0.8333333333333334,
+     "sentences": [
+      {
+       "start": 37,
+       "end": 90,
+       "text": "Order ORD-88213 left the dock on 2025-03-14 by truck.",
+       "values": [
+        "ORD-88213",
+        "March 14"
+       ],
+       "words": 0.8333333333333334
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "util-words-only",
+   "answer": "Mendeleev arranged elements by atomic weight.",
+   "sources": [
+    "Dmitri Mendeleev published a periodic table. He arranged the elements by atomic weight. Chemistry is old.",
+    "Lothar Meyer worked on elements too."
+   ],
+   "utilization": [
+    {
+     "source": "source1",
+     "values": [],
+     "words": 1.0,
+     "sentences": [
+      {
+       "start": 45,
+       "end": 87,
+       "text": "He arranged the elements by atomic weight.",
+       "values": [],
+       "words": 0.8
+      },
+      {
+       "start": 0,
+       "end": 44,
+       "text": "Dmitri Mendeleev published a periodic table.",
+       "values": [],
+       "words": 0.2
+      }
+     ]
+    },
+    {
+     "source": "source2",
+     "values": [],
+     "words": 0.2,
+     "sentences": [
+      {
+       "start": 0,
+       "end": 36,
+       "text": "Lothar Meyer worked on elements too.",
+       "values": [],
+       "words": 0.2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "util-short-answer",
+   "answer": "Atomic weight.",
+   "sources": [
+    "Sorted by atomic weight, then by valence."
+   ],
+   "utilization": [
+    {
+     "source": "source1",
+     "values": [],
+     "words": 1.0,
+     "sentences": [
+      {
+       "start": 0,
+       "end": 41,
+       "text": "Sorted by atomic weight, then by valence.",
+       "values": [],
+       "words": 1.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "util-unsourced-labelled",
+   "answer": "The fund returned 7.4% and holds $812 million.",
+   "sources": [
+    "The fund holds $812 million in assets.",
+    "Returns are reported quarterly."
+   ],
+   "labels": [
+    "factsheet",
+    "notes"
+   ],
+   "percentages": true,
+   "utilization": [
+    {
+     "source": "factsheet",
+     "values": [
+      {
+       "value": "$812 million",
+       "kind": "number",
+       "start": 33,
+       "end": 45,
+       "quote": {
+        "start": 15,
+        "end": 27,
+        "text": "The fund holds $812 million in assets."
+       }
+      }
+     ],
+     "words": 0.6666666666666666,
+     "sentences": [
+      {
+       "start": 0,
+       "end": 38,
+       "text": "The fund holds $812 million in assets.",
+       "values": [
+        "$812 million"
+       ],
+       "words": 0.6666666666666666
+      }
+     ]
+    },
+    {
+     "source": "notes",
+     "values": [],
+     "words": 0.16666666666666666,
+     "sentences": [
+      {
+       "start": 0,
+       "end": 31,
+       "text": "Returns are reported quarterly.",
+       "values": [],
+       "words": 0.16666666666666666
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "blame": [
+  {
+   "id": "blame-no-reference-unsourced",
+   "answer": "Payroll was $3.1 million.",
+   "sources": [
+    "Payroll was $2,907,000 in 2023, against $2,512,000 in 2022."
+   ],
+   "blame": {
+    "verdict": "generation",
+    "answer_unsourced": [
+     "$3.1 million"
+    ]
+   }
+  },
+  {
+   "id": "blame-no-reference-unknown",
+   "answer": "Payroll was $2,907,000.",
+   "sources": [
+    "Payroll was $2,907,000 in 2023, against $2,512,000 in 2022."
+   ],
+   "blame": {
+    "verdict": "unknown",
+    "answer_unsourced": []
+   }
+  },
+  {
+   "id": "blame-ok",
+   "answer": "Payroll was $2.907 million.",
+   "sources": [
+    "Payroll was $2,907,000 in 2023, against $2,512,000 in 2022."
+   ],
+   "reference": "$2,907,000",
+   "blame": {
+    "verdict": "ok",
+    "answer_unsourced": [],
+    "reference_unretrieved": [],
+    "reference_omitted": [],
+    "answer_misstated": [],
+    "retrieval_recall": 1.0
+   }
+  },
+  {
+   "id": "blame-generation-digit",
+   "answer": "Payroll was $2,907,800.",
+   "sources": [
+    "Payroll was $2,907,000 in 2023, against $2,512,000 in 2022."
+   ],
+   "reference": "Payroll was $2,907,000.",
+   "blame": {
+    "verdict": "generation",
+    "answer_unsourced": [],
+    "reference_unretrieved": [],
+    "reference_omitted": [
+     "$2,907,000"
+    ],
+    "answer_misstated": [
+     "$2,907,800"
+    ],
+    "retrieval_recall": 1.0
+   }
+  },
+  {
+   "id": "blame-generation-misstated",
+   "answer": "Payroll was $2,907,000, or $2,907,007 with fees.",
+   "sources": [
+    "Payroll was $2,907,000 in 2023, against $2,512,000 in 2022."
+   ],
+   "reference": "Payroll was $2,907,000.",
+   "blame": {
+    "verdict": "generation",
+    "answer_unsourced": [],
+    "reference_unretrieved": [],
+    "reference_omitted": [],
+    "answer_misstated": [
+     "$2,907,007"
+    ],
+    "retrieval_recall": 1.0
+   }
+  },
+  {
+   "id": "blame-rounded-omitted",
+   "answer": "Payroll was about $2.9 million.",
+   "sources": [
+    "Payroll was $2,907,000 in 2023, against $2,512,000 in 2022."
+   ],
+   "reference": "Payroll was $2,907,000.",
+   "blame": {
+    "verdict": "generation",
+    "answer_unsourced": [],
+    "reference_unretrieved": [],
+    "reference_omitted": [
+     "$2,907,000"
+    ],
+    "answer_misstated": [],
+    "retrieval_recall": 1.0
+   }
+  },
+  {
+   "id": "blame-generation-omitted",
+   "answer": "Payroll grew in 2023.",
+   "sources": [
+    "Payroll was $2,907,000 in 2023, against $2,512,000 in 2022."
+   ],
+   "reference": "Payroll was $2,907,000 in 2023 and $2,512,000 in 2022.",
+   "blame": {
+    "verdict": "generation",
+    "answer_unsourced": [],
+    "reference_unretrieved": [],
+    "reference_omitted": [
+     "$2,907,000",
+     "$2,512,000",
+     "2022"
+    ],
+    "answer_misstated": [],
+    "retrieval_recall": 1.0
+   }
+  },
+  {
+   "id": "blame-retrieval",
+   "answer": "Payroll was $2,907,000.",
+   "sources": [
+    "Headcount rose in 2023."
+   ],
+   "reference": "Payroll was $2,907,000.",
+   "blame": {
+    "verdict": "retrieval",
+    "answer_unsourced": [
+     "$2,907,000"
+    ],
+    "reference_unretrieved": [
+     "$2,907,000"
+    ],
+    "reference_omitted": [],
+    "answer_misstated": [],
+    "retrieval_recall": 0.0
+   }
+  },
+  {
+   "id": "blame-reference-from-question",
+   "question": "Was payroll $2,907,000?",
+   "answer": "Yes, $2,907,000.",
+   "sources": [
+    "Headcount rose in 2023."
+   ],
+   "reference": "$2,907,000",
+   "blame": {
+    "verdict": "ok",
+    "answer_unsourced": [],
+    "reference_unretrieved": [],
+    "reference_omitted": [],
+    "answer_misstated": [],
+    "retrieval_recall": 1.0
+   }
+  },
+  {
+   "id": "blame-dates-times-ids",
+   "question": "When does ORD 88213 ship?",
+   "answer": "ORD-88213 ships March 14 at 4:30 PM.",
+   "sources": [
+    {
+     "order": "ORD-88213",
+     "ship": "2025-03-14 16:30"
+    }
+   ],
+   "reference": "ord 88213 ships 2025-03-14, 16:30",
+   "blame": {
+    "verdict": "ok",
+    "answer_unsourced": [],
+    "reference_unretrieved": [],
+    "reference_omitted": [],
+    "answer_misstated": [],
+    "retrieval_recall": 1.0
+   }
+  },
+  {
+   "id": "blame-reference-no-values",
+   "answer": "It rose.",
+   "sources": [
+    "Payroll was $2,907,000 in 2023, against $2,512,000 in 2022."
+   ],
+   "reference": "It went up.",
+   "blame": {
+    "verdict": "unknown",
+    "answer_unsourced": [],
+    "reference_unretrieved": [],
+    "reference_omitted": [],
+    "answer_misstated": [],
+    "retrieval_recall": null
+   }
+  },
+  {
+   "id": "blame-percentages",
+   "answer": "Margin rose 2.5 points to 14.5%.",
+   "sources": [
+    "Margin rose from 12.0% to 14.5%."
+   ],
+   "reference": "14.5%",
+   "percentages": true,
+   "blame": {
+    "verdict": "ok",
+    "answer_unsourced": [],
+    "reference_unretrieved": [],
+    "reference_omitted": [],
+    "answer_misstated": [],
+    "retrieval_recall": 1.0
+   }
+  }
+ ]
+}

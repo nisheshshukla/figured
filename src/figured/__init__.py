@@ -12,6 +12,7 @@ directly or as a sum, difference, ratio, or percentage of them.
 sources it was written from (retrieved passages, tool results).
 """
 
+from figured.blame import blame
 from figured.core import trace
 from figured.evidence import build_evidence
 from figured.extract import Figure, extract_numbers
@@ -28,6 +29,7 @@ __all__ = [
     "Report",
     "Result",
     "__version__",
+    "blame",
     "build_evidence",
     "extract_numbers",
     "ground",

@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from figured.blame import blame
 from figured.grounding import ground
 
 VECTORS = Path(__file__).parent / "vectors"
@@ -954,10 +955,155 @@ def support(case: dict[str, Any]) -> dict[str, Any]:
     return {"sentences": r.support(), "score": r.support_score()}
 
 
+_PAYROLL = "Payroll was $2,907,000 in 2023, against $2,512,000 in 2022."
+
+# r.utilization() (figured.blame): per chunk, the values it holds alone, its share of answer words, its
+# sentences
+UTILIZATION_CASES: list[dict[str, Any]] = [
+    {
+        "id": "util-two-chunks",
+        "answer": "Revenue was $1.5 million in 2024, up from $1.2 million. The company shipped 22,027 units.",
+        "sources": [
+            "Annual report. Revenue was $1,500,000 in 2024. Costs fell.",
+            "Prior revenue was 1.2 million. Units shipped in 2024: 22027 across all regions.",
+        ],
+        "question": "What was revenue in 2024?",
+    },
+    {
+        # a value both chunks hold is listed under each; one only the question holds under none
+        "id": "util-shared-and-question",
+        "answer": "Order ORD-88213 was refunded $49.99 on ticket T-4410.",
+        "sources": [{"order_id": "ORD-88213", "total": 49.99}, "Refund log: ORD-88213 refunded in full."],
+        "question": "Why was ORD-88213 refunded under T-4410?",
+    },
+    {
+        # positions count code points: emoji before the sentences
+        "id": "util-astral",
+        "answer": "🚀 Order ORD-88213 left the dock on March 14 by truck.",
+        "sources": [
+            "🚀🚀 Shipping log. Nothing else today. Order ORD-88213 left the dock on 2025-03-14 by truck."
+        ],
+    },
+    {
+        # no values: words alone rank the sentences; a short answer is read as one sentence
+        "id": "util-words-only",
+        "answer": "Mendeleev arranged elements by atomic weight.",
+        "sources": [
+            "Dmitri Mendeleev published a periodic table. He arranged the elements by atomic weight. "
+            "Chemistry is old.",
+            "Lothar Meyer worked on elements too.",
+        ],
+    },
+    {
+        "id": "util-short-answer",
+        "answer": "Atomic weight.",
+        "sources": ["Sorted by atomic weight, then by valence."],
+    },
+    {
+        # an unsourced value is no chunk's; a labelled source keeps its label
+        "id": "util-unsourced-labelled",
+        "answer": "The fund returned 7.4% and holds $812 million.",
+        "sources": ["The fund holds $812 million in assets.", "Returns are reported quarterly."],
+        "labels": ["factsheet", "notes"],
+        "percentages": True,
+    },
+]
+
+# blame(question, chunks, answer, reference): retrieval's fault or generation's, from the values
+BLAME_CASES: list[dict[str, Any]] = [
+    {"id": "blame-no-reference-unsourced", "answer": "Payroll was $3.1 million.", "sources": [_PAYROLL]},
+    {"id": "blame-no-reference-unknown", "answer": "Payroll was $2,907,000.", "sources": [_PAYROLL]},
+    {
+        "id": "blame-ok",
+        "answer": "Payroll was $2.907 million.",
+        "sources": [_PAYROLL],
+        "reference": "$2,907,000",
+    },
+    {
+        # one digit off: within ground's tolerance, so sourced, but not the reference's value
+        "id": "blame-generation-digit",
+        "answer": "Payroll was $2,907,800.",
+        "sources": [_PAYROLL],
+        "reference": "Payroll was $2,907,000.",
+    },
+    {
+        "id": "blame-generation-misstated",
+        "answer": "Payroll was $2,907,000, or $2,907,007 with fees.",
+        "sources": [_PAYROLL],
+        "reference": "Payroll was $2,907,000.",
+    },
+    {
+        # a coarser rounding is not misstated, but the reference's exact value is still omitted
+        "id": "blame-rounded-omitted",
+        "answer": "Payroll was about $2.9 million.",
+        "sources": [_PAYROLL],
+        "reference": "Payroll was $2,907,000.",
+    },
+    {
+        "id": "blame-generation-omitted",
+        "answer": "Payroll grew in 2023.",
+        "sources": [_PAYROLL],
+        "reference": "Payroll was $2,907,000 in 2023 and $2,512,000 in 2022.",
+    },
+    {
+        "id": "blame-retrieval",
+        "answer": "Payroll was $2,907,000.",
+        "sources": ["Headcount rose in 2023."],
+        "reference": "Payroll was $2,907,000.",
+    },
+    {
+        "id": "blame-reference-from-question",
+        "question": "Was payroll $2,907,000?",
+        "answer": "Yes, $2,907,000.",
+        "sources": ["Headcount rose in 2023."],
+        "reference": "$2,907,000",
+    },
+    {
+        "id": "blame-dates-times-ids",
+        "question": "When does ORD 88213 ship?",
+        "answer": "ORD-88213 ships March 14 at 4:30 PM.",
+        "sources": [{"order": "ORD-88213", "ship": "2025-03-14 16:30"}],
+        "reference": "ord 88213 ships 2025-03-14, 16:30",
+    },
+    {
+        "id": "blame-reference-no-values",
+        "answer": "It rose.",
+        "sources": [_PAYROLL],
+        "reference": "It went up.",
+    },
+    {
+        "id": "blame-percentages",
+        "answer": "Margin rose 2.5 points to 14.5%.",
+        "sources": ["Margin rose from 12.0% to 14.5%."],
+        "reference": "14.5%",
+        "percentages": True,
+    },
+]
+
+
+def utilized(case: dict[str, Any]) -> list[dict[str, Any]]:
+    return _ground(case).utilization()
+
+
+def blamed(case: dict[str, Any]) -> dict[str, Any]:
+    kw = {k: case[k] for k in ("labels", "percentages") if k in case}
+    return blame(case.get("question"), case["sources"], case["answer"], case.get("reference"), **kw)
+
+
+def blame_vectors() -> dict[str, Any]:
+    return {
+        "utilization": [{**c, "utilization": utilized(c)} for c in UTILIZATION_CASES],
+        "blame": [{**c, "blame": blamed(c)} for c in BLAME_CASES],
+    }
+
+
 def main() -> None:
     out = [{**case, "report": report(case), "cited": cited(case), "support": support(case)} for case in CASES]
     (VECTORS / "ground.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
     print(f"wrote {len(out)} ground vectors")
+    b = blame_vectors()
+    (VECTORS / "blame.json").write_text(json.dumps(b, indent=1, ensure_ascii=False) + "\n")
+    print(f"wrote {len(b['utilization'])} utilization and {len(b['blame'])} blame vectors")
 
 
 if __name__ == "__main__":
