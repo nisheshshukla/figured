@@ -13167,5 +13167,387 @@
    ],
    "score": 0.6666666666666667
   }
+ },
+ {
+  "id": "quotes-verbatim",
+  "quotes": true,
+  "answer": "The court said \"the contract is void\", then “Notice must be given in WRITING, by mail”.",
+  "sources": [
+   "The Court held: the contract is void ab initio. Notice must be given in writing by mail."
+  ],
+  "report": {
+   "ok": true,
+   "checked": 2,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "\"the contract is void\"",
+     "kind": "quote",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "“Notice must be given in WRITING, by mail”",
+     "kind": "quote",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "\"the contract is void\"",
+     "kind": "quote",
+     "status": "sourced",
+     "start": 15,
+     "end": 37,
+     "source": "source1",
+     "quote": {
+      "start": 16,
+      "end": 36,
+      "text": "The Court held: the contract is void ab initio. Notice must be given in writ…"
+     }
+    },
+    {
+     "value": "“Notice must be given in WRITING, by mail”",
+     "kind": "quote",
+     "status": "sourced",
+     "start": 44,
+     "end": 86,
+     "source": "source1",
+     "quote": {
+      "start": 48,
+      "end": 87,
+      "text": "…t held: the contract is void ab initio. Notice must be given in writing by mail."
+     }
+    }
+   ],
+   "annotated": "The court said \"the contract is void\" [source1], then “Notice must be given in WRITING, by mail” [source1]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 87,
+     "text": "The court said \"the contract is void\", then “Notice must be given in WRITING, by mail”.",
+     "unsupported_share": 0.5714285714285714,
+     "missing": [
+      "said"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 47,
+      "text": "The Court held: the contract is void ab initio."
+     }
+    }
+   ],
+   "score": 0.5714285714285714
+  }
+ },
+ {
+  "id": "quotes-elided",
+  "quotes": true,
+  "answer": "The judge called it \"a fair ... bargain [for] both sides\" in 2019.",
+  "sources": [
+   "Filed 2019.",
+   "It was a fair and open bargain for both sides, the judge wrote in 2019."
+  ],
+  "report": {
+   "ok": true,
+   "checked": 2,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "2019",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "\"a fair ... bargain [for] both sides\"",
+     "kind": "quote",
+     "status": "sourced",
+     "source": "source2"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "2019",
+     "kind": "year",
+     "status": "sourced",
+     "start": 61,
+     "end": 65,
+     "source": "source1",
+     "quote": {
+      "start": 6,
+      "end": 10,
+      "text": "Filed 2019."
+     }
+    },
+    {
+     "value": "\"a fair ... bargain [for] both sides\"",
+     "kind": "quote",
+     "status": "sourced",
+     "start": 20,
+     "end": 57,
+     "source": "source2",
+     "quote": {
+      "start": 7,
+      "end": 45,
+      "text": "It was a fair and open bargain for both sides, the judge wrote in 2019."
+     }
+    }
+   ],
+   "annotated": "The judge called it \"a fair ... bargain [for] both sides\" [source2] in 2019 [source1]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 31,
+     "text": "The judge called it \"a fair ...",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "called"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 71,
+      "text": "It was a fair and open bargain for both sides, the judge wrote in 2019."
+     }
+    },
+    {
+     "start": 32,
+     "end": 66,
+     "text": "bargain [for] both sides\" in 2019.",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 71,
+      "text": "It was a fair and open bargain for both sides, the judge wrote in 2019."
+     }
+    }
+   ],
+   "score": 0.33333333333333337
+  }
+ },
+ {
+  "id": "quotes-altered-fabricated",
+  "quotes": true,
+  "answer": "Smith called it \"a fair and closed bargain\" and \"a triumph of modern law\".",
+  "sources": [
+   "It was a fair and open bargain for both sides, the judge wrote.",
+   "Smith appealed."
+  ],
+  "report": {
+   "ok": false,
+   "checked": 2,
+   "unsourced": [
+    "\"a fair and closed bargain\"",
+    "\"a triumph of modern law\""
+   ],
+   "values": [
+    {
+     "value": "\"a fair and closed bargain\"",
+     "kind": "quote",
+     "status": "unsourced"
+    },
+    {
+     "value": "\"a triumph of modern law\"",
+     "kind": "quote",
+     "status": "unsourced"
+    }
+   ],
+   "findings": [
+    {
+     "type": "misquoted",
+     "severity": "warn",
+     "step": 3,
+     "where": "text",
+     "message": "\"a fair and closed bargain\": no source writes this quotation; the closest, in source1: \"It was a fair and open bargain for both sides, the judge wrote.\""
+    },
+    {
+     "type": "misquoted",
+     "severity": "warn",
+     "step": 3,
+     "where": "text",
+     "message": "\"a triumph of modern law\": no source writes this quotation"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "\"a fair and closed bargain\"",
+     "kind": "quote",
+     "status": "unsourced",
+     "start": 16,
+     "end": 43,
+     "explanation": "no source writes this quotation; the closest, in source1: \"It was a fair and open bargain for both sides, the judge wrote.\""
+    },
+    {
+     "value": "\"a triumph of modern law\"",
+     "kind": "quote",
+     "status": "unsourced",
+     "start": 48,
+     "end": 73,
+     "explanation": "no source writes this quotation"
+    }
+   ],
+   "annotated": "Smith called it \"a fair and closed bargain\" [not in sources] and \"a triumph of modern law\" [not in sources]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 74,
+     "text": "Smith called it \"a fair and closed bargain\" and \"a triumph of modern law\".",
+     "unsupported_share": 0.75,
+     "missing": [
+      "called",
+      "closed",
+      "triumph",
+      "modern",
+      "law"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 63,
+      "text": "It was a fair and open bargain for both sides, the judge wrote."
+     }
+    }
+   ],
+   "score": 0.75
+  }
+ },
+ {
+  "id": "quotes-question",
+  "quotes": true,
+  "answer": "You asked about “late fees in March” 🙂; the policy says \"no late fees apply\".",
+  "sources": [
+   "📄 Policy 🙂: no late fees apply after 30 days."
+  ],
+  "question": "What about \"Late Fees in March\"?",
+  "report": {
+   "ok": true,
+   "checked": 2,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "“late fees in March”",
+     "kind": "quote",
+     "status": "sourced",
+     "source": "question"
+    },
+    {
+     "value": "\"no late fees apply\"",
+     "kind": "quote",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "“late fees in March”",
+     "kind": "quote",
+     "status": "sourced",
+     "start": 16,
+     "end": 36,
+     "source": "question",
+     "quote": {
+      "start": 12,
+      "end": 30,
+      "text": "What about \"Late Fees in March\"?"
+     }
+    },
+    {
+     "value": "\"no late fees apply\"",
+     "kind": "quote",
+     "status": "sourced",
+     "start": 56,
+     "end": 76,
+     "source": "source1",
+     "quote": {
+      "start": 12,
+      "end": 30,
+      "text": "📄 Policy 🙂: no late fees apply after 30 days."
+     }
+    }
+   ],
+   "annotated": "You asked about “late fees in March” [question] 🙂; the policy says \"no late fees apply\" [source1]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 77,
+     "text": "You asked about “late fees in March” 🙂; the policy says \"no late fees apply\".",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "asked",
+      "says"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 45,
+      "text": "📄 Policy 🙂: no late fees apply after 30 days."
+     }
+    }
+   ],
+   "score": 0.33333333333333337
+  }
+ },
+ {
+  "id": "quotes-unbalanced",
+  "quotes": true,
+  "answer": "He said \"maybe.\nShe said \"no, I left early.",
+  "sources": [
+   "He left early."
+  ],
+  "report": {
+   "ok": true,
+   "checked": 0,
+   "unsourced": [],
+   "values": [],
+   "findings": []
+  },
+  "cited": {
+   "citations": [],
+   "annotated": "He said \"maybe.\nShe said \"no, I left early."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 16,
+     "end": 43,
+     "text": "She said \"no, I left early.",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "said"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 14,
+      "text": "He left early."
+     }
+    }
+   ],
+   "score": 0.33333333333333337
+  }
  }
 ]

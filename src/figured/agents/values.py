@@ -23,6 +23,7 @@ Kind = Literal[
     "sentence",
     "field",
     "relation",
+    "quote",
 ]
 
 # the lookbehind starts a match only where a local part starts, so a long run without "@" is one

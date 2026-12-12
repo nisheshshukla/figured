@@ -21,6 +21,7 @@ interface Vector {
   near?: boolean;
   omissions?: boolean;
   consistency?: boolean;
+  quotes?: boolean;
   report: unknown;
   cited: unknown;
   support: unknown;
@@ -30,7 +31,7 @@ const VECTORS = JSON.parse(readFileSync(new URL("../../tests/vectors/ground.json
 
 for (const v of VECTORS) {
   test(`ground vector ${v.id}`, () => {
-    const r = ground(v.answer, v.sources, { question: v.question, system: v.system, history: v.history, labels: v.labels, arithmetic: v.arithmetic, percentages: v.percentages, extractive: v.extractive, rows: v.rows, near: v.near, omissions: v.omissions, consistency: v.consistency });
+    const r = ground(v.answer, v.sources, { question: v.question, system: v.system, history: v.history, labels: v.labels, arithmetic: v.arithmetic, percentages: v.percentages, extractive: v.extractive, rows: v.rows, near: v.near, omissions: v.omissions, consistency: v.consistency, quotes: v.quotes });
     assert.deepEqual(r.toDict(), v.report);
     assert.deepEqual(JSON.parse(JSON.stringify(r)), v.report);
     assert.deepEqual(JSON.parse(JSON.stringify({ citations: r.citations(), annotated: r.annotated() })), v.cited);
@@ -68,4 +69,22 @@ test("ground: times are checked in answers, not by default in agent messages", (
   const timed = new RunMonitor(new AgentPolicy({ kinds: [...new AgentPolicy().kinds, "time"] as never }));
   timed.toolResult("hours", hours);
   assert.deepEqual(timed.assistant("Open 4:30 AM.").map((c) => c.status), ["unsourced"]);
+});
+
+test("ground: quotes are checked word for word", () => {
+  const src = ["The Court held: the contract is void ab initio. Notice must be given in writing, by mail."];
+  const said = 'The court said "the contract is VOID" and "notice may be given by phone".';
+  assert.equal(ground(said, src).checks.length, 0); // off by default
+  const r = ground(said, src, { quotes: true });
+  assert.deepEqual(r.checks.map((c) => [c.kind, c.status]), [["quote", "sourced"], ["quote", "unsourced"]]);
+  assert.deepEqual(r.unsourced, ['"notice may be given by phone"']);
+  assert.deepEqual(r.findings.map((f) => f.type), ["misquoted"]);
+  assert.equal(r.citations()[0]!.quote!.start, src[0]!.indexOf("the contract"));
+  const q = ground('You asked about "late fees in May".', src, { question: 'What about "late fees in May"?', quotes: true });
+  assert.ok(q.ok);
+  assert.equal(q.citations()[0]!.source, "question");
+  for (const s of [src, ["x ".repeat(1500) + src[0]]]) {
+    assert.ok(ground('It held "the contract ... void [ab] initio".', s, { quotes: true }).ok);
+    assert.ok(!ground('It held "void ... the contract".', s, { quotes: true }).ok);
+  }
 });

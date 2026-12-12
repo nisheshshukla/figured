@@ -823,6 +823,44 @@ CASES: list[dict[str, Any]] = [
         },
         "sources": ["Nasi goreng   6.000\nEs teh manis 12,000\nTOTAL 18,000\n"],
     },
+    {
+        # quotes=True (round 25): a quotation as written, and one differing in case, spacing and punctuation
+        "id": "quotes-verbatim",
+        "quotes": True,
+        "answer": 'The court said "the contract is void", then “Notice must be given in WRITING, by mail”.',
+        "sources": [
+            "The Court held: the contract is void ab initio. Notice must be given in writing by mail."
+        ],
+    },
+    {
+        # quotes=True: across an ellipsis and an editor's bracket, the parts stand in order in one source
+        "id": "quotes-elided",
+        "quotes": True,
+        "answer": 'The judge called it "a fair ... bargain [for] both sides" in 2019.',
+        "sources": ["Filed 2019.", "It was a fair and open bargain for both sides, the judge wrote in 2019."],
+    },
+    {
+        # quotes=True: one word altered, and a quotation no source writes; each names the closest sentence
+        "id": "quotes-altered-fabricated",
+        "quotes": True,
+        "answer": 'Smith called it "a fair and closed bargain" and "a triumph of modern law".',
+        "sources": ["It was a fair and open bargain for both sides, the judge wrote.", "Smith appealed."],
+    },
+    {
+        # quotes=True: a quotation only the question holds is sourced there; positions count code points
+        "id": "quotes-question",
+        "quotes": True,
+        "answer": 'You asked about “late fees in March” 🙂; the policy says "no late fees apply".',
+        "sources": ["📄 Policy 🙂: no late fees apply after 30 days."],
+        "question": 'What about "Late Fees in March"?',
+    },
+    {
+        # quotes=True: an unbalanced mark, and marks on two lines, make no quotation
+        "id": "quotes-unbalanced",
+        "quotes": True,
+        "answer": 'He said "maybe.\nShe said "no, I left early.',
+        "sources": ["He left early."],
+    },
 ]
 
 
@@ -841,6 +879,7 @@ def _ground(case: dict[str, Any]) -> Any:
             "near",
             "omissions",
             "consistency",
+            "quotes",
         )
         if k in case
     }

@@ -500,6 +500,7 @@ class Finding:
         "omitted",
         "inconsistent",
         "relation_note",
+        "misquoted",
     ]
     severity: Severity | Literal["info"]
     step: int

@@ -30,6 +30,7 @@ from figured import arithmetic as arith
 from figured import binding, relations
 from figured import labels as lab
 from figured import percentages as pct
+from figured import quotes as quoting
 from figured.agents.monitor import AgentPolicy, Finding, RunMonitor, ValueCheck
 from figured.agents.store import READ_ONCE, SourceStore
 from figured.agents.values import date_position, extract_times, is_example, parse_dates, time_position
@@ -98,7 +99,7 @@ class GroundReport:
             shown = f"{self.paths[i]}: {_shown(c)}" if self.paths else _shown(c)
             if c.status == "sourced":
                 lines.append(f"  ✓ {shown:<20} {c.kind:<11} {self.source_of(c) or 'derived'}")
-            elif c.how in ("misbound", "direction", "extractive") or c.status in ("omitted", "inconsistent"):
+            elif c.how in _EXPLAINED or c.status in ("omitted", "inconsistent"):
                 lines.append(f"  ✗ {shown:<20} {c.kind:<11} {c.explanation}")
             else:
                 lines.append(f"  ✗ {shown:<20} {c.kind:<11} not in any source")
@@ -129,7 +130,7 @@ class GroundReport:
             item.update({"value": lit, "kind": c.kind, "status": _status(c)})
             if at >= 0:
                 item["start"], item["end"] = at, at + len(lit)
-            if c.how in ("misbound", "direction", "extractive") or c.status in ("omitted", "inconsistent"):
+            if c.how in _EXPLAINED or c.status in ("omitted", "inconsistent"):
                 item["explanation"] = c.explanation
             if c.status == "omitted":
                 item["source"] = self.source_of(c)
@@ -140,7 +141,12 @@ class GroundReport:
                 raw = self.sources.get(c.source or "")
                 if c.kind == "percent" and c.how != "exact":
                     raw = None  # worked out from the source's numbers: nothing there to quote
-                quote = _quote(raw, lit, c.kind, _scaled(c), figures) if raw is not None else None
+                if raw is None:
+                    quote = None
+                elif c.kind == "quote":
+                    quote = quoting.quote(raw, lit)
+                else:
+                    quote = _quote(raw, lit, c.kind, _scaled(c), figures)
                 if quote is None and raw is not None and c.how == "misbound":
                     quote = _cell_quote(raw, lit, figures)
                 if quote is not None:
@@ -229,6 +235,7 @@ def ground(
     near: bool = False,
     omissions: bool = False,
     consistency: bool = False,
+    quotes: bool = False,
 ) -> GroundReport:
     """Check that every value `answer` states appears in `sources` or `question`.
 
@@ -313,6 +320,13 @@ def ground(
     for it, and with 42,500 the 3 price values of menu sum to subtotal_price"), and an `inconsistent` finding.
     A failed relation the document does not keep, and a start date after its end, are `relation_note` findings
     at severity "info", which leave `ok` alone. Text answers are not affected.
+
+    `quotes=True` checks the quotations of a text answer word for word (`figured.quotes`): text between "..."
+    or “...” on one line must stand in a source, or else the question, case, white space and punctuation aside
+    (across an ellipsis or an editor's bracket, its parts in order). Each is a `quote` check, sourced in the
+    first that holds it, its span as `citations()`' quote; one none holds is unsourced, with a `misquoted`
+    finding naming the closest source sentence. A title the model names from memory ("Pretty in Pink") is
+    flagged too: no passage writes it.
     """
     pairs = _labelled(sources)
     if labels is not None:
@@ -339,6 +353,10 @@ def ground(
     m = monitor()
     text = answer if isinstance(answer, str) else str(answer)
     checks, findings = _check_text(m, text, opts, extractive)
+    if quotes:
+        tools = [(s.ref(), s.raw) for s in m.store.sources if s.kind == "tool"]
+        asks = [(s.ref(), s.raw) for s in m.store.sources if s.kind == "user"]
+        quoting.check(text, checks, findings, tools, asks, m.step)
     return GroundReport(answer, checks, findings, {s.ref(): s.raw for s in m.store.sources}, _given(m))
 
 
@@ -1534,6 +1552,8 @@ _MARKS = {
     "omitted": " [omitted]",
     "inconsistent": " [inconsistent]",
 }
+# the checks whose explanation `explain()` and `citations()` give
+_EXPLAINED = ("misbound", "direction", "extractive", "verbatim")
 
 
 def _scaled(c: ValueCheck) -> float | None:

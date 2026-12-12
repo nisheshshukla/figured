@@ -461,3 +461,27 @@ def test_consistency_notes_what_the_document_does_not_vouch_for() -> None:
     r = ground(dates, ["Flight 03/02/2020 to 02/01/2020"], consistency=True)
     assert r.ok
     assert [f.message for f in r.findings] == ["flight_from 03/02/2020 is after flight_to 02/01/2020"]
+
+
+def test_quotes_are_checked_word_for_word() -> None:
+    src = ["The Court held: the contract is void ab initio. Notice must be given in writing, by mail."]
+    said = 'The court said "the contract is VOID" and "notice may be given by phone".'
+    # off by default: a quotation is read only for its values
+    assert ground(said, src).ok and not ground(said, src).checks
+    r = ground(said, src, quotes=True)
+    assert [(c.kind, c.status) for c in r.checks] == [("quote", "sourced"), ("quote", "unsourced")]
+    assert r.unsourced == ['"notice may be given by phone"']
+    assert [f.type for f in r.findings] == ["misquoted"]
+    assert "the closest, in source1" in r.citations()[1]["explanation"]
+    assert r.citations()[0]["quote"]["start"] == src[0].index("the contract")
+    # the question counts, after the sources; the answer never vouches for itself
+    q = ground(
+        'You asked about "late fees in May".', src, question='What about "late fees in May"?', quotes=True
+    )
+    assert q.ok and q.citations()[0]["source"] == "question"
+    assert not ground('"late fees in May", as I said: "late fees in May".', src, quotes=True).ok
+    # across an ellipsis or an editor's bracket, in order; a long source is read the same
+    long = ["x " * 1500 + src[0]]
+    for s in (src, long):
+        assert ground('It held "the contract ... void [ab] initio".', s, quotes=True).ok
+        assert not ground('It held "void ... the contract".', s, quotes=True).ok

@@ -25,6 +25,7 @@ import { fmt } from "./derive.ts";
 import * as lab from "./labels.ts";
 import { extractNumbers, type Figure } from "./extract.ts";
 import * as pct from "./percentages.ts";
+import * as quoting from "./quotes.ts";
 import { finditer, ljust, re, str, strip } from "./py.ts";
 import { check as relationsCheck } from "./relations.ts";
 import { score as supportScore, support as supportRows, type SupportSentence } from "./support.ts";
@@ -178,7 +179,7 @@ export class GroundReport {
         item.start = codePoints(this.answer.slice(0, at));
         item.end = item.start + codePoints(lit);
       }
-      if (c.how === "misbound" || c.how === "direction" || c.how === "extractive" || (c.status === "omitted" || c.status === "inconsistent")) item.explanation = c.explanation;
+      if (EXPLAINED.has(c.how) || c.status === "omitted" || c.status === "inconsistent") item.explanation = c.explanation;
       if (c.status === "omitted") {
         item.source = this.sourceOf(c);
         const q = this.omitted.get(this.paths[k]!);
@@ -187,7 +188,7 @@ export class GroundReport {
         item.source = this.sourceOf(c) || "derived";
         // a percentage worked out from the source's numbers: nothing there to quote
         const raw = c.kind === "percent" && c.how !== "exact" ? undefined : this.sources.get(c.source ?? "");
-        let quote = raw !== undefined ? quoteOf(raw, lit, c.kind, scaledFigure(c), figures) : null;
+        let quote = raw === undefined ? null : c.kind === "quote" ? quoting.quote(raw, lit) : quoteOf(raw, lit, c.kind, scaledFigure(c), figures);
         if (quote === null && raw !== undefined && c.how === "misbound") quote = cellQuote(raw, lit, figures);
         if (quote !== null) item.quote = quote;
       }
@@ -228,7 +229,7 @@ export class GroundReport {
     for (const [k, c] of this.checks.entries()) {
       const s = this.paths.length ? `${this.paths[k]}: ${shown(c)}` : shown(c);
       if (c.status === "sourced") lines.push(`  ✓ ${ljust(s, 20)} ${ljust(c.kind, 11)} ${this.sourceOf(c) || "derived"}`);
-      else if (c.how === "misbound" || c.how === "direction" || c.how === "extractive" || (c.status === "omitted" || c.status === "inconsistent")) lines.push(`  ✗ ${ljust(s, 20)} ${ljust(c.kind, 11)} ${c.explanation}`);
+      else if (EXPLAINED.has(c.how) || c.status === "omitted" || c.status === "inconsistent") lines.push(`  ✗ ${ljust(s, 20)} ${ljust(c.kind, 11)} ${c.explanation}`);
       else lines.push(`  ✗ ${ljust(s, 20)} ${ljust(c.kind, 11)} not in any source`);
     }
     for (const f of this.findings) lines.push(`  ! ${f.message}`);
@@ -359,6 +360,14 @@ export interface GroundOptions {
    * `relation_note` findings at severity "info", which leave `ok` alone. Text answers are not affected.
    */
   consistency?: boolean;
+  /**
+   * Check the quotations of a text answer word for word (quotes.ts): text between "..." or “...” on one line
+   * must stand in a source, or else the question, case, white space and punctuation aside (across an ellipsis or
+   * an editor's bracket, its parts in order). Each is a `quote` check, sourced in the first that holds it, its
+   * span as `citations()`' quote; one none holds is unsourced, with a `misquoted` finding naming the closest
+   * source sentence. A title the model names from memory ("Pretty in Pink") is flagged too: no passage writes it.
+   */
+  quotes?: boolean;
 }
 
 /**
@@ -393,6 +402,11 @@ export function ground(answer: unknown, sources?: unknown, opts: GroundOptions =
   const m = monitor();
   const text = typeof answer === "string" ? answer : str(answer);
   const [checks, findings] = checkText(m, text, opts, opts.extractive ?? false);
+  if (opts.quotes) {
+    const tools = m.store.sources.filter((s) => s.kind === "tool").map((s): [string, string] => [s.ref(), s.raw]);
+    const asks = m.store.sources.filter((s) => s.kind === "user").map((s): [string, string] => [s.ref(), s.raw]);
+    quoting.check(text, checks, findings, tools, asks, m.step);
+  }
   return new GroundReport(text, checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])), givenOf(m));
 }
 
@@ -1270,6 +1284,8 @@ function statusOf(c: ValueCheck): GroundStatus {
 }
 
 const MARKS: Partial<Record<GroundStatus, string>> = { unsourced: " [not in sources]", miscomputed: " [miscomputed]", contradicted: " [contradicted]", omitted: " [omitted]", inconsistent: " [inconsistent]" };
+/** the checks whose explanation `explain()` and `citations()` give */
+const EXPLAINED: ReadonlySet<string> = new Set(["misbound", "direction", "extractive", "verbatim"]);
 
 const DIGITS = /[0-9][0-9,]*(?:\.[0-9]+)?/;
 const NOT_DIGIT = /[^0-9.]/g;

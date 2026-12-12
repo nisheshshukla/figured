@@ -54,7 +54,8 @@ export type FindingType =
   | "unsupported_words"
   | "omitted"
   | "inconsistent"
-  | "relation_note";
+  | "relation_note"
+  | "misquoted";
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
 const AS_OF = re(
