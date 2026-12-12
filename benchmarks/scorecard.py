@@ -270,6 +270,23 @@ METRICS: dict[str, tuple[bool, float]] = {
     "summedits_dev.hallucinated_flagged": (True, 1.0),  # 6.55
     "summedits_dev.balanced_accuracy": (True, 0.3),  # 51.19
     "summedits_dev.samsum_faithful_flagged": (False, 2.0),  # 19.9 (chats: "5 mln bucks")
+    # round 24: omissions, swapped fields and numbers replaced by another the document writes, through ground
+    # (benchmarks/fields_suite.py); FATURA invoices (round 24) and CORD receipts, dev halves. The options are
+    # passed only once ground takes them, so at 975b74c each reads the default. Limits are the tolerances.
+    "fields_dev.fatura_omit_caught": (True, 1.0),  # 0.00 at 975b74c (omissions=True)
+    "fields_dev.cord_omit_caught_top": (True, 1.0),  # 0.00 (omissions=True)
+    "fields_dev.fatura_omit_false_per_1000_nulls": (False, 0.15),  # 0 of 39,603 nulls (omissions=True)
+    "fields_dev.cord_omit_false_per_1000_nulls": (False, 0.6),  # 0 of 11,674
+    "fields_dev.cuad_omit_false_per_1000_nulls": (False, 0.2),  # 0 of 7,447
+    "fields_dev.vrdu_omit_false_per_1000_nulls": (False, 0.05),  # 0 of 4,758
+    "fields_dev.short_omit_false_per_1000_nulls": (False, 0.05),  # 0 of 9,486 (ExtractBench short)
+    "fields_dev.long_omit_false_per_1000_nulls": (False, 0.1),  # 0 of 53,026 (ExtractBench medium and long)
+    "fields_dev.fatura_swap_caught": (True, 1.0),  # 1.33 of 3,996 (default)
+    "fields_dev.cord_swap_caught": (True, 1.0),  # 0.00 of 214 (default)
+    "fields_dev.fatura_consist_caught": (True, 1.0),  # 6.16 (default)
+    "fields_dev.cord_consist_caught": (True, 1.0),  # 15.59 of 4,702 (consistency=True)
+    "fields_dev.cord_consist_docs_flagged": (False, 0.6),  # 0.00 of 512 (consistency=True)
+    "fields_dev.fatura_consist_docs_flagged": (False, 0.05),  # 0.00 of 4,200 (consistency=True)
 }
 
 
@@ -305,6 +322,7 @@ GROUPS = (
     "vrdu_dev",
     "cuad_dev",
     "summedits_dev",
+    "fields_dev",
     "invariants",
     "speed",
 )
@@ -875,6 +893,32 @@ def summedits_dev() -> dict[str, float]:
     }
 
 
+def fields_dev() -> dict[str, float]:
+    """Round 24's measures (benchmarks/fields_suite.py), dev halves: omissions (`omissions=True`), swapped
+    fields (the default), and a number replaced by another the document writes (`consistency=True`)."""
+    import fields_suite as fs
+
+    om, cs = {"omissions": True}, {"consistency": True}
+    out: dict[str, float] = {}
+    a = fs.score("omit", "fatura", om, jobs=4)
+    out["fatura_omit_caught"] = a["caught"]
+    out["fatura_omit_false_per_1000_nulls"] = a["false_per_1000_nulls"]
+    a = fs.score("omit", "cord", om, jobs=4)
+    out["cord_omit_caught_top"] = a["caught_top"]
+    out["cord_omit_false_per_1000_nulls"] = a["false_per_1000_nulls"]
+    for name in ("cuad", "vrdu", "short", "long"):
+        out[f"{name}_omit_false_per_1000_nulls"] = fs.score("omit", name, om, jobs=4)["false_per_1000_nulls"]
+    d = fs.score("consist", "fatura", {}, jobs=4)
+    out["fatura_swap_caught"] = d["swap_caught"]
+    out["fatura_consist_caught"] = d["caught"]
+    out["cord_swap_caught"] = fs.score("consist", "cord", {}, jobs=4)["swap_caught"]
+    c = fs.score("consist", "cord", cs, jobs=4)
+    out["cord_consist_caught"] = c["caught"]
+    out["cord_consist_docs_flagged"] = c["docs_flagged"]
+    out["fatura_consist_docs_flagged"] = fs.score("consist", "fatura", cs, jobs=4)["docs_flagged"]
+    return out
+
+
 def _extraction_long_largest_s() -> float:
     """Seconds for the three largest ExtractBench medium and long dev extractions, one pass each, every
     per-source cache emptied before each."""
@@ -1187,6 +1231,16 @@ LATER_TARGETS: list[tuple[str, int, float, float]] = [
     # short-answer set shows its gain is not HaluEval's answer shape.
     ("summedits_dev.faithful_flagged", 23, 4.17, 3.0),  # a ceiling
     ("summedits_dev.balanced_accuracy", 23, 51.19, 51.4),
+    # round 24, committed before any change (docs/loop/round-24-review.md, sections 4 to 6, with the held bars in
+    # section 5). Phase 1: omissions=True (opt-in). Phase 2: a value printed after another field's label is
+    # unsourced, at the default, on purpose. Phase 3: consistency=True (opt-in), relations the document vouches
+    # for. Limits: agent groups identical; before_call p50 within +3%; text reports byte-identical; extraction
+    # reports change only where phase 2's rule fires; the false-alarm tolerances above.
+    ("fields_dev.fatura_omit_caught", 24, 0.0, 30.0),  # phase 1
+    ("fields_dev.cord_omit_caught_top", 24, 0.0, 23.0),  # phase 1
+    ("fields_dev.fatura_swap_caught", 24, 1.33, 65.0),  # phase 2
+    ("fields_dev.cord_swap_caught", 24, 0.0, 50.0),  # phase 2
+    ("fields_dev.cord_consist_caught", 24, 15.59, 28.0),  # phase 3
 ]
 STRICT_FROM = 3
 
@@ -1257,7 +1311,7 @@ PART_FNS = {
 }
 # the slowest groups first (seconds measured on 12 cores in round 20), so the pool's tail is short
 SLOW_FIRST = ("extractbench_long_dev", "agentdyn", "tau2", "agentdyn_dev", "ground_tau2", "exam7_dev",
-              "ragtruth_dev", "ragbench_dev", "agentdojo", "interop", "multihiertt_dev", "vrdu_dev", "cuad_dev", "summedits_dev", "extractbench_dev")  # fmt: skip
+              "ragtruth_dev", "ragbench_dev", "agentdojo", "interop", "multihiertt_dev", "vrdu_dev", "cuad_dev", "summedits_dev", "fields_dev", "extractbench_dev")  # fmt: skip
 
 
 def _takes(option: str) -> bool:
