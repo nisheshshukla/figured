@@ -287,6 +287,28 @@ METRICS: dict[str, tuple[bool, float]] = {
     "fields_dev.cord_consist_caught": (True, 1.0),  # 15.59 of 4,702 (consistency=True)
     "fields_dev.cord_consist_docs_flagged": (False, 0.6),  # 0.00 of 512 (consistency=True)
     "fields_dev.fatura_consist_docs_flagged": (False, 0.05),  # 0.00 of 4,200 (consistency=True)
+    # round 25: quotations (quotes=True) and citation markers (cited=True) on HAGRID's dev half (questions RAGBench
+    # also holds left out), and quotation false alarms on the RAG sets' good answers that quote
+    # (benchmarks/attribution_suite.py); utilization() and blame() on RAGBench validation and synthetic cases
+    # (benchmarks/utilization_suite.py). Each reads 0 at 971d120, where neither option nor API exists.
+    "attribution_dev.quote_alter_caught": (True, 1.0),
+    "attribution_dev.quote_fabricated3_caught": (True, 1.0),
+    "attribution_dev.quote_gold_flagged": (False, 25.0),  # reported: most are page titles GPT-3.5 made up
+    "attribution_dev.cite_swap_caught": (True, 1.0),
+    "attribution_dev.cite_quote_moved_caught": (True, 1.0),
+    "attribution_dev.cite_attributable_flagged": (False, 6.5),  # the review's limit, from 0
+    "attribution_dev.cite_not_attributable_flagged": (True, 1.0),
+    "attribution_dev.halubench_quote_good_flagged": (False, 3.0),  # limit
+    "attribution_dev.ragtruth_quote_good_flagged": (False, 8.0),  # limit
+    "attribution_dev.ragbench_x_quote_good_flagged": (False, 5.5),  # limit
+    "utilization_dev.utilization_sentence_auroc_words": (True, 1.0),
+    "utilization_dev.utilization_sentence_auroc_values_with_values": (True, 1.0),
+    "utilization_dev.blame_synthetic_ok_agree": (True, 1.0),
+    "utilization_dev.blame_synthetic_generation_agree": (True, 1.0),
+    "utilization_dev.blame_synthetic_retrieval_agree": (True, 1.0),
+    "utilization_dev.blame_synthetic_retrieval_right_anyway_agree": (True, 1.0),
+    "utilization_dev.blame_reference_agree": (True, 50.0),  # reported, not barred
+    "utilization_dev.blame_reference_percentages_agree": (True, 50.0),  # reported, not barred
 }
 
 
@@ -323,6 +345,8 @@ GROUPS = (
     "cuad_dev",
     "summedits_dev",
     "fields_dev",
+    "attribution_dev",
+    "utilization_dev",
     "invariants",
     "speed",
 )
@@ -919,6 +943,34 @@ def fields_dev() -> dict[str, float]:
     return out
 
 
+def attribution_dev() -> dict[str, float]:
+    """Round 25 (benchmarks/attribution_suite.py): quotations with `quotes=True` and citation markers with
+    `cited=True` on HAGRID's dev half, and quotation false alarms on good RAG answers that quote."""
+    import attribution_suite as at
+
+    if not (Path(__file__).parent / "data" / "hagrid").exists():
+        return {}
+    out = {k: v for k, v in at.hagrid_dev(jobs=4).items() if k in METRICS_ATTRIBUTION}
+    for name in ("halubench", "ragtruth", "ragbench_x"):
+        out[f"{name}_quote_good_flagged"] = at.quote_alarms(name, jobs=4)["quote_good_flagged"]
+    return out
+
+
+METRICS_ATTRIBUTION = (
+    "quote_alter_caught", "quote_fabricated3_caught", "quote_gold_flagged", "cite_swap_caught",
+    "cite_quote_moved_caught", "cite_attributable_flagged", "cite_not_attributable_flagged",
+)  # fmt: skip
+
+
+def utilization_dev() -> dict[str, float]:
+    """Round 25 (benchmarks/utilization_suite.py): `r.utilization()` against RAGBench validation's TRACe labels,
+    and `blame()` on synthetic cases and on FinQA and TAT-QA references joined to RAGBench's rows."""
+    import utilization_suite as us
+
+    keep = {k.split(".", 1)[1] for k in METRICS if k.startswith("utilization_dev.")}
+    return {k: v for k, v in us.scorecard(jobs=4).items() if k in keep}
+
+
 def _extraction_long_largest_s() -> float:
     """Seconds for the three largest ExtractBench medium and long dev extractions, one pass each, every
     per-source cache emptied before each."""
@@ -1241,6 +1293,19 @@ LATER_TARGETS: list[tuple[str, int, float, float]] = [
     ("fields_dev.fatura_swap_caught", 24, 1.33, 65.0),  # phase 2
     ("fields_dev.cord_swap_caught", 24, 0.0, 50.0),  # phase 2
     ("fields_dev.cord_consist_caught", 24, 15.59, 28.0),  # phase 3
+    # round 25 (docs/loop/round-25-review.md, sections 4 to 6, held bars in section 5). The targets are the
+    # review's, written before any build; the three phases were built in parallel worktrees and are merged after
+    # this commit. Limits: agent groups identical; before_call p50 within +3%; every default report
+    # byte-identical (all three phases are opt-in or on request); the tolerances above.
+    ("attribution_dev.quote_alter_caught", 25, 0.0, 99.0),  # phase 1, quotes=True
+    ("attribution_dev.quote_fabricated3_caught", 25, 0.0, 99.0),  # phase 1
+    ("attribution_dev.cite_swap_caught", 25, 0.0, 70.0),  # phase 2, cited=True
+    ("attribution_dev.cite_quote_moved_caught", 25, 0.0, 99.0),  # phase 2
+    ("utilization_dev.utilization_sentence_auroc_words", 25, 0.0, 88.0),  # phase 3
+    ("utilization_dev.utilization_sentence_auroc_values_with_values", 25, 0.0, 72.0),  # phase 3
+    ("utilization_dev.blame_synthetic_ok_agree", 25, 0.0, 85.0),  # phase 3
+    ("utilization_dev.blame_synthetic_generation_agree", 25, 0.0, 85.0),  # phase 3, every mention changed
+    ("utilization_dev.blame_synthetic_retrieval_agree", 25, 0.0, 85.0),  # phase 3
 ]
 STRICT_FROM = 3
 
@@ -1311,7 +1376,7 @@ PART_FNS = {
 }
 # the slowest groups first (seconds measured on 12 cores in round 20), so the pool's tail is short
 SLOW_FIRST = ("extractbench_long_dev", "agentdyn", "tau2", "agentdyn_dev", "ground_tau2", "exam7_dev",
-              "ragtruth_dev", "ragbench_dev", "agentdojo", "interop", "multihiertt_dev", "vrdu_dev", "cuad_dev", "summedits_dev", "fields_dev", "extractbench_dev")  # fmt: skip
+              "ragtruth_dev", "ragbench_dev", "agentdojo", "interop", "multihiertt_dev", "vrdu_dev", "cuad_dev", "summedits_dev", "fields_dev", "attribution_dev", "utilization_dev", "extractbench_dev")  # fmt: skip
 
 
 def _takes(option: str) -> bool:
