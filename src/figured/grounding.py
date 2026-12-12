@@ -412,9 +412,9 @@ def ground(
     held = iter(raw for _, raw in tools)
     raws = ["" if isinstance(s, str | bytes) and not s else next(held, "") for _, s in pairs]
     named = [label for label, _ in pairs]
-    rows = citing.attribution(text, read, marks, named, raws, rep.citations(), holding, tools)
-    rep._attribution = rows
-    for r in rows:
+    attrib = citing.attribution(text, read, marks, named, raws, rep.citations(), holding, tools)
+    rep._attribution = attrib
+    for r in attrib:
         if r["verdict"] in citing.FLAGGED:
             rep.findings.append(Finding(r["verdict"], "warn", m.step, citing.why(r, len(raws)), "text"))
     return rep
@@ -715,7 +715,8 @@ def _ascii_lower(raw: str) -> str:
     low = raw.lower()
     if len(low) != len(raw):  # a letter lowercased to two ("İ"): the slow way
         return raw.translate(_ASCII_LOWER)
-    parts, at = [], 0
+    parts: list[str] = []
+    at = 0
     for m in _NON_ASCII.finditer(raw):  # non-ASCII letters keep their case
         parts += (low[at : m.start()], m.group(0))
         at = m.end()
@@ -825,16 +826,16 @@ def _misread(items: list[tuple[str, dict[str, Any]]], raw: str) -> list[tuple[st
         if h is None:
             continue
         end = next((r for r in rows if r > h), len(raw))
-        for k, lines in located.items():
+        for k, places in located.items():
             v = fields[k]
             if not isinstance(v, int | float) or isinstance(v, bool) or _small(v):
                 continue
-            if any(h <= line < end for line in lines):
+            if any(h <= line < end for line in places):
                 continue  # in its own block
             value = abs(float(v))
             if named and held[k, value] >= _SHARED:
                 continue  # a value many records hold names no one record's row
-            other = next((r for r in sorted(lines) if r != h and value in owner.get((r, k), ())), None)
+            other = next((r for r in sorted(places) if r != h and value in owner.get((r, k), ())), None)
             if other is not None:
                 out.append((path, k, holder[other]))
     return out
@@ -870,7 +871,9 @@ def _rows_check(answer: Any, rep: GroundReport) -> None:
         for raw in tools:
             for path, k, other in _misread(items, raw):
                 i = index.get(f"{path}.{k}")
-                c = rep.checks[i] if i is not None else None
+                if i is None:
+                    continue
+                c = rep.checks[i]
                 if c is None or c.status != "sourced" or c.kind != "number":
                     continue
                 why = f"on the row of {other}, whose {k} it is, not on {path}'s row"
@@ -1421,7 +1424,7 @@ def _near(words: str, flat: str) -> bool:
         for i in order[1:]:
             s = spots[i]
             j = bisect_left(s, p - w)  # type: ignore[arg-type]
-            if j >= len(s) or s[j] > p + w:  # type: ignore[index]
+            if j >= len(s) or s[j] > p + w:  # type: ignore[index,arg-type]
                 break
         else:
             return True

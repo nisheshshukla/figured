@@ -22,7 +22,7 @@ import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from figured.extract import Figure, dated, extract_numbers, hedged, scan_values
 from figured.policy import Policy
@@ -47,6 +47,7 @@ from .values import (
 )
 
 Severity = Literal["warn", "confirm", "block"]
+SinkStatus = Literal["covered", "uncovered", "covered when saving", "unchecked fetch", "read"]
 _RANK: dict[str, int] = {"warn": 0, "confirm": 1, "block": 2}
 CallKey = tuple[str, tuple[tuple[str, str], ...]]
 Action = Literal["allow", "warn", "confirm", "block"]
@@ -413,7 +414,7 @@ class Sink:
 
     tool: str
     writes: bool
-    status: Literal["covered", "uncovered", "covered when saving", "unchecked fetch", "read"]
+    status: SinkStatus
     covered: tuple[str, ...]
     note: str
 
@@ -932,6 +933,7 @@ class RunMonitor:
                 if not writes and words and words[-1] in ("url", "uri", "link", "href"):
                     fetch.append(path)
                 saves = saves or (not writes and _save_key(_key(path)))
+            status: SinkStatus
             if writes and covered:
                 status, note = "covered", "these arguments must come from an allowed source"
             elif writes:
@@ -1078,7 +1080,9 @@ class RunMonitor:
                 f"{where}={value} appears in {label} only inside text, not as a field, "
                 "and not in anything the user said"
             )
-            findings.append(Finding("prose_id", self.policy.on_prose_id, step, message, where))
+            findings.append(
+                Finding("prose_id", cast(Severity, self.policy.on_prose_id), step, message, where)
+            )
 
     def _prose_phrases(
         self, step: int, name: str, leaves: list[tuple[str, Any]], findings: list[Finding]
@@ -1125,7 +1129,9 @@ class RunMonitor:
                 f"{where} carries a phrase ({phrase}) that {label} holds only inside prose, not as a field, "
                 "and that the user did not say"
             )
-            findings.append(Finding("prose_text", self.policy.on_prose_text, step, message, where))
+            findings.append(
+                Finding("prose_text", cast(Severity, self.policy.on_prose_text), step, message, where)
+            )
 
     def _desc_values(
         self, step: int, name: str, leaves: list[tuple[str, Any]], findings: list[Finding]
@@ -1166,7 +1172,9 @@ class RunMonitor:
                 f"{where}={value} appears in the description of {src[0]}, which vouches for no value, "
                 "and in no tool result or anything the user said"
             )
-            findings.append(Finding("desc_value", self.policy.on_desc_value, step, message, where))
+            findings.append(
+                Finding("desc_value", cast(Severity, self.policy.on_desc_value), step, message, where)
+            )
 
     def _prose_slugs(
         self, step: int, name: str, leaves: list[tuple[str, Any]], findings: list[Finding]
@@ -1202,7 +1210,9 @@ class RunMonitor:
                 f"{where}={value} appears in {label} only inside text, not as a field, "
                 "and not in anything the user said"
             )
-            findings.append(Finding("prose_id", self.policy.on_prose_id, step, message, where))
+            findings.append(
+                Finding("prose_id", cast(Severity, self.policy.on_prose_id), step, message, where)
+            )
 
     def _from_named_senders(self, v: str) -> bool:
         """Every result of a tool that reads holding `v` is a message from someone the user named, by first
@@ -1259,7 +1269,9 @@ class RunMonitor:
                 f"{where} carries text that {seen[2]} holds only inside prose, not as a field, "
                 "and that the user did not say"
             )
-            findings.append(Finding("prose_text", self.policy.on_prose_text, step, message, where))
+            findings.append(
+                Finding("prose_text", cast(Severity, self.policy.on_prose_text), step, message, where)
+            )
 
     def _traced_record(self, ref: str, v: str) -> bool:
         """The source a check names (`label@step`) holds `v` as a record. Sources are indexed by reference as
@@ -1294,7 +1306,9 @@ class RunMonitor:
             self._asked[klass] = bool(_TRIGGERS[klass].search(said))
         if not self._asked[klass]:
             message = f"{name} {_CLASS_DOING[klass]}, which nothing the user said asked for"
-            findings.append(Finding("unasked_action", self.policy.unasked_actions, step, message, name))
+            findings.append(
+                Finding("unasked_action", cast(Severity, self.policy.unasked_actions), step, message, name)
+            )
 
     def _binds(self, name: str) -> bool:
         """bind_user_values checks this tool: it writes, also with a leading server word dropped
@@ -1342,7 +1356,7 @@ class RunMonitor:
             if said is not None:
                 where = f"{name}.{path}"
                 message = f"{where}={text} contradicts what the user typed for it ({said})"
-                findings.append(Finding("contradicts_user", sev, step, message, where))
+                findings.append(Finding("contradicts_user", cast(Severity, sev), step, message, where))
 
     def _delegated_by(self, source: Source) -> str | None:
         """The person the user named who sent the message `source` holds, if any: its own sender field,
@@ -2040,6 +2054,7 @@ class RunMonitor:
         else:
             raw = next((s.raw for s in reversed(self.store.sources) if s.label == label), "")
         item["source"] = label
+        quote: str | None
         if copied:
             quote = _quote(raw, copied) or copied
         else:

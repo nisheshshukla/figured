@@ -1,6 +1,6 @@
 {
   "name": "@nisheshshukla/figured",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The numbers, IDs, dates and links your LLM writes or acts on, traced to their source: deterministic checks for answers (text-to-SQL, RAG) and agent tool calls, with citations, runtime guards and eval scorers. TypeScript port of the Python library.",
   "license": "MIT",
   "author": "Nishesh Shukla",

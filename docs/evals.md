@@ -56,8 +56,8 @@ An OTLP/JSON trace export of a run is a case as it is (`{"resourceSpans": [...]}
 ```python
 from figured.agents import check_run, messages_from_otlp
 
-report = check_run(json.load(open("trace.json")))      # the export as it is
-messages_from_otlp(export)                              # the run as OpenAI chat messages
+report = check_run(json.load(open("trace.json")))  # the export as it is
+messages_from_otlp(export)  # the run as OpenAI chat messages
 ```
 
 Out, every report has `to_otel_events()`, and a tool call's decision `to_otel_event(tool, call_id)`: `gen_ai.evaluation.result` events, plain `{"name", "attributes"}` objects with no OpenTelemetry dependency, for `span.add_event(e["name"], attributes=e["attributes"])` on the span that was checked.
@@ -81,9 +81,11 @@ Out, every report has `to_otel_events()`, and a tool call's decision `to_otel_ev
 from figured.scorers import braintrust, deepeval_metric, langsmith, score
 
 Eval("support-bot", data=cases, task=answer, scores=[braintrust()])  # rows or sources in each case's metadata
-evaluate(answer, data="support-bot", evaluators=[langsmith()])        # in each example's inputs
+evaluate(answer, data="support-bot", evaluators=[langsmith()])  # in each example's inputs
 assert_test(LLMTestCase(input=q, actual_output=a, retrieval_context=passages), [deepeval_metric()])
-score(answer, sources=passages)  # {'name': 'figured', 'score': 0.75, 'passed': False, 'missing': [...], 'reason': ...}
+score(
+    answer, sources=passages
+)  # {'name': 'figured', 'score': 0.75, 'passed': False, 'missing': [...], 'reason': ...}
 ```
 
 - Braintrust: `braintrust(rows_key="rows", sources_key="sources")` reads the case's `metadata`, then its `input` when that is an object, and returns `{name, score, metadata}`.

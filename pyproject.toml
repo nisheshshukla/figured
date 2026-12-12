@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "figured"
-version = "0.5.0"
+version = "0.6.0"
 description = "The numbers, IDs, dates and links your LLM writes or acts on, traced to their source: deterministic checks for answers (text-to-SQL, RAG) and agent tool calls, with citations, runtime guards and eval scorers. No model, no dependencies."
 readme = "README.md"
 license = "MIT"
@@ -54,7 +54,7 @@ exclude = ["js/", "docs/review-0.4.3/", "TODO.md"]
 
 [tool.ruff]
 line-length = 110
-extend-exclude = ["docs/review-0.4.3"]
+extend-exclude = ["docs/review-0.4.3", "docs/loop"]
 target-version = "py310"
 
 [tool.ruff.lint]

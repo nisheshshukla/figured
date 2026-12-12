@@ -321,7 +321,9 @@ On FATURA's invoices (dev half, `benchmarks/fields_suite.py`), with each gold fi
 A field outside any list is also held to its label, by default: when the document prints its label once with another value, and its value stands after the label of another field of the answer, the field is `contradicted` (how `misbound`):
 
 ```python
-ground({"sub_total": 452.38, "total": 434.42}, ["SUB_TOTAL : 434.42 EUR\nTAX : 17.96 EUR\nTOTAL : 452.38 EUR"])
+ground(
+    {"sub_total": 452.38, "total": 434.42}, ["SUB_TOTAL : 434.42 EUR\nTAX : 17.96 EUR\nTOTAL : 452.38 EUR"]
+)
 # citations():  "status": "contradicted", "explanation": "the document writes 434.42 after \"SUB_TOTAL\", not after \"TOTAL\""
 ```
 
@@ -341,8 +343,10 @@ An invoice whose printed totals do not add up is no error of the extraction's, s
 Each value comes back with its evidence, for a UI to link or a reviewer to read:
 
 ```python
-r = ground("Order ORD-88213 ships March 14 at 4:30 PM, for $53.49.",
-           [{"order_id": "ORD-88213", "eta": "2025-03-14", "slot": "16:30", "total": 49.99}])
+r = ground(
+    "Order ORD-88213 ships March 14 at 4:30 PM, for $53.49.",
+    [{"order_id": "ORD-88213", "eta": "2025-03-14", "slot": "16:30", "total": 49.99}],
+)
 r.annotated()
 # Order ORD-88213 [source1] ships March 14 [source1] at 4:30 PM [source1], for $53.49 [not in sources].
 r.citations()[2]

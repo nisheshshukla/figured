@@ -162,7 +162,7 @@ def _same(a: tuple[str, Any], b: tuple[str, Any]) -> bool:
         return False
     x, y = a[1], b[1]
     if a[0] == "n":
-        return x[1] == y[1] and abs(x[0] - y[0]) <= 1e-9 * max(1.0, abs(y[0]))
+        return bool(x[1] == y[1] and abs(x[0] - y[0]) <= 1e-9 * max(1.0, abs(y[0])))
     if a[0] == "d":
         return any(p[1:] == q[1:] and (p[0] is None or q[0] is None or p[0] == q[0]) for p in x for q in y)
     if a[0] == "t":

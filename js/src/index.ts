@@ -20,6 +20,6 @@ export { Match, Candidate, fmt } from "./derive.ts";
 /** The audit log is also in "@nisheshshukla/figured/agents"; writing it to a file is "@nisheshshukla/figured/node". */
 export { AuditLog, type AuditEntry, type AuditLogOptions, type AuditSink, type AuditWriter } from "./agents/audit.ts";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 /** The shared conformance vector set this build passes; the Python package reports the same number. */
 export const VECTORS_VERSION = 1;

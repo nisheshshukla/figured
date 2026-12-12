@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 (Python) and TypeScript 0.2.0
+
+Both packages ship the same checks and give the same results. New since 0.5.0 and TypeScript 0.1.0: structured extractions checked field by field (with `rows`, `near`, `omissions`, `consistency`, and labels held by default), `extractive`, `quotes` and `cited` for text answers, `r.attribution()`, `r.utilization()` and `blame()`, credentials held to their issuer (`on_secret`), shell egress (`on_shell`), and OpenTelemetry in and out. Every change below was measured by the improvement loop (`docs/loop/`), most on data held out and read once.
 
 ### Answers: which chunks an answer used, and whether a fault is retrieval's or generation's
 
