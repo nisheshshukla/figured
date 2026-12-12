@@ -100,5 +100,6 @@ jobs:
         with:
           name: npm-tarball
           path: pkg/
-      # publishing the tarball that was tested; a tarball runs no lifecycle scripts, so nothing is rebuilt
-      - run: npm publish pkg/nisheshshukla-figured-*.tgz --access public --provenance
+      # publishing the tarball that was tested; a tarball runs no lifecycle scripts, so nothing is rebuilt.
+      # The ./ matters: npm reads a bare "pkg/name.tgz" as a GitHub owner/repo.
+      - run: npm publish ./pkg/nisheshshukla-figured-*.tgz --access public --provenance
