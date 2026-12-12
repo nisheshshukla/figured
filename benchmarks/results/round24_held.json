@@ -1,0 +1,115 @@
+{
+ "split": "FATURA held: invoices whose template's name has an odd first byte of sha256; 29 templates, no layout in both halves",
+ "read": "once, after round 24's last phase (397c124), and at 975b74c, the bars' base",
+ "documents": 5800,
+ "fields": 56197,
+ "nulls": 48203,
+ "measures": {
+  "omissions_true": {
+   "975b74c": {
+    "documents": 5800,
+    "fields": 56197,
+    "caught": 0.0,
+    "caught_top": 0.0,
+    "nulls": 48203,
+    "false": 0,
+    "false_per_1000_nulls": 0.0
+   },
+   "head": {
+    "documents": 5800,
+    "fields": 56197,
+    "caught": 29.33,
+    "caught_top": 29.33,
+    "nulls": 48203,
+    "false": 2,
+    "false_per_1000_nulls": 0.041
+   }
+  },
+  "default": {
+   "975b74c": {
+    "documents": 5800,
+    "corruptions": 18197,
+    "caught": 6.79,
+    "swaps": 7396,
+    "swap_caught": 2.34,
+    "docs_flagged": 0.0
+   },
+   "head": {
+    "documents": 5800,
+    "corruptions": 18197,
+    "caught": 14.51,
+    "swaps": 7396,
+    "swap_caught": 67.39,
+    "docs_flagged": 0.0
+   }
+  },
+  "consistency_true": {
+   "975b74c": {
+    "documents": 5800,
+    "corruptions": 18197,
+    "caught": 6.79,
+    "swaps": 7396,
+    "swap_caught": 2.34,
+    "docs_flagged": 0.0
+   },
+   "head": {
+    "documents": 5800,
+    "corruptions": 18197,
+    "caught": 14.51,
+    "swaps": 7396,
+    "swap_caught": 67.39,
+    "docs_flagged": 0.0
+   }
+  },
+  "fatura_suite_default": {
+   "975b74c": {
+    "gold_flagged": 5.63,
+    "corrupt_caught": 99.21
+   },
+   "head": {
+    "gold_flagged": 5.63,
+    "corrupt_caught": 99.21
+   }
+  }
+ },
+ "bars": {
+  "H1": {
+   "measure": "omission false alarms per 1,000 real nulls, omissions=True",
+   "value": 0.041,
+   "bar": "<= 0.3",
+   "pass": true
+  },
+  "H2": {
+   "measure": "gold fields nulled one at a time, caught, omissions=True",
+   "value": 29.33,
+   "bar": ">= 25.0",
+   "pass": true
+  },
+  "H3": {
+   "measure": "swaps caught (sub_total/total, date/due_date), default",
+   "value": 67.39,
+   "base": 2.34,
+   "bar": ">= 60.0",
+   "pass": true
+  },
+  "H4": {
+   "measure": "correct fields flagged; digit corruptions caught, default",
+   "value": [
+    5.63,
+    99.21
+   ],
+   "base": [
+    5.63,
+    99.21
+   ],
+   "bar": "<= base + 0.05; >= base - 0.1",
+   "pass": true
+  },
+  "H5": {
+   "measure": "correct invoices flagged beyond the default, consistency=True",
+   "value": 0.0,
+   "bar": "<= 0.1",
+   "pass": true
+  }
+ }
+}
