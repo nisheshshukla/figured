@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Numbers: "mln" and "bln" are scale words
+
+- "5 mln" and "2.3 bln" are read as 5,000,000 and 2,300,000,000, as "5 mn" and "2.3 bn" already were, in Python and TypeScript. Before, a summary that wrote "5 million dollars" of a chat's "5 mln bucks" was flagged as unsourced.
+- SummEdits dev (`benchmarks/summedits_suite.py`; summaries of 113 documents in 10 domains, labelled consistent or not): faithful summaries flagged 4.17% to 2.86% (samsum chats 19.88% to 9.94%), balanced accuracy 51.19 to 51.51. Every other dev report is byte-identical, about 165,000 of them.
+
 ### Answers: a string field with no content word is checked as written
 
 - A string field of an extraction with letters but no content word (no word of three letters or more that is not a stopword: a program's time slot "Su 4p-5p", a quarter "Q4", "WHO"), and that no other check reached, had no check at all. Now it must be a span of a source, flattened (lowered, every run of spaces and punctuation but `. - % $ _` made one space). Two kinds of value pass without it: one made only of initials ("N M", "L.U.R."), which forms split and join at will, and one written twice ("530a-6a 530a-6a") when either half is a span. Otherwise it is an unsourced `sentence` check, how `as_written` ("no source writes this value, punctuation and spacing aside"), and an `unsourced` finding. Text answers never reach it.

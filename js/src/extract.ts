@@ -7,10 +7,12 @@ export const SCALES: Readonly<Record<string, number>> = {
   k: 1e3,
   million: 1e6,
   mn: 1e6,
+  mln: 1e6,
   m: 1e6,
   mm: 1e6,
   billion: 1e9,
   bn: 1e9,
+  bln: 1e9,
   b: 1e9,
   trillion: 1e12,
   tn: 1e12,
@@ -202,7 +204,7 @@ const NUMBER = re(
     String.raw`|\d+(?:\.\d+)?)` +
     String.raw`(?!\d)` +
     String.raw`(?!(?:st|nd|rd|th)\b)` +
-    String.raw`(?:\s?(?P<pct>%)|\s?(?P<word>percentage points|percent|pct|pp|thousand|million|billion|trillion|mn|mm|bn|tn|k|m|b|t|lakhs?|crores?|cr|l)\b(?![-'][A-Za-z]))?` +
+    String.raw`(?:\s?(?P<pct>%)|\s?(?P<word>percentage points|percent|pct|pp|thousand|million|billion|trillion|mln|bln|mn|mm|bn|tn|k|m|b|t|lakhs?|crores?|cr|l)\b(?![-'][A-Za-z]))?` +
     String.raw`(?:(?=(?:ml|mg|kg|km|cm|mm|gb|mb|kb|tb|oz|lbs?|ft|hrs?|mins?|secs?|ms|[glmhsx])\b)|(?![A-Za-z_]))`,
   "i",
 );

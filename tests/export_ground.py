@@ -433,6 +433,12 @@ CASES: list[dict[str, Any]] = [
         "sources": [_HOLDINGS],
     },
     {
+        # round 23: "mln" and "bln" are scale words, as "mn" and "bn" are; a wrong amount is still flagged
+        "id": "mln-bln",
+        "answer": "Tom sold the car for 5 million dollars, and revenue was $2.3 billion, not 6 million.",
+        "sources": ["Tom: I sold the car for 5 mln bucks!\nAnn: wow. Revenue was 2.3 bln last year."],
+    },
+    {
         # round 22: a field the sentence splitter reads as two sentences or more (initials, "Inc.", a clause
         # of two sentences) was never checked. signer and former are written nowhere; the clause's words all
         # stand (unflagged); company is a span with its spacing changed (unflagged)

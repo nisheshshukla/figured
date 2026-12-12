@@ -7326,6 +7326,100 @@
   }
  },
  {
+  "id": "mln-bln",
+  "answer": "Tom sold the car for 5 million dollars, and revenue was $2.3 billion, not 6 million.",
+  "sources": [
+   "Tom: I sold the car for 5 mln bucks!\nAnn: wow. Revenue was 2.3 bln last year."
+  ],
+  "report": {
+   "ok": false,
+   "checked": 3,
+   "unsourced": [
+    "6 million"
+   ],
+   "values": [
+    {
+     "value": "5 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "$2.3 billion",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "6 million",
+     "kind": "number",
+     "status": "unsourced"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "5 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 21,
+     "end": 30,
+     "source": "source1",
+     "quote": {
+      "start": 24,
+      "end": 29,
+      "text": "Tom: I sold the car for 5 mln bucks! Ann: wow. Revenue was 2.3 bln la…"
+     }
+    },
+    {
+     "value": "$2.3 billion",
+     "kind": "number",
+     "status": "sourced",
+     "start": 56,
+     "end": 68,
+     "source": "source1",
+     "quote": {
+      "start": 59,
+      "end": 66,
+      "text": "…for 5 mln bucks! Ann: wow. Revenue was 2.3 bln last year."
+     }
+    },
+    {
+     "value": "6 million",
+     "kind": "number",
+     "status": "unsourced",
+     "start": 74,
+     "end": 83
+    }
+   ],
+   "annotated": "Tom sold the car for 5 million [source1] dollars, and revenue was $2.3 billion [source1], not 6 million [not in sources]."
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 84,
+     "text": "Tom sold the car for 5 million dollars, and revenue was $2.3 billion, not 6 million.",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "million",
+      "dollars",
+      "billion"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 36,
+      "text": "Tom: I sold the car for 5 mln bucks!"
+     }
+    }
+   ],
+   "score": 0.6666666666666667
+  }
+ },
+ {
   "id": "fields-of-sentences",
   "answer": {
    "signer": "JAMES W. NANTZ III",

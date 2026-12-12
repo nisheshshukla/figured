@@ -147,6 +147,12 @@ def test_near_flags_a_string_whose_words_are_far_apart() -> None:
     assert ground(f"{names[0]} {names[9]} issued notes.", [doc], near=True).ok
 
 
+def test_mln_and_bln_are_scale_words() -> None:
+    chat = ["Tom: I sold the car for 5 mln bucks!\nAnn: wow. Revenue was 2.3 bln last year."]
+    assert ground("Tom sold the car for 5 million dollars; revenue was $2.3 billion.", chat).ok
+    assert not ground("Tom sold the car for 6 million dollars.", chat).ok
+
+
 def test_a_field_read_as_several_sentences_is_checked() -> None:
     src = [
         "This Agreement is between Acme Holdings, LLC and Bob Smith. Either party may terminate on notice."
