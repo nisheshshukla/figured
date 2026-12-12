@@ -649,6 +649,68 @@ CASES: list[dict[str, Any]] = [
             "| Revenue 2023 2022 |\n<tr><td>Revenue</td><td>2023</td><td>2022</td></tr>"
         ],
     },
+    {
+        # omissions=True (round 24): a field left null or blank while its label is printed with a value; the
+        # quote's place counts code points (the receipt opens with an emoji)
+        "id": "omit-label",
+        "omissions": True,
+        "answer": {"store": "Cafe Northwind", "total": None, "cash": "", "change": 18500},
+        "sources": [
+            "\U0001f9fe Cafe Northwind\nCOFFEE 31,500\nTOTAL      31,500\nCASH 50,000\nCHANGE 18,500"
+        ],
+    },
+    {
+        "id": "omit-subtotal",
+        "omissions": True,
+        "answer": {"invoice_number": "INV-2207", "sub_total": None, "total": 452.38},
+        "sources": ["INVOICE No. INV-2207\nSUB_TOTAL : 434.42 EUR\nTAX : 17.96 EUR\nTOTAL : 452.38 EUR"],
+    },
+    {
+        "id": "omit-governing-law",
+        "omissions": True,
+        "answer": {"parties": "Acme Corp and Beta LLC", "governing_law": None},
+        "sources": [
+            "This Agreement is made between Acme Corp and Beta LLC.\n"
+            "10.3 Governing Law. This Agreement shall be governed by the laws of the State of Delaware, "
+            "without regard to its conflict of laws principles."
+        ],
+    },
+    {
+        # not flagged: a quantity after "TOTAL", an amount in words, a blank form, a placeholder
+        "id": "omit-not-plain",
+        "omissions": True,
+        "answer": {"total": None, "agency": None, "product": None, "fund_lei": None},
+        "sources": [
+            "TOTAL QTY 2\nTotal in words: thirty one thousand five hundred\n"
+            "Agency:\nProduct:\nFund LEI: \u2014"
+        ],
+    },
+    {
+        # "Due Date" is due_date's label, not date's: only due_date is flagged
+        "id": "omit-due-date",
+        "omissions": True,
+        "answer": {"date": "12/03/2020", "due_date": None},
+        "sources": ["Invoice Date: 12/03/2020 Due Date : 15/04/2020"],
+    },
+    {
+        # a record's price left null: its neighbours write theirs on their rows, and its row writes 40,000
+        "id": "omit-sibling",
+        "omissions": True,
+        "answer": {
+            "menu": [
+                {"nm": "Kopi Susu", "cnt": 1, "price": 25000},
+                {"nm": "Roti Bakar", "cnt": 1, "price": 18000},
+                {"nm": "Nasi Goreng", "cnt": 2, "price": None},
+                {"nm": "Teh Manis", "cnt": 1, "price": 8000},
+                {"nm": "Es Jeruk", "cnt": 1, "price": 12000},
+            ],
+            "total": 103000,
+        },
+        "sources": [
+            "Kopi Susu 1 25,000\nRoti Bakar 1 18,000\nNasi Goreng 2 40,000\nTeh Manis 1 8,000\n"
+            "Es Jeruk 1 12,000\nTOTAL 103,000"
+        ],
+    },
 ]
 
 
@@ -665,6 +727,7 @@ def _ground(case: dict[str, Any]) -> Any:
             "extractive",
             "rows",
             "near",
+            "omissions",
         )
         if k in case
     }

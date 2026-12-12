@@ -300,6 +300,16 @@ A receipt's line holds one such value (a name, a count, a price), so a record wi
 
 A string passes when every word of it stands in one sentence of the document, but a table in a PDF's text layer has no full stops: a whole page can be one "sentence", and a name taken from another document passes when its words are scattered through this one. `near=True` (`{ near: true }`) asks more of a string field that is not a span of the document: its words, its checked numbers and dates aside, must stand near each other, each within 200 characters (or three times the value's length) of one place its rarest word is written. On ExtractBench's medium and long dev documents it catches 48.70% of strings taken from another document, against 29.71% without it, and 42.71% of all corruptions (a substring check: 43.57%), at 1.05% of correct fields flagged, against 0.19%. Most of those false alarms are names a model composes from far-apart parts, such as a fund's holdings named by their issuer's heading and their row's coupon. With `rows=True` as well, a record's string also passes when every word of it stands on or beside its row or on the nearest line above that holds no digit (its group's heading): correct fields flagged fall to 0.48%, and strings caught stay at 48.70%. On the short documents `near` catches 79.56% of such strings, against 77.25%, at 3.51% of correct fields flagged, against 3.50%.
 
+A null is not a claim, so a field left empty passes every value check, even when the document prints it. `omissions=True` (`{ omissions: true }`) flags a null or blank field when the document plainly labels a value for it: the field's name, split from snake_case or camelCase and without a trailing type word ("total_price" reads "total"), is the whole label of exactly one line, followed by a value of the field's type. In a list of records, a field is flagged when the records around it write theirs on their rows and its own row writes a number none of its fields holds:
+
+```python
+ground({"store": "Cafe Northwind", "total": None}, [receipt], omissions=True)
+# annotated():  total: null [omitted: TOTAL 31,500]
+# citations():  "status": "omitted", "explanation": "the document writes \"TOTAL 31,500\" but total is empty"
+```
+
+On FATURA's invoices (dev half, `benchmarks/fields_suite.py`), with each gold field nulled in turn, it catches 30.56% (the totals, sub-totals, due dates and PO numbers almost always; names and addresses, printed without a label, never), at 0.10 false alarms per 1,000 of the gold's real nulls. On CORD's receipts it catches 23.94% of top-level fields and 15.51% of all, at 0.51 per 1,000 nulls; every one of those six is a total or sub-total the receipt prints and the gold lacks. On CUAD, VRDU and ExtractBench, with each document's schema filled in as nulls, it raises at most 0.13 false alarms per 1,000.
+
 Each value comes back with its evidence, for a UI to link or a reviewer to read:
 
 ```python

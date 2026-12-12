@@ -51,7 +51,8 @@ export type FindingType =
   | "undeclared_arg"
   | "denied_again"
   | "arithmetic"
-  | "unsupported_words";
+  | "unsupported_words"
+  | "omitted";
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
 const AS_OF = re(
@@ -507,7 +508,7 @@ export interface ValueCheckDict {
   where: string;
   value: unknown;
   kind: Kind;
-  status: "sourced" | "unsourced" | "violation";
+  status: ValueCheck["status"];
   source?: string;
   how?: string;
   explanation?: string;
@@ -557,7 +558,7 @@ export class ValueCheck {
   readonly where: string;
   readonly value: unknown;
   readonly kind: Kind;
-  readonly status: "sourced" | "unsourced" | "violation";
+  readonly status: "sourced" | "unsourced" | "violation" | "omitted";
   readonly source: string | null;
   readonly how: string;
   readonly explanation: string;

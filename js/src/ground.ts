@@ -22,6 +22,7 @@ import { datePosition, extractTimes, isExample, parseDates, timePosition } from 
 import * as arith from "./arithmetic.ts";
 import * as binding from "./binding.ts";
 import { fmt } from "./derive.ts";
+import * as lab from "./labels.ts";
 import { extractNumbers, type Figure } from "./extract.ts";
 import * as pct from "./percentages.ts";
 import { finditer, ljust, re, str, strip } from "./py.ts";
@@ -29,9 +30,10 @@ import { score as supportScore, support as supportRows, type SupportSentence } f
 
 /**
  * "miscomputed": a result the arithmetic written beside it does not give; "contradicted": a number a source
- * holds that the answer gives the wrong year or direction
+ * holds that the answer gives the wrong year or direction; "omitted": a field left empty whose label the
+ * document prints with a value (`omissions`)
  */
-export type GroundStatus = "sourced" | "unsourced" | "miscomputed" | "contradicted";
+export type GroundStatus = "sourced" | "unsourced" | "miscomputed" | "contradicted" | "omitted";
 
 export interface GroundValueDict {
   /** for a structured answer, the path of the value's field ("lines[0].amount") */
@@ -83,6 +85,8 @@ export class GroundReport {
   readonly paths: readonly string[];
   /** for a structured answer, the path of each field `answer` lists, one per line */
   readonly fields: readonly string[];
+  /** with `omissions`, the line each omitted field is quoted from, by its path */
+  private readonly omitted: ReadonlyMap<string, Quote>;
   private supportRows: SupportSentence[] | null = null;
   constructor(
     answer: string,
@@ -92,6 +96,7 @@ export class GroundReport {
     given: readonly (readonly [string, string])[] = [],
     paths: readonly string[] = [],
     fields: readonly string[] = [],
+    omitted: ReadonlyMap<string, Quote> = new Map(),
   ) {
     this.answer = answer;
     this.checks = checks;
@@ -100,6 +105,7 @@ export class GroundReport {
     this.given = given;
     this.paths = paths;
     this.fields = fields;
+    this.omitted = omitted;
   }
 
   /**
@@ -147,7 +153,8 @@ export class GroundReport {
    * source, that source and, when the value appears there as written, the words around it (`quote`:
    * `start`, `end` and `text`). What a reader needs to see an answer's evidence, or a UI to link it.
    * Positions count characters (code points), in Python and TypeScript alike. For a structured answer, each
-   * value carries the `path` of its field instead of a place.
+   * value carries the `path` of its field instead of a place; an omitted field (`omissions`) quotes the line
+   * that labels its value.
    */
   citations(): Citation[] {
     const used = new Map<string, number>();
@@ -169,8 +176,12 @@ export class GroundReport {
         item.start = codePoints(this.answer.slice(0, at));
         item.end = item.start + codePoints(lit);
       }
-      if (c.how === "misbound" || c.how === "direction" || c.how === "extractive") item.explanation = c.explanation;
-      if (c.status === "sourced" || (c.how === "misbound" && c.source)) {
+      if (c.how === "misbound" || c.how === "direction" || c.how === "extractive" || c.status === "omitted") item.explanation = c.explanation;
+      if (c.status === "omitted") {
+        item.source = this.sourceOf(c);
+        const q = this.omitted.get(this.paths[k]!);
+        if (q !== undefined) item.quote = { ...q };
+      } else if (c.status === "sourced" || (c.how === "misbound" && c.source)) {
         item.source = this.sourceOf(c) || "derived";
         // a percentage worked out from the source's numbers: nothing there to quote
         const raw = c.kind === "percent" && c.how !== "exact" ? undefined : this.sources.get(c.source ?? "");
@@ -186,12 +197,16 @@ export class GroundReport {
   /**
    * The answer with each checked value marked after it: "[source1]" for one found in a source, "[not in
    * sources]" for one that was not. For a structured answer, each field on its line ("path: value") with the
-   * marks of its values after it.
+   * marks of its values after it; an omitted field's mark quotes the line that labels its value ("[omitted:
+   * TOTAL 31,500]").
    */
   annotated(): string {
     if (this.fields.length) {
       const after = new Map<string, string>();
-      for (const c of this.citations()) after.set(c.path!, (after.get(c.path!) ?? "") + (MARKS[c.status] ?? ` [${c.source}]`));
+      for (const c of this.citations()) {
+        const mark = c.status === "omitted" && c.quote !== undefined ? ` [omitted: ${c.quote.text}]` : (MARKS[c.status] ?? ` [${c.source}]`);
+        after.set(c.path!, (after.get(c.path!) ?? "") + mark);
+      }
       return this.answer
         .split("\n")
         .map((line, i) => line + (after.get(this.fields[i]!) ?? ""))
@@ -211,7 +226,7 @@ export class GroundReport {
     for (const [k, c] of this.checks.entries()) {
       const s = this.paths.length ? `${this.paths[k]}: ${shown(c)}` : shown(c);
       if (c.status === "sourced") lines.push(`  ✓ ${ljust(s, 20)} ${ljust(c.kind, 11)} ${this.sourceOf(c) || "derived"}`);
-      else if (c.how === "misbound" || c.how === "direction" || c.how === "extractive") lines.push(`  ✗ ${ljust(s, 20)} ${ljust(c.kind, 11)} ${c.explanation}`);
+      else if (c.how === "misbound" || c.how === "direction" || c.how === "extractive" || c.status === "omitted") lines.push(`  ✗ ${ljust(s, 20)} ${ljust(c.kind, 11)} ${c.explanation}`);
       else lines.push(`  ✗ ${ljust(s, 20)} ${ljust(c.kind, 11)} not in any source`);
     }
     for (const f of this.findings) lines.push(`  ! ${f.message}`);
@@ -316,6 +331,17 @@ export interface GroundOptions {
    * digit (its group's heading). Text answers are not affected.
    */
   near?: boolean;
+  /**
+   * Flag a field of a structured answer left null or blank while the document plainly writes a value for it
+   * (off by default). Outside any list, the field's name must be the whole label of exactly one line of a
+   * source, followed by a value of the field's type ("TOTAL 31,500" for `total`, "SUB_TOTAL : 434.42" for
+   * `sub_total`, "10.3 Governing Law. This Agreement ..." for `governing_law`). In a list of records, at least 3
+   * of the 12 records around it hold a number in the field, 2/3 of those with a row write it on their row, and
+   * its own row writes a number none of its fields holds. Each such field is a check of kind "field", status
+   * `omitted`, with an `omitted` finding ("the document writes "TOTAL 31,500" but total is empty"), and its
+   * citation quotes the line. The report is not ok.
+   */
+  omissions?: boolean;
 }
 
 /**
@@ -428,8 +454,9 @@ function extraction(answer: unknown, monitor: () => RunMonitor, opts: GroundOpti
   const before = READ_ONCE.memo;
   READ_ONCE.memo = { numbers: new Map(), dates: new Map() }; // the monitor is rebuilt below: each source read once
   let rep: GroundReport;
+  let tools: [string, string][];
   try {
-    rep = fields(answer, monitor, opts);
+    [rep, tools] = fields(answer, monitor, opts);
   } finally {
     READ_ONCE.memo = before;
   }
@@ -437,7 +464,63 @@ function extraction(answer: unknown, monitor: () => RunMonitor, opts: GroundOpti
     rowsCheck(answer, rep);
     if (opts.near === true) composed(answer, rep);
   }
+  if (opts.omissions === true && tools.length) {
+    rep = omitted(
+      answer,
+      rep,
+      tools.map(([, raw]) => lab.doc(raw)),
+      tools,
+    );
+  }
   return rep;
+}
+
+/**
+ * omissions: a check, status "omitted", and a finding for each null or blank field a source writes a value for
+ * (`labels.omissions`), and the field on its line of the answer, in the answer's order.
+ */
+function omitted(answer: unknown, rep: GroundReport, docs: lab.Doc[], tools: [string, string][]): GroundReport {
+  const found = lab.omissions(answer, docs);
+  if (!found.length) return rep;
+  const checks = [...rep.checks];
+  const paths = [...rep.paths];
+  const findings = [...rep.findings];
+  const quotes = new Map<string, Quote>();
+  const add = new Map<string, string>();
+  for (const o of found) {
+    const d = docs[o.source]!;
+    const text = lab.quote(d, o.start, o.end);
+    const why = `the document writes "${text}" but ${o.path} is empty`;
+    const value = o.value ?? "null";
+    checks.push(new ValueCheck(0, "text", value, "field", "omitted", tools[o.source]![0], o.how, why));
+    paths.push(o.path);
+    findings.push(new Finding("omitted", "warn", 0, why, "text"));
+    quotes.set(o.path, { start: d.point(o.start), end: d.point(o.end), text });
+    add.set(o.path, value.replace(BREAKS, " "));
+  }
+  const lines = rep.fields.length ? rep.answer.split("\n") : [];
+  const out: string[] = [];
+  const fieldsOut: string[] = [];
+  let k = 0;
+  for (const path of slots(answer)) {
+    if (k < rep.fields.length && rep.fields[k] === path) {
+      out.push(lines[k]!);
+      fieldsOut.push(path);
+      k++;
+    } else if (add.has(path)) {
+      out.push(`${path}: ${add.get(path)!}`);
+      add.delete(path);
+      fieldsOut.push(path);
+    }
+  }
+  return new GroundReport(out.join("\n"), checks, findings, rep.sources, rep.given, paths, fieldsOut, quotes);
+}
+
+/** The path of each field of a JSON value, in order: `leaves`'s, with nulls and blank strings. */
+function slots(x: unknown, path = ""): string[] {
+  if (Array.isArray(x)) return x.flatMap((v, i) => slots(v, `${path}[${i}]`));
+  if (isPlain(x)) return Object.entries(x).flatMap(([k, v]) => slots(v, path ? `${path}.${k}` : k));
+  return typeof x === "boolean" ? [] : [path];
 }
 
 // rows: a value read from another record's row of a list
@@ -683,7 +766,8 @@ function rowsCheck(answer: unknown, rep: GroundReport): void {
   }
 }
 
-function fields(answer: unknown, monitor: () => RunMonitor, opts: GroundOptions): GroundReport {
+/** The report on each field, and the sources as [reference, text]. */
+function fields(answer: unknown, monitor: () => RunMonitor, opts: GroundOptions): [GroundReport, [string, string][]] {
   let m = monitor();
   const known = m.store.sources.length;
   let numbers: [number, number, string][] | null = null; // [value, place, reference]: read on first need
@@ -744,7 +828,8 @@ function fields(answer: unknown, monitor: () => RunMonitor, opts: GroundOptions)
     checks.push(hit ? new ValueCheck(m.step, "text", lit, "number", "sourced", hit[2], "exact") : new ValueCheck(m.step, "text", lit, "number", "unsourced"));
     paths.push(path);
   }
-  return new GroundReport(lines.join("\n"), checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])), givenOf(m), paths, fields);
+  const tools = m.store.sources.filter((s) => s.kind === "tool").map((s): [string, string] => [s.ref(), s.raw]);
+  return [new GroundReport(lines.join("\n"), checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])), givenOf(m), paths, fields), tools];
 }
 
 function labelled(sources: unknown): [string, unknown][] {
@@ -1133,14 +1218,19 @@ function composed(answer: unknown, rep: GroundReport): void {
   }
 }
 
-/** A value's status: "sourced", "unsourced", or "miscomputed" for a result its own arithmetic does not give. */
+/**
+ * A value's status: "sourced", "unsourced", "miscomputed" for a result its own arithmetic does not give,
+ * "contradicted" for a number a source holds that the answer gives the wrong year or direction (or a field's
+ * value the document writes after another field's label), or "omitted" for a field left empty whose label the
+ * document prints with a value.
+ */
 function statusOf(c: ValueCheck): GroundStatus {
-  if (c.status === "sourced") return "sourced";
+  if (c.status === "sourced" || c.status === "omitted") return c.status;
   if (c.how === "misbound" || c.how === "direction") return "contradicted";
   return c.how === "arithmetic" ? "miscomputed" : "unsourced";
 }
 
-const MARKS: Partial<Record<GroundStatus, string>> = { unsourced: " [not in sources]", miscomputed: " [miscomputed]", contradicted: " [contradicted]" };
+const MARKS: Partial<Record<GroundStatus, string>> = { unsourced: " [not in sources]", miscomputed: " [miscomputed]", contradicted: " [contradicted]", omitted: " [omitted]" };
 
 const DIGITS = /[0-9][0-9,]*(?:\.[0-9]+)?/;
 const NOT_DIGIT = /[^0-9.]/g;

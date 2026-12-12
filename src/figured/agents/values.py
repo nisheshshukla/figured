@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 Kind = Literal[
-    "identifier", "email", "url", "date", "number", "phrase", "time", "percent", "year", "sentence"
+    "identifier", "email", "url", "date", "number", "phrase", "time", "percent", "year", "sentence", "field"
 ]
 
 # the lookbehind starts a match only where a local part starts, so a long run without "@" is one

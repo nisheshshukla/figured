@@ -284,3 +284,63 @@ def test_rows_find_a_receipt_line_by_its_name() -> None:
     recs = [{"name": f"{n} Holdings", "page": 100} for n in ["Acme Supply", *names]]
     recs[0]["name"] = "Acme Supply"
     assert ground({"creditors": recs}, [page], rows=True).ok
+
+
+def test_omissions_flag_a_field_left_empty_when_the_document_labels_a_value() -> None:
+    receipt = "CAFE NORTHWIND\nCOFFEE 31,500\nTOTAL      31,500\nCASH 50,000"
+    assert ground({"total": None}, [receipt]).ok  # off by default: a null is not checked
+    r = ground({"store": "Cafe Northwind", "total": None}, [receipt], omissions=True)
+    assert not r.ok and r.unsourced == ["null"]
+    c = r.citations()[0]
+    assert (c["path"], c["kind"], c["status"], c["source"]) == ("total", "field", "omitted", "source1")
+    assert c["explanation"] == 'the document writes "TOTAL 31,500" but total is empty'
+    assert receipt[c["quote"]["start"] : c["quote"]["end"]] == "TOTAL      31,500"
+    assert r.annotated() == "store: Cafe Northwind\ntotal: null [omitted: TOTAL 31,500]"
+    assert [(f.type, f.message) for f in r.findings] == [("omitted", c["explanation"])]
+    assert "✗ total: null" in r.explain() and r.to_dict()["values"][0]["status"] == "omitted"
+    # a blank string is empty too; a label inside a line needs ":"; "sub_total" reads "SUB_TOTAL"
+    invoice = (
+        "INVOICE INV-2207\nSUB_TOTAL : 434.42 EUR\nTAX : 17.96 EUR Shipping Total 9.00\nTOTAL : 452.38 EUR"
+    )
+    r = ground({"sub_total": "", "tax": 17.96, "total": 452.38}, [invoice], omissions=True)
+    assert [(c["path"], c["status"]) for c in r.citations() if c["status"] != "sourced"] == [
+        ("sub_total", "omitted")
+    ]
+    assert ground({"sub_total": 434.42, "total": None}, [invoice], omissions=True).ok is False
+    # a heading and a clause after a section number
+    contract = "10.3 Governing Law. This Agreement shall be governed by the laws of Delaware."
+    assert not ground({"governing_law": None}, [contract], omissions=True).ok
+
+
+def test_omissions_need_a_plain_label_with_a_value() -> None:
+    def omitted(answer: dict[str, Any], doc: str) -> list[str]:
+        r = ground(answer, [doc], omissions=True)
+        return [c["path"] for c in r.citations() if c["status"] == "omitted"]
+
+    assert omitted({"total": None}, "TOTAL QTY 2") == []  # a count, not an amount
+    assert omitted({"total": None}, "Total in words: thirty one thousand") == []
+    assert omitted({"agency": None, "product": None}, "Agency:\nProduct:\n") == []  # a blank form
+    assert omitted({"fund_lei": None}, "Fund LEI: \u2014") == []  # a placeholder
+    assert omitted({"total": None}, "Total: 5.00\nTotal: 9.00") == []  # printed twice
+    assert omitted(
+        {"date": "12/03/2020", "due_date": None}, "Invoice Date: 12/03/2020 Due Date : 15/04/2020"
+    ) == ["due_date"]
+    assert omitted({"date": None, "due_date": "15/04/2020"}, "Due Date : 15/04/2020") == []
+    assert omitted({"total": None}, '{"total": 31500}') == []  # a record's key is no printed label
+
+
+def test_omissions_read_a_list_records_row() -> None:
+    doc = (
+        "Kopi Susu 1 25,000\nRoti Bakar 1 18,000\nNasi Goreng 2 40,000\nTeh Manis 1 8,000\nEs Jeruk 1 12,000"
+    )
+    names = ["Kopi Susu", "Roti Bakar", "Nasi Goreng", "Teh Manis", "Es Jeruk"]
+    menu = [
+        {"nm": n, "cnt": 2 if k == 2 else 1, "price": p}
+        for k, (n, p) in enumerate(zip(names, [25000, 18000, None, 8000, 12000], strict=True))
+    ]
+    r = ground({"menu": menu}, [doc], omissions=True)
+    c = next(c for c in r.citations() if c["status"] == "omitted")
+    assert (c["path"], c["quote"]["text"]) == ("menu[2].price", "Nasi Goreng 2 40,000")
+    assert r.annotated().split("\n")[8] == "menu[2].price: null [omitted: Nasi Goreng 2 40,000]"
+    # its row writes no number but its count: nothing to have left out
+    assert ground({"menu": menu}, [doc.replace("2 40,000", "2")], omissions=True).ok

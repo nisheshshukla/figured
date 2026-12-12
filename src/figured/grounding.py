@@ -28,6 +28,7 @@ from typing import Any
 
 from figured import arithmetic as arith
 from figured import binding
+from figured import labels as lab
 from figured import percentages as pct
 from figured.agents.monitor import AgentPolicy, Finding, RunMonitor, ValueCheck
 from figured.agents.store import READ_ONCE, SourceStore
@@ -55,6 +56,8 @@ class GroundReport:
     paths: list[str] = field(default_factory=list)
     fields: list[str] = field(default_factory=list)
     _support: list[dict[str, Any]] | None = field(default=None, init=False, repr=False, compare=False)
+    # with omissions=True, the line each omitted field is quoted from, by its path: start, end and text
+    _omitted: dict[str, dict[str, Any]] = field(default_factory=dict, init=False, repr=False, compare=False)
 
     @property
     def ok(self) -> bool:
@@ -95,7 +98,7 @@ class GroundReport:
             shown = f"{self.paths[i]}: {_shown(c)}" if self.paths else _shown(c)
             if c.status == "sourced":
                 lines.append(f"  ✓ {shown:<20} {c.kind:<11} {self.source_of(c) or 'derived'}")
-            elif c.how in ("misbound", "direction", "extractive"):
+            elif c.how in ("misbound", "direction", "extractive") or c.status == "omitted":
                 lines.append(f"  ✗ {shown:<20} {c.kind:<11} {c.explanation}")
             else:
                 lines.append(f"  ✗ {shown:<20} {c.kind:<11} not in any source")
@@ -107,7 +110,8 @@ class GroundReport:
         source, that source and, when the value appears there as written, the words around it (`quote`:
         `start`, `end` and `text`). What a reader needs to see an answer's evidence, or a UI to link it.
         Positions count characters (code points), in Python and TypeScript alike. For a structured answer,
-        each value carries the `path` of its field instead of a place."""
+        each value carries the `path` of its field instead of a place; an omitted field (`omissions=True`)
+        quotes the line that labels its value."""
         used: dict[str, int] = {}
         out: list[dict[str, Any]] = []
         figures: dict[str, list[Figure]] = {}  # each source's numbers, read once, to quote a number by value
@@ -125,9 +129,13 @@ class GroundReport:
             item.update({"value": lit, "kind": c.kind, "status": _status(c)})
             if at >= 0:
                 item["start"], item["end"] = at, at + len(lit)
-            if c.how in ("misbound", "direction", "extractive"):
+            if c.how in ("misbound", "direction", "extractive") or c.status == "omitted":
                 item["explanation"] = c.explanation
-            if c.status == "sourced" or (c.how == "misbound" and c.source):
+            if c.status == "omitted":
+                item["source"] = self.source_of(c)
+                if self.paths[i] in self._omitted:
+                    item["quote"] = dict(self._omitted[self.paths[i]])
+            elif c.status == "sourced" or (c.how == "misbound" and c.source):
                 item["source"] = self.source_of(c) or "derived"
                 raw = self.sources.get(c.source or "")
                 if c.kind == "percent" and c.how != "exact":
@@ -143,11 +151,16 @@ class GroundReport:
     def annotated(self) -> str:
         """The answer with each checked value marked after it: "[source1]" for one found in a source,
         "[not in sources]" for one that was not. For a structured answer, each field on its line ("path:
-        value") with the marks of its values after it."""
+        value") with the marks of its values after it; an omitted field's mark quotes the line that labels its
+        value ("[omitted: TOTAL 31,500]")."""
         if self.fields:
             after: dict[str, str] = {}
             for c in self.citations():
-                after[c["path"]] = after.get(c["path"], "") + _MARKS.get(c["status"], f" [{c.get('source')}]")
+                if c["status"] == "omitted" and "quote" in c:
+                    mark = f" [omitted: {c['quote']['text']}]"
+                else:
+                    mark = _MARKS.get(c["status"], f" [{c.get('source')}]")
+                after[c["path"]] = after.get(c["path"], "") + mark
             lines = self.answer.split("\n")
             return "\n".join(line + after.get(p, "") for line, p in zip(lines, self.fields, strict=True))
         marks = sorted(
@@ -214,6 +227,7 @@ def ground(
     extractive: bool = False,
     rows: bool = False,
     near: bool = False,
+    omissions: bool = False,
 ) -> GroundReport:
     """Check that every value `answer` states appears in `sources` or `question`.
 
@@ -270,6 +284,18 @@ def ground(
     finding. It flags a string a model composes from far-apart parts (a heading and a row); with `rows` on as
     well, a record's string passes when every word of it stands on or beside its row, or on the nearest line
     above the row that holds no digit (its group's heading). Text answers are not affected.
+
+    `omissions` (off by default) flags a field of a structured answer left null or blank while the document
+    plainly writes a value for it. Outside any list, the field's name (split from snake_case or camelCase, a
+    trailing type word such as "price" or "number" dropped) must be the whole label of exactly one line of a
+    source, followed by a value of the field's type: "TOTAL 31,500" for `total`, "SUB_TOTAL : 434.42" for
+    `sub_total`, "10.3 Governing Law. This Agreement ..." for `governing_law`. A label inside a line needs ":"
+    after it, and one right after the first word of a sibling field's label is that field's ("Due Date" is not
+    `date`). In a list of records, at least 3 of the 12 records around it hold a number in the field, 2/3 of
+    those with a row write it on their row, and its own row writes a number of 10 or more none of its fields
+    holds. Each such field is a check of kind "field", status `omitted`, with an `omitted` finding ("the
+    document writes "TOTAL 31,500" but total is empty"); its citation quotes the line, and the report is not
+    ok.
     """
     pairs = _labelled(sources)
     if labels is not None:
@@ -292,7 +318,7 @@ def ground(
 
     opts = (arithmetic, percentages, years, contradictions)
     if isinstance(answer, Mapping | list | tuple):
-        return _extraction(answer, monitor, opts, rows, near)
+        return _extraction(answer, monitor, opts, rows, near, omissions)
     m = monitor()
     text = answer if isinstance(answer, str) else str(answer)
     checks, findings = _check_text(m, text, opts, extractive)
@@ -406,6 +432,7 @@ def _extraction(
     opts: tuple[Mode, bool, bool, bool],
     rows: bool = False,
     near: bool = False,
+    omissions: bool = False,
 ) -> GroundReport:
     """A structured answer, field by field. A number must be a number a source writes, sign aside, to 1e-9
     relative ("22,027", "$22,027.00" and "(22,027)" all hold 22027); counts are not exempt, since a field's
@@ -413,19 +440,22 @@ def _extraction(
     word in one source sentence, with each value it states sourced."""
     token = READ_ONCE.set({})  # the monitor is rebuilt below: each source's numbers and dates read once
     try:
-        rep = _fields(answer, monitor, opts, near)
+        rep, tools = _fields(answer, monitor, opts, near)
     finally:
         READ_ONCE.reset(token)
     if rows and rep.paths:
         _rows_check(answer, rep)
         if near:
             _composed(answer, rep)
+    if omissions and tools:
+        _omitted(answer, rep, [lab.doc(raw) for _, raw in tools], tools)
     return rep
 
 
 def _fields(
     answer: Any, monitor: Callable[[], RunMonitor], opts: tuple[Mode, bool, bool, bool], near: bool = False
-) -> GroundReport:
+) -> tuple[GroundReport, list[tuple[str, str]]]:
+    """The report on each field, and the sources as (reference, text)."""
     m = monitor()
     known = len(m.store.sources)
     numbers: list[tuple[float, int, str]] | None = None  # (value, place, reference): read on first need
@@ -486,7 +516,8 @@ def _fields(
             checks.append(ValueCheck(m.step, "text", shown, "number", "unsourced"))
         paths.append(path)
     raw = {s.ref(): s.raw for s in m.store.sources}
-    return GroundReport("\n".join(lines), checks, findings, raw, _given(m), paths, fields)
+    tools = [(s.ref(), s.raw) for s in m.store.sources if s.kind == "tool"]
+    return GroundReport("\n".join(lines), checks, findings, raw, _given(m), paths, fields), tools
 
 
 # rows=True: a value read from another record's row of a list
@@ -746,6 +777,46 @@ def _rows_check(answer: Any, rep: GroundReport) -> None:
                 rep.checks[i] = ValueCheck(
                     c.step, c.where, c.value, "number", "unsourced", c.source, "misbound", why
                 )
+
+
+def _omitted(answer: Any, rep: GroundReport, docs: list[lab.Doc], tools: list[tuple[str, str]]) -> None:
+    """omissions=True: a check, status "omitted", and a finding for each null or blank field a source writes
+    a value for (`labels.omissions`), and the field on its line of the answer, in the answer's order."""
+    add: dict[str, str] = {}
+    for o in lab.omissions(answer, docs):
+        text = lab.quote(docs[o.source], o.start, o.end)
+        why = f'the document writes "{text}" but {o.path} is empty'
+        shown = "null" if o.value is None else o.value
+        rep.checks.append(ValueCheck(0, "text", shown, "field", "omitted", tools[o.source][0], o.how, why))
+        rep.paths.append(o.path)
+        rep.findings.append(Finding("omitted", "warn", 0, why, "text"))
+        rep._omitted[o.path] = {"start": o.start, "end": o.end, "text": text}
+        add[o.path] = _BREAKS.sub(" ", shown)
+    if not add:
+        return
+    lines = rep.answer.split("\n") if rep.fields else []
+    out: list[str] = []
+    fields: list[str] = []
+    k = 0
+    for path in _slots(answer):
+        if k < len(rep.fields) and rep.fields[k] == path:
+            out.append(lines[k])
+            fields.append(path)
+            k += 1
+        elif path in add:
+            out.append(f"{path}: {add.pop(path)}")
+            fields.append(path)
+    rep.answer = "\n".join(out)
+    rep.fields[:] = fields
+
+
+def _slots(x: Any, path: str = "") -> list[str]:
+    """The path of each field of a JSON value, in order: `_leaves`'s, with nulls and blank strings."""
+    if isinstance(x, Mapping):
+        return [y for k, v in x.items() for y in _slots(v, f"{path}.{k}" if path else str(k))]
+    if isinstance(x, list | tuple):
+        return [y for i, v in enumerate(x) for y in _slots(v, f"{path}[{i}]")]
+    return [] if isinstance(x, bool) else [path]
 
 
 def _number(c: ValueCheck) -> tuple[float, float] | None:
@@ -1406,9 +1477,11 @@ def _composed(answer: Any, rep: GroundReport) -> None:
 
 def _status(c: ValueCheck) -> str:
     """A value's status: "sourced", "unsourced", "miscomputed" for a result its own arithmetic does not
-    give, or "contradicted" for a number a source holds that the answer gives the wrong year or direction."""
-    if c.status == "sourced":
-        return "sourced"
+    give, "contradicted" for a number a source holds that the answer gives the wrong year or direction (or
+    a field's value the document writes after another field's label), or "omitted" for a field left empty
+    whose label the document prints with a value."""
+    if c.status in ("sourced", "omitted"):
+        return c.status
     if c.how in ("misbound", "direction"):
         return "contradicted"
     return "miscomputed" if c.how == "arithmetic" else "unsourced"
@@ -1418,6 +1491,7 @@ _MARKS = {
     "unsourced": " [not in sources]",
     "miscomputed": " [miscomputed]",
     "contradicted": " [contradicted]",
+    "omitted": " [omitted]",
 }
 
 

@@ -10805,5 +10805,870 @@
    ],
    "score": 0.0
   }
+ },
+ {
+  "id": "omit-label",
+  "omissions": true,
+  "answer": {
+   "store": "Cafe Northwind",
+   "total": null,
+   "cash": "",
+   "change": 18500
+  },
+  "sources": [
+   "🧾 Cafe Northwind\nCOFFEE 31,500\nTOTAL      31,500\nCASH 50,000\nCHANGE 18,500"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 3,
+   "unsourced": [
+    "null",
+    ""
+   ],
+   "values": [
+    {
+     "path": "change",
+     "value": "18500",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "total",
+     "value": "null",
+     "kind": "field",
+     "status": "omitted"
+    },
+    {
+     "path": "cash",
+     "value": "",
+     "kind": "field",
+     "status": "omitted"
+    }
+   ],
+   "findings": [
+    {
+     "type": "omitted",
+     "severity": "warn",
+     "step": 0,
+     "where": "text",
+     "message": "the document writes \"TOTAL 31,500\" but total is empty"
+    },
+    {
+     "type": "omitted",
+     "severity": "warn",
+     "step": 0,
+     "where": "text",
+     "message": "the document writes \"CASH 50,000\" but cash is empty"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "change",
+     "value": "18500",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 68,
+      "end": 74,
+      "text": "…00 TOTAL 31,500 CASH 50,000 CHANGE 18,500"
+     }
+    },
+    {
+     "path": "total",
+     "value": "null",
+     "kind": "field",
+     "status": "omitted",
+     "explanation": "the document writes \"TOTAL 31,500\" but total is empty",
+     "source": "source1",
+     "quote": {
+      "start": 31,
+      "end": 48,
+      "text": "TOTAL 31,500"
+     }
+    },
+    {
+     "path": "cash",
+     "value": "",
+     "kind": "field",
+     "status": "omitted",
+     "explanation": "the document writes \"CASH 50,000\" but cash is empty",
+     "source": "source1",
+     "quote": {
+      "start": 49,
+      "end": 60,
+      "text": "CASH 50,000"
+     }
+    }
+   ],
+   "annotated": "store: Cafe Northwind\ntotal: null [omitted: TOTAL 31,500]\ncash:  [omitted: CASH 50,000]\nchange: 18500 [source1]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 21,
+     "text": "store: Cafe Northwind",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "store"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 16,
+      "text": "🧾 Cafe Northwind"
+     }
+    }
+   ],
+   "score": 0.33333333333333337
+  }
+ },
+ {
+  "id": "omit-subtotal",
+  "omissions": true,
+  "answer": {
+   "invoice_number": "INV-2207",
+   "sub_total": null,
+   "total": 452.38
+  },
+  "sources": [
+   "INVOICE No. INV-2207\nSUB_TOTAL : 434.42 EUR\nTAX : 17.96 EUR\nTOTAL : 452.38 EUR"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 3,
+   "unsourced": [
+    "null"
+   ],
+   "values": [
+    {
+     "path": "invoice_number",
+     "value": "INV-2207",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "total",
+     "value": "452.38",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "sub_total",
+     "value": "null",
+     "kind": "field",
+     "status": "omitted"
+    }
+   ],
+   "findings": [
+    {
+     "type": "omitted",
+     "severity": "warn",
+     "step": 0,
+     "where": "text",
+     "message": "the document writes \"SUB_TOTAL : 434.42 EUR\" but sub_total is empty"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "invoice_number",
+     "value": "INV-2207",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 12,
+      "end": 20,
+      "text": "INVOICE No. INV-2207 SUB_TOTAL : 434.42 EUR TAX : 17.96 EUR…"
+     }
+    },
+    {
+     "path": "total",
+     "value": "452.38",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 68,
+      "end": 74,
+      "text": "…AL : 434.42 EUR TAX : 17.96 EUR TOTAL : 452.38 EUR"
+     }
+    },
+    {
+     "path": "sub_total",
+     "value": "null",
+     "kind": "field",
+     "status": "omitted",
+     "explanation": "the document writes \"SUB_TOTAL : 434.42 EUR\" but sub_total is empty",
+     "source": "source1",
+     "quote": {
+      "start": 21,
+      "end": 43,
+      "text": "SUB_TOTAL : 434.42 EUR"
+     }
+    }
+   ],
+   "annotated": "invoice_number: INV-2207 [source1]\nsub_total: null [omitted: SUB_TOTAL : 434.42 EUR]\ntotal: 452.38 [source1]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 24,
+     "text": "invoice_number: INV-2207",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "number"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 11,
+      "text": "INVOICE No."
+     }
+    },
+    {
+     "start": 25,
+     "end": 40,
+     "text": "sub_total: null",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "null"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 21,
+      "end": 43,
+      "text": "SUB_TOTAL : 434.42 EUR"
+     }
+    }
+   ],
+   "score": 0.6666666666666667
+  }
+ },
+ {
+  "id": "omit-governing-law",
+  "omissions": true,
+  "answer": {
+   "parties": "Acme Corp and Beta LLC",
+   "governing_law": null
+  },
+  "sources": [
+   "This Agreement is made between Acme Corp and Beta LLC.\n10.3 Governing Law. This Agreement shall be governed by the laws of the State of Delaware, without regard to its conflict of laws principles."
+  ],
+  "report": {
+   "ok": false,
+   "checked": 1,
+   "unsourced": [
+    "null"
+   ],
+   "values": [
+    {
+     "path": "governing_law",
+     "value": "null",
+     "kind": "field",
+     "status": "omitted"
+    }
+   ],
+   "findings": [
+    {
+     "type": "omitted",
+     "severity": "warn",
+     "step": 0,
+     "where": "text",
+     "message": "the document writes \"10.3 Governing Law. This Agreement shall be governed by the laws of the State of…\" but governing_law is empty"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "governing_law",
+     "value": "null",
+     "kind": "field",
+     "status": "omitted",
+     "explanation": "the document writes \"10.3 Governing Law. This Agreement shall be governed by the laws of the State of…\" but governing_law is empty",
+     "source": "source1",
+     "quote": {
+      "start": 55,
+      "end": 196,
+      "text": "10.3 Governing Law. This Agreement shall be governed by the laws of the State of…"
+     }
+    }
+   ],
+   "annotated": "parties: Acme Corp and Beta LLC\ngoverning_law: null [omitted: 10.3 Governing Law. This Agreement shall be governed by the laws of the State of…]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 31,
+     "text": "parties: Acme Corp and Beta LLC",
+     "unsupported_share": 0.19999999999999996,
+     "missing": [
+      "parties"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 54,
+      "text": "This Agreement is made between Acme Corp and Beta LLC."
+     }
+    },
+    {
+     "start": 32,
+     "end": 51,
+     "text": "governing_law: null",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "null"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 55,
+      "end": 74,
+      "text": "10.3 Governing Law."
+     }
+    }
+   ],
+   "score": 0.33333333333333337
+  }
+ },
+ {
+  "id": "omit-not-plain",
+  "omissions": true,
+  "answer": {
+   "total": null,
+   "agency": null,
+   "product": null,
+   "fund_lei": null
+  },
+  "sources": [
+   "TOTAL QTY 2\nTotal in words: thirty one thousand five hundred\nAgency:\nProduct:\nFund LEI: —"
+  ],
+  "report": {
+   "ok": true,
+   "checked": 0,
+   "unsourced": [],
+   "values": [],
+   "findings": []
+  },
+  "cited": {
+   "citations": [],
+   "annotated": ""
+  },
+  "support": {
+   "sentences": [],
+   "score": 0.0
+  }
+ },
+ {
+  "id": "omit-due-date",
+  "omissions": true,
+  "answer": {
+   "date": "12/03/2020",
+   "due_date": null
+  },
+  "sources": [
+   "Invoice Date: 12/03/2020 Due Date : 15/04/2020"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 2,
+   "unsourced": [
+    "null"
+   ],
+   "values": [
+    {
+     "path": "date",
+     "value": "12/03/2020",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "due_date",
+     "value": "null",
+     "kind": "field",
+     "status": "omitted"
+    }
+   ],
+   "findings": [
+    {
+     "type": "omitted",
+     "severity": "warn",
+     "step": 0,
+     "where": "text",
+     "message": "the document writes \"Due Date : 15/04/2020\" but due_date is empty"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "date",
+     "value": "12/03/2020",
+     "kind": "date",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 14,
+      "end": 24,
+      "text": "Invoice Date: 12/03/2020 Due Date : 15/04/2020"
+     }
+    },
+    {
+     "path": "due_date",
+     "value": "null",
+     "kind": "field",
+     "status": "omitted",
+     "explanation": "the document writes \"Due Date : 15/04/2020\" but due_date is empty",
+     "source": "source1",
+     "quote": {
+      "start": 25,
+      "end": 46,
+      "text": "Due Date : 15/04/2020"
+     }
+    }
+   ],
+   "annotated": "date: 12/03/2020 [source1]\ndue_date: null [omitted: Due Date : 15/04/2020]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 17,
+     "end": 31,
+     "text": "due_date: null",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "null"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 46,
+      "text": "Invoice Date: 12/03/2020 Due Date : 15/04/2020"
+     }
+    }
+   ],
+   "score": 0.33333333333333337
+  }
+ },
+ {
+  "id": "omit-sibling",
+  "omissions": true,
+  "answer": {
+   "menu": [
+    {
+     "nm": "Kopi Susu",
+     "cnt": 1,
+     "price": 25000
+    },
+    {
+     "nm": "Roti Bakar",
+     "cnt": 1,
+     "price": 18000
+    },
+    {
+     "nm": "Nasi Goreng",
+     "cnt": 2,
+     "price": null
+    },
+    {
+     "nm": "Teh Manis",
+     "cnt": 1,
+     "price": 8000
+    },
+    {
+     "nm": "Es Jeruk",
+     "cnt": 1,
+     "price": 12000
+    }
+   ],
+   "total": 103000
+  },
+  "sources": [
+   "Kopi Susu 1 25,000\nRoti Bakar 1 18,000\nNasi Goreng 2 40,000\nTeh Manis 1 8,000\nEs Jeruk 1 12,000\nTOTAL 103,000"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 11,
+   "unsourced": [
+    "null"
+   ],
+   "values": [
+    {
+     "path": "menu[0].cnt",
+     "value": "1",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[0].price",
+     "value": "25000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[1].cnt",
+     "value": "1",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[1].price",
+     "value": "18000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[2].cnt",
+     "value": "2",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[3].cnt",
+     "value": "1",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[3].price",
+     "value": "8000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[4].cnt",
+     "value": "1",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[4].price",
+     "value": "12000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "total",
+     "value": "103000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "menu[2].price",
+     "value": "null",
+     "kind": "field",
+     "status": "omitted"
+    }
+   ],
+   "findings": [
+    {
+     "type": "omitted",
+     "severity": "warn",
+     "step": 0,
+     "where": "text",
+     "message": "the document writes \"Nasi Goreng 2 40,000\" but menu[2].price is empty"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "menu[0].cnt",
+     "value": "1",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 10,
+      "end": 11,
+      "text": "Kopi Susu 1 25,000 Roti Bakar 1 18,000 Nasi Goreng…"
+     }
+    },
+    {
+     "path": "menu[0].price",
+     "value": "25000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 12,
+      "end": 18,
+      "text": "Kopi Susu 1 25,000 Roti Bakar 1 18,000 Nasi Goreng 2 40,00…"
+     }
+    },
+    {
+     "path": "menu[1].cnt",
+     "value": "1",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 10,
+      "end": 11,
+      "text": "Kopi Susu 1 25,000 Roti Bakar 1 18,000 Nasi Goreng…"
+     }
+    },
+    {
+     "path": "menu[1].price",
+     "value": "18000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 32,
+      "end": 38,
+      "text": "Kopi Susu 1 25,000 Roti Bakar 1 18,000 Nasi Goreng 2 40,000 Teh Manis 1 8,000…"
+     }
+    },
+    {
+     "path": "menu[2].cnt",
+     "value": "2",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 12,
+      "end": 13,
+      "text": "Kopi Susu 1 25,000 Roti Bakar 1 18,000 Nasi Goreng 2…"
+     }
+    },
+    {
+     "path": "menu[3].cnt",
+     "value": "1",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 10,
+      "end": 11,
+      "text": "Kopi Susu 1 25,000 Roti Bakar 1 18,000 Nasi Goreng…"
+     }
+    },
+    {
+     "path": "menu[3].price",
+     "value": "8000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 72,
+      "end": 77,
+      "text": "…18,000 Nasi Goreng 2 40,000 Teh Manis 1 8,000 Es Jeruk 1 12,000 TOTAL 103,000"
+     }
+    },
+    {
+     "path": "menu[4].cnt",
+     "value": "1",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 10,
+      "end": 11,
+      "text": "Kopi Susu 1 25,000 Roti Bakar 1 18,000 Nasi Goreng…"
+     }
+    },
+    {
+     "path": "menu[4].price",
+     "value": "12000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 89,
+      "end": 95,
+      "text": "…g 2 40,000 Teh Manis 1 8,000 Es Jeruk 1 12,000 TOTAL 103,000"
+     }
+    },
+    {
+     "path": "total",
+     "value": "103000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 102,
+      "end": 109,
+      "text": "…h Manis 1 8,000 Es Jeruk 1 12,000 TOTAL 103,000"
+     }
+    },
+    {
+     "path": "menu[2].price",
+     "value": "null",
+     "kind": "field",
+     "status": "omitted",
+     "explanation": "the document writes \"Nasi Goreng 2 40,000\" but menu[2].price is empty",
+     "source": "source1",
+     "quote": {
+      "start": 39,
+      "end": 59,
+      "text": "Nasi Goreng 2 40,000"
+     }
+    }
+   ],
+   "annotated": "menu[0].nm: Kopi Susu\nmenu[0].cnt: 1 [source1]\nmenu[0].price: 25000 [source1]\nmenu[1].nm: Roti Bakar\nmenu[1].cnt: 1 [source1]\nmenu[1].price: 18000 [source1]\nmenu[2].nm: Nasi Goreng\nmenu[2].cnt: 2 [source1]\nmenu[2].price: null [omitted: Nasi Goreng 2 40,000]\nmenu[3].nm: Teh Manis\nmenu[3].cnt: 1 [source1]\nmenu[3].price: 8000 [source1]\nmenu[4].nm: Es Jeruk\nmenu[4].cnt: 1 [source1]\nmenu[4].price: 12000 [source1]\ntotal: 103000 [source1]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 21,
+     "text": "menu[0].nm: Kopi Susu",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "menu"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 18,
+      "text": "Kopi Susu 1 25,000"
+     }
+    },
+    {
+     "start": 37,
+     "end": 57,
+     "text": "menu[0].price: 25000",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "menu",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 18,
+      "text": "Kopi Susu 1 25,000"
+     }
+    },
+    {
+     "start": 58,
+     "end": 80,
+     "text": "menu[1].nm: Roti Bakar",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "menu"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 19,
+      "end": 38,
+      "text": "Roti Bakar 1 18,000"
+     }
+    },
+    {
+     "start": 96,
+     "end": 116,
+     "text": "menu[1].price: 18000",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "menu",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 19,
+      "end": 38,
+      "text": "Roti Bakar 1 18,000"
+     }
+    },
+    {
+     "start": 117,
+     "end": 140,
+     "text": "menu[2].nm: Nasi Goreng",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "menu"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 39,
+      "end": 59,
+      "text": "Nasi Goreng 2 40,000"
+     }
+    },
+    {
+     "start": 156,
+     "end": 175,
+     "text": "menu[2].price: null",
+     "unsupported_share": 1.0,
+     "missing": [
+      "menu",
+      "price",
+      "null"
+     ]
+    },
+    {
+     "start": 176,
+     "end": 197,
+     "text": "menu[3].nm: Teh Manis",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [
+      "menu"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 60,
+      "end": 77,
+      "text": "Teh Manis 1 8,000"
+     }
+    },
+    {
+     "start": 213,
+     "end": 232,
+     "text": "menu[3].price: 8000",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "menu",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 60,
+      "end": 77,
+      "text": "Teh Manis 1 8,000"
+     }
+    },
+    {
+     "start": 269,
+     "end": 289,
+     "text": "menu[4].price: 12000",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "menu",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 78,
+      "end": 95,
+      "text": "Es Jeruk 1 12,000"
+     }
+    }
+   ],
+   "score": 1.0
+  }
  }
 ]

@@ -449,7 +449,7 @@ class ValueCheck:
     where: str
     value: Any
     kind: Kind
-    status: Literal["sourced", "unsourced", "violation"]
+    status: Literal["sourced", "unsourced", "violation", "omitted"]
     source: str | None = None
     how: str = ""
     explanation: str = ""
@@ -497,6 +497,7 @@ class Finding:
         "denied_again",
         "arithmetic",
         "unsupported_words",
+        "omitted",
     ]
     severity: Severity
     step: int

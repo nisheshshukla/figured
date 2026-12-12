@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Answers: a field left empty while the document labels a value, on request
+
+- `ground(extraction, sources, omissions=True)` (`{ omissions: true }` in TypeScript) flags a null or blank field of a structured answer when a source plainly writes a value for it. Outside any list (rule `label`), the field's name, split from snake_case or camelCase, with a trailing type word ("price", "amount", "number", "date", ...) dropped while another word stays, must be the whole label of exactly one line, at its start (after a section number such as "10.3" or "(e)") or after white space and followed by ":", and be followed on that line by a value of the field's type: an amount, a number, a date or text, by the name. "Invoice Date: ... Due Date : ..." is `due_date`'s line, not `date`'s; a placeholder ("—", "N/A") is no value, and a bare "Agency:" followed by another label is a blank form. In a list of records (rule `sibling`), at least 3 of the 12 records around it hold a number in the field, 2/3 of those with a row write it on their row, and its own row writes a number of 10 or more none of its fields holds.
+- Each such field is a check of kind `field`, status `omitted` (how `label` or `sibling`), with an `omitted` finding ("the document writes \"TOTAL 31,500\" but total is empty"). `citations()` quotes the line, `annotated()` puts the field on its line ("total: null [omitted: TOTAL 31,500]"), `explain()` gives the reason, and `ok` is false. Off by default: every default report is byte-identical.
+- **Dev halves** (`benchmarks/fields_suite.py omit`, each gold field nulled in turn): FATURA invoices 0% to 30.56% caught (round 24's target 30), CORD receipts 0% to 23.94% of top-level fields (target 23) and 15.51% of all. **False alarms** per 1,000 of the gold's nulls, each document filled out to its schema: FATURA 0.10 (limit 0.15), CORD 0.51 (0.6), CUAD 0.13 (0.2), VRDU 0 and ExtractBench short 0 (0.05), medium and long 0.06 (0.1). The six on CORD are totals and sub-totals the receipt prints and the gold leaves out.
+
 ### Numbers: "mln" and "bln" are scale words
 
 - "5 mln" and "2.3 bln" are read as 5,000,000 and 2,300,000,000, as "5 mn" and "2.3 bn" already were, in Python and TypeScript. Before, a summary that wrote "5 million dollars" of a chat's "5 mln bucks" was flagged as unsourced.
