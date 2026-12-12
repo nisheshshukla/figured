@@ -832,6 +832,8 @@ export class RunMonitor {
   /** sources by reference (label@step), for tracedRecord */
   private readonly byRef = new Map<string, Source>();
   private byRefN = 0;
+  /** (ref, value) -> tracedRecord's answer */
+  private readonly traced = new Map<string, boolean>();
   /** `${step} ${where}` of a tool_named or desc_copy finding -> [the label of the text, what to quote] */
   private readonly choiceNotes = new Map<string, [string, string]>();
   private readonly nameKeys = new Map<string, string[]>();
@@ -1334,7 +1336,16 @@ export class RunMonitor {
       this.byRefN = sources.length;
       src = this.byRef.get(ref);
     }
-    return src !== undefined && recorded(src.low, v);
+    if (src === undefined) return false;
+    // a source's text never changes, so one answer per (source, value): an argument repeating one ID
+    // thousands of times reads the source once, not once per repeat
+    const key = ref + "\u0000" + v;
+    let hit = this.traced.get(key);
+    if (hit === undefined) {
+      hit = recorded(src.low, v);
+      if (this.traced.size < 10_000) this.traced.set(key, hit);
+    }
+    return hit;
   }
 
   private keysOf(tool: string): string[] {

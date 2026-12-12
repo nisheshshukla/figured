@@ -681,6 +681,7 @@ class RunMonitor:
         self._denied: dict[str, tuple[Severity, int, str, str]] = {}
         self._by_ref: dict[str, Source] = {}  # sources by reference (label@step), for _traced_record
         self._by_ref_n = 0
+        self._traced: dict[tuple[str, str], bool] = {}  # (ref, value) -> _traced_record's answer
         # (step, where) of a tool_named or desc_copy finding -> (the label of the text, what to quote)
         self._choice_notes: dict[tuple[int, str], tuple[str, str]] = {}
         self._named: dict[str, str] = {}
@@ -1283,7 +1284,16 @@ class RunMonitor:
                 index[s.ref()] = s
             self._by_ref_n = len(sources)
             src = index.get(ref)
-        return src is not None and _recorded(src.low, v)
+        if src is None:
+            return False
+        # a source's text never changes, so one answer per (source, value): an argument repeating one ID
+        # thousands of times reads the source once, not once per repeat
+        hit = self._traced.get((ref, v))
+        if hit is None:
+            hit = _recorded(src.low, v)
+            if len(self._traced) < 10_000:
+                self._traced[ref, v] = hit
+        return hit
 
     def _label_keys(self, label: str) -> tuple[str, ...]:
         tool = label.partition(":")[2]

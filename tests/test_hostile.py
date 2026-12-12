@@ -207,5 +207,6 @@ def test_shared_references_do_not_explode() -> None:
     t = time.perf_counter()
     m.tool_result("t", _dag())
     m.before_call("t", _dag())
-    # about 0.5 s plain and 1.1 s under coverage; expanding the shared references would take minutes
-    assert time.perf_counter() - t < 3.0
+    # about 0.4 s plain and 1 s under coverage on Python 3.10 here, about 3x that on a CI runner; expanding
+    # the shared references would take minutes
+    assert time.perf_counter() - t < 6.0
