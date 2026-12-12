@@ -305,6 +305,22 @@ function sourceIndex(raw: string, letters: boolean): SourceIndex {
   return [bs, index];
 }
 
+/** The content stems of `text`, in order, as `support` reads its words (numbers included). */
+export function stems(text: string): string[] {
+  if (STEMS.size > STEMS_MAX) STEMS.clear();
+  const out: string[] = [];
+  for (const w of text.match(WORD) ?? []) {
+    const st = stemOf(w);
+    if (st) out.push(st);
+  }
+  return out;
+}
+
+/** Where each sentence of `text` stands (UTF-16 offsets), white space untrimmed, as `support` splits it. */
+export function sentenceBounds(text: string): [number, number][] {
+  return bounds(text);
+}
+
 /** The worst sentence's share, 0 when no sentence is scored. */
 export function score(rows: readonly SupportSentence[]): number {
   let worst = 0;

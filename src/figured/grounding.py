@@ -28,6 +28,7 @@ from typing import Any
 
 from figured import arithmetic as arith
 from figured import binding, relations
+from figured import cite as citing
 from figured import labels as lab
 from figured import percentages as pct
 from figured import quotes as quoting
@@ -59,6 +60,9 @@ class GroundReport:
     _support: list[dict[str, Any]] | None = field(default=None, init=False, repr=False, compare=False)
     # with omissions=True, the line each omitted field is quoted from, by its path: start, end and text
     _omitted: dict[str, dict[str, Any]] = field(default_factory=dict, init=False, repr=False, compare=False)
+    # with cited=True: the answer as its values were read (markers blanked), and each sentence's attribution
+    _read: str | None = field(default=None, init=False, repr=False, compare=False)
+    _attribution: list[dict[str, Any]] = field(default_factory=list, init=False, repr=False, compare=False)
 
     @property
     def ok(self) -> bool:
@@ -92,6 +96,15 @@ class GroundReport:
         one source sentence, 1 when none is; 0 when no sentence is scored."""
         return support_score(self.support())
 
+    def attribution(self) -> list[dict[str, Any]]:
+        """With `cited=True`, each sentence of the answer (`figured.cite`): `start`, `end`, `text` (without
+        its markers); `cites`, the labels of the sources its markers name; `values`, each value it states
+        with every source that holds it (`sources`), not only the first; `source` and `quote`, the source
+        sentence holding most of its words, as `support()` finds it; and `verdict`: "supported",
+        "misattributed" (with `instead`, the source that holds it), "unsourced", "weak", "dangling" or
+        "uncited". Empty without `cited=True`."""
+        return self._attribution
+
     def explain(self) -> str:
         n, bad = len(self.checks), len(self.unsourced)
         lines = [f"{'OK' if self.ok else 'UNSOURCED'} · {n} checked · {bad} unsourced"]
@@ -116,6 +129,7 @@ class GroundReport:
         used: dict[str, int] = {}
         out: list[dict[str, Any]] = []
         figures: dict[str, list[Figure]] = {}  # each source's numbers, read once, to quote a number by value
+        read = self.answer if self._read is None else self._read
         for i, c in enumerate(self.checks):
             lit = _shown(c)
             at = -1
@@ -123,7 +137,7 @@ class GroundReport:
                 n = used.get(lit, 0)
                 used[lit] = n + 1
                 for _ in range(n + 1):
-                    at = self.answer.find(lit, at + 1) if lit else -1
+                    at = read.find(lit, at + 1) if lit else -1
                     if at < 0:
                         break
             item: dict[str, Any] = {"path": self.paths[i]} if self.paths else {}
@@ -236,6 +250,7 @@ def ground(
     omissions: bool = False,
     consistency: bool = False,
     quotes: bool = False,
+    cited: bool = False,
 ) -> GroundReport:
     """Check that every value `answer` states appears in `sources` or `question`.
 
@@ -327,6 +342,15 @@ def ground(
     first that holds it, its span as `citations()`' quote; one none holds is unsourced, with a `misquoted`
     finding naming the closest source sentence. A title the model names from memory ("Pretty in Pink") is
     flagged too: no passage writes it.
+
+    `cited=True` reads the answer's citation markers (`figured.cite`): "[1]", "[2, 3]", "[Doc 2]", "(Source
+    3)", "[^1]", 1-based, so "[1]" names the first source. They are blanked before the values are read, so
+    "[2]" is never a number. `attribution()` gives each sentence the sources it cites, every source holding
+    each of its values, and a verdict: each value it states must be held by a cited source, a quotation in it
+    must stand in one, and they must hold 40% of its content words. One that is not, or that another source
+    holds with 30% more of its words, is `misattributed` when another source holds it (a finding names it),
+    `unsourced` when none does; one citing a source that is not there is `dangling`. These are findings, not
+    checks: `ok` is unchanged.
     """
     pairs = _labelled(sources)
     if labels is not None:
@@ -352,12 +376,40 @@ def ground(
         return _extraction(answer, monitor, opts, rows, near, omissions, consistency)
     m = monitor()
     text = answer if isinstance(answer, str) else str(answer)
-    checks, findings = _check_text(m, text, opts, extractive)
+    marks = citing.markers(text) if cited else []
+    read = citing.blanked(text, marks) if marks else text
+    checks, findings = _check_text(m, read, opts, extractive)
+    tools = [(s.ref(), s.raw) for s in m.store.sources if s.kind == "tool"] if quotes or cited else []
     if quotes:
-        tools = [(s.ref(), s.raw) for s in m.store.sources if s.kind == "tool"]
         asks = [(s.ref(), s.raw) for s in m.store.sources if s.kind == "user"]
-        quoting.check(text, checks, findings, tools, asks, m.step)
-    return GroundReport(answer, checks, findings, {s.ref(): s.raw for s in m.store.sources}, _given(m))
+        quoting.check(read, checks, findings, tools, asks, m.step)
+    rep = GroundReport(answer, checks, findings, {s.ref(): s.raw for s in m.store.sources}, _given(m))
+    if not cited:
+        return rep
+    rep._read = read
+
+    def holding(j: int) -> set[tuple[int, str]]:
+        """The values source j alone sources, by where they stand."""
+        label, source = pairs[j]
+        r = ground(read, [source], labels=[label], question=question, system=system, history=turns,
+                   policy=policy, arithmetic=arithmetic, percentages=percentages, years=years,
+                   contradictions=contradictions)  # fmt: skip
+        return {
+            (c["start"], c["value"])
+            for c in r.citations()
+            if c["status"] == "sourced" and "start" in c and c.get("source") != "question"
+        }
+
+    # each source's text as the store holds it (an empty one is not held)
+    held = iter(raw for _, raw in tools)
+    raws = ["" if isinstance(s, str | bytes) and not s else next(held, "") for _, s in pairs]
+    named = [label for label, _ in pairs]
+    rows = citing.attribution(text, read, marks, named, raws, rep.citations(), holding, tools)
+    rep._attribution = rows
+    for r in rows:
+        if r["verdict"] in citing.FLAGGED:
+            rep.findings.append(Finding(r["verdict"], "warn", m.step, citing.why(r, len(raws)), "text"))
+    return rep
 
 
 def _given(m: RunMonitor) -> list[tuple[str, str]]:

@@ -861,6 +861,55 @@ CASES: list[dict[str, Any]] = [
         "answer": 'He said "maybe.\nShe said "no, I left early.',
         "sources": ["He left early."],
     },
+    {
+        # cited=True (round 25; "markers" here, as "cited" names the citations): each sentence cites the
+        # source that holds it, in two forms of marker
+        "id": "cited-exact",
+        "markers": True,
+        "answer": "The tower is 330 metres tall [1]. It opened to the public in 1889 [Doc 2].",
+        "sources": ["The Eiffel Tower is 330 metres tall.", "The tower opened to the public in 1889."],
+    },
+    {
+        # cited=True: the citations swapped; each is misattributed, and the finding names the one holding it
+        "id": "cited-swapped",
+        "markers": True,
+        "answer": "The tower is 330 metres tall [2]. It opened to the public in 1889 (Source 1).",
+        "sources": ["The Eiffel Tower is 330 metres tall.", "The tower opened to the public in 1889."],
+    },
+    {
+        # cited=True: a marker at the head of a sentence cites for the one before; one names a source not
+        # there, and one cites a source that holds none of it while no other does either
+        "id": "cited-head-dangling",
+        "markers": True,
+        "labels": ["tower", "opening"],
+        "answer": "The tower is 330 metres tall. [1] It opened in 1889. [3] It cost 7 million francs [^2].",
+        "sources": ["The Eiffel Tower is 330 metres tall.", "The tower opened to the public in 1889."],
+    },
+    {
+        # cited=True with quotes=True: a quotation cited to a source not writing it, and one cited by a range
+        "id": "cited-quote-wrong",
+        "markers": True,
+        "quotes": True,
+        "answer": (
+            'Eiffel called it "a monument to industry" [1]. '
+            'Critics called it "a gigantic black smokestack" [1-2].'
+        ),
+        "sources": [
+            "Critics called the tower a gigantic black smokestack.",
+            "Gustave Eiffel said the tower would be a monument to industry and science.",
+        ],
+    },
+    {
+        # cited=True: markers beside values are blanked, not read, and the values keep their positions; a
+        # sentence citing two sources is held when each value stands in one of them
+        "id": "cited-beside-values",
+        "markers": True,
+        "answer": "Revenue rose to 12 million in 2023 [2], while costs held at 4 million [1, 2].",
+        "sources": [
+            "Costs held at 4 million.",
+            "In 2023 revenue rose to 12 million; costs held at 4 million.",
+        ],
+    },
 ]
 
 
@@ -883,6 +932,8 @@ def _ground(case: dict[str, Any]) -> Any:
         )
         if k in case
     }
+    if case.get("markers"):
+        kw["cited"] = True
     return ground(case["answer"], case["sources"], **kw)
 
 
@@ -892,7 +943,10 @@ def report(case: dict[str, Any]) -> dict[str, Any]:
 
 def cited(case: dict[str, Any]) -> dict[str, Any]:
     r = _ground(case)
-    return {"citations": r.citations(), "annotated": r.annotated()}
+    out = {"citations": r.citations(), "annotated": r.annotated()}
+    if case.get("markers"):
+        out["attribution"] = r.attribution()
+    return out
 
 
 def support(case: dict[str, Any]) -> dict[str, Any]:

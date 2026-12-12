@@ -26,6 +26,7 @@ import * as lab from "./labels.ts";
 import { extractNumbers, type Figure } from "./extract.ts";
 import * as pct from "./percentages.ts";
 import * as quoting from "./quotes.ts";
+import * as citing from "./cite.ts";
 import { finditer, ljust, re, str, strip } from "./py.ts";
 import { check as relationsCheck } from "./relations.ts";
 import { score as supportScore, support as supportRows, type SupportSentence } from "./support.ts";
@@ -91,6 +92,9 @@ export class GroundReport {
   /** with `omissions`, the line each omitted field is quoted from, by its path */
   private readonly omitted: ReadonlyMap<string, Quote>;
   private supportRows: SupportSentence[] | null = null;
+  /** with `cited`: the answer as its values were read (markers blanked), and each sentence's attribution */
+  read: string | null = null;
+  attributionRows: citing.Attribution[] = [];
   constructor(
     answer: string,
     checks: readonly ValueCheck[] = [],
@@ -131,6 +135,17 @@ export class GroundReport {
     return supportScore(this.support());
   }
 
+  /**
+   * With `cited`, each sentence of the answer (cite.ts): `start`, `end`, `text` (without its markers); `cites`, the
+   * labels of the sources its markers name; `values`, each value it states with every source that holds it
+   * (`sources`), not only the first; `source` and `quote`, the source sentence holding most of its words, as
+   * `support()` finds it; and `verdict`: "supported", "misattributed" (with `instead`, the source that holds it),
+   * "unsourced", "weak", "dangling" or "uncited". Empty without `cited`.
+   */
+  attribution(): citing.Attribution[] {
+    return this.attributionRows;
+  }
+
   get ok(): boolean {
     return this.unsourced.length === 0;
   }
@@ -163,6 +178,7 @@ export class GroundReport {
     const used = new Map<string, number>();
     const out: Citation[] = [];
     const figures = new Map<string, Figure[]>(); // each source's numbers, read once, to quote a number by value
+    const read = this.read ?? this.answer;
     for (const [k, c] of this.checks.entries()) {
       const lit = shown(c);
       let at = -1;
@@ -170,7 +186,7 @@ export class GroundReport {
         const n = used.get(lit) ?? 0;
         used.set(lit, n + 1);
         for (let i = 0; i <= n; i++) {
-          at = lit ? this.answer.indexOf(lit, at + 1) : -1;
+          at = lit ? read.indexOf(lit, at + 1) : -1;
           if (at < 0) break;
         }
       }
@@ -368,6 +384,16 @@ export interface GroundOptions {
    * source sentence. A title the model names from memory ("Pretty in Pink") is flagged too: no passage writes it.
    */
   quotes?: boolean;
+  /**
+   * Read the answer's citation markers (cite.ts): "[1]", "[2, 3]", "[Doc 2]", "(Source 3)", "[^1]", 1-based, so
+   * "[1]" names the first source. They are blanked before the values are read, so "[2]" is never a number.
+   * `attribution()` gives each sentence the sources it cites, every source holding each of its values, and a
+   * verdict: each value it states must be held by a cited source, a quotation in it must stand in one, and they
+   * must hold 40% of its content words. One that is not, or that another source holds with 30% more of its words,
+   * is `misattributed` when another source holds it (a finding names it), `unsourced` when none does; one citing a
+   * source that is not there is `dangling`. These are findings, not checks: `ok` is unchanged.
+   */
+  cited?: boolean;
 }
 
 /**
@@ -401,13 +427,30 @@ export function ground(answer: unknown, sources?: unknown, opts: GroundOptions =
   if (Array.isArray(answer) || isPlain(answer)) return extraction(answer, monitor, opts);
   const m = monitor();
   const text = typeof answer === "string" ? answer : str(answer);
-  const [checks, findings] = checkText(m, text, opts, opts.extractive ?? false);
+  const marks = opts.cited ? citing.markers(text) : [];
+  const read = marks.length ? citing.blanked(text, marks) : text;
+  const [checks, findings] = checkText(m, read, opts, opts.extractive ?? false);
+  const tools = opts.quotes || opts.cited ? m.store.sources.filter((s) => s.kind === "tool").map((s): [string, string] => [s.ref(), s.raw]) : [];
   if (opts.quotes) {
-    const tools = m.store.sources.filter((s) => s.kind === "tool").map((s): [string, string] => [s.ref(), s.raw]);
     const asks = m.store.sources.filter((s) => s.kind === "user").map((s): [string, string] => [s.ref(), s.raw]);
-    quoting.check(text, checks, findings, tools, asks, m.step);
+    quoting.check(read, checks, findings, tools, asks, m.step);
   }
-  return new GroundReport(text, checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])), givenOf(m));
+  const rep = new GroundReport(text, checks, findings, new Map(m.store.sources.map((s) => [s.ref(), s.raw])), givenOf(m));
+  if (!opts.cited) return rep;
+  rep.read = read;
+  // the values source j alone sources, by where they stand
+  const holding = (j: number): Set<string> => {
+    const [label, source] = pairs[j]!;
+    const r = ground(read, [source], { labels: [label], question: opts.question, system: opts.system, history: opts.history, policy: opts.policy, arithmetic: opts.arithmetic, percentages: opts.percentages, years: opts.years, contradictions: opts.contradictions });
+    return new Set(r.citations().filter((c) => c.status === "sourced" && c.start !== undefined && c.source !== "question").map((c) => `${c.start}\u0000${c.value}`));
+  };
+  // each source's text as the store holds it (an empty one is not held)
+  let k = 0;
+  const raws = pairs.map(([, s]) => (typeof s === "string" && !s ? "" : (tools[k++]?.[1] ?? "")));
+  const rows = citing.attribution(text, read, marks, pairs.map(([label]) => label), raws, rep.citations(), holding, tools);
+  rep.attributionRows = rows;
+  for (const r of rows) if (citing.FLAGGED.has(r.verdict)) findings.push(new Finding(r.verdict as "misattributed" | "unsourced" | "dangling", "warn", m.step, citing.why(r, raws.length), "text"));
+  return rep;
 }
 
 /** The sources, then the question: what `support()` reads. */

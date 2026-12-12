@@ -197,6 +197,21 @@ _INDEXED = 64
 _source_index = functools.lru_cache(maxsize=_INDEXED)(_index)
 
 
+def stems(text: str) -> list[str]:
+    """The content stems of `text`, in order, as `support` reads its words (numbers included)."""
+    cache = _STEMS
+    if len(cache) > _STEMS_MAX:
+        cache.clear()
+    out = []
+    for w in _WORD.findall(text):
+        st = cache.get(w)
+        if st is None:
+            st = cache[w] = _stem(w)
+        if st:
+            out.append(st)
+    return out
+
+
 def score(rows: list[dict[str, Any]]) -> float:
     """The worst sentence's share, 0 when no sentence is scored."""
     return max((r["unsupported_share"] for r in rows), default=0.0)

@@ -55,7 +55,9 @@ export type FindingType =
   | "omitted"
   | "inconsistent"
   | "relation_note"
-  | "misquoted";
+  | "misquoted"
+  | "misattributed"
+  | "dangling";
 
 const ERROR = re(String.raw`^\s*(?:error|exception|traceback)\b|"error"\s*:(?!\s*(?:null\b|false\b|""|\[\]|\{\}|0\b))`, "i");
 const AS_OF = re(

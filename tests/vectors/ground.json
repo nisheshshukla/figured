@@ -13549,5 +13549,781 @@
    ],
    "score": 0.33333333333333337
   }
+ },
+ {
+  "id": "cited-exact",
+  "markers": true,
+  "answer": "The tower is 330 metres tall [1]. It opened to the public in 1889 [Doc 2].",
+  "sources": [
+   "The Eiffel Tower is 330 metres tall.",
+   "The tower opened to the public in 1889."
+  ],
+  "report": {
+   "ok": true,
+   "checked": 2,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "330",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "1889",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source2"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "330",
+     "kind": "number",
+     "status": "sourced",
+     "start": 13,
+     "end": 16,
+     "source": "source1",
+     "quote": {
+      "start": 20,
+      "end": 23,
+      "text": "The Eiffel Tower is 330 metres tall."
+     }
+    },
+    {
+     "value": "1889",
+     "kind": "year",
+     "status": "sourced",
+     "start": 61,
+     "end": 65,
+     "source": "source2",
+     "quote": {
+      "start": 34,
+      "end": 38,
+      "text": "The tower opened to the public in 1889."
+     }
+    }
+   ],
+   "annotated": "The tower is 330 [source1] metres tall [1]. It opened to the public in 1889 [source2] [Doc 2].",
+   "attribution": [
+    {
+     "start": 0,
+     "end": 33,
+     "text": "The tower is 330 metres tall.",
+     "cites": [
+      "source1"
+     ],
+     "values": [
+      {
+       "value": "330",
+       "start": 13,
+       "end": 16,
+       "sources": [
+        "source1"
+       ]
+      }
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 36,
+      "text": "The Eiffel Tower is 330 metres tall."
+     },
+     "verdict": "supported"
+    },
+    {
+     "start": 34,
+     "end": 74,
+     "text": "It opened to the public in 1889.",
+     "cites": [
+      "source2"
+     ],
+     "values": [
+      {
+       "value": "1889",
+       "start": 61,
+       "end": 65,
+       "sources": [
+        "source2"
+       ]
+      }
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 39,
+      "text": "The tower opened to the public in 1889."
+     },
+     "verdict": "supported"
+    }
+   ]
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 33,
+     "text": "The tower is 330 metres tall [1].",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 36,
+      "text": "The Eiffel Tower is 330 metres tall."
+     }
+    },
+    {
+     "start": 34,
+     "end": 74,
+     "text": "It opened to the public in 1889 [Doc 2].",
+     "unsupported_share": 0.25,
+     "missing": [
+      "Doc"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 39,
+      "text": "The tower opened to the public in 1889."
+     }
+    }
+   ],
+   "score": 0.25
+  }
+ },
+ {
+  "id": "cited-swapped",
+  "markers": true,
+  "answer": "The tower is 330 metres tall [2]. It opened to the public in 1889 (Source 1).",
+  "sources": [
+   "The Eiffel Tower is 330 metres tall.",
+   "The tower opened to the public in 1889."
+  ],
+  "report": {
+   "ok": true,
+   "checked": 2,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "330",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "value": "1889",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source2"
+    }
+   ],
+   "findings": [
+    {
+     "type": "misattributed",
+     "severity": "warn",
+     "step": 3,
+     "where": "text",
+     "message": "\"The tower is 330 metres tall.\": cites source2, which does not hold it; source1 does"
+    },
+    {
+     "type": "misattributed",
+     "severity": "warn",
+     "step": 3,
+     "where": "text",
+     "message": "\"It opened to the public in 1889.\": cites source1, which does not hold it; source2 does"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "330",
+     "kind": "number",
+     "status": "sourced",
+     "start": 13,
+     "end": 16,
+     "source": "source1",
+     "quote": {
+      "start": 20,
+      "end": 23,
+      "text": "The Eiffel Tower is 330 metres tall."
+     }
+    },
+    {
+     "value": "1889",
+     "kind": "year",
+     "status": "sourced",
+     "start": 61,
+     "end": 65,
+     "source": "source2",
+     "quote": {
+      "start": 34,
+      "end": 38,
+      "text": "The tower opened to the public in 1889."
+     }
+    }
+   ],
+   "annotated": "The tower is 330 [source1] metres tall [2]. It opened to the public in 1889 [source2] (Source 1).",
+   "attribution": [
+    {
+     "start": 0,
+     "end": 33,
+     "text": "The tower is 330 metres tall.",
+     "cites": [
+      "source2"
+     ],
+     "values": [
+      {
+       "value": "330",
+       "start": 13,
+       "end": 16,
+       "sources": [
+        "source1"
+       ]
+      }
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 36,
+      "text": "The Eiffel Tower is 330 metres tall."
+     },
+     "verdict": "misattributed",
+     "instead": "source1"
+    },
+    {
+     "start": 34,
+     "end": 77,
+     "text": "It opened to the public in 1889.",
+     "cites": [
+      "source1"
+     ],
+     "values": [
+      {
+       "value": "1889",
+       "start": 61,
+       "end": 65,
+       "sources": [
+        "source2"
+       ]
+      }
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 39,
+      "text": "The tower opened to the public in 1889."
+     },
+     "verdict": "misattributed",
+     "instead": "source2"
+    }
+   ]
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 33,
+     "text": "The tower is 330 metres tall [2].",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 36,
+      "text": "The Eiffel Tower is 330 metres tall."
+     }
+    },
+    {
+     "start": 34,
+     "end": 77,
+     "text": "It opened to the public in 1889 (Source 1).",
+     "unsupported_share": 0.25,
+     "missing": [
+      "Source"
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 39,
+      "text": "The tower opened to the public in 1889."
+     }
+    }
+   ],
+   "score": 0.25
+  }
+ },
+ {
+  "id": "cited-head-dangling",
+  "markers": true,
+  "labels": [
+   "tower",
+   "opening"
+  ],
+  "answer": "The tower is 330 metres tall. [1] It opened in 1889. [3] It cost 7 million francs [^2].",
+  "sources": [
+   "The Eiffel Tower is 330 metres tall.",
+   "The tower opened to the public in 1889."
+  ],
+  "report": {
+   "ok": false,
+   "checked": 3,
+   "unsourced": [
+    "7 million"
+   ],
+   "values": [
+    {
+     "value": "330",
+     "kind": "number",
+     "status": "sourced",
+     "source": "tower"
+    },
+    {
+     "value": "7 million",
+     "kind": "number",
+     "status": "unsourced"
+    },
+    {
+     "value": "1889",
+     "kind": "year",
+     "status": "sourced",
+     "source": "opening"
+    }
+   ],
+   "findings": [
+    {
+     "type": "dangling",
+     "severity": "warn",
+     "step": 3,
+     "where": "text",
+     "message": "\"It opened in 1889.\": cites [3], but there are 2 sources"
+    },
+    {
+     "type": "unsourced",
+     "severity": "warn",
+     "step": 3,
+     "where": "text",
+     "message": "\"It cost 7 million francs.\": cites opening; no source holds it"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "330",
+     "kind": "number",
+     "status": "sourced",
+     "start": 13,
+     "end": 16,
+     "source": "tower",
+     "quote": {
+      "start": 20,
+      "end": 23,
+      "text": "The Eiffel Tower is 330 metres tall."
+     }
+    },
+    {
+     "value": "7 million",
+     "kind": "number",
+     "status": "unsourced",
+     "start": 65,
+     "end": 74
+    },
+    {
+     "value": "1889",
+     "kind": "year",
+     "status": "sourced",
+     "start": 47,
+     "end": 51,
+     "source": "opening",
+     "quote": {
+      "start": 34,
+      "end": 38,
+      "text": "The tower opened to the public in 1889."
+     }
+    }
+   ],
+   "annotated": "The tower is 330 [tower] metres tall. [1] It opened in 1889 [opening]. [3] It cost 7 million [not in sources] francs [^2].",
+   "attribution": [
+    {
+     "start": 0,
+     "end": 29,
+     "text": "The tower is 330 metres tall.",
+     "cites": [
+      "tower"
+     ],
+     "values": [
+      {
+       "value": "330",
+       "start": 13,
+       "end": 16,
+       "sources": [
+        "tower"
+       ]
+      }
+     ],
+     "source": "tower",
+     "quote": {
+      "start": 0,
+      "end": 36,
+      "text": "The Eiffel Tower is 330 metres tall."
+     },
+     "verdict": "supported"
+    },
+    {
+     "start": 34,
+     "end": 52,
+     "text": "It opened in 1889.",
+     "cites": [
+      "[3]"
+     ],
+     "values": [
+      {
+       "value": "1889",
+       "start": 47,
+       "end": 51,
+       "sources": [
+        "opening"
+       ]
+      }
+     ],
+     "source": "opening",
+     "quote": {
+      "start": 0,
+      "end": 39,
+      "text": "The tower opened to the public in 1889."
+     },
+     "verdict": "dangling"
+    },
+    {
+     "start": 57,
+     "end": 87,
+     "text": "It cost 7 million francs.",
+     "cites": [
+      "opening"
+     ],
+     "values": [
+      {
+       "value": "7 million",
+       "start": 65,
+       "end": 74,
+       "sources": []
+      }
+     ],
+     "verdict": "unsourced"
+    }
+   ]
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 29,
+     "text": "The tower is 330 metres tall.",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "tower",
+     "quote": {
+      "start": 0,
+      "end": 36,
+      "text": "The Eiffel Tower is 330 metres tall."
+     }
+    },
+    {
+     "start": 53,
+     "end": 87,
+     "text": "[3] It cost 7 million francs [^2].",
+     "unsupported_share": 1.0,
+     "missing": [
+      "cost",
+      "million",
+      "francs"
+     ]
+    }
+   ],
+   "score": 1.0
+  }
+ },
+ {
+  "id": "cited-quote-wrong",
+  "markers": true,
+  "quotes": true,
+  "answer": "Eiffel called it \"a monument to industry\" [1]. Critics called it \"a gigantic black smokestack\" [1-2].",
+  "sources": [
+   "Critics called the tower a gigantic black smokestack.",
+   "Gustave Eiffel said the tower would be a monument to industry and science."
+  ],
+  "report": {
+   "ok": true,
+   "checked": 2,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "\"a monument to industry\"",
+     "kind": "quote",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "value": "\"a gigantic black smokestack\"",
+     "kind": "quote",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": [
+    {
+     "type": "misattributed",
+     "severity": "warn",
+     "step": 3,
+     "where": "text",
+     "message": "\"Eiffel called it \"a monument to industry\".\": cites source1, which does not hold it; source2 does"
+    }
+   ]
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "\"a monument to industry\"",
+     "kind": "quote",
+     "status": "sourced",
+     "start": 17,
+     "end": 41,
+     "source": "source2",
+     "quote": {
+      "start": 39,
+      "end": 61,
+      "text": "Gustave Eiffel said the tower would be a monument to industry and science."
+     }
+    },
+    {
+     "value": "\"a gigantic black smokestack\"",
+     "kind": "quote",
+     "status": "sourced",
+     "start": 65,
+     "end": 94,
+     "source": "source1",
+     "quote": {
+      "start": 25,
+      "end": 52,
+      "text": "Critics called the tower a gigantic black smokestack."
+     }
+    }
+   ],
+   "annotated": "Eiffel called it \"a monument to industry\" [source2] [1]. Critics called it \"a gigantic black smokestack\" [source1] [1-2].",
+   "attribution": [
+    {
+     "start": 0,
+     "end": 46,
+     "text": "Eiffel called it \"a monument to industry\".",
+     "cites": [
+      "source1"
+     ],
+     "values": [],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 74,
+      "text": "Gustave Eiffel said the tower would be a monument to industry and science."
+     },
+     "verdict": "misattributed",
+     "instead": "source2"
+    },
+    {
+     "start": 47,
+     "end": 101,
+     "text": "Critics called it \"a gigantic black smokestack\".",
+     "cites": [
+      "source1",
+      "source2"
+     ],
+     "values": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 53,
+      "text": "Critics called the tower a gigantic black smokestack."
+     },
+     "verdict": "supported"
+    }
+   ]
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 46,
+     "text": "Eiffel called it \"a monument to industry\" [1].",
+     "unsupported_share": 0.25,
+     "missing": [],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 74,
+      "text": "Gustave Eiffel said the tower would be a monument to industry and science."
+     }
+    },
+    {
+     "start": 47,
+     "end": 101,
+     "text": "Critics called it \"a gigantic black smokestack\" [1-2].",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 53,
+      "text": "Critics called the tower a gigantic black smokestack."
+     }
+    }
+   ],
+   "score": 0.25
+  }
+ },
+ {
+  "id": "cited-beside-values",
+  "markers": true,
+  "answer": "Revenue rose to 12 million in 2023 [2], while costs held at 4 million [1, 2].",
+  "sources": [
+   "Costs held at 4 million.",
+   "In 2023 revenue rose to 12 million; costs held at 4 million."
+  ],
+  "report": {
+   "ok": true,
+   "checked": 3,
+   "unsourced": [],
+   "values": [
+    {
+     "value": "12 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "value": "4 million",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source2"
+    },
+    {
+     "value": "2023",
+     "kind": "year",
+     "status": "sourced",
+     "source": "source2"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "value": "12 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 16,
+     "end": 26,
+     "source": "source2",
+     "quote": {
+      "start": 24,
+      "end": 34,
+      "text": "In 2023 revenue rose to 12 million; costs held at 4 million."
+     }
+    },
+    {
+     "value": "4 million",
+     "kind": "number",
+     "status": "sourced",
+     "start": 60,
+     "end": 69,
+     "source": "source2",
+     "quote": {
+      "start": 50,
+      "end": 59,
+      "text": "…venue rose to 12 million; costs held at 4 million."
+     }
+    },
+    {
+     "value": "2023",
+     "kind": "year",
+     "status": "sourced",
+     "start": 30,
+     "end": 34,
+     "source": "source2",
+     "quote": {
+      "start": 3,
+      "end": 7,
+      "text": "In 2023 revenue rose to 12 million; costs held…"
+     }
+    }
+   ],
+   "annotated": "Revenue rose to 12 million [source2] in 2023 [source2] [2], while costs held at 4 million [source2] [1, 2].",
+   "attribution": [
+    {
+     "start": 0,
+     "end": 77,
+     "text": "Revenue rose to 12 million in 2023, while costs held at 4 million.",
+     "cites": [
+      "source1",
+      "source2"
+     ],
+     "values": [
+      {
+       "value": "12 million",
+       "start": 16,
+       "end": 26,
+       "sources": [
+        "source2"
+       ]
+      },
+      {
+       "value": "4 million",
+       "start": 60,
+       "end": 69,
+       "sources": [
+        "source1",
+        "source2"
+       ]
+      },
+      {
+       "value": "2023",
+       "start": 30,
+       "end": 34,
+       "sources": [
+        "source2"
+       ]
+      }
+     ],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 60,
+      "text": "In 2023 revenue rose to 12 million; costs held at 4 million."
+     },
+     "verdict": "supported"
+    }
+   ]
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 77,
+     "text": "Revenue rose to 12 million in 2023 [2], while costs held at 4 million [1, 2].",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source2",
+     "quote": {
+      "start": 0,
+      "end": 60,
+      "text": "In 2023 revenue rose to 12 million; costs held at 4 million."
+     }
+    }
+   ],
+   "score": 0.0
+  }
  }
 ]

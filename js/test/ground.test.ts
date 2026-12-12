@@ -22,6 +22,7 @@ interface Vector {
   omissions?: boolean;
   consistency?: boolean;
   quotes?: boolean;
+  markers?: boolean;
   report: unknown;
   cited: unknown;
   support: unknown;
@@ -31,10 +32,11 @@ const VECTORS = JSON.parse(readFileSync(new URL("../../tests/vectors/ground.json
 
 for (const v of VECTORS) {
   test(`ground vector ${v.id}`, () => {
-    const r = ground(v.answer, v.sources, { question: v.question, system: v.system, history: v.history, labels: v.labels, arithmetic: v.arithmetic, percentages: v.percentages, extractive: v.extractive, rows: v.rows, near: v.near, omissions: v.omissions, consistency: v.consistency, quotes: v.quotes });
+    const r = ground(v.answer, v.sources, { question: v.question, system: v.system, history: v.history, labels: v.labels, arithmetic: v.arithmetic, percentages: v.percentages, extractive: v.extractive, rows: v.rows, near: v.near, omissions: v.omissions, consistency: v.consistency, quotes: v.quotes, cited: v.markers });
     assert.deepEqual(r.toDict(), v.report);
     assert.deepEqual(JSON.parse(JSON.stringify(r)), v.report);
-    assert.deepEqual(JSON.parse(JSON.stringify({ citations: r.citations(), annotated: r.annotated() })), v.cited);
+    const cited = v.markers ? { citations: r.citations(), annotated: r.annotated(), attribution: r.attribution() } : { citations: r.citations(), annotated: r.annotated() };
+    assert.deepEqual(JSON.parse(JSON.stringify(cited)), v.cited);
     assert.deepEqual(JSON.parse(JSON.stringify({ sentences: r.support(), score: r.supportScore() })), v.support);
   });
 }
@@ -87,4 +89,23 @@ test("ground: quotes are checked word for word", () => {
     assert.ok(ground('It held "the contract ... void [ab] initio".', s, { quotes: true }).ok);
     assert.ok(!ground('It held "void ... the contract".', s, { quotes: true }).ok);
   }
+});
+
+test("ground: cited sentences are held by the sources they cite", () => {
+  const src = ["The Eiffel Tower is 330 metres tall.", "The tower opened to the public in 1889."];
+  const said = "The tower is 330 metres tall [2]. It opened to the public in 1889. [1]";
+  assert.deepEqual(ground(said, src).toDict(), ground(said.replace(" [2]", "").replace(" [1]", ""), src).toDict()); // off by default
+  assert.deepEqual(ground(said, src).attribution(), []);
+  const r = ground(said, src, { cited: true });
+  const rows = r.attribution();
+  assert.deepEqual(rows.map((x) => [x.cites, x.verdict, x.instead]), [[["source2"], "misattributed", "source1"], [["source1"], "misattributed", "source2"]]);
+  assert.deepEqual(rows[0]!.values, [{ value: "330", start: 13, end: 16, sources: ["source1"] }]);
+  assert.ok(r.ok);
+  assert.deepEqual(r.findings.map((f) => f.type), ["misattributed", "misattributed"]);
+  const ok = ground("The tower is 330 metres tall [1]. It opened to the public in 1889 [Doc 2].", src, { cited: true });
+  assert.deepEqual(ok.attribution().map((x) => x.verdict), ["supported", "supported"]);
+  assert.deepEqual(ground("It opened in 1889 [3].", src, { cited: true }).findings.map((f) => f.type), ["dangling"]);
+  const two = [src[0]!, "Critics: a gigantic black smokestack."];
+  assert.deepEqual(ground('Critics called it "a gigantic black smokestack" [2].', two, { cited: true }).attribution().map((x) => x.verdict), ["supported"]);
+  assert.deepEqual(ground('Critics called it "a gigantic black smokestack" [1].', two, { cited: true }).attribution().map((x) => [x.verdict, x.instead]), [["misattributed", "source2"]]);
 });

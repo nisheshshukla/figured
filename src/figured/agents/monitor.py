@@ -501,6 +501,8 @@ class Finding:
         "inconsistent",
         "relation_note",
         "misquoted",
+        "misattributed",
+        "dangling",
     ]
     severity: Severity | Literal["info"]
     step: int

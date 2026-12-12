@@ -485,3 +485,30 @@ def test_quotes_are_checked_word_for_word() -> None:
     for s in (src, long):
         assert ground('It held "the contract ... void [ab] initio".', s, quotes=True).ok
         assert not ground('It held "void ... the contract".', s, quotes=True).ok
+
+
+def test_cited_sentences_are_held_by_the_sources_they_cite() -> None:
+    src = ["The Eiffel Tower is 330 metres tall.", "The tower opened to the public in 1889."]
+    said = "The tower is 330 metres tall [2]. It opened to the public in 1889. [1]"
+    # off by default: the report is the same with and without markers, and attribution() is empty
+    assert ground(said, src).to_dict() == ground(said.replace(" [2]", "").replace(" [1]", ""), src).to_dict()
+    assert ground(said, src).attribution() == []
+    r = ground(said, src, cited=True)
+    rows = r.attribution()
+    assert [(x["cites"], x["verdict"], x.get("instead")) for x in rows] == [
+        (["source2"], "misattributed", "source1"),
+        (["source1"], "misattributed", "source2"),
+    ]
+    assert rows[0]["values"] == [{"value": "330", "start": 13, "end": 16, "sources": ["source1"]}]
+    assert r.ok and [f.type for f in r.findings] == ["misattributed", "misattributed"]
+    assert r.to_dict()["values"] == ground(said, src).to_dict()["values"]  # the values read alike
+    ok = ground("The tower is 330 metres tall [1]. It opened to the public in 1889 [Doc 2].", src, cited=True)
+    assert [x["verdict"] for x in ok.attribution()] == ["supported", "supported"] and not ok.findings
+    gone = ground("It opened in 1889 [3].", src, cited=True)
+    assert [f.type for f in gone.findings] == ["dangling"]
+    # a quotation must stand in a cited source, whatever the words
+    two = [src[0], "Critics: a gigantic black smokestack."]
+    q = ground('Critics called it "a gigantic black smokestack" [2].', two, cited=True)
+    assert [x["verdict"] for x in q.attribution()] == ["supported"]
+    q = ground('Critics called it "a gigantic black smokestack" [1].', two, cited=True)
+    assert [(x["verdict"], x.get("instead")) for x in q.attribution()] == [("misattributed", "source2")]
