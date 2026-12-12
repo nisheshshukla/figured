@@ -310,6 +310,15 @@ ground({"store": "Cafe Northwind", "total": None}, [receipt], omissions=True)
 
 On FATURA's invoices (dev half, `benchmarks/fields_suite.py`), with each gold field nulled in turn, it catches 30.56% (the totals, sub-totals, due dates and PO numbers almost always; names and addresses, printed without a label, never), at 0.10 false alarms per 1,000 of the gold's real nulls. On CORD's receipts it catches 23.94% of top-level fields and 15.51% of all, at 0.51 per 1,000 nulls; every one of those six is a total or sub-total the receipt prints and the gold lacks. On CUAD, VRDU and ExtractBench, with each document's schema filled in as nulls, it raises at most 0.13 false alarms per 1,000.
 
+A field outside any list is also held to its label, by default: when the document prints its label once with another value, and its value stands after the label of another field of the answer, the field is `contradicted` (how `misbound`):
+
+```python
+ground({"sub_total": 452.38, "total": 434.42}, ["SUB_TOTAL : 434.42 EUR\nTAX : 17.96 EUR\nTOTAL : 452.38 EUR"])
+# citations():  "status": "contradicted", "explanation": "the document writes 434.42 after \"SUB_TOTAL\", not after \"TOTAL\""
+```
+
+It catches 68.44% of FATURA's sub_total/total and date/due_date swaps (dev half), against 1.33% before, and 51.40% of CORD's subtotal/total swaps, against none, without flagging a correct field on any extraction set.
+
 Each value comes back with its evidence, for a UI to link or a reviewer to read:
 
 ```python
@@ -338,7 +347,7 @@ On the replies of 8 models in successful tau2-bench conversations (development d
 - A correct number attached to the wrong claim passes `trace` by default. `bind="rows"` (opt-in) catches it when the answer names another row or the figure's own word names another column ("530 wins" from the Runs column, a vote count written as a percentage): 43.5% of such numbers on FeTaQA's dev split, for 2.8 points more answers flagged. The optional `judge` extra sends a sample to a model for the rest.
 - Names, enum words and small counts are not checked unless a source rule covers the argument.
 - Tolerance matching on large tables accepts many wrong figures; `coincidence()` tells you how many.
-- A structured extraction is checked against the document's text: a scanned or handwritten document needs OCR first, and a field is not tied to its label in the document, so a right number under the wrong field passes. In a list of records, `rows=True` catches a value read from another record's row (49% of such misreads on ExtractBench's long documents, at 0.3% of correct numbers flagged); it is opt-in because it adds those false alarms, and a record laid out down the page has no row to check.
+- A structured extraction is checked against the document's text: a scanned or handwritten document needs OCR first, and a field is tied to its label only outside lists and where the document prints that label once with a value, so a right number under the wrong field otherwise passes (a third of FATURA's total and date swaps do). In a list of records, `rows=True` catches a value read from another record's row (49% of such misreads on ExtractBench's long documents, at 0.3% of correct numbers flagged); it is opt-in because it adds those false alarms, and a record laid out down the page has no row to check.
 - On answers written by people about Wikipedia tables, `trace` flags 7.2% of the answers it checks, about 2.9% wrongly. Answers from a model were not measured.
 
 The full list, and a comparison with other tools: [docs/limits.md](docs/limits.md).

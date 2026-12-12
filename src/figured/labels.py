@@ -4,13 +4,17 @@ A field's label is its name as a document would print it: split from snake_case 
 and "subTotal" both read as "subtotal"), its trailing type word dropped while another word stays
 ("total_price" reads as "total", "invoice_number" as "invoice" with an optional "No." or "Number" after it).
 It is found where it is the whole label of one line, followed on that line by a value of the field's type (an
-amount, a number, a date or text, by the name), and printed so exactly once.
+amount, a number, a date or text, by the name), and printed so exactly once. `ground` reads it twice:
 
-`omissions(answer, docs)` (`ground(..., omissions=True)`) reads it: a null or blank field outside any list
-whose label the document prints with a value ("TOTAL 31,500" while `total` is null); and a list record's null
-field whose neighbours write theirs on their rows, while its own row writes a number none of its fields holds.
+- `omissions(answer, docs)` (`ground(..., omissions=True)`): a null or blank field outside any list whose
+  label the document prints with a value ("TOTAL 31,500" while `total` is null); and a list record's null
+  field whose neighbours write theirs on their rows, while its own row writes a number none of its fields
+  holds;
+- `misbound(answer, texts)` (on by default): a field outside any list whose own label's line writes another
+  value, while its value stands on another field's label line (`total` holding the number printed after
+  "SUB_TOTAL").
 
-It is a pure function of the answer and the sources' text, and the same in TypeScript (`labels.ts`).
+Both are pure functions of the answer and the sources' text, and the same in TypeScript (`labels.ts`).
 """
 
 from __future__ import annotations
@@ -116,6 +120,7 @@ _DIGIT = re.compile(r"[0-9]")
 _NEXT_LABEL = re.compile(r"[ \t]+[A-Za-z][A-Za-z_ ]{1,24}[ \t]*:")  # "... TOTAL : 9.50 Due Date: ..."
 _PLACEHOLDER = re.compile(r"[ \t]*(?:[\-\u2013\u2014_*]|n/?a\b|none\b|nil\b)", re.I)  # "—", "N/A": no value
 _WORDS = re.compile(r"[A-Za-z]+")
+_ENDS_LABEL = re.compile(r":[ \t\n\r\f\v]*$")
 _SPACE = re.compile(r"[ \t\n\r\f\v]+")
 _QUOTE = 80  # characters of a label line an explanation quotes
 
@@ -347,3 +352,70 @@ def _sibling(lst: Sequence[Any], j: int, key: str, d: Doc) -> int | None:
     if any(x not in held and x >= 10 for x in _line_numbers(d.lines[row])):
         return row
     return None
+
+
+# ----------------------------------------------------------------------------------------------- misbound
+def _scalars(x: Any, path: str = "") -> list[tuple[str, str, Any]]:
+    """(path, key, value) for each number and non-blank string of a JSON value outside any list."""
+    out: list[tuple[str, str, Any]] = []
+    if isinstance(x, Mapping):
+        for k, v in x.items():
+            p = f"{path}.{k}" if path else str(k)
+            if isinstance(v, Mapping):
+                out += _scalars(v, p)
+            elif (isinstance(v, int | float) and not isinstance(v, bool)) or (
+                isinstance(v, str) and v.strip()
+            ):
+                out.append((p, str(k), v))
+    return out
+
+
+def _flat(s: str) -> str:
+    return _NOT_WORD.sub("", _lower(s))
+
+
+def _on(v: Any, text: str) -> bool:
+    """`text` writes `v`: a number among its figures, or a string's letters and digits in its own."""
+    if isinstance(v, int | float):
+        return any(abs(abs(y) - abs(float(v))) <= 0.011 for y in _line_numbers(text))
+    f = _flat(v)
+    return bool(f) and f in _flat(text)
+
+
+def misbound(answer: Any, texts: list[str]) -> dict[str, tuple[Any, str, str]]:
+    """For each field outside any list whose own label's line writes another value, while its value stands on
+    the label line of another field of the answer: (its value, the other label, its own label), the labels as
+    printed. The first source that shows it is read."""
+    sc = _scalars(answer)
+    if len(sc) < 2:
+        return {}
+    keys = list(dict.fromkeys(k for _, k, _ in sc))
+    firsts = {
+        k: frozenset(
+            lab[0] for o in keys if o != k for lab in [_name(o)[1]] if lab and lab[0] not in _name(k)[0]
+        )
+        for k in keys
+    }
+    out: dict[str, tuple[Any, str, str]] = {}
+    for raw in texts:
+        d = doc(raw)
+        labels: dict[str, Label | None] = {k: find(d, k, firsts[k]) for k in keys}
+        values = {
+            k: h.value + " " + d.lines[h.line + 1]
+            if _ENDS_LABEL.search(h.value) and h.line + 1 < len(d.lines)
+            else h.value
+            for k, h in labels.items()
+            if h is not None
+        }
+        if len(values) < 2:
+            continue
+        hits = [(p, k) for p, k, _ in sc if k in values]
+        for p, k, v in sc:
+            if p in out or k not in values or _on(v, values[k]):
+                continue
+            other = next(
+                (o for q, o in hits if q != p and values[o] != values[k] and _on(v, values[o])), None
+            )
+            if other is not None:
+                out[p] = (v, labels[other].label, labels[k].label)  # type: ignore[union-attr]
+    return out

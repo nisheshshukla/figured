@@ -296,6 +296,12 @@ def ground(
     holds. Each such field is a check of kind "field", status `omitted`, with an `omitted` finding ("the
     document writes "TOTAL 31,500" but total is empty"); its citation quotes the line, and the report is not
     ok.
+
+    A field outside any list is also held to its label, by default: when its own label's line (found as for
+    `omissions`) writes another value, and its value stands on the label line of another field of the answer
+    (`total` holding the number printed after "SUB_TOTAL :"), its checks are `contradicted` (how "misbound"),
+    and the explanation names both labels ("the document writes 434.42 after "SUB_TOTAL", not after
+    "TOTAL"").
     """
     pairs = _labelled(sources)
     if labels is not None:
@@ -447,6 +453,8 @@ def _extraction(
         _rows_check(answer, rep)
         if near:
             _composed(answer, rep)
+    if tools and rep.paths:
+        _misbound(answer, rep, [raw for _, raw in tools])
     if omissions and tools:
         _omitted(answer, rep, [lab.doc(raw) for _, raw in tools], tools)
     return rep
@@ -777,6 +785,23 @@ def _rows_check(answer: Any, rep: GroundReport) -> None:
                 rep.checks[i] = ValueCheck(
                     c.step, c.where, c.value, "number", "unsourced", c.source, "misbound", why
                 )
+
+
+def _misbound(answer: Any, rep: GroundReport, texts: list[str]) -> None:
+    """A field outside any list whose value the document writes after another field's label, while its own
+    label's line writes another value (`labels.misbound`): each of its sourced checks is unsourced, how
+    "misbound", and the explanation names both labels."""
+    bound = lab.misbound(answer, texts)
+    if not bound:
+        return
+    for i, (path, c) in enumerate(zip(rep.paths, rep.checks, strict=True)):
+        hit = bound.get(path)
+        if hit is None or c.status != "sourced":
+            continue
+        v, other, own = hit
+        shown = v if isinstance(v, str) else _number_text(v)
+        why = f'the document writes {shown} after "{other}", not after "{own}"'
+        rep.checks[i] = replace(c, status="unsourced", how="misbound", explanation=why)
 
 
 def _omitted(answer: Any, rep: GroundReport, docs: list[lab.Doc], tools: list[tuple[str, str]]) -> None:

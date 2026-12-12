@@ -344,3 +344,30 @@ def test_omissions_read_a_list_records_row() -> None:
     assert r.annotated().split("\n")[8] == "menu[2].price: null [omitted: Nasi Goreng 2 40,000]"
     # its row writes no number but its count: nothing to have left out
     assert ground({"menu": menu}, [doc.replace("2 40,000", "2")], omissions=True).ok
+
+
+def test_a_value_printed_after_another_fields_label_is_misbound() -> None:
+    invoice = (
+        "INVOICE No. INV-2207\nInvoice Date: 12-Mar-2020 Due Date : 11-Apr-2020\n"
+        "SUB_TOTAL : 434.42 EUR\nTAX : 17.96 EUR\nTOTAL : 452.38 EUR"
+    )
+    good = {
+        "date": "12-Mar-2020",
+        "due_date": "11-Apr-2020",
+        "sub_total": 434.42,
+        "tax": 17.96,
+        "total": 452.38,
+    }
+    assert ground(good, [invoice]).ok
+    r = ground({**good, "sub_total": 452.38, "total": 434.42}, [invoice])
+    bad = {c["path"]: c for c in r.citations() if c["status"] != "sourced"}
+    assert sorted(bad) == ["sub_total", "total"] and bad["total"]["status"] == "contradicted"
+    assert bad["total"]["explanation"] == 'the document writes 434.42 after "SUB_TOTAL", not after "TOTAL"'
+    assert "SUB_TOTAL : 434.42" in bad["total"]["quote"]["text"]
+    r = ground({**good, "date": "11-Apr-2020", "due_date": "12-Mar-2020"}, [invoice])
+    assert [c["path"] for c in r.citations() if c["status"] != "sourced"] == ["date", "due_date"]
+    # a value its own label's line also writes is its own; a field whose label is printed nowhere is not held
+    assert ground({"sub_total": 434.42, "total": 434.42}, ["SUB_TOTAL : 434.42\nTOTAL : 434.42"]).ok
+    assert ground({"amount": 434.42, "total": 452.38}, [invoice]).ok
+    # a list's records are not read for labels
+    assert ground({"rows": [{"sub_total": 452.38, "total": 434.42}]}, [invoice]).ok

@@ -711,6 +711,47 @@ CASES: list[dict[str, Any]] = [
             "Es Jeruk 1 12,000\nTOTAL 103,000"
         ],
     },
+    {
+        # round 24: a value printed after another field's label, not its own, is contradicted (misbound)
+        # by default; the extraction as the invoice prints it is not flagged
+        "id": "labels-invoice",
+        "answer": {
+            "invoice_number": "INV-2207",
+            "date": "12-Mar-2020",
+            "due_date": "11-Apr-2020",
+            "sub_total": 434.42,
+            "total": 452.38,
+        },
+        "sources": [
+            "INVOICE No. INV-2207\nInvoice Date: 12-Mar-2020 Due Date : 11-Apr-2020\n"
+            "SUB_TOTAL : 434.42 EUR\nTAX : 17.96 EUR\nTOTAL : 452.38 EUR"
+        ],
+    },
+    {
+        "id": "labels-swapped-totals",
+        "answer": {"invoice_number": "INV-2207", "date": "12-Mar-2020", "sub_total": 452.38, "total": 434.42},
+        "sources": [
+            "INVOICE No. INV-2207\nInvoice Date: 12-Mar-2020 Due Date : 11-Apr-2020\n"
+            "SUB_TOTAL : 434.42 EUR\nTAX : 17.96 EUR\nTOTAL : 452.38 EUR"
+        ],
+    },
+    {
+        "id": "labels-swapped-dates",
+        "answer": {"date": "11-Apr-2020", "due_date": "12-Mar-2020", "total": 452.38},
+        "sources": [
+            "INVOICE No. INV-2207\nInvoice Date: 12-Mar-2020 Due Date : 11-Apr-2020\n"
+            "SUB_TOTAL : 434.42 EUR\nTAX : 17.96 EUR\nTOTAL : 452.38 EUR"
+        ],
+    },
+    {
+        # a receipt's nested groups: CORD's subtotal_price and total_price
+        "id": "labels-swapped-receipt",
+        "answer": {
+            "sub_total": {"subtotal_price": "31,500"},
+            "total": {"total_price": "28,350", "cashprice": "50,000"},
+        },
+        "sources": ["COFFEE 31,500\nSUBTOTAL 28,350\nDISCOUNT 3,150\nTOTAL 31,500\nCASH 50,000"],
+    },
 ]
 
 

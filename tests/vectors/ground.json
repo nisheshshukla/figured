@@ -11670,5 +11670,550 @@
    ],
    "score": 1.0
   }
+ },
+ {
+  "id": "labels-invoice",
+  "answer": {
+   "invoice_number": "INV-2207",
+   "date": "12-Mar-2020",
+   "due_date": "11-Apr-2020",
+   "sub_total": 434.42,
+   "total": 452.38
+  },
+  "sources": [
+   "INVOICE No. INV-2207\nInvoice Date: 12-Mar-2020 Due Date : 11-Apr-2020\nSUB_TOTAL : 434.42 EUR\nTAX : 17.96 EUR\nTOTAL : 452.38 EUR"
+  ],
+  "report": {
+   "ok": true,
+   "checked": 5,
+   "unsourced": [],
+   "values": [
+    {
+     "path": "invoice_number",
+     "value": "INV-2207",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "date",
+     "value": "12-Mar-2020",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "due_date",
+     "value": "11-Apr-2020",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "sub_total",
+     "value": "434.42",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "total",
+     "value": "452.38",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "invoice_number",
+     "value": "INV-2207",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 12,
+      "end": 20,
+      "text": "INVOICE No. INV-2207 Invoice Date: 12-Mar-2020 Due Date : 11…"
+     }
+    },
+    {
+     "path": "date",
+     "value": "12-Mar-2020",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 35,
+      "end": 46,
+      "text": "INVOICE No. INV-2207 Invoice Date: 12-Mar-2020 Due Date : 11-Apr-2020 SUB_TOTAL : 434.…"
+     }
+    },
+    {
+     "path": "due_date",
+     "value": "11-Apr-2020",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 58,
+      "end": 69,
+      "text": "…07 Invoice Date: 12-Mar-2020 Due Date : 11-Apr-2020 SUB_TOTAL : 434.42 EUR TAX : 17.96 EUR…"
+     }
+    },
+    {
+     "path": "sub_total",
+     "value": "434.42",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 82,
+      "end": 88,
+      "text": "…2020 Due Date : 11-Apr-2020 SUB_TOTAL : 434.42 EUR TAX : 17.96 EUR TOTAL : 452.38 EUR"
+     }
+    },
+    {
+     "path": "total",
+     "value": "452.38",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 117,
+      "end": 123,
+      "text": "…AL : 434.42 EUR TAX : 17.96 EUR TOTAL : 452.38 EUR"
+     }
+    }
+   ],
+   "annotated": "invoice_number: INV-2207 [source1]\ndate: 12-Mar-2020 [source1]\ndue_date: 11-Apr-2020 [source1]\nsub_total: 434.42 [source1]\ntotal: 452.38 [source1]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 24,
+     "text": "invoice_number: INV-2207",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "number"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 11,
+      "text": "INVOICE No."
+     }
+    },
+    {
+     "start": 43,
+     "end": 64,
+     "text": "due_date: 11-Apr-2020",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 21,
+      "end": 69,
+      "text": "Invoice Date: 12-Mar-2020 Due Date : 11-Apr-2020"
+     }
+    },
+    {
+     "start": 65,
+     "end": 82,
+     "text": "sub_total: 434.42",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 70,
+      "end": 92,
+      "text": "SUB_TOTAL : 434.42 EUR"
+     }
+    }
+   ],
+   "score": 0.6666666666666667
+  }
+ },
+ {
+  "id": "labels-swapped-totals",
+  "answer": {
+   "invoice_number": "INV-2207",
+   "date": "12-Mar-2020",
+   "sub_total": 452.38,
+   "total": 434.42
+  },
+  "sources": [
+   "INVOICE No. INV-2207\nInvoice Date: 12-Mar-2020 Due Date : 11-Apr-2020\nSUB_TOTAL : 434.42 EUR\nTAX : 17.96 EUR\nTOTAL : 452.38 EUR"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 4,
+   "unsourced": [
+    "452.38",
+    "434.42"
+   ],
+   "values": [
+    {
+     "path": "invoice_number",
+     "value": "INV-2207",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "date",
+     "value": "12-Mar-2020",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1"
+    },
+    {
+     "path": "sub_total",
+     "value": "452.38",
+     "kind": "number",
+     "status": "contradicted"
+    },
+    {
+     "path": "total",
+     "value": "434.42",
+     "kind": "number",
+     "status": "contradicted"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "invoice_number",
+     "value": "INV-2207",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 12,
+      "end": 20,
+      "text": "INVOICE No. INV-2207 Invoice Date: 12-Mar-2020 Due Date : 11…"
+     }
+    },
+    {
+     "path": "date",
+     "value": "12-Mar-2020",
+     "kind": "identifier",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 35,
+      "end": 46,
+      "text": "INVOICE No. INV-2207 Invoice Date: 12-Mar-2020 Due Date : 11-Apr-2020 SUB_TOTAL : 434.…"
+     }
+    },
+    {
+     "path": "sub_total",
+     "value": "452.38",
+     "kind": "number",
+     "status": "contradicted",
+     "explanation": "the document writes 452.38 after \"TOTAL\", not after \"SUB_TOTAL\"",
+     "source": "source1",
+     "quote": {
+      "start": 117,
+      "end": 123,
+      "text": "…AL : 434.42 EUR TAX : 17.96 EUR TOTAL : 452.38 EUR"
+     }
+    },
+    {
+     "path": "total",
+     "value": "434.42",
+     "kind": "number",
+     "status": "contradicted",
+     "explanation": "the document writes 434.42 after \"SUB_TOTAL\", not after \"TOTAL\"",
+     "source": "source1",
+     "quote": {
+      "start": 82,
+      "end": 88,
+      "text": "…2020 Due Date : 11-Apr-2020 SUB_TOTAL : 434.42 EUR TAX : 17.96 EUR TOTAL : 452.38 EUR"
+     }
+    }
+   ],
+   "annotated": "invoice_number: INV-2207 [source1]\ndate: 12-Mar-2020 [source1]\nsub_total: 452.38 [contradicted]\ntotal: 434.42 [contradicted]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 24,
+     "text": "invoice_number: INV-2207",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "number"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 0,
+      "end": 11,
+      "text": "INVOICE No."
+     }
+    },
+    {
+     "start": 43,
+     "end": 60,
+     "text": "sub_total: 452.38",
+     "unsupported_share": 0.33333333333333337,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 70,
+      "end": 92,
+      "text": "SUB_TOTAL : 434.42 EUR"
+     }
+    }
+   ],
+   "score": 0.6666666666666667
+  }
+ },
+ {
+  "id": "labels-swapped-dates",
+  "answer": {
+   "date": "11-Apr-2020",
+   "due_date": "12-Mar-2020",
+   "total": 452.38
+  },
+  "sources": [
+   "INVOICE No. INV-2207\nInvoice Date: 12-Mar-2020 Due Date : 11-Apr-2020\nSUB_TOTAL : 434.42 EUR\nTAX : 17.96 EUR\nTOTAL : 452.38 EUR"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 3,
+   "unsourced": [
+    "11-Apr-2020",
+    "12-Mar-2020"
+   ],
+   "values": [
+    {
+     "path": "date",
+     "value": "11-Apr-2020",
+     "kind": "identifier",
+     "status": "contradicted"
+    },
+    {
+     "path": "due_date",
+     "value": "12-Mar-2020",
+     "kind": "identifier",
+     "status": "contradicted"
+    },
+    {
+     "path": "total",
+     "value": "452.38",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "date",
+     "value": "11-Apr-2020",
+     "kind": "identifier",
+     "status": "contradicted",
+     "explanation": "the document writes 11-Apr-2020 after \"Due Date\", not after \"Date\"",
+     "source": "source1",
+     "quote": {
+      "start": 58,
+      "end": 69,
+      "text": "…07 Invoice Date: 12-Mar-2020 Due Date : 11-Apr-2020 SUB_TOTAL : 434.42 EUR TAX : 17.96 EUR…"
+     }
+    },
+    {
+     "path": "due_date",
+     "value": "12-Mar-2020",
+     "kind": "identifier",
+     "status": "contradicted",
+     "explanation": "the document writes 12-Mar-2020 after \"Date\", not after \"Due Date\"",
+     "source": "source1",
+     "quote": {
+      "start": 35,
+      "end": 46,
+      "text": "INVOICE No. INV-2207 Invoice Date: 12-Mar-2020 Due Date : 11-Apr-2020 SUB_TOTAL : 434.…"
+     }
+    },
+    {
+     "path": "total",
+     "value": "452.38",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 117,
+      "end": 123,
+      "text": "…AL : 434.42 EUR TAX : 17.96 EUR TOTAL : 452.38 EUR"
+     }
+    }
+   ],
+   "annotated": "date: 11-Apr-2020 [contradicted]\ndue_date: 12-Mar-2020 [contradicted]\ntotal: 452.38 [source1]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 18,
+     "end": 39,
+     "text": "due_date: 12-Mar-2020",
+     "unsupported_share": 0.0,
+     "missing": [],
+     "source": "source1",
+     "quote": {
+      "start": 21,
+      "end": 69,
+      "text": "Invoice Date: 12-Mar-2020 Due Date : 11-Apr-2020"
+     }
+    }
+   ],
+   "score": 0.0
+  }
+ },
+ {
+  "id": "labels-swapped-receipt",
+  "answer": {
+   "sub_total": {
+    "subtotal_price": "31,500"
+   },
+   "total": {
+    "total_price": "28,350",
+    "cashprice": "50,000"
+   }
+  },
+  "sources": [
+   "COFFEE 31,500\nSUBTOTAL 28,350\nDISCOUNT 3,150\nTOTAL 31,500\nCASH 50,000"
+  ],
+  "report": {
+   "ok": false,
+   "checked": 3,
+   "unsourced": [
+    "31,500",
+    "28,350"
+   ],
+   "values": [
+    {
+     "path": "sub_total.subtotal_price",
+     "value": "31,500",
+     "kind": "number",
+     "status": "contradicted"
+    },
+    {
+     "path": "total.total_price",
+     "value": "28,350",
+     "kind": "number",
+     "status": "contradicted"
+    },
+    {
+     "path": "total.cashprice",
+     "value": "50,000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1"
+    }
+   ],
+   "findings": []
+  },
+  "cited": {
+   "citations": [
+    {
+     "path": "sub_total.subtotal_price",
+     "value": "31,500",
+     "kind": "number",
+     "status": "contradicted",
+     "explanation": "the document writes 31,500 after \"TOTAL\", not after \"SUBTOTAL\"",
+     "source": "source1",
+     "quote": {
+      "start": 7,
+      "end": 13,
+      "text": "COFFEE 31,500 SUBTOTAL 28,350 DISCOUNT 3,150 TOTAL 31…"
+     }
+    },
+    {
+     "path": "total.total_price",
+     "value": "28,350",
+     "kind": "number",
+     "status": "contradicted",
+     "explanation": "the document writes 28,350 after \"SUBTOTAL\", not after \"TOTAL\"",
+     "source": "source1",
+     "quote": {
+      "start": 23,
+      "end": 29,
+      "text": "COFFEE 31,500 SUBTOTAL 28,350 DISCOUNT 3,150 TOTAL 31,500 CASH 50,000"
+     }
+    },
+    {
+     "path": "total.cashprice",
+     "value": "50,000",
+     "kind": "number",
+     "status": "sourced",
+     "source": "source1",
+     "quote": {
+      "start": 63,
+      "end": 69,
+      "text": "…28,350 DISCOUNT 3,150 TOTAL 31,500 CASH 50,000"
+     }
+    }
+   ],
+   "annotated": "sub_total.subtotal_price: 31,500 [contradicted]\ntotal.total_price: 28,350 [contradicted]\ntotal.cashprice: 50,000 [source1]"
+  },
+  "support": {
+   "sentences": [
+    {
+     "start": 0,
+     "end": 32,
+     "text": "sub_total.subtotal_price: 31,500",
+     "unsupported_share": 0.6,
+     "missing": [
+      "sub",
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 45,
+      "end": 57,
+      "text": "TOTAL 31,500"
+     }
+    },
+    {
+     "start": 33,
+     "end": 58,
+     "text": "total.total_price: 28,350",
+     "unsupported_share": 0.5,
+     "missing": [
+      "price"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 45,
+      "end": 57,
+      "text": "TOTAL 31,500"
+     }
+    },
+    {
+     "start": 59,
+     "end": 82,
+     "text": "total.cashprice: 50,000",
+     "unsupported_share": 0.6666666666666667,
+     "missing": [
+      "cashprice"
+     ],
+     "source": "source1",
+     "quote": {
+      "start": 45,
+      "end": 57,
+      "text": "TOTAL 31,500"
+     }
+    }
+   ],
+   "score": 0.6666666666666667
+  }
  }
 ]

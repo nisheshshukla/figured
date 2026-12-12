@@ -340,6 +340,11 @@ export interface GroundOptions {
    * its own row writes a number none of its fields holds. Each such field is a check of kind "field", status
    * `omitted`, with an `omitted` finding ("the document writes "TOTAL 31,500" but total is empty"), and its
    * citation quotes the line. The report is not ok.
+   *
+   * A field outside any list is also held to its label, whatever this option: when its own label's line writes
+   * another value, and its value stands on the label line of another field of the answer (`total` holding the
+   * number printed after "SUB_TOTAL :"), its checks are `contradicted` (how "misbound"), and the explanation
+   * names both labels ("the document writes 434.42 after "SUB_TOTAL", not after "TOTAL"").
    */
   omissions?: boolean;
 }
@@ -464,6 +469,7 @@ function extraction(answer: unknown, monitor: () => RunMonitor, opts: GroundOpti
     rowsCheck(answer, rep);
     if (opts.near === true) composed(answer, rep);
   }
+  if (tools.length && rep.paths.length) misboundCheck(answer, rep, tools.map(([, raw]) => raw));
   if (opts.omissions === true && tools.length) {
     rep = omitted(
       answer,
@@ -473,6 +479,25 @@ function extraction(answer: unknown, monitor: () => RunMonitor, opts: GroundOpti
     );
   }
   return rep;
+}
+
+/**
+ * A field outside any list whose value the document writes after another field's label, while its own label's
+ * line writes another value (`labels.misbound`): each of its sourced checks is unsourced, how "misbound", and
+ * the explanation names both labels.
+ */
+function misboundCheck(answer: unknown, rep: GroundReport, texts: string[]): void {
+  const bound = lab.misbound(answer, texts);
+  if (!bound.size) return;
+  const checks = rep.checks as ValueCheck[];
+  rep.paths.forEach((path, i) => {
+    const hit = bound.get(path);
+    const c = checks[i]!;
+    if (hit === undefined || c.status !== "sourced") return;
+    const [v, other, own] = hit;
+    const why = `the document writes ${typeof v === "string" ? v : String(v)} after "${other}", not after "${own}"`;
+    checks[i] = new ValueCheck(c.step, c.where, c.value, c.kind, "unsourced", c.source, "misbound", why);
+  });
 }
 
 /**

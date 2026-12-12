@@ -5,12 +5,15 @@
  * and "subTotal" both read as "subtotal"), its trailing type word dropped while another word stays
  * ("total_price" reads as "total", "invoice_number" as "invoice" with an optional "No." or "Number" after it).
  * It is found where it is the whole label of one line, followed on that line by a value of the field's type (an
- * amount, a number, a date or text, by the name), and printed so exactly once.
+ * amount, a number, a date or text, by the name), and printed so exactly once. `ground` reads it twice:
  *
- * `omissions(answer, docs)` (`ground(..., { omissions: true })`) reads it: a null or blank field outside any
- * list whose label the document prints with a value ("TOTAL 31,500" while `total` is null); and a list record's
- * null field whose neighbours write theirs on their rows, while its own row writes a number none of its fields
- * holds.
+ * - `omissions(answer, docs)` (`ground(..., { omissions: true })`): a null or blank field outside any list
+ *   whose label the document prints with a value ("TOTAL 31,500" while `total` is null); and a list record's
+ *   null field whose neighbours write theirs on their rows, while its own row writes a number none of its
+ *   fields holds;
+ * - `misbound(answer, texts)` (on by default): a field outside any list whose own label's line writes another
+ *   value, while its value stands on another field's label line (`total` holding the number printed after
+ *   "SUB_TOTAL").
  *
  * Positions are UTF-16 offsets inside, as everywhere inside `ground`; label patterns ignore ASCII case only,
  * and text is lowered by ASCII only, so Python and TypeScript read it alike.
@@ -21,6 +24,7 @@ import { finditer, fullmatch, head as prefix, lstrip, matchAt, re, rstrip, strip
 const lower = (s: string): string => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
 const CAMEL = /(?<=[a-z0-9])(?=[A-Z])/g;
 const NOT_WORD = /[^a-z0-9]+/;
+const NOT_WORD_G = /[^a-z0-9]+/g;
 const LETTERS = /^[a-z]+$/;
 
 // a field's type, by the last of its words that names one; failing that, an amount when a word heads one
@@ -98,6 +102,7 @@ const DIGIT = /[0-9]/;
 const NEXT_LABEL = /[ \t]+[A-Za-z][A-Za-z_ ]{1,24}[ \t]*:/; // "... TOTAL : 9.50 Due Date: ..."
 const PLACEHOLDER = re(String.raw`[ \t]*(?:[\-–—_*]|n/?a\b|none\b|nil\b)`, "i"); // "—", "N/A": no value
 const WORDS = /[A-Za-z]+/g;
+const ENDS_LABEL = /:[ \t\n\r\f\v]*$/;
 const SPACE = /[ \t\n\r\f\v]+/g;
 const QUOTE = 80; // characters of a label line an explanation quotes
 
@@ -410,4 +415,73 @@ function sibling(lst: readonly unknown[], j: number, key: string, d: Doc): numbe
   }
   for (const v of Object.values(rec)) if (typeof v === "string") for (const t of v.match(DIGITS) ?? []) held.add(Number(t));
   return lineNumbers(d.lines[row]!).some((x) => !held.has(x) && x >= 10) ? row : null;
+}
+
+// --------------------------------------------------------------------------------------------- misbound
+type Scalar = [path: string, key: string, value: number | string];
+
+/** (path, key, value) for each number and non-blank string of a JSON value outside any list. */
+function scalars(x: unknown, path = ""): Scalar[] {
+  const out: Scalar[] = [];
+  if (isPlain(x)) {
+    for (const [k, v] of Object.entries(x)) {
+      const p = path ? `${path}.${k}` : k;
+      if (isPlain(v)) out.push(...scalars(v, p));
+      else if (typeof v === "number" || (typeof v === "string" && strip(v))) out.push([p, k, v]);
+    }
+  }
+  return out;
+}
+
+function flat(s: string): string {
+  return lower(s).replace(NOT_WORD_G, "");
+}
+
+/** `text` writes `v`: a number among its figures, or a string's letters and digits in its own. */
+function on(v: number | string, text: string): boolean {
+  if (typeof v === "number") return lineNumbers(text).some((y) => Math.abs(Math.abs(y) - Math.abs(v)) <= 0.011);
+  const f = flat(v);
+  return f !== "" && flat(text).includes(f);
+}
+
+/**
+ * For each field outside any list whose own label's line writes another value, while its value stands on the
+ * label line of another field of the answer: [its value, the other label, its own label], the labels as
+ * printed. The first source that shows it is read.
+ */
+export function misbound(answer: unknown, texts: readonly string[]): Map<string, [number | string, string, string]> {
+  const out = new Map<string, [number | string, string, string]>();
+  const sc = scalars(answer);
+  if (sc.length < 2) return out;
+  const keys = [...new Set(sc.map(([, k]) => k))];
+  const firstOf = new Map<string, Set<string>>();
+  for (const k of keys) {
+    const own = nameOf(k)[0];
+    const s = new Set<string>();
+    for (const o of keys) {
+      if (o === k) continue;
+      const lab = nameOf(o)[1];
+      if (lab.length && !own.includes(lab[0]!)) s.add(lab[0]!);
+    }
+    firstOf.set(k, s);
+  }
+  for (const raw of texts) {
+    const d = doc(raw);
+    const labels = new Map<string, Label>();
+    const values = new Map<string, string>();
+    for (const k of keys) {
+      const h = find(d, k, firstOf.get(k)!);
+      if (h === null) continue;
+      labels.set(k, h);
+      values.set(k, ENDS_LABEL.test(h.value) && h.line + 1 < d.lines.length ? h.value + " " + d.lines[h.line + 1]! : h.value);
+    }
+    if (values.size < 2) continue;
+    const hits = sc.filter(([, k]) => values.has(k));
+    for (const [p, k, v] of sc) {
+      if (out.has(p) || !values.has(k) || on(v, values.get(k)!)) continue;
+      const other = hits.find(([q, o]) => q !== p && values.get(o) !== values.get(k) && on(v, values.get(o)!));
+      if (other !== undefined) out.set(p, [v, labels.get(other[1])!.label, labels.get(k)!.label]);
+    }
+  }
+  return out;
 }
