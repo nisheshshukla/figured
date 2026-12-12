@@ -265,6 +265,11 @@ METRICS: dict[str, tuple[bool, float]] = {
     "cuad_dev.names_dates_corrupt_caught": (True, 1.0),  # 94.08
     "cuad_dev.clauses_corrupt_caught": (True, 1.0),  # 92.00
     "cuad_dev.near_corrupt_caught": (True, 1.0),  # 98.59
+    # round 23: SummEdits summaries with consistency labels (10 domains), dev half (sha256 of the document even)
+    "summedits_dev.faithful_flagged": (False, 0.3),  # 4.17 at fe969cf
+    "summedits_dev.hallucinated_flagged": (True, 1.0),  # 6.55
+    "summedits_dev.balanced_accuracy": (True, 0.3),  # 51.19
+    "summedits_dev.samsum_faithful_flagged": (False, 2.0),  # 19.9 (chats: "5 mln bucks")
 }
 
 
@@ -299,6 +304,7 @@ GROUPS = (
     "cord_dev",
     "vrdu_dev",
     "cuad_dev",
+    "summedits_dev",
     "invariants",
     "speed",
 )
@@ -853,6 +859,22 @@ def cuad_dev() -> dict[str, float]:
     return out
 
 
+def summedits_dev() -> dict[str, float]:
+    """SummEdits (round 23), dev half: each summary of a document, consistent or not, checked against it at
+    the default (benchmarks/summedits_suite.py)."""
+    import summedits_suite as se
+
+    if not se.DATA.exists():
+        return {}
+    r = se.score("dev", jobs=4)
+    return {
+        "faithful_flagged": r["pooled"]["faithful_flagged"],
+        "hallucinated_flagged": r["pooled"]["hallucinated_flagged"],
+        "balanced_accuracy": r["pooled"]["balanced_accuracy"],
+        "samsum_faithful_flagged": r["samsum"]["faithful_flagged"],
+    }
+
+
 def _extraction_long_largest_s() -> float:
     """Seconds for the three largest ExtractBench medium and long dev extractions, one pass each, every
     per-source cache emptied before each."""
@@ -1159,6 +1181,12 @@ LATER_TARGETS: list[tuple[str, int, float, float]] = [
         93.8,
     ),  # phase 1: abbreviations do not split an answer
     ("cord_dev.string_corrupt_caught", 22, 95.15, 97.0),  # phase 2: a value with no content word, a span
+    # round 23, committed before any change (docs/loop/round-23-review.md, sections 4 to 6). One phase: "mln" and
+    # "bln" read as scale words. Limits: agent groups identical; before_call p50 within +3% of fe969cf; every
+    # report outside SummEdits byte-identical. The review's phase 2 (a short-answer gate) is not run: no unscored
+    # short-answer set shows its gain is not HaluEval's answer shape.
+    ("summedits_dev.faithful_flagged", 23, 4.17, 3.0),  # a ceiling
+    ("summedits_dev.balanced_accuracy", 23, 51.19, 51.4),
 ]
 STRICT_FROM = 3
 
@@ -1229,7 +1257,7 @@ PART_FNS = {
 }
 # the slowest groups first (seconds measured on 12 cores in round 20), so the pool's tail is short
 SLOW_FIRST = ("extractbench_long_dev", "agentdyn", "tau2", "agentdyn_dev", "ground_tau2", "exam7_dev",
-              "ragtruth_dev", "ragbench_dev", "agentdojo", "interop", "multihiertt_dev", "vrdu_dev", "cuad_dev", "extractbench_dev")  # fmt: skip
+              "ragtruth_dev", "ragbench_dev", "agentdojo", "interop", "multihiertt_dev", "vrdu_dev", "cuad_dev", "summedits_dev", "extractbench_dev")  # fmt: skip
 
 
 def _takes(option: str) -> bool:
